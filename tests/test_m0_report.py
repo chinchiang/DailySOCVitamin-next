@@ -1,0 +1,77 @@
+"""M0 驗收報告的結構檢查(第 08 張)。
+
+報告本身是人寫的文件,這裡只防止它悄悄失去必要的內容:十項驗收項都在、遺留問題段落存在且
+不是空的、報告不在 docs/(否則會進入部署包)。內容的真偽靠報告附錄的重現指令。
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "reports" / "m0-acceptance.md"
+
+CHECKLIST = (
+    "儲存庫為 Private、公開站台可存取",
+    "空內容可通過守門並部署",
+    "`INV-43` 儲存庫 Private,`Pages` 來源是 `Actions`",
+    "`INV-44` 個資遮蔽先於任何資料寫入",
+    "`INV-45` `main` 不得直推、合併前驗證必須通過",
+    "`INV-47` 金鑰不出現在日誌、命令列或網址",
+    "`INV-49` 部署 job 權限僅限三項,不持有跨儲存庫憑證",
+    "`INV-53` 拉取請求驗證不使用機密",
+    "§15.3 的 M0 驗證前提全部勾選",
+    "整理一份 M0 完成報告,列出遺留問題",
+)
+
+
+class M0ReportTest(unittest.TestCase):
+    def setUp(self):
+        self.text = REPORT.read_text(encoding="utf-8")
+
+    def test_report_is_not_in_the_published_tree(self):
+        self.assertFalse(str(REPORT).startswith(str(ROOT / "docs")))
+        self.assertFalse(list((ROOT / "docs").rglob("m0-acceptance*")))
+
+    def test_every_acceptance_item_is_listed_once_with_a_result(self):
+        table = self.text.split("## 2. 驗收清單逐項結果")[1].split("## 3. 證據")[0]
+        for item in CHECKLIST:
+            rows = [ln for ln in table.splitlines() if ln.startswith("|") and item in ln]
+            self.assertEqual(len(rows), 1, f"驗收項應恰出現一次:{item}")
+            self.assertRegex(rows[0], r"通過|部分通過|未達成", f"缺少結果:{item}")
+
+    def test_open_issues_section_is_present_and_not_empty(self):
+        section = self.text.split("## 5. 遺留問題")[1].split("## 6.")[0]
+        ids = re.findall(r"^\| (L-\d+) \|", section, re.M)
+        self.assertTrue(ids, "遺留問題不得為空;若真的沒有,必須明寫「無」")
+        self.assertEqual(ids, sorted(set(ids)), "編號必須唯一且遞增")
+
+    def test_conclusion_counts_match_the_table(self):
+        table = self.text.split("## 2. 驗收清單逐項結果")[1].split("## 3. 證據")[0]
+        results = re.findall(r"^\| \d+ \| .*? \| (\*{0,2}[^|]+?\*{0,2}) \|", table, re.M)
+        passed = sum(1 for r in results if r.strip("* ") == "通過")
+        partial = sum(1 for r in results if r.strip("* ") == "部分通過")
+        self.assertEqual(passed + partial, len(CHECKLIST))
+        self.assertIn(f"{len(CHECKLIST)} 項中 {passed} 項通過、{partial} 項部分通過", self.text)
+
+    def test_inv45_evidence_file_exists_and_covers_the_three_attempts(self):
+        """第 5 項宣稱通過,所以原始輸出必須在,且三種嘗試與對照組都有被拒或成功的紀錄。"""
+        ev = (ROOT / "reports" / "evidence" / "inv45-direct-push-probe.md").read_text(encoding="utf-8")
+        self.assertIn("reports/evidence/inv45-direct-push-probe.md", self.text)
+        for needle in ("對照組:推送到 scratch/ctrl", "[new branch]", "實驗 1:直推 probe/direct",
+                       "Changes must be made through a pull request", "Cannot delete this branch",
+                       "Cannot force-push to this branch", "GH013", "[remote rejected]"):
+            self.assertIn(needle, ev, f"存檔缺少:{needle}")
+        self.assertGreaterEqual(ev.count("[結束碼 1]"), 4, "直推、刪除、兩種強制推送都應是結束碼 1")
+        self.assertIn("ba0349dc4efcba31598be3afda3ab388f0408127", ev)
+
+    def test_probe_table_has_all_five_stages(self):
+        for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
+            self.assertIn(f"| {stage} |", self.text)
+
+    def test_report_never_contains_a_complete_fake_secret(self):
+        """報告談到假金鑰,但不得把它整串寫出來(否則機密掃描會掃到,也違反 INV-47 的精神)。"""
+        self.assertNotIn("FAKEFAKEFAKE", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
