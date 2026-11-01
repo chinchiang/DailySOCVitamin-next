@@ -1,17 +1,19 @@
 name: Deploy site to GitHub Pages
 
-# 部署包只含 docs/(SPEC §3.5 R-1);權限僅 contents: read、pages: write、id-token: write(INV-49)。
-# 只在 push 到 main 與手動時執行。嚴禁 pull_request:部署 job 持有 Pages 寫入權,
-# 不得執行 PR 分支帶入的程式。守門與部署後核對由第 05、06 張票加入。
+# 守門 → 暫存 → 核對 → 部署 → 部署後核對(SPEC §7.4、§10.1)。
+# 部署包只含通過公開守門的 docs/ 發布樹(§3.5 R-1、INV-51);權限只有 contents: read、
+# pages: write、id-token: write(INV-49)。只在 push 到 main 與手動時執行。嚴禁 pull_request:
+# 部署 job 持有 Pages 寫入權,不得執行 PR 分支帶入的程式。
 on:
   push:
     branches: [main]
     paths:
       - "docs/**"
+      - "publisher/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
-# 預設權限為空;部署 job 明確宣告所需權限(SPEC §10.2)。
+# 預設權限為空;各 job 明確宣告所需權限(SPEC §10.2)。
 permissions: {}
 
 # 與其他部署共用同一個併發群組,依序執行,不取消進行中的部署。
@@ -21,6 +23,8 @@ concurrency:
 
 jobs:
   deploy:
+    # 只允許 main 上的工作流程定義執行部署(手動觸發時避免從其他分支的定義部署)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -30,15 +34,55 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      generated_at: ${{ steps.stage.outputs.generated_at }}
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # 每次都從 main 取最新內容,不沿用先前步驟或 collect 當下的產物(INV-46)。
       # persist-credentials: false —— 不把 GITHUB_TOKEN 寫進 .git/config。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # 公開守門(檢查 1–4)通過後,把守門讀過的檔案逐檔複製到全新的暫存目錄。守門失敗則什麼都不產出,
+      # 後續步驟全部跳過,站台維持上一份。
+      - name: Public gate and stage publish tree
+        id: stage
+        run: >-
+          python3 -m publisher stage --docs docs --out "$RUNNER_TEMP/site"
+          --manifest "$RUNNER_TEMP/manifest.json" --require-latest-json --github-output "$GITHUB_OUTPUT"
+      # 上傳前列出部署包內容,逐檔核對等於守門通過的樹;不同則不上傳(AC-G10)。
+      - name: Verify staged artifact equals the gated tree
+        run: python3 -m publisher verify --dir "$RUNNER_TEMP/site" --manifest "$RUNNER_TEMP/manifest.json"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: docs
+          path: ${{ runner.temp }}/site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # 部署後核對(檢查 5):獨立成一個 job,只有讀取權限;最多等 10 分鐘,逾時只警示、不使 job 失敗。
+  # 部署失敗時本 job 不會執行(needs: deploy),站台維持上一份,下一次觸發會部署完整的樹(INV-54)。
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify live site generatedAt
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_GENERATED_AT: ${{ needs.deploy.outputs.generated_at }}
+        run: python3 -m publisher await-live --url "${PAGE_URL}data/latest.json" --expected "$EXPECTED_GENERATED_AT"
