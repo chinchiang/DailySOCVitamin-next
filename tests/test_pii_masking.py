@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from collector import pii  # noqa: E402
 
-MASK = re.compile(r"\[(email|內部主機名|內部 IP|電話) 已遮蔽#[0-9a-f]{6}\]")
+MASK = re.compile(r"\[(email|內部主機名|內部 IP|電話|受害者) 已遮蔽#[0-9a-f]{6}\]")
 
 
 class MaskKindsTest(unittest.TestCase):
@@ -41,12 +41,6 @@ class MaskKindsTest(unittest.TestCase):
         for ip in ("10.1.2.3", "172.16.0.9", "172.31.255.1", "192.168.0.1", "169.254.1.1"):
             with self.subTest(ip=ip):
                 self.assertNotIn(ip, pii.mask_text(f"host {ip} up"))
-
-    def test_victim_name_with_embedded_pii(self):
-        out = pii.mask_victim_name("Acme (admin@acme.example.com) srv.acme.local")
-        self.assertNotIn("admin@acme", out)
-        self.assertNotIn("acme.local", out)
-        self.assertTrue(out.startswith("Acme ("))
 
     def test_non_str_and_empty_pass_through(self):
         for v in (None, "", 5, ["a@b.example.com"]):
@@ -126,6 +120,86 @@ class MaskItemTest(unittest.TestCase):
     def test_darkweb_detected_by_source_key_alone(self):
         item = {"id": "y", "sourceKey": "ransomlook", "summary": "a@b.example.com"}
         self.assertNotIn("a@b", pii.mask_item(item)["summary"])
+
+
+class VictimNameMaskTest(unittest.TestCase):
+    """受害者名稱整個換成帶短雜湊的遮罩(原值不得殘留)。"""
+
+    def test_whole_name_replaced(self):
+        for name in ("Acme Semiconductor Co., Ltd.", "台灣某某科技股份有限公司", "UMC", "Acme (a@acme.example.com)"):
+            with self.subTest(name=name):
+                out = pii.mask_victim_name(name)
+                self.assertRegex(out, r"^\[受害者 已遮蔽#[0-9a-f]{6}\]$")
+                self.assertNotIn(name, out)
+
+    def test_same_company_written_differently_gets_same_mask(self):
+        variants = ["Acme  Corp", "ACME CORP", "acme corp", " Acme Corp ", "Ａｃｍｅ Ｃｏｒｐ"]  # 含全形
+        self.assertEqual(len({pii.mask_victim_name(v) for v in variants}), 1)
+
+    def test_different_companies_get_different_masks(self):
+        self.assertNotEqual(pii.mask_victim_name("Acme Corp"), pii.mask_victim_name("Acme Inc"))
+
+    def test_chinese_names_are_distinguished(self):
+        self.assertNotEqual(pii.mask_victim_name("國巨"), pii.mask_victim_name("華碩"))
+
+    def test_idempotent(self):
+        once = pii.mask_victim_name("Acme Corp")
+        self.assertEqual(pii.mask_victim_name(once), once)
+        item = {"id": "i", "tags": ["darkweb"], "victimName": "Acme Corp", "title": "Acme Corp claimed"}
+        first = pii.mask_item(item)
+        self.assertEqual(pii.mask_item(first), first)
+
+    def test_empty_or_non_str_untouched(self):
+        for v in ("", "   ", None, 7):
+            self.assertEqual(pii.mask_victim_name(v), v)
+
+
+class VictimNameInOtherFieldsTest(unittest.TestCase):
+    def item(self, **kw):
+        base = {"id": "v", "tags": ["darkweb"], "sourceKey": "ransomware_live",
+                "victimName": "Acme Corp", "victimNorm": "acme corp",
+                "title": "Acme Corp listed by StormGroup",
+                "summary": "ACME   corp, a supplier of widgets. Acmeology is unrelated.",
+                "url": "https://www.ransomware.live/id/QWNtZUBzdG9ybQ==",
+                "sources": [{"name": "RL", "url": "https://www.ransomware.live/id/QWNtZUBzdG9ybQ=="}]}
+        base.update(kw)
+        return base
+
+    def test_name_removed_from_every_field(self):
+        out = pii.mask_item(self.item())
+        mask = pii.mask_victim_name("Acme Corp")
+        self.assertEqual(out["victimName"], mask)
+        self.assertEqual(out["victimNorm"], mask)
+        self.assertEqual(out["title"], f"{mask} listed by StormGroup")
+        self.assertIn(mask, out["summary"])
+        self.assertNotRegex(out["summary"], r"(?i)acme\s+corp")
+        self.assertIn("Acmeology", out["summary"])          # 詞的一部分不誤換
+        self.assertNotIn("/id/", str(out))                  # 逐筆網址(base64 內含名稱)改回首頁
+        self.assertEqual(out["url"], "https://www.ransomware.live")
+        self.assertEqual(out["sources"][0]["url"], "https://www.ransomware.live")
+
+    def test_title_and_name_share_one_mask(self):
+        """兩個聚合器對同一宣稱:標題與名稱欄位的遮罩必須一致,才可交叉比對。"""
+        a = pii.mask_item(self.item(sourceKey="ransomware_live"))
+        b = pii.mask_item(self.item(sourceKey="ransomlook", victimName="ACME  CORP", title="ACME CORP leaked"))
+        self.assertEqual(a["victimName"], b["victimName"])
+
+    def test_empty_victim_name_leaves_title_alone(self):
+        out = pii.mask_item(self.item(victimName="", title="Acme Corp listed"))
+        self.assertEqual(out["victimName"], "")
+        self.assertEqual(out["title"], "Acme Corp listed")
+
+    def test_word_boundary_protects_longer_words(self):
+        out = pii.mask_item(self.item(victimName="Acme", summary="Acmeology and Acme and xAcme"))
+        self.assertEqual(out["summary"], f"Acmeology and {pii.mask_victim_name('Acme')} and xAcme")
+
+    def test_name_with_regex_metacharacters(self):
+        out = pii.mask_item(self.item(victimName="A+B (Holdings) [TW]", title="A+B (Holdings) [TW] listed"))
+        self.assertNotIn("Holdings", out["title"])
+
+    def test_non_darkweb_news_keeps_company_name(self):
+        news = {"id": "n", "tags": ["news"], "victimName": "Acme Corp", "title": "Acme Corp hit"}
+        self.assertIs(pii.mask_item(news), news)
 
 
 if __name__ == "__main__":
