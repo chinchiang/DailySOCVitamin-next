@@ -1,0 +1,2050 @@
+# DailySOCVitamin 重製規格書（SPEC）
+
+| 項目 | 內容 |
+|---|---|
+| 文件版本 | 0.7（草案；已納入 §0 決議） |
+| 撰寫日期 | 2026-11-01 |
+| 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
+| 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
+| 專有名詞 | 首次出現以中文為主、英文置於括號或反引號內；識別字、檔名、欄位名一律用反引號 |
+
+> **本規格的可信度分級**
+> - **A 級（已對照原始碼逐行核對）**：第 4–7 章中的判定規則、Admiralty 評鑑、KPI 計算、升降級、封存與歷史、收集流程順序、常數。
+> - **B 級（依 README、術語表、工作流程整理，未逐行核對實作）**：先制簡報、來源帳的自動欄位計算、前端互動細節。這幾章只規範**外部可觀察行為**與驗收條件，內部演算法請重製前另行盤點 `preempt.py`，以及 `pcs.py` 中的 `_update_source_ledger`。
+> - **C 級（§0 決議帶來的新設計，既有實作沒有）**：單庫與拆庫接縫（§3.5）、公開守門（§10.1）、私有欄位白名單（§10.4）、可設定的監控名單與 KPI 群組（§5.8、§6.8）、來源帳拆檔（§5.9）、規則變更紀律（§6.13）。這些是設計決議，建議動工前各做一次小型原型驗證。
+> - 各章標題旁以【A】、【B】或【C】標示。
+
+---
+
+## 0. 決議紀錄（範圍已定案的事項）
+
+| # | 問題 | 決議 | 影響章節 |
+|---|---|---|---|
+| 1 | 服務對象 | **通用臺灣 SOC**：監控名單、KPI 群組、處置對映皆為組態；預設資料集仍是電子五哥＋半導體＋電子製造，但規格不內建任何單一企業 | §1、§5.8、§6.6、§6.8 |
+| 2 | 實驗 II 與 PCS | **都不納入**：AI 每日日報、機械查核、PCS 引擎、企業資產脈絡、CRA／NIS2 時鐘全部移出，另立專案；僅保留接縫（§8.3） | §8、§9、§12、§13、§15 |
+| 3 | 儲存與託管 | 沿用 GitHub Actions＋Pages＋git 內 JSON；**單一私有庫**放所有程式、規則、狀態與工作流程，**由工作流程直接部署 Pages**（artifact 只含 `docs/`）。沒有公開儲存庫 | §3.5、§5.1、§7.4、§10、§11 |
+| 4 | 後端相依 | **維持零第三方相依**（僅 Python 標準函式庫）；HTTP 抓取、feed 解析、日期處理自寫並以測試鎖住 | §3.3、§12.5、§13.12 |
+| 5 | 公開站台的混合邊界 | 已由第 3 題吸收 | — |
+| 6 | 規則變更裁定 | **PR 附回放驗收與還原方式**；擁有者可自行合併，不要求第二人核准 | §6.13、§12.5、§13.13 |
+| 7 | 使用規模 | **小型：內部 SOC 數十人**；Pages 靜態站台足夠，無 SLA，新鮮度目標 18 小時 | §14 |
+| N-1 | 原始碼公開與授權 | **不公開程式，只公開站台**：收集器、判定規則實作、確認流程、測試、工作流程都不出現在站台之外。站台本身（方法論頁、卡片上的 `priorityRule` 與 `admiraltyBasis`）仍會揭露判定概要，屬刻意透明，不算機密 | §1.2、§3.5、§10 |
+| N-2 | 私有輸入取得方式 | **無跨庫憑證**：收集器與私有輸入同在一個私有庫。（曾討論的「部署金鑰」只在日後拆庫時才會出現，見 §3.5 的接縫） | §3.5、§4.3、§10.2 |
+| N-3 | 撤回原因是否公開 | **只公開「已撤回」狀態與時間，原因不公開**；原因只留在私有的確認清單供稽核 | §10.4 |
+| N-4 | Actions 用量 | **每月 ≤ 3,000 分鐘（Pro 額度）**，M3 起每月實測；超過 80% 時提醒 | §11、§14 |
+| N-6 | 是否需要獨立發布庫 | **先單庫、直接部署 Pages，保留日後拆庫的接縫**：發布抽象為「發布器」，現行實作是 Pages artifact；日後若方案或需求改變，可新增「推送到公開庫」的實作而不動收集層與判定層 | §3.5、§7.4、§10 |
+| D-1 | 規則 8（未核實→P3）先於規則 9（EPSS≥0.5→P2） | **保留現行順序**。實測 5,694 筆封存中 945 筆未核實項目沒有任何一筆 EPSS≥0.5（它們是勒索宣稱、無 CVE），順序目前無實際影響；理由是 EPSS 描述的是 CVE 而非宣稱本身，不得替不可信的來源背書 | §6.5 |
+| D-2 | SOP 處置代號 | **為 IOC 類補觸發 `T-04`／`T-06`**（其餘 `T-03`、`T-07`、`T-08` 為保留代號）。ThreatFox 彙總卡新增 `iocStats`，高信心 C2 數量大於 0 時指派 `T-06`，其餘 IOC 類指派 `T-04`。本系統只給處置建議與責任歸屬，**不執行阻擋** | §4.2、§6.6、附錄 F |
+| D-3 | 資訊可信度 5 | **國別矛盾自動評 5**：來源標受害者在臺灣、內文明寫中國企業、無臺灣關鍵字、未命中監控名單、且無獨立確認時，資訊可信度評 5（`confidence = unverified`，落 `R-UNVERIFIED`）。6 仍只保留給 F6 | §6.4.2、§13.2 |
+| D-4 | 先制簡報與每月人工評鑑 | **只做先制簡報**（M5 排入範圍）；**每月人工評鑑不實作**，移出範圍。品質把關改靠回放驗收與固定資料測試 | §8.1、§8.2、§8.3、§10、§11、§15 |
+| D-5 | 外部存活監控 | **healthchecks.io**（check 的 period 12h、grace 4h），以 secret `HEALTHCHECK_PING_URL` 設定，部署完成後回報；維持「應」 | §4.3、§11、§13.10 |
+| D-6 | `T-04`、`T-06` 的 Owner 與 SLA | `T-04` ＝ SOC → IT 基礎架構／24h；`T-06` ＝ SOC L2（Detection Queue）／**24h**（前端字典的「15 分鐘級」改為日後自動化後的目標，因為本系統不執行阻擋） | §6.6、附錄 E、附錄 F |
+| D-7 | ThreatFox「高信心 C2」定義 | **`threat_type = botnet_cc` 且 `confidence_level ≥ 75`**。已對照官方 API 文件：`confidence_level` 為 0–100 整數，文件未定義各等級意義，門檻為本專案決議 | §4.2、附錄 E |
+| D-8 | 保留代號 | **照預設**：`T-03` 休眠（有觸發條件、目前無來源設定 `credential` 標籤）、`T-07`／`T-08` 保留且任何輸入下都不得指派 | §6.6、附錄 F |
+| V-1 | 審查發現：IOC 彙總卡的 `assessment.action` 與 `T-04`／`T-06` 矛盾 | **§6.7 加例外列**：處置代號為 `T-04` 或 `T-06` 時，建議行動為「建議納入日報」，不動優先序。並順帶修正 `twLevel`：改用「未與內文矛盾的國別」，使被判國別矛盾的項目不再顯示臺灣相關性「高」 | §6.7、附錄 E |
+| V-2 | 審查發現：回放差異報告欄位不足 | **列出判定層全部輸出欄位**（`priority`、`priorityRule`、`admiralty`、`confidence`、`action`、`owner`、`sla`、`assessment.*`、`transitionStatus`）加 KPI 差異；§13.11 預期差異同步補齊 | §6.13、§13.11 |
+| V-3 | 審查發現：黃金檔涵蓋範圍小於 §6.13 的適用範圍 | **擴充黃金檔涵蓋判定層所有規則表**：新增 `assessment`、`kpiClassification`、`transition`、`confirmation`；每列附探針（`probe`），支援黃金檔驅動測試（`AC-C05`） | §6.13、附錄 E、§13.13 |
+
+---
+
+## 1. 目的、範圍與使用者
+
+### 1.1 目的
+
+為**臺灣的資安監控中心（SOC）**提供每日兩次的公開情資預警：自動蒐集公開來源、分級、評鑑可信度，並發布為公開的靜態儀表板（`TLP:CLEAR`）。**監控名單、KPI 群組與處置對映皆為組態**；預設資料集聚焦臺灣電子產業（電子五哥、半導體、電子製造）。規格不內建任何單一企業，也不含企業專屬分析（見 §0、§8.3）。
+
+### 1.2 核心價值主張（所有設計取捨以此為準）
+
+1. **不亂喊遭駭**：勒索集團的宣稱、媒體轉述的宣稱，在獨立確認前只是「未核實宣稱」，不是「公司遭駭事件」。
+2. **P0 有稽核軌跡**：除「已知勒索利用的 KEV」外，任何升 P0 的路徑都必須有人工登錄的獨立證據。
+3. **失敗不靜默**：來源失敗、長期無新資料、格式異常都必須可見，不得以綠燈掩蓋漏收。
+4. **公開／非公開有硬邊界**：站台不得出現私有狀態、確認清單的非公開欄位、原始碼與任何非 `TLP:CLEAR` 內容；邊界以「發布前守門＋部署 artifact 只含 `docs/`」落實（§3.5、§10）。站台的方法論頁與卡片上的規則代號、Admiralty 理由是刻意的透明度，不屬機密。
+
+### 1.3 使用者
+
+| 角色 | 需求 |
+|---|---|
+| SOC 分析師（一般讀者） | 看今日 P0／P1、臺灣相關、OT、暗網宣稱、微軟專區，每則附可信度與處置建議 |
+| CSIRT／CTI 分析師 | 登錄獨立確認、複查待驗證宣稱（2 小時）、審視判定依據 |
+| 資安主管 | 看各監控群組的 KPI 走勢、先制簡報（選用） |
+| 系統維運者 | 看來源健康、收集失敗與資料品質告警、規則漂移告警 |
+
+### 1.4 非目標
+
+- 不做企業內部資產管理（CMDB／ASM）；沒有資產證據時，不得宣稱企業已有或逾期的資產。
+- 不自動做法律通報決定（CRA、NIS2 僅提供時鐘與提示）。
+- 不提供使用者帳號、個人化設定或後端 API；站台為純靜態。
+- 不爬取需登入、付費或違反服務條款的來源。
+- 不對 JavaScript 動態渲染且無 API 的頁面做變通（例如 `msrc.microsoft.com`、`my.f5.com`）。
+- **不含**企業專屬日報（AI 排程產出、`TLP:AMBER`）、機械查核與 P1 排序規則版本機制（原「實驗 II」）。
+- **不含**先制預警引擎（原 PCS）：TU×ER×BI 三軸、S0–S3 訊號階段、CRA／NIS2 法定時鐘、企業脈絡（CPE／SBOM）、追蹤列生命週期。
+- **不含** OSV／GHSA 供應鏈查詢（依賴企業 SBOM 脈絡）、Shadowserver、X 帳號監控（原本即未實作）。
+- **不含**每月人工評鑑（分層抽樣、人工標註、精確率與召回率估算）；品質把關改靠回放驗收（§13.11）與固定資料測試（決議 D-4）。
+
+---
+
+## 2. 名詞定義【A】
+
+| 名詞 | 定義 |
+|---|---|
+| 情資項目（item） | 一輪收集後儀表板上的一筆資料（一張卡），可能是漏洞、通告、新聞或宣稱 |
+| 來源（source） | 提供項目的單一管道，以 `sourceKey` 識別；同一平台不同管道算不同來源（如 TWCERT/CC 的 `twcert` 與 `twcert_news`） |
+| 來源層級（tier） | T1 官方權威、T2 廠商通告、T3 暴露面／掃描、T4 OT 專屬、T5 勒索／外洩、T6 新聞／研究、T7 社群／未驗證 |
+| 關鍵來源 | `cisa_kev`、`twcert`、`ransomware_live`、`ransomlook`、`nvd`、`epss`；其錯誤或長期無新資料即構成資料品質問題 |
+| 監控名單（watchlist） | 本系統關注的臺灣企業清單（電子五哥＋18 家半導體＋18 家電子製造），含別名、網域、簡稱 |
+| 宣稱（claim） | 勒索集團聲稱某受害者遭其入侵的主張，尚未獨立確認 |
+| leak-site 宣稱 | 集團在外洩網站貼出、經勒索聚合器觀測到的宣稱 |
+| 媒體轉述宣稱 | 新聞報導集團宣稱的內容，且標題無受害者證實措辭 |
+| 雙聚合器交叉 | 同一宣稱同時出現在 Ransomware.live 與 RansomLook；**只證明貼文存在，不構成獨立確認**（同溯源） |
+| 獨立確認 | 與集團貼文**非同溯源**的證據：受害者官方聲明、主管／執法機關公告、非同溯源的獨立採訪報導 |
+| 確認清單 | 分析師登錄獨立確認的檔案（`collector/confirmed_incidents.json`），是宣稱升 P0 的唯一路徑 |
+| 受害歸屬 | 判定項目的受害公司：只歸給標題本身點名的公司（或標題以產業別描述受害者時，摘要點名的公司） |
+| 遭害事件（incident） | 項目所述的具名對象遭勒索、外洩或入侵，而非僅被提及 |
+| 全球優先序（Global 優先序） | P0–P3；表示全球情資嚴重度，**不表示本企業存在或暴露該資產** |
+| 規則（rule） | 單條判定條件，以 `R-` 代號識別 |
+| Admiralty 評鑑 | 來源可靠度（A–F）× 資訊可信度（1–6），依北約 AJP-2.1／STANAG 2511 |
+| 信心分級 | 由資訊可信度導出：已證實（`confirmed`）、可能（`credible`）、未核實（`unverified`） |
+| 升降級 | 相較上一輪的 `ESCALATED`／`DE-ESCALATED`／`ONGOING`，另有 `NEW` |
+| 封存（archive） | 各月份累積的項目紀錄，每輪以現行規則重判 |
+| 歷史（history） | 30 日 KPI 走勢資料，記錄遭害事件與受害公司；與封存不同 |
+| TLP | 資訊共享分級（Traffic Light Protocol）；公開站台只能是 `CLEAR` |
+| 發布樹 | 通過公開守門、將被部署成站台的 `docs/` 完整樹；發布的最小單位，也是日後拆庫的接縫（§3.5） |
+| KPI 群組 | 監控名單中的一個分組（如電子五哥），每組對應一項 KPI；由組態定義，不寫死（§5.8） |
+
+---
+
+## 3. 系統脈絡與架構【A／B／C】
+
+### 3.1 元件
+
+```
+【單一私有庫 Private】
+  排程器（GitHub Actions，臺北 08:23 / 19:23）
+   └ 收集器 ── 判定層（純函式）── 發布層
+        ├ 先制簡報（M5）
+        └ 輸出 → docs/data/*.json、state/*（提交到本庫）
+  輸入：確認清單、來源帳（人工欄位）、監控名單
+  公開守門（全套檢查）──→ 發布器（現行實作：Pages artifact，只含 docs/）
+                              │
+                              ▼
+                     GitHub Pages ──→ 公開靜態站台
+看門狗與告警：同在本庫，以公開站台的 generatedAt 量測「產出」而非「流程」
+人工 ──→ 本庫（監控名單、確認清單、規則與程式）
+```
+
+### 3.2 模組責任
+
+| 模組 | 責任 | 備註 |
+|---|---|---|
+| 收集層 | 每個來源一個收集函式：抓取 → 標準化為項目 → 回報健康狀態 | 失敗隔離，見 §4.1 |
+| 判定層 | 純函式：輸入（項目＋判定脈絡），輸出（標籤、Admiralty、優先序、處置、評估） | 不得有 I/O、不得讀時鐘（時間由脈絡傳入） |
+| 狀態層 | 封存、歷史、上一輪、KEV 勒索旗標快照、確認清單、來源帳（source ledger）、診斷檔 | 皆為私有庫內的 JSON 檔 |
+| 發布層 | 寫出公開 JSON、通過公開守門（§10.1）、提交與部署 | |
+| 呈現層 | 只讀公開 JSON 的靜態前端 | |
+
+**判定脈絡（RunContext）**必須在「所有來源收集與健康狀態皆已完成」之後、第一次判定之前建立，內含：本輪時間、監控名單（單一份）、確認清單與撤回清單、id 別名表、來源健康狀態、來源帳。同一輪只能有一份監控名單，收集器預先過濾與判定必須共用同一物件。
+
+### 3.3 技術約束（已決議，見 §0）
+
+- 後端：Python 3.12，**僅標準函式庫、零第三方相依**（決議 4）。必須自寫並以單元測試與惡意輸入測試鎖住的元件：HTTP 抓取（逾時、重試與退避、大小上限、同源認證重新導向、瀏覽器標頭與子程序備援）、feed 解析（RSS／Atom／RDF、非法字元修復、DTD 拒絕、正規式備援）、日期解析（RFC 2822、ISO 8601、時區縮寫、AM／PM、無時區來源的指定時區）、HTML 轉文字、整輪與逐來源的時間預算。
+- 不使用 `requirements.txt`、`pyproject.toml` 等相依宣告；Dependabot 只管 GitHub Actions 版本。測試用 `unittest`；前端測試只用 Node 內建模組。
+- 前端：原生 HTML／CSS／JS，無框架、無建置步驟；Node 22 僅用於繪製煙霧測試。
+- 儲存：私有庫內的 JSON 檔（§3.5）。
+- 託管：GitHub Actions（排程、驗證、發布）與 GitHub Pages（站台，來源為 GitHub Actions 的 artifact），都在同一個私有庫。前提：帳號方案支援從私有庫發布公開的 Pages（現行系統即如此運作），M0 須驗證。
+
+### 3.4 排程
+
+| 項目 | 值 |
+|---|---|
+| 收集排程 | cron `23 0 * * *` 與 `23 11 * * *`（UTC）＝ 臺北 08:23、19:23（避開整點） |
+| 實際延遲 | 觸發延遲不受保證（晨間中位約 46 分、夜間約 8 分，偶達 1–2 小時以上）；儀表板一律以資料內 `generatedAt` 為準，不得以排程時間顯示「最後更新」 |
+| 單輪時限 | 整輪 9 分鐘（`RUN_BUDGET_SEC = 540`）；逐筆查詢型來源另有各自預算；超過即截止並標示降級 |
+| 作業逾時 | 收集 job 40 分鐘；部署 job 10 分鐘 |
+| 併發 | 同一群組僅保留一個等待中的執行（`cancel-in-progress: false`）；被取代的執行不得開失敗單 |
+| 寫入 `main`（私有庫） | **不得直推**：推到 `intel/collect-<run>` 分支 → 開拉取請求（PR）→ 等該 PR 的驗證 → 通過後 squash 合併；合併須以 `--match-head-commit` 綁定已驗證的提交；最多重試 3 次（每次重定基底並重新驗證） |
+| 發布 | 見 §7.4：公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
+
+### 3.5 單一私有庫與日後拆庫的接縫【C】
+
+**決議**：先用**單一私有庫**（程式、規則、狀態、確認清單、所有工作流程），由工作流程以 GitHub 的 Pages artifact 方式部署站台。公開面只有 Pages 站台，沒有公開儲存庫。
+
+**規則**
+
+- **R-1 artifact 只含發布樹**：部署的 artifact 只能是通過公開守門的 `docs/`；部署 job 不得打包儲存庫根目錄、`collector/`、`tests/`、`state/`、`confirmations/`。
+- **R-2 發布器介面**：發布層對外只暴露一個動作——「把守門通過的發布樹交給發布器」。現行實作 `pages-artifact`。判定層與收集層不得知道發布方式。
+- **R-3 發布失敗不影響資料**：資料提交與部署解耦。部署失敗時，下一輪部署完整樹（冪等）；站台落後由看門狗以公開站台的 `generatedAt` 偵測（INV-54）。
+- **R-4 回復**：重新部署 `main` 上最近一次通過守門的提交即可覆蓋站台（暴露窗口＝兩次部署之間）。
+- **R-5 公開不可逆**：已部署的內容可能被快取、截圖或被第三方封存，一律視為已公開（INV-44）。
+- **R-6 刻意透明**：前端原始碼本身就是站台資產，無法保密；站台上的方法論頁、`priorityRule`、`admiraltyBasis` 揭露判定概要。**不公開**的是：收集器與判定層的實作、確認流程的細節與清單、來源帳、測試與工作流程。
+
+**日後拆庫的接縫（今日不實作）**
+
+若帳號方案不再支援私有庫發布公開 Pages，或需要把公開物與私有庫做儲存庫層級的隔離，只需新增一個發布器實作 `push-public-repo`，不動收集層與判定層：
+
+1. 建立公開庫：只含發布樹、Actions 停用、無機密、Pages 來源為分支；唯一寫入者是**限單一儲存庫的 SSH 部署金鑰**（含寫入權），存於私有庫的 Environment `publish`。
+2. 每次發布以**單一提交強制覆蓋**整個樹，不累積歷史。
+3. 守門新增**檢查 5：發布後核對**（公開庫檔案清單與雜湊等於守門通過的樹，且只有一個提交）；失敗則以最近良好樹重新發布並開單。
+4. `ruleset-drift` 新增公開庫檢查（Actions 仍停用、無機密、Pages 設定、最近提交者）。
+5. 不變式 INV-49、INV-51、INV-43 依該形態擴充。
+6. 代價：多一把有寫入權的金鑰、一條發布流程，且已發布的內容無法收回。
+
+---
+
+## 4. 來源契約【A】
+
+### 4.1 通用契約（每個來源都必須遵守）
+
+**S-1 輸入輸出**：每個來源實作 `collect_<key>(…) -> list[Item]`，並呼叫 `record_health(key, tier, name_zh, name_en, status, items, ms, error, http, raw)` 恰好一次。
+
+**S-2 失敗隔離**：任何來源的例外只能讓該來源 `status = error`，不得中止整輪。以 `guarded()` 之類的包裝統一處理。
+
+**S-3 狀態四值**：
+
+| `status` | 意義 |
+|---|---|
+| `ok` | 本輪成功取得且可解析 |
+| `error` | 主網址與備援皆失敗 |
+| `unconfigured` | 缺金鑰、缺組態或尚未實作 |
+| `derived` | 由其他來源衍生（如 `community`） |
+
+**S-4 靜默漏收防線**（以下任一情形，視為「該網址失敗」並改用備援；備援也失敗才記 `error`）：
+- 回應是 HTML 頁面而非預期的 feed／JSON（含 CAPTCHA 頁）。
+- feed 缺少合法根元素（`rss`／`rdf`／`feed`），或 JSON 結構不符。
+- 結構化來源回了資料列，卻沒有任何一列的日期可解析（`require_parseable_dates`）。
+- 含 DTD／ENTITY 宣告的 XML（防 XXE，一律拒絕）。
+- 回應超過 10 MB（`MAX_RESPONSE_BYTES`）。
+
+備援使用情形必須在備註欄註明原因（改用備援、覆蓋率偏低、部分查詢失敗、格式異常…）。
+
+**S-5 先過濾、後截斷**：所有來源必須依日期排序、套用視窗與非情資過濾**之後**才套用數量上限；健康表 `raw` 記截斷前筆數，超出顯示上限另記 `truncated`。
+
+**S-6 無日期項目**：無法解析日期的項目，每輪不得被蓋上「當下時間」而無限停留在時間窗內；應以先前已知日期回填（`dateInferred`），並以最早已知日期為準。
+
+**S-7 認證**：
+- 金鑰只經環境變數傳入，不得出現在日誌、命令列或 URL 紀錄。
+- 帶認證的請求遇跨來源重新導向時，**不得**轉送認證標頭（`SameOriginAuthRedirect`）。
+- 缺金鑰的來源記 `unconfigured` 並說明如何取得，不得影響其他來源。
+
+**S-8 HTTP 行為**：預設逾時 30 秒；需要時以瀏覽器標頭重試（部分 CDN 會擋預設 User-Agent）；可用外部子程序作最後備援。
+
+**S-9 時區**：所有時間以帶時區的 ISO 8601 儲存，顯示一律轉臺北時區（UTC+8，無夏令時間）。無時區的時間戳須依來源實況解讀（RansomLook 以盧森堡時間，並處理歐洲夏令時間）。
+
+**S-10 新鮮度（stale）門檻**：「狀態正常但 N 天無保留項目」記為「⚠ 已 N 天無新資料」。從未保留過資料的來源，自首次出現日起算。
+
+| 類別 | 門檻（天） |
+|---|---|
+| `cisa_kev`、`ransomware_live`、`ransomlook`、`epss` | 1 |
+| `nvd` | 2 |
+| 經相關性過濾的新聞來源 | 5 |
+| 只靠 Google News 鏡像的研究類來源 | 14 |
+| `psirt_fortinet` | 40 |
+| 其餘 | 30 |
+
+**S-11 關鍵來源**：`cisa_kev`、`twcert`、`ransomware_live`、`ransomlook`、`nvd`、`epss`。其 `error`（`criticalErrors`）或「正常但逾 stale 門檻」（`criticalStale`）必須進入 `run-status.json` 並觸發資料品質告警。
+
+### 4.2 來源清單
+
+欄位：`key`｜層級｜取得方式｜視窗／上限｜Admiralty 來源可靠度｜備註。
+
+> 「視窗／上限」之 RSS 類數值取自實作中的來源表尾端兩欄（上限筆數／視窗天數），用途為推定，請於重製前對照 `RSS_SOURCES` 確認。
+
+#### T1 官方權威
+
+| `key` | 取得方式 | 視窗／上限 | 可靠度 | 備註 |
+|---|---|---|---|---|
+| `cisa_kev` | CISA 官方 JSON；備援為 GitHub 鏡像 `cisagov/kev-data` | 近 60 天收錄（`KEV_WINDOW_DAYS`） | A | 欄位含 `cveID`、`vendorProject`、`product`、`dateAdded`、`dueDate`、`knownRansomwareCampaignUse`、`requiredAction`；`Unknown` ≠「未被勒索使用」 |
+| `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺** |
+| `nvd` | NVD REST API，依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁；無金鑰間隔 6 秒、有金鑰 0.6 秒 | A | 缺漏分頁視為覆蓋率偏低 |
+| `euvd` | ENISA 歐盟漏洞資料庫 search 端點 | 21 天、每頁 100、最多 3 頁 | A | 「已遭利用」標籤 → `exploited` |
+| `cert_jpcert` | RSS（`jpcert.rdf`，英文版備援） | 8 筆／14 天 | A | |
+| `cert_certeu` | RSS（兩個網址） | 8 筆／14 天 | A | |
+| `cert_enisa` | Google News 鏡像（官方已無 feed） | 8 筆／30 天 | A | 須濾除 FAQ、條款等靜態頁 |
+| `cert_nukib` | `nukib.gov.cz/rss.xml`，備援 Google News（捷克語系） | 8 筆／30 天 | A | |
+
+#### T2 廠商通告
+
+| `key` | 取得方式 | 上限 | 可靠度 | 備註 |
+|---|---|---|---|---|
+| `psirt_msrc` | Microsoft 安全更新資料 | 大量發布時（Patch Tuesday）個別列出重點 15 筆（`PSIRT_CAP`）＋ 1 張彙總卡 | B | 重點排序依影響類型：RCE > 權限提升 > 安全功能繞過 > 資訊洩漏／偽冒／竄改 > 阻斷服務 |
+| `psirt_fortinet` | Fortinet PSIRT | 15 筆 | B | 「僅資訊性修訂」的更新須濾除 |
+
+#### T3 暴露面／掃描／富化
+
+| `key` | 取得方式 | 可靠度 | 備註 |
+|---|---|---|---|
+| `epss` | FIRST EPSS API；對**所有帶 CVE 的項目**查詢（不僅 KEV） | B | 項目須帶 `epssMeta{scoreDate, modelVersion, source}`（FIRST API 回應不含模型版本，原實作以組態常數維護，取不到時照實標示「未取得」）；覆蓋率低於 `EPSS_MIN_COVERAGE`（0.5）視為降級；須在判定前完成 |
+| `threatfox` | abuse.ch ThreatFox，金鑰 `ABUSECH_AUTH_KEY`；每日產生**一張彙總卡**（標籤 `ioc`、`summary`，id 以日期固定），不逐筆列 IOC | B | 缺金鑰 → `unconfigured`；資訊可信度固定 3，僅供偵測比對。彙總卡須帶 `iocStats{total, byType, c2HighConfidence}`：`c2HighConfidence` ＝ `threat_type = botnet_cc` 且 `confidence_level ≥ 75`（`IOC_HIGH_CONFIDENCE = 75`）的 IOC 筆數。（`cc_skimming` 等其他類型不計）。欄位已對照 ThreatFox 官方 API 文件（2026-11-01）：`confidence_level` 為 0–100 整數、文件未定義各等級意義，門檻 75 為本專案決議；`get_iocs` 的 `days` 上限為 7，收集器使用 1；每次請求需 `Auth-Key` 標頭 |
+| `otx` | AlienVault OTX pulses，金鑰 `OTX_API_KEY` | B | 同上 |
+| `greynoise` | CVE 端點，金鑰 `GREYNOISE_API_KEY` | — | 社群方案不可用 CVE 端點，須視為 `unconfigured`；401 記 `error` |
+
+#### T4 OT／ICS
+
+| `key` | 取得方式 | 上限／視窗 | 可靠度 | 備註 |
+|---|---|---|---|---|
+| `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`），403 時改瀏覽器標頭重試 | `CSAF_CAP` 40；預算 120 秒 | A | 以 `ICSA-yy-ddd-nn` 或 `ICSMA-…` 為正規網址；2026-09 曾有通告整份撤銷、CVE 駁回的案例，須處理修訂 |
+| `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed |
+| `research_nozomi` | Google News 鏡像 | 8／30 | B | 同上 |
+| `research_team82` | Google News 鏡像（兩種查詢） | 10／30 | B | |
+| `research_sansics` | Google News 鏡像 | 6／30 | B | |
+| `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | |
+| `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | |
+| `ot_darkreading` | 僅 Google News 鏡像 | 8／14 | B | |
+
+#### T5 勒索／外洩
+
+| `key` | 取得方式 | 視窗 | 可靠度 | 備註 |
+|---|---|---|---|---|
+| `ransomware_live` | Ransomware.live API；最新清單只涵蓋約 4–5 天，另以 `countryvictims/TW` 補收臺灣受害者 | 14 天（`RANSOM_WINDOW_DAYS`） | **D** | 逐筆網址可得 |
+| `ransomlook` | RansomLook API | 14 天 | **D** | **不提供逐筆貼文網址**，單源項目一律落在 `/recent`，去重時不得以此網址合併 |
+
+兩者合起來的處理規則見 §7.3。
+
+#### T6 新聞／研究
+
+| `key` | 備註 |
+|---|---|
+| `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B |
+| `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn` 因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
+| `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
+| `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位 |
+
+新聞類通用要求（`news_relevant`）：須具資安語意才收錄；研究類與 Google News 鏡像須濾除行銷、課程、活動、獎項、徵才與站名頁。行銷字樣分兩級：一般行銷字樣在標題具威脅語意時不算行銷；網路研討會、高峰會、網站靜態頁一律排除。
+
+#### T7 社群／未驗證
+
+| `key` | 狀態 |
+|---|---|
+| `community` | `derived`：單一來源的未核實宣稱自動轉入人工複核佇列 |
+
+### 4.3 來源金鑰與組態
+
+| 名稱 | 種類 | 用途 | 缺少時 |
+|---|---|---|---|
+| `NVD_API_KEY` | Secret | NVD 提速 | 退回 6 秒間隔 |
+| `ABUSECH_AUTH_KEY` | Secret | ThreatFox | `unconfigured` |
+| `OTX_API_KEY` | Secret | OTX | `unconfigured` |
+| `GREYNOISE_API_KEY` | Secret | GreyNoise | `unconfigured` |
+| `HEALTHCHECK_PING_URL` | Secret（repo） | healthchecks.io 的 ping 網址；發布 job 部署完成後回報（決議 D-5） | 略過並警示，不影響收集；§15.2 記為風險 |
+| `RULESET_READ_TOKEN` | Secret（私有庫） | 規則漂移比對旁路名單 | 不比旁路並留警示 |
+| `ALERT_ASSIGNEE` | Variable（私有庫） | 告警單指派對象 | 指派給 repo 擁有者 |
+
+---
+
+## 5. 資料模型【A】
+
+所有檔案為 UTF-8 JSON。寫入須採「先寫暫存檔再取代」或等效的原子寫入；損毀的歷史檔必須使整輪中止（不得默默重置）。
+
+### 5.1 檔案總覽
+
+**所有檔案都在私有庫**。「屬於發布樹」欄指該檔會被部署到站台（`docs/`）。
+
+| 路徑 | 屬於發布樹 | 內容 | 保留 |
+|---|---|---|---|
+| `docs/data/latest.json` | 是 | 本輪儀表板資料 | 覆寫 |
+| `docs/data/history.json` | 是 | KPI 事件、輪次摘要、來源新鮮度 | 事件 120 天；輪次 180 筆 |
+| `docs/data/archive/YYYY-MM.json`、`archive/index.json` | 是 | 月封存與索引 | 項目 120 天 |
+| `docs/data/watchlist.json` | 是 | 監控名單（供前端比對） | 覆寫 |
+| `docs/data/run-status.json` | 是 | 收集狀態 | 覆寫 |
+| `docs/data/preempt-latest.json`、`preempt/YYYY-MM-DD.json`、`preempt/index.json` | 是 | 先制簡報（M5） | 日檔 120 天 |
+| `docs/index.html`、`style.css`、`app.js`、`assets/**`、`.nojekyll` | 是 | 前端 | — |
+| `collector/watchlist.json` | 否 | 監控名單來源檔（§5.8） | 永久 |
+| `collector/sop.json` | 否 | 處置對映組態（§6.6），可選 | 永久 |
+| `confirmations/confirmed_incidents.json` | 否（僅 §10.4 白名單欄位出現在卡片） | 確認清單 | 永久（含撤回） |
+| `state/kev-ransom-flags.json` | 否 | 上一輪 KEV 勒索旗標快照；與當輪資料同一次提交 | 覆寫 |
+| `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
+| `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
+| `state/diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
+| `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
+
+### 5.2 項目（Item）
+
+必備欄位（`latest.json.items[]` 與封存相同；封存另有 `firstSeen`／`lastSeen`）：
+
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| `id` | string(16) | 穩定識別碼；由 `make_id(…)` 雜湊；同一網址跨來源須穩定（`stabilize_ids_by_url`） |
+| `mergedIds` | string[] | 去重時被併入的其他 id |
+| `date` | ISO 8601 | 項目日期（非收集時間）；缺日期見 S-6 |
+| `dateInferred` | bool | 日期為推定 |
+| `title`／`summary` | string | 個資已遮蔽（§11.3） |
+| `url` | string | 正規網址 |
+| `tier` | 1–7 | 來源層級 |
+| `sourceKey` | string | 主要來源 |
+| `sources` | `{name,url}[]` | 全部來源（去重後合併） |
+| `corroboration` | int ≥ 1 | 非循環佐證數（§7.3） |
+| `tags` | string[] | 標籤（§6.1）；來源預設標籤另存 `sourceTags` |
+| `sectors` | string[] | `big5`／`semiconductor`／`electronics` |
+| `matchedCompanies` | `{id,zh,en,ticker?,sector}[]` | 監控名單命中 |
+| `assets` | string | 受影響資產／產品描述 |
+| `cve`／`cvss`／`epss`／`epssMeta` | | 弱點資料 |
+| `iocStats` | object | 僅 `threatfox` 彙總卡：`{total, byType, c2HighConfidence}`（§4.2） |
+| `kevDueDate`／`kevRequiredAction`／`kevRansom` | | KEV 資料 |
+| `victimName`／`victimCountry`／`group`／`claimGroup` | | 宣稱資料；`group` 為正規化集團名 |
+| `independentConfirmation`／`confirmationSources`／`claimStatus`／`confirmationRetractions` | | 確認資料，**只由確認清單導出** |
+| `unverifiedClaim` | bool | 是否為未核實宣稱（先制簡報只讀此欄位） |
+| `admiralty` | `^[A-F][1-6]$` | 例 `A1` |
+| `admiraltyBasis` | `{rel,relZh,relEn,cred,credZh,credEn}` | 兩軸各自的書面理由（防暈輪效應） |
+| `confidence` | enum | `confirmed`／`credible`／`unverified` |
+| `priority`／`priorityRule` | `P0..P3`／`R-*` | |
+| `action`／`owner`／`sla` | | SOP 對映（§6.6） |
+| `assessment` | `{confLevel,verify,twLevel,twNoteZh,twNoteEn,action,srcHealth}` | §6.7 |
+| `transitionStatus`／`transition`／`isNew` | | §6.9 |
+
+**欄位型別容錯**：從磁碟讀回的任何欄位（含 `source_ledger` 及其計數）型別錯誤時，不得使整輪中止；應視為缺值或 0。
+
+### 5.3 `latest.json` 頂層
+
+`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`watchlistMeta`。
+
+`items` 只含**顯示清單**（暗網項目有上限 60 筆，`DARKWEB_LIMIT`）；封存、歷史、先制簡報一律用**完整清單**。
+
+公開 JSON 頂層（`latest.json`、`history.json`、`run-status.json`、各日檔）**必須有 `schemaVersion`**（整數，結構不相容變更時遞增），使日後的獨立專案能安全地只讀本系統的公開資料（§8.3）。
+
+`kpis` 與 `trend.series` 的鍵 ＝ `ransomLeak`、`unverified`，加上監控名單各群組的 `kpiKey`（§5.8；預設資料集為 `big5`、`semi`、`ems`）。
+
+### 5.4 健康列（`health[]`）
+
+最小欄位：`key`、`tier`、`name_zh`、`name_en`、`status`（§4.1 S-3）、`items`（保留筆數）、`raw`（截斷前筆數）、`ms`、`error`（說明）、`http`。另可有 `truncated`、stale 標記與備註。
+
+### 5.5 `run-status.json`
+
+`generatedAt`（必須等於同輪 `latest.json.generatedAt`，否則前端不採用）、`sourcesOk`、`sourcesTotal`、`sourcesUnconfigured`、`criticalErrors[]`、`criticalStale[]`、`warnings[]`。警示內容須經公開化處理（移除 TLP 字樣、截斷到 200 字）。元件失敗（先制簡報、封存個資清理）以 `run_warning(component, key, message)` 記入。
+
+### 5.6 確認清單紀錄（`confirmations[]`）
+
+存放於 `confirmations/confirmed_incidents.json`（私有庫，不發布）。公開輸出只含 §10.4 白名單欄位，`note` 等其餘欄位不得出現在 `docs/` 的任何檔案。
+
+```jsonc
+{
+  "match": { "company": "英業達", "group": "qilin" },  // 亦可 id / cve；多條件 AND
+  "status": "confirmed",                               // confirmed | retracted | pending；其他值警示後忽略
+  "evidence_type": "VICTIM_STATEMENT",                 // VICTIM_STATEMENT | REGULATOR | LAW_ENFORCEMENT | INDEPENDENT_REPORTING
+  "evidence_urls": ["https://…"],                      // 至少一個
+  "confirmed_at": "2026-08-11T09:00:00+08:00",         // company 比對時必填
+  "confirmed_by": "CSIRT-A1",                          // 單位或代號，不得為個人姓名或聯絡方式
+  "note": "…",
+  "retracted_reason": "…", "retracted_at": "…"         // status=retracted 時必填，缺漏標 auditIncomplete
+}
+```
+
+**套用規則**：
+- 缺 `evidence_type` 或 `evidence_urls`：拒絕套用並警示。
+- 以 `company` 指認（未指定 `id`）：必須有有效 `confirmed_at`，否則拒絕（加了 `group` 也一樣）。覆蓋日期落在 `confirmed_at` 前 30 天（`CONFIRMATION_LOOKBACK_DAYS`）至後 14 天（`CONFIRMATION_REACH_DAYS`）的項目；同時指定 `group` 時後窗放寬為 45 天（`CONFIRMATION_GROUP_REACH_DAYS`）。
+- 項目本身必須是該公司**遭害**事件（提及該公司產品或市場的新聞不得掛上確認）。
+- `company` 可填監控名單正式名、別名或 id；`group` 以正規化寫法比對（`INC Ransom` ＝ `incransom`）。
+- 以 `id` 指認：不受時間窗限制；id 因正規化規則變更而遷移後，舊 id 仍須命中，並發 `[warn]` 提醒改用現行 id。
+- 一輪下來未命中任何項目的確認，發 `[warn]`。
+- 撤回：改 `status`，不得刪列；命中的卡片與封存項目顯示撤回紀錄。
+- 確認狀態**每輪重新自清單導出**（重判前先清空 `independentConfirmation`／`confirmationSources`／`claimStatus`／`confirmationRetractions`），避免撤回後自我增強。
+
+### 5.7 歷史事件（`history.events[id]`）
+
+```jsonc
+{ "date": "YYYY-MM-DD", "kinds": ["ransomLeak","big5","semi","ems","unverified"],
+  "title": "（前 120 字）", "priority": "P1", "companies": ["<公司 id>", …], "group": "<正規化集團名|空字串=未知>" }
+```
+`history` 另有 `runs[]`（每輪 `{ts,kpis,newCounts,prioCounts,confCounts,ok,total}`，保留 180 筆）、`sourceLastKept`、`sourceFirstSeen`、可選 `idAliases`（只保留確認／撤回列實際引用的舊 id）。
+
+### 5.8 監控名單（`collector/watchlist.json`）【C：通用化】
+
+監控名單是組態，不是程式。結構如下（欄位名為建議；預設資料集由既有 `watchlist.json` 的三個區段轉換而來）：
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "groups": [
+    { "id": "big5", "kpiKey": "big5", "zh": "電子五哥", "en": "Taiwan Big 5 electronics",
+      "subsectors": [],                                    // 可空
+      "companies": [ { "id": "inventec", "zh": "英業達", "en": "Inventec", "ticker": "2356",
+                       "aliases_zh": [], "aliases_en": [], "zh_exclude": [],
+                       "domains": [], "victim_aliases": [] } ],
+      "suppressKeywordOnly": ["electronics"] },            // §6.8 規則 7 的泛化
+    { "id": "semiconductor", "kpiKey": "semi", "...": "..." },
+    { "id": "electronics",   "kpiKey": "ems",  "...": "..." }
+  ],
+  "keywords": { "sector": {}, "msft": [], "taiwan": [], "ransom": [], "ot": [], "edge": [] }
+}
+```
+
+| 規則 | 說明 |
+|---|---|
+| 群組數量 | 不限（≥ 1）；每個群組對應一項 KPI（`kpiKey` 全域唯一，且不得為 `ransomLeak`、`unverified`） |
+| 前端文字 | 分頁標題、KPI 名稱、子產業標籤一律讀取 `watchlistMeta`，不得在前端寫死「電子五哥」等字樣 |
+| 預設資料集 | 電子五哥（廣達、仁寶、緯創、英業達、和碩）、半導體 18 家（子產業：晶圓代工、IC 設計、封測、記憶體、設備材料）、電子製造 18 家（子產業：EMS／ODM、品牌／系統、零組件／PCB、工業電腦） |
+| 公司欄位 | `id`、`zh`、`en`、`ticker`、中英別名、`zh_exclude`（排除誤中，如「美國巨頭」不是國巨）、`domains`（官方網域）、`victim_aliases`（整名相符的簡稱，如 UMC、MSI） |
+| 關鍵字表 | `sector`（群組或子產業的產業關鍵字）、`msft`、`taiwan`、`ransom`、`ot`、`edge`（邊界資產片語，如 vpn／ssl／email／secure web gateway） |
+
+**比對規則**（沿用既有行為，A 級）：
+- 英文別名以 ASCII 英數字界定邊界（緊貼中文字亦可比對）；中文別名以子字串比對並套用 `zh_exclude`。
+- leak-site 貼文**只**以受害者名稱比對；受害者名稱另比對官方網域與 `victim_aliases`。
+- `victim_aliases` 不得用於新聞全文比對（避免「UMC Health System」誤判）。
+
+**驗證**：預設資料集以 §13.11 的回放驗收，須與既有系統的 KPI 鍵與數值逐筆一致（AC-W02）。
+
+### 5.9 來源帳（source ledger）【B／C】
+
+來源帳用於 Admiralty 來源可靠度的歷史附註與人工覆核（§6.4.1）。原實作把人工欄位與機器欄位混存於 PCS 狀態檔；重製版**拆成兩個檔案、由不同角色寫入**，避免人工編輯與機器提交互相覆蓋：
+
+| 檔案 | 寫入者 | 每來源欄位 |
+|---|---|---|
+| `state/source-ledger-manual.json` | 分析師（經 PR） | `manual_reliability`（A–F）、`manual_basis`、`contradicted_claims`（無可機械判定的訊號，只能人工維護）、`confirmed_claims_adjustment`（對自動累計值的上修或下修差額） |
+| `state/source-ledger-auto.json` | 收集器（與當輪資料同一次提交） | `runs_observed`（觀測輪數）、`confirmed_claims`（依確認清單自動累計，撤回時扣除；leak-site 宣稱以正規化「集團｜受害者」去重計數） |
+
+- 有效的人工確認數 ＝ `confirmed_claims` ＋ `confirmed_claims_adjustment`。
+- 判定時使用的是**上一輪結束時**的帳（「昨日的帳」），本輪的累計在本輪判定之後才更新。
+- **營運可用率與內容正確率分開**：可用率（`runs_observed`）永遠不得單獨調高可靠度等級（INV-61）。
+- 撤回時，若該項目已滾出本輪，引擎無從得知，分析師直接改人工檔的調整值即可。
+- 欄位型別錯誤（非數字、非物件）一律視為 0 或空帳，不得使整輪中止（INV-29）。
+- **B 級提醒**：自動欄位的計算細節（原 `pcs._update_source_ledger`）我只讀了呼叫端，動工前請另行盤點。
+
+---
+
+## 6. 判定規則【A】
+
+判定在 `finalize(it, ctx)` 內依下列固定順序執行；重判（`refinalize`）須先剝除衍生標籤（§6.1）。
+
+```
+1 受害歸屬與監控名單命中 → 2 衍生標籤（taiwan/ot/msft/ransom/vuln）
+→ 3 確認清單套用 → 4 未核實宣稱旗標 → 5 Admiralty 評鑑（含 confidence）
+→ 6 優先序與規則代號 → 7 處置對映 → 8 評估欄位 → 日期轉字串
+```
+
+### 6.1 標籤
+
+| 標籤 | 來源 |
+|---|---|
+| 來源預設（`sourceTags`） | 收集器建立項目時指定，如 `kev`、`darkweb`、`ot`、`leak`、`exploited`、`credential`、`ioc` |
+| `taiwan`（衍生） | 台灣關鍵字命中、監控名單命中，或來源標記受害者國別為 TW 且內文未明寫為中國企業 |
+| `ot`（衍生） | `ot_keywords` 命中 |
+| `msft`（衍生） | 來源為 `psirt_msrc` 或 `msft_keywords` 命中 |
+| `ransom`（衍生） | `ransom_keywords` 命中 |
+| `vuln`（衍生） | 標題含 CVE／漏洞字樣，或「廠商產品遭駭」型標題；**例外**：標題同時具事件語意且有具名受害對象時，維持事件分類（漏報比誤報危險） |
+| `company-verify`（衍生） | 優先序規則為 `R-COMPANY-VERIFY` |
+
+**衍生標籤集合** `DERIVED_TAGS = {vuln, taiwan, ot, msft, ransom, company-verify}`；重判時剝除，但來源預設標籤與去重時併入的 `sourceTags` 不得剝除。
+
+### 6.2 受害歸屬
+
+- leak-site 項目：只以 `victimName` 比對監控名單；`victimName` 空白時只看標題，**不得**退回比對摘要（摘要是受害者簡介，常列客戶）。
+- 新聞項目：只歸給**標題**點名的公司；標題未點名者才退回全部命中；標題以產業別描述受害者時，才認摘要點名的公司。
+- 產業別（KPI 用）只取受害公司與產業關鍵字，不取順帶提及者（「Foxconn hit by ransomware」摘要提及 Quanta，不得同時計入電子五哥）。
+- 「提及監控名單公司」≠「該公司遭駭」：須具受害語意或結構性受害者（`is_incident`）才進 KPI 或升 P1 `R-WATCH-HIT`。
+- 摘要用於事件判斷時，採更嚴格門檻：出現漏洞情報或假設語氣片語即不採信。
+
+### 6.3 宣稱判定
+
+- `leak_claim` ＝ 監控名單命中 ∧（（含 `ransom`／`leak` 標籤 ∧ 含 `darkweb` 標籤）∨ 媒體轉述宣稱）。
+- 媒體轉述宣稱：標題含集團宣稱措辭（claims／lists／宣稱／點名…）且**無**受害者證實措辭。
+- 「同一宣稱」身分只看（正規化集團名，正規化受害者名）；兩個聚合器之間另須日期相近，受害者名稱可部分相符；leak-site 卡與新聞卡之間另須落在同一時間窗，新聞認不出集團時可與窗內任一集團的宣稱視為同一宣稱。
+- 集團名正規化後再產生宣稱 id（`Storm`＝`storm`、`incransom`＝`inc ransom`）；非拉丁文字受害者名稱保留比對；正規化為空者以雜湊表示且**不參與**交叉比對。
+- 正規化規則變更造成 id 遷移時，必須同步遷移上一輪、封存、歷史與別名表；遷移前的 id 不得讓整批宣稱被判 `NEW`。
+
+### 6.4 Admiralty 評鑑
+
+#### 6.4.1 來源可靠度（評來源，不看本則內容）
+
+| 條件（依序） | 可靠度 |
+|---|---|
+| 無網址且摘要長度 < 10 | 整體評為 **F6**，`confidence = unverified`，結束 |
+| `sourceKey` ∈ {`cisa_kev`,`twcert`,`cisa_ics`,`cert_jpcert`,`cert_certeu`,`cert_enisa`,`cert_nukib`,`nvd`,`euvd`} | **A** |
+| `sourceKey` 以 `psirt_` 開頭 | **B** |
+| 以 `research_` 開頭 | **B** |
+| ∈ {`news_bleeping`,`news_therecord`,`news_securityweek`,`news_hackernews`,`news_databreaches`,`ot_securityweek`,`ot_darkreading`} | **B** |
+| ∈ {`news_csn`,`news_reuters`,`ot_industrialcyber`,`twcert_news`} | **C** |
+| ∈ {`threatfox`,`otx`} | **B** |
+| ∈ {`ransomware_live`,`ransomlook`} | **D** |
+| 其他 | **C**（保守起評） |
+
+**來源帳覆蓋**（§5.9）：若來源可靠度不是 A，且來源帳有人工填入 `manual_reliability`（A–F）**與** `manual_basis`（非空）→ 採人工值；否則若有來源帳，僅在理由後附註歷史（觀測輪數、人工確認數、反駁數），**不得**單憑可用率調整等級（營運可用率 ≠ 內容正確率）。
+
+#### 6.4.2 資訊可信度（評本則主張，不得引用來源等級作理由）
+
+| 條件（依序，首個命中） | 可信度 |
+|---|---|
+| 確認清單已獨立確認 ∧ 非 `darkweb` | **1** |
+| **國別矛盾**：`victimCountry = TW` ∧ 內文含中國企業字樣（`CHINA_MARKERS`）∧ 無臺灣關鍵字 ∧ **未命中監控名單** ∧ **無獨立確認**（決議 D-3） | **5**（來源標臺灣、內文卻明寫中國企業，與既有資訊矛盾，國別衝突逕行排除；優先於 `kev`／`darkweb` 等後續列，雙聚合器佐證亦不改變） |
+| 含 `kev` 標籤 | **1**（KEV 收錄門檻即含原廠確認與多方獨立遙測） |
+| 含 `exploited` 標籤 | **1** |
+| 來源為官方集合或 `psirt_*` | **2**（第一手文件，不需佐證） |
+| 含 `darkweb`：獨立確認 | **1** |
+| 含 `darkweb`：`corroboration ≥ 2`（雙聚合器） | **3**（受害者官方確認前上限 3） |
+| 含 `darkweb`：其餘 | **4**（單一宣稱） |
+| 來源為 `threatfox`／`otx` | **3**（偵測比對用，不代表特定組織遭入侵） |
+| `corroboration ≥ 2` | **3**（自動化無法排除循環轉載，不得評 1） |
+| 其他 | **3**（暫時性評分） |
+
+> 註：可信度 5 目前只由「國別矛盾」產生（決議 D-3；以 2026-05～10 封存計，影響 1 筆）；6 仍只由 F6 路徑產生。零日／新型 TTP 與既有認知矛盾但來源 A–B 者，舊版日報流程規定評 3 並標 `[Novel-ReviewRequired]`，收集器未實作，重製可略。
+
+#### 6.4.3 信心分級（單一真相來源）
+
+`confidence = confirmed` 若 `cred ≤ 2`；`credible` 若 `cred = 3`；`unverified` 若 `cred ≥ 4`。
+
+### 6.5 全球優先序判定（首個命中即定案）
+
+先計算：
+- `watch_hit` ＝ `matchedCompanies` 非空
+- `ransomish` ＝ 含 `ransom` 或 `leak` 標籤
+- `is_vuln` ＝ 含 `vuln` 標籤
+- `leak_claim` ＝ §6.3
+- `independently_confirmed` ＝ `independentConfirmation` 為真，或 `claimStatus = Confirmed-CompanyCompromise`
+
+| # | 條件 | 優先序 | 規則代號 |
+|---|---|---|---|
+| 1 | 含 `kev` ∧ `kevRansom` | **P0** | `R-KEV-RANSOM` |
+| 2a | `leak_claim` ∧ ¬`is_vuln` ∧ `independently_confirmed` | **P0** | `R-WATCH-RANSOM-CONFIRMED` |
+| 2b | `leak_claim` ∧ ¬`is_vuln` ∧ ¬`independently_confirmed` | **P1** | `R-COMPANY-VERIFY`（2 小時複查；`claimStatus = Unverified-CompanySpecific`） |
+| 3 | `watch_hit` ∧ `ransomish` ∧ ¬`is_vuln` ∧ `independently_confirmed` ∧ `is_incident` | **P0** | `R-WATCH-RANSOM-CONFIRMED` |
+| 4 | 含 `kev` | **P1** | `R-KEV` |
+| 5 | 含 `exploited` | **P1** | `R-EXPLOITED-AUTH` |
+| 6 | `watch_hit` ∧ ¬`is_vuln` ∧ `confidence ∈ {confirmed, credible}` ∧ `is_incident` | **P1** | `R-WATCH-HIT` |
+| 7 | `watch_hit` ∧ `is_vuln` | **P2** | `R-WATCH-VULN` |
+| 8 | `confidence = unverified` | **P3** | `R-UNVERIFIED` |
+| 9 | `epss ≥ 0.5` | **P2** | `R-EPSS-HIGH` |
+| 10 | `cvss ≥ 9.0` ∧ 標題＋資產＋摘要命中 `edge_keywords` | **P2** | `R-CVSS-EDGE` |
+| 11 | `sourceKey = twcert` ∧ `is_vuln` ∧ `cvss ≥ 9.0` | **P2** | `R-TVN-CRITICAL`（不需邊界關鍵字） |
+| 12 | 含 `ot` ∧ `confidence = confirmed` ∧ `tier ∈ {1,2,4}` | **P2** | `R-OT-ADVISORY` |
+| 13 | （`taiwan_content` ∨ `sectors` 非空）∧ `ransomish` | **P2** | `R-TW-RANSOM-CONTEXT` |
+| 14 | 其餘 | **P3** | `R-RESEARCH` |
+
+**規則補充**：
+- `taiwan_content`：`twcert` 來源一律為真；其餘須看內容（台灣關鍵字、監控名單命中、或可信的 `victimCountry = TW`）。**不得**使用「來源預設 `taiwan` 標籤」（TWCERT/CC 轉載的國際指引不算涉臺）。
+- 官方通告或媒體報導本身**不構成**獨立確認：即使可靠度 A 且評為已證實，監控名單公司的勒索事件仍只到 `R-WATCH-HIT`（P1）。
+- 提及勒索的產品／市場新聞，即使掛上確認也不得升 P0（須通過 `is_incident`）。
+- 雙聚合器交叉（D3）仍為 `R-COMPANY-VERIFY`，不得升 P0。
+- **P0 的唯一入口**：`R-KEV-RANSOM`（機器判定）與確認清單（人工）；先制簡報等衍生模組不得改寫全球優先序。
+- **規則 8 先於規則 9 是刻意的**（決議 D-1）：`confidence = unverified` 的項目一律 `P3`／`R-UNVERIFIED`，即使 EPSS 偏高。EPSS 描述的是 CVE 而非宣稱本身，不得替不可信的來源背書。實測 2026-05～10 封存 5,694 筆中，945 筆未核實項目全是勒索宣稱、無 CVE，沒有任何一筆 EPSS ≥ 0.5，所以順序目前沒有實際影響；同一批封存中 `R-EPSS-HIGH`、`R-WATCH-HIT`、`R-WATCH-RANSOM-CONFIRMED` 也從未觸發，這幾條規則須靠固定資料測試鎖住。
+
+#### 6.5.1 KEV 勒索旗標翻轉
+
+- 以私有快照 `state/kev-ransom-flags.json`（`{updatedAt, flags{cve:flag}, flips{cve:偵測時間}}`）與本輪 KEV 目錄比對；既有條目 `knownRansomwareCampaignUse` 由非 `Known` → `Known`，視為新事實：自偵測起補回 60 天（`flips` 保留 60 天且基準仍為 `Known` 者）並依 #1 升 P0。補進的項目沿用原 id（封存中的原卡片就地升級），日期取偵測時點，原收錄日另記於 `kevRansomFlip`。
+- **首次執行**（無基準）不回報翻轉：無從得知旗標何時改變，不得把整份目錄既有的 `Known` 當成新翻轉。
+- 本輪 KEV 取得失敗（目錄為空）時**不得**動快照，否則下一輪會把全目錄當成首次執行。
+- **結構異常**（`kev_flag_anomaly`）：目錄無有效條目；欄位缺失超過一半；或上一輪基準有 `Known` 而本輪全目錄 `Known` 為 0。此時保留上一輪基準、本輪不判定翻轉，且 60 天視窗內條目的勒索旗標沿用上一輪（否則 P0 整批降 P1、下一輪又整批升回）。
+- **數量異常**：單輪翻轉數 > 20（`KEV_FLIP_SUSPECT_THRESHOLD`，嚴格大於）視為疑似目錄或基準異常：不補進 P0、保留上一輪基準。
+- 以上兩種異常都要：來源 `cisa_kev` 記降級備註並在 `run-status` 加入警示（`run_warning("source","cisa_kev",…)`）。若確屬 CISA 大量改標，由人刪除快照檔以當輪目錄為新基準（不補進）。
+
+### 6.6 處置對映（SOP T-01～T-08）
+
+依序，首個命中：
+
+| 條件 | 處置代號 | Owner | 初動 SLA |
+|---|---|---|---|
+| 規則 `R-COMPANY-VERIFY` | `T-05-VERIFY` | CSIRT／CTI 分析師 | 2h 複查 |
+| `kev` ∧ 標題＋資產命中 `edge_keywords` | `T-01` | SOC → IT 基礎架構 | 24h |
+| `ot` ∧（`kev` ∨ `tier ∈ {1,4}`） | `T-02` | OT 據點資安窗口 | 24h 評估／72h 落地 |
+| `credential` | `T-03` | SOC／IAM | 4h |
+| 有監控名單命中，或（`ransom` ∧ `taiwan`） | `T-05` | CSIRT | 24h |
+| `kev` | `T-01` | SOC → IT 基礎架構 | 24h |
+| `darkweb` | `T-05` | CSIRT（人工複核） | 24h |
+| 含 `ioc` ∧ `sourceKey = threatfox` ∧ `iocStats.c2HighConfidence > 0` | `T-06` | SOC L2（Detection Queue） | 24h |
+| 含 `ioc`（其餘 IOC 類，含高信心 C2 為 0 的 ThreatFox 彙總卡與 OTX 彙總卡） | `T-04` | SOC → IT 基礎架構 | 24h |
+| 其餘 | `HUNT` | SOC L2（Detection Queue） | 本週 |
+
+> **保留代號**：`T-07`（暴露面收斂）與 `T-08`（移交 PSIRT、CRA 通報）需要企業資產或產品脈絡，已隨 PCS 移出範圍，**任何輸入下都不得被指派**；`T-03` 有觸發條件（`credential` 標籤），但目前沒有任何來源會設定該標籤（封存 0 筆），規則須可測試、實際上休眠。各代號的文字、Owner、SLA 見附錄 F。`T-04`、`T-06` 的 Owner 與 SLA 已於決議 D-6 確認（`T-06` 的 SLA 由前端字典的「15 分鐘級」改為 24h，因為本系統不執行阻擋）。保留代號的處理已於決議 D-8 確認。Owner 與 SLA 的字串一律以附錄 E 黃金檔為準（全形與半形標點差異以黃金檔為準）。
+>
+> **本系統不執行阻擋**：`T-04`、`T-06` 只是處置建議與責任歸屬，卡片不攜帶逐筆 IOC。
+>
+> 本表為預設值：處置代號、Owner 與 SLA 的文字可由組態覆寫（`collector/sop.json`），**條件的順序不可變**。
+
+### 6.7 評估欄位（`assessment`，皆由評鑑與既有欄位決定性導出，不推論）
+
+| 欄位 | 規則 |
+|---|---|
+| `confLevel` | `cred = 1` → 高；`cred = 2 ∧ 可靠度 ∈ {A,B}` → 高；`cred = 3 ∧ 可靠度 ∈ {A,B,C}` → 中；其餘 → 低 |
+| `verify` | `cred ≤ 2` → 已核實；`cred = 3` → 需人工覆核；`cred ≥ 4` → 未核實 |
+| `twLevel` | 有監控名單命中 → 高；`twcert` → 高；**國別未與內文矛盾**（`victimCountry = TW`，且內文沒有中國企業字樣或有臺灣關鍵字，即 `_country_tw`）→ 高；內容涉臺 → 中；`twcert_news` → 低；含 `taiwan` 標籤 → 中；有 `sectors` → 低；其餘 → 無。【V-1：舊實作直接看 `victimCountry`，會讓被判國別矛盾的項目仍顯示「高」】 |
+| `action` | 依序：`R-COMPANY-VERIFY` → 「2h 內複查(不得宣告遭入侵)」；**處置代號為 `T-04` 或 `T-06` → 「建議納入日報」**【V-1】；P0 → 建議立即告警；P1 → 建議納入日報；P2 → 若 `twLevel ∈ {高,中}` 或含 `kev` 則建議納入日報，否則 `cred ≥ 3` 需交叉驗證、否則僅記錄；P3 → `cred ≥ 4` 需交叉驗證、否則僅記錄。此欄在 `assign_action` 之後計算。 |
+| `srcHealth` | 來源狀態 `ok`／`derived`／無資料 → `OK`；`unconfigured` → `Not configured`；其餘 → `Error` |
+
+### 6.8 KPI 事件分類（`event_kinds`）與計數
+
+**分類**（回傳 KPI 類別集合）：
+
+1. 含 `vuln` → 空集合（產品有漏洞 ≠ 公司遭駭）。
+2. 無 `sectors` 且無監控名單命中 → 空集合（臺灣但非監控產業的事件仍顯示於臺灣／暗網分頁，不計 KPI）。
+3. `confidence = unverified` 或 `unverifiedClaim` 為真 → `["unverified"]`（獨立計數，不混入其他 KPI；雙聚合器 D3 也在此，不得計入遭駭事件）。
+4. 非 `is_incident` → 空集合。
+5. 含 `ransom`／`leak` → 加入 `ransomLeak`。
+6. 依受害公司與產業關鍵字，把所屬監控群組的 `kpiKey` 加入集合（預設資料集：`big5`→`big5`、`semiconductor`→`semi`、`electronics`→`ems`）。
+7. 若群組 A 的 `suppressKeywordOnly` 含群組 B，且受害公司中有 A 的公司、卻沒有 B 的公司 → 移除只由產業關鍵字帶入的 B（預設資料集：電子五哥事件不重複計入電子製造）。【C：泛化自既有的寫死規則】
+
+**計數**：
+- 視窗：今天往回 29 天，共 30 天（`KPI_WINDOW_DAYS = 30`）；未來日期事件不計；與走勢圖同一組天數。
+- 「件」：同一組監控公司、同一 KPI 類別，距該件**首則**報導 7 天內的多則報導併為一件（`INCIDENT_MERGE_DAYS`）；無監控公司（僅產業命中）者各自計件。
+- `unverified`：同一公司被**不同集團**宣稱是不同宣稱；同一公司的宣稱依「集團＋時間窗」判定是否為同一宣稱；無 `group` 欄位的舊紀錄各自計件；`group` 空字串＝新聞認不出集團，可與窗內任一集團合併。
+- 走勢：每件記在其首則報導日。
+- 重判後不再構成事件者，必須自 `history.events` 移除；事件資格一律以 `event_kinds` 為單一判準，不得再以標題字樣二次清除。
+
+### 6.9 升降級與 NEW
+
+- 順位：優先序 `P3 < P2 < P1 < P0`；信心 `unverified < credible < confirmed`。以（優先序, 信心）元組比較：變大 → `ESCALATED`；變小 → `DE-ESCALATED`；相同 → `ONGOING`。
+- 比較基準：先看上一輪 `latest.json`；上一輪沒有該 id 者，改與**封存的最後判定**比較；兩者都沒有才是 `transitionStatus = NEW`。
+- `transition.changedAt`：變化時為本輪時間；`ONGOING` 沿用上一次實質變更時間（缺則以本輪立基，避免 `null` 傳播）。
+- `isNew`（流量，非存量）：該 id 不在（封存 ∪ 上一輪）已知集合內，且已知集合非空。來源失敗一輪、暗網顯示上限截掉的宣稱回來時**不得**整批判 `NEW`。`isNew` 只用於主儀表板項目。
+- `newCounts` 只計入顯示清單內的項目。
+
+### 6.10 去重與合併
+
+- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題）。
+- 保留優先來源：`cisa_kev` > `euvd` > `nvd` > `twcert` > `psirt_msrc` > `psirt_fortinet` > `cisa_ics`。
+- 被併入者：其 `sources` 併入主項目；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
+- 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判。
+- 通用網址（`ransomlook.io/recent`、`ransomware.live` 首頁）不得作為合併鍵。
+
+### 6.11 保留機制
+
+監控名單廠商的**產品漏洞**（`vuln` ∧ 有 `matchedCompanies`），若滾出來源視窗，自上一輪與封存延續保留 30 天；延續前必須先以現行規則重判（重判副本不得改動上一輪項目，因其為升降級比較基準），且只有被加回 `latest.json` 者的確認命中計入本輪。
+
+### 6.12 暗網顯示上限與降噪
+
+- 顯示清單的暗網項目上限 60 筆；其餘仍進封存、歷史、先制簡報。
+- 暗網頁預設只顯示「臺灣或監控名單相關」，可切換全部。
+
+### 6.13 規則變更紀律【C】
+
+適用範圍：任何改變 §5.6（確認清單套用規則）、§6.4（Admiralty 表）、§6.5（優先序規則表）、§6.6（處置對映）、§6.7（評估欄位）、§6.8（KPI 分類）、§6.9（升降級）的變更。以上各表**全部**由黃金檔（附錄 E）機械保護（決議 V-3）。
+
+- **一律經 PR**。說明內文（body）必須有三節：「變更內容」「還原方式」「連帶影響的項目」，並附**回放差異報告**。
+- **回放差異報告由工具產生**（決議 V-2）：同一批輸入分別跑舊、新兩版判定層，逐項列出差異。欄位涵蓋判定層全部輸出：`priority`、`priorityRule`、`admiralty`、`confidence`、`action`、`owner`、`sla`、`assessment.*`（含 `twNote*`）、`transitionStatus`，另列 KPI 鍵的數值差異。CI 核對說明內文所附的差異筆數等於工具實際輸出的筆數（AC-C09）。
+- **擁有者可自行合併**，不要求第二人核准（決議 6）；但驗證 check 必須通過，其中含說明內文檢查（AC-C01、AC-C09）、規則表黃金檔（AC-C03、AC-C07、AC-C08）與黃金檔驅動測試（AC-C05、AC-C06）。
+- **提案與實施分開**：同一個 PR 不得同時「新增規則」與「為單一項目破例」。不得為單一項目逐卡改規則；唯一逐卡機制是確認清單。
+- **`rulesVersion`**：版本字串（`YYYY-MM-DD` 加可選字母）寫入 `latest.json` 頂層。規則以**宣告式資料表**定義（順序、代號、優先序、條件說明、參數；條件函式另掛），黃金檔 `tests/golden/rules-table.json` 由該資料表序列化（不含函式），內容見附錄 E。版本與黃金檔的關係：程式內版本必須等於黃金檔版本；PR 相對 `main` 改動了黃金檔內容就必須遞增版本，反之遞增版本也必須有內容變更（AC-C03、AC-C08）。
+- 封存每輪以現行規則重判，因此規則變更會改寫封存的判定欄位。這是已知行為，回放報告必須列出此影響。
+
+---
+
+## 7. 收集流程與狀態更新【A】
+
+### 7.1 主流程（`main()` 順序，不得任意調換）
+
+0. **載入私有輸入**（確認清單、來源帳；檔案缺失或 JSON 損毀 → 整輪中止，INV-50）。
+1. 設定整輪期限。
+2. **封存個資清理**（任何封存讀取之前）；失敗只記 `privacy` 警示，不中止。
+3. 讀上一輪項目；清理其個資；讀歷史（損毀 → 中止整輪）；清理歷史個資。
+4. 建立 id 別名表；遷移上一輪的宣稱 id（集團名正規化）。
+5. 讀封存（`archive_before`，120 天）。
+6. 收集：KEV → KEV 勒索旗標翻轉 → `twcert` → `twcert_news` → `cisa_ics` → PSIRT → NVD → EUVD → Ransomware.live → RansomLook → **雙聚合器交叉** → RSS 群 → ThreatFox／OTX（有金鑰時）。
+7. 其餘固定健康列：`threatfox`、`otx`、`greynoise` 缺組態時記 `unconfigured`；`community` 記 `derived`。範圍外的來源（§0）不列入健康表。
+8. **EPSS 富化**（所有帶 CVE 的項目，須在判定前）；GreyNoise 富化（有金鑰時，僅 KEV）。
+9. 記錄 `sourceTags`；以網址穩定 id；暗網項目延續佐證證據。
+10. 以先前已知日期回填無日期項目。
+11. 建立判定脈絡（確認清單與來源帳於此併入）。
+12. `finalize` 全部項目。
+13. 保留機制（§6.11）。
+14. 去重（§6.10）。
+15. 升降級（§6.9）。
+16. 排序：先依日期新→舊，再依（優先序, −監控名單命中數, 臺灣相關優先）穩定排序。
+17. 計算 `isNew`；更新封存（含 id 別名遷移）；暗網截斷（§6.12）。
+18. 遷移歷史 id；持久化必要別名；重驗歷史事件；標記來源新鮮度；更新歷史事件；計算 KPI 與走勢；追加 `runs`（保留 180）。
+19. 寫 `latest.json`。
+20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
+21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`、來源帳自動欄位。
+22. 確認清單診斷（某筆一輪下來未命中、撤回稽核欄位不完整、舊 id 登錄）寫入 `state/diagnostics.json`，由告警流程開 `confirmation-review` 單；**不得**寫入任何 `docs/` 檔案。
+23. **最後**寫 `run-status.json`（先制簡報等元件都跑完，警示才完整）。
+
+### 7.2 封存
+
+- 以月份分檔；每輪對 120 天內項目**以現行規則重判並回寫判定欄位**（`tags`、`sourceTags`、`matchedCompanies`、`sectors`、`priority`、`priorityRule`…）。
+- 合併同 id 紀錄時：`firstSeen` 取最早、`lastSeen` 取最晚、來源合併、佐證數取歷史最大值。
+- `archive/index.json`：`{months:[{month,count}], updatedAt}`。
+- 歷史會補回規則修正後才認得的事件（120 天保留期內）。
+
+### 7.3 雙聚合器交叉（`cross_verify_darkweb`）
+
+- 同一宣稱同時出現在兩個聚合器 → `corroboration = 2`，來源合併。
+- 只出現在任一聚合器者以單源未核實保留；其中一方當輪失敗時不得遺漏。
+- 宣稱日期早於某聚合器本輪清單涵蓋期時，其缺席視為**未知**（非「沒有」）：佐證數沿用上一輪與封存的歷史最大值、來源合併，不會因清單輪替掉回 D4。
+- 交叉比對整體失敗 → 保留 Ransomware.live 單源結果並記警示。
+- 任一聚合器的敗筆單筆處理，不得使整批失敗。
+
+### 7.4 提交與發布
+
+**收集 job**
+
+1. 測試與編譯檢查（單元測試、`py_compile`、`node --check`、煙霧測試）。測試只用固定資料，**不得使用任何機密**（INV-53）。
+2. 公開守門（§10.1 檢查 1–4）——**必須在提交之前**。
+3. 提交 `docs/data/`、`state/`；無變更則結束。
+4. 走 §3.4 的 PR 流程（`main`）。
+5. 外部存活回報（可選但強烈建議；URL 從標準輸入交給 `curl`，失敗只警示）。
+
+**發布 job（`needs: collect`；也可因 `docs/` 或發布相關檔案變動而獨立觸發）**
+
+1. 取 `main` 最新內容 → 重驗前端（`node --check`、煙霧測試）→ 公開守門（檢查 1–4）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
+2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
+3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。
+
+部署失敗不得使資料提交失敗（INV-54）。
+
+---
+
+## 8. 衍生產出
+
+### 8.1 先制簡報【B】（M5）
+
+由當期範圍內已核實情資**決定性**編譯，無 LLM 參與；有日報與週報兩種期間。
+
+- 結構：Gartner 3D（Deny／Deceive／Disrupt）＋ CTEM／PEM，八段式 SOC 簡報。
+- 當期範圍一律以**項目日期**判定；非 leak-site 項目另須「本輪首次觀測」才進視窗。
+- 未核實的 leak-site 與媒體轉述宣稱只列入「待釐清」。
+- 風險等級只計入**監控名單或臺灣相關**的未核實宣稱。
+- 勒索集團活躍度依正規化集團名統計貼文數，並標明為未核實宣稱。
+- 沒有 CMDB／ASM 證據時只要求盤點，**不得**宣稱企業已有或逾期資產。
+- 輸出欄位：`period`、`periodLabel`、`windowStart`／`windowEnd`、`risk`／`riskReason`、`scopeNote`、`counts{scoped,p0,kevRansom,overdue,overdueBenchmark,twRelated,unverified,unverifiedRelevant}`、`execSummary[]`…
+
+### 8.2 每月人工評鑑（已移出範圍）
+
+決議 D-4：不實作。分層抽樣、人工標註、加權精確率／召回率與 `evaluation-pending` 告警全部移出，見 §8.3。品質把關改靠回放驗收（§13.11）、固定資料測試與規則變更紀律（§6.13）。
+
+### 8.3 範圍外與接縫
+
+**範圍外（另立專案）**
+
+| 原功能 | 原檔案 | 重製版處置 |
+|---|---|---|
+| PCS 先制預警引擎 | `pcs.py`、`pcs_config.json`、`state/pcs-state-v3.json`、`docs/data/pcs*` | 不實作；前端「🧪 實驗性」分頁、`PCS-PUB-*` 報告 id、PCS 落後示警全部移除 |
+| 實驗 II 每日日報與機械查核 | `expii_*`、`reports/`、AI 排程 | 不實作；`TLP:AMBER` 資料路徑、P1 層級與名額規則、`RULES_VERSIONS` 版本機制、易位歸因全部移出 |
+| 企業脈絡 | `pcs_config.json` | 不實作；沒有企業資產脈絡，全球優先序不表示本企業暴露 |
+| OSV／GHSA 供應鏈查詢 | `collect_osv` | 不實作（依賴企業 SBOM 脈絡） |
+| 每月人工評鑑 | `evaluate.py`、`evaluation/`、`evaluation-pending` 告警 | 不實作（決議 D-4）；分層樣本、盲標流程、加權統計、`evaluation-latest.json` 全部移出 |
+| Shadowserver、X 帳號監控 | — | 不列入健康表 |
+
+**接縫（今日不實作，但設計時必須不堵死）**
+
+- **S-a 資料契約穩定**：項目欄位（§5.2）、`latest.json`、月封存、`run-status.json` 皆有 `schemaVersion`；結構不相容變更必須遞增。
+- **S-b 單向**：後續專案只能**讀**本系統的公開資料，或在自己的私有儲存庫運作；不得回寫本系統的儲存庫或站台。
+- **S-c 命名不衝突**：全球優先序（P0–P3）語意不變；後續專案若有自己的優先序，須明確命名，避免「單說 P1」的歧義（既有術語表已指出此問題）。
+- **S-d 保留欄位**：`kevRansomFlip`、`unverifiedClaim`、`claimGroup`、`admiraltyBasis` 等供下游使用的欄位維持穩定。
+- **S-e 封存可供日後抽樣**：月封存中的 `priority`、`priorityRule`、`admiralty`、`transition` 維持穩定，使日後若恢復人工評鑑，不需要改動本系統。
+
+---
+
+## 9. 前端需求【B】
+
+### 9.1 分頁（以 URL hash 切換）
+
+| `id` | 內容 |
+|---|---|
+| `overview` | 值班分析師橫幅、營運概況、分區磚、最新高風險 |
+| `p1` | P0／P1 清單（導覽徽章顯示件數） |
+| `tw` | 臺灣專區 |
+| `ot` | OT／ICS 官方預警與研究資源＋清單 |
+| `dark` | 暗網（預設只顯示臺灣或監控名單相關，可切換全部） |
+| `msft` | 微軟專區 |
+| `sector` | 監控群組總覽（預設資料集即電子業）：各群組 KPI、30 日走勢、監控範圍、勒索面板、各子產業清單、監控名單廠商產品漏洞 |
+| `preempt` | 先制簡報（日／週，日期選擇，可列印；M5） |
+| `archive` | 封存（月份、搜尋、優先序與信心篩選） |
+| `sources` | 來源健康、排程資訊、Admiralty 說明、方法論 |
+
+### 9.2 必備行為
+
+| # | 要求 |
+|---|---|
+| F-1 | 每 5 分鐘重抓 `latest.json`；有新資料才重繪，並**保留**分頁、篩選、捲動位置 |
+| F-2 | 燈號依新鮮度顯示 `LIVE`／`STALE`／`OFFLINE`（依 `generatedAt` 與逾時門檻，不得寫死 LIVE） |
+| F-3 | 主資料載入失敗：頁首顯示錯誤並可重試；隱藏依賴主資料的區塊，不顯示空殼；失敗的月封存不得被快取 |
+| F-4 | `run-status.json` 僅在 `generatedAt` 與 `latest.json` 相同時採用；顯示關鍵來源錯誤與逾 stale 門檻項目 |
+| F-5 | （保留編號；原 PCS 落後示警隨 PCS 移出範圍，見 §0） |
+| F-6 | 中英雙語切換（先制簡報與健康表備註僅中文）；所有時間顯示臺北時區 |
+| F-7 | 每張卡顯示：優先序＋規則代號、信心三色（已證實＝綠實線、可能＝黃、未核實＝洋紅虛線，各附獨立圖示，不得只靠顏色）、Admiralty 晶片（桌面 hover、手機點擊可查看兩軸依據）、證據來源與佐證數、升降級標示、處置建議／Owner／SLA、EPSS 的 probability＋`score_date`＋模型版本 |
+| F-8 | `🔥` 只用於已獨立確認的 P0 勒索事件；`P1` 待驗證宣稱照樣置頂但標「待驗證」，不以 `🔥` 強調 |
+| F-9 | 所有來自資料的字串必須**跳脫**後才進 DOM（煙霧測試須含惡意字串案例） |
+| F-10 | 行動裝置版面（底部導覽需有完整可及名稱）、列印／PDF 可讀、尊重「減少動態效果」設定 |
+| F-11 | 存取 `localStorage` 可能丟例外（隱私模式、沙箱），不得因此使整支腳本停擺 |
+| F-12 | 「立即巡檢」只在瀏覽器端直連**允許 CORS** 的公開來源，不使用公共代理；結果不併入正式資料、KPI 或優先序 |
+| F-13 | 值班分析師（吉祥物）輪值為可選裝飾，不得影響任何資料呈現；重製時可略 |
+| F-14 | 免責聲明常駐：leak site 宣稱不代表事實，未核實情資不應直接觸發處置動作 |
+| F-15 | 群組分頁的名稱、KPI 標籤、子產業標籤一律讀取 `watchlistMeta`，不得寫死「電子五哥」等字樣；監控群組數量不同時版面仍須正常（§5.8） |
+
+---
+
+## 10. 發布與機密邊界
+
+### 10.1 公開守門（原「TLP 閘門」）【C】
+
+守門對象是 `docs/` 發布樹。單庫架構下，邊界靠兩件事：**部署 artifact 只含 `docs/`**（§3.5 R-1），以及**發布前守門**（本節）。
+
+| # | 檢查 | 時機 |
+|---|---|---|
+| 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`、`.nojekyll`，且 `data/` 的檔名符合已知模式 | 收集 job（提交前）、發布 job（發布前） |
+| 2 | **鍵名白名單**：`run-status.json` 只能有已知鍵 | 同上 |
+| 3 | **標記掃描**：以 Unicode NFKC 正規化、解 HTML 實體與 JS 跳脫後，比對 TLP 欄位與標記類鍵名（`marking`／`classification`／`distribution`／`handling`／`sensitivity`…）的 `AMBER`／`RED`／`GREEN` 與 `Internal`／`Confidential` 等分級值。折疊同形字母、URL／CSS 跳脫解碼為**可選強化** | 同上 |
+| 4 | **私有比對**：與 `docs/` 以外的私有內容（`confirmations/`、`state/`）做位元組、正規化 JSON 與子物件比對，任何重疊即失敗；確認清單改比對「非白名單欄位的值」（如 `note`、`retracted_reason`）是否出現在 `docs/` | 同上 |
+| 5 | **部署後核對**：公開站台 `latest.json` 的 `generatedAt` 等於剛部署者 | 發布 job（部署後；只警示） |
+
+- 檢查 1–4 任一失敗：收集 job 不得提交；發布 job 不得部署，站台維持上一份。
+- 日後拆庫時，檢查 5 會升級為「檔案清單與雜湊核對」（§3.5）。
+
+### 10.2 儲存庫與權限
+
+- 儲存庫必須維持 **Private**：它含程式、確認清單與來源帳。改為 Public 等同公開全部內容與 git 歷史，因此每日檢查，非 Private 即開 `repo-visibility` 單；查詢失敗屬「無法判定」，僅留工作流程警示。
+- `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員（緊急修復）。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，每日與線上比對漂移。
+- 啟用 secret scanning 與 push protection、Dependabot（只管 Actions 版本）；第三方 Actions 一律以完整 commit SHA 固定。
+- Actions 預設 `permissions: {}`；收集 job 僅持 `contents`、`pull-requests`、`actions` 寫入；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的步驟拿不到它。
+- **發布 job 的權限僅限** `contents: read`、`pages: write`、`id-token: write`，且不持有任何跨儲存庫憑證（INV-49）。
+- PR 觸發的驗證工作流程不得使用任何機密（INV-53）。
+- 確認清單與來源帳人工欄位的變更經 PR。
+- Pages 站台來源必須是 GitHub Actions；`ruleset-drift` 流程每日檢查 Pages 設定與線上規則集（需 `RULESET_READ_TOKEN`）。
+
+### 10.3 個資遮蔽【A】
+
+收集時對暗網項目遮蔽：email、電話、內部主機名（`.local`／`.lan`／`.internal`／`.corp` 等）、私有 IPv4。以帶原值**短雜湊**的遮罩取代（如 `[email 已遮蔽#xxxxxx]`），使兩個聚合器的同一宣稱仍可交叉比對。受害者名稱亦須遮蔽。
+
+**已發布內容不可逆**（§3.5 R-5）：遮蔽必須在**寫入任何檔案之前**就生效（M0 的前置條件）。遮蔽失敗（例外）時，該項目不得進入任何會被提交或發布的檔案。既有封存、上一輪資料與歷史，於規則升級時仍須自動重新清理（保留既有行為），但不得依賴它來彌補首次寫入的疏漏。
+
+### 10.4 公開輸出中的私有欄位白名單【C】
+
+確認清單進入公開輸出（卡片、封存、歷史）的欄位**僅限**：
+
+| 欄位 | 說明 |
+|---|---|
+| `evidence_type` | 證據類型 |
+| `evidence_urls` | 證據連結 |
+| `confirmed_at` | 確認時間 |
+| `confirmed_by` | 單位或代號（不得為個人姓名或聯絡方式） |
+| `status` | `confirmed`／`retracted` |
+| `retracted_at` | 撤回時間（決議 N-3：**原因不公開**） |
+| 導出欄位 | `independentConfirmation`、`claimStatus`、`confirmationSources`、`confirmationRetractions`（僅含狀態與 `retracted_at`）、`auditIncomplete` |
+
+`note`、`retracted_reason`、`match` 的比對細節與其他未列欄位**不得**出現在 `docs/` 的任何檔案，也不得出現在站台。
+
+---
+
+## 11. 告警與可觀測性
+
+告警流程與看門狗都在這個私有庫。**看門狗與收集器同庫、同平台**，所以它的獨立性來自兩點：（1）判準是**公開站台上的產出**（`latest.json` 的 `generatedAt`），而不是「流程有沒有跑」；（2）外部 dead-man's switch，在單庫架構下從「可選」升為「應」。
+
+開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。
+
+| 標籤 | 觸發 |
+|---|---|
+| `collector-failure` | 排程收集失敗或逾時；每 6 小時檢查，公開站台 `latest.json` 的 `generatedAt` 超過 18 小時未更新。單內註明失敗步驟、資料是否已採到、具體原因（規則集拒絕、合併被拒…），以及保留資料的 PR 與合併指令。被取代的執行不開單 |
+| `data-quality` | 收集成功但：關鍵來源錯誤；關鍵來源正常但逾 stale 門檻；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
+| `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
+| `methodology-failure` | `main` 的方法論驗證失敗 |
+| `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/diagnostics.json`，明細只在此單中 |
+| `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
+
+**Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。以各工作流程執行時間加總估算；可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
+
+外部 dead-man's switch：採 **healthchecks.io**（決議 D-5），check 的 period 12h、grace 4h；`HEALTHCHECK_PING_URL` 存於 repo secret。收集成功並**部署完成**後，發布 job 才回報；ping 失敗只警示，不使 job 失敗；未設定時略過並警示。帳務封鎖等平台層故障時，收集器與看門狗都跑不起來，外部服務是唯一獨立於平台的訊號。
+
+---
+
+## 12. 不變式（任何重製版本都必須保持）
+
+### 12.1 判定與稽核
+
+| 編號 | 不變式 |
+|---|---|
+| INV-01 | 優先序規則依固定順序評估，首個命中即定案；每個項目必須有 `priorityRule`，且其值屬於 §6.5 規則表 |
+| INV-02 | 任何項目升為 P0 的路徑只有兩條：`R-KEV-RANSOM`（KEV 且 `kevRansom`）；`R-WATCH-RANSOM-CONFIRMED`（且 `independentConfirmation` 必為真，來源為確認清單） |
+| INV-03 | `independentConfirmation` 只能由確認清單設定；項目、來源或其他模組不得直接設定；不得有未經稽核軌跡的 P0 旁路 |
+| INV-04 | leak-site 宣稱與媒體轉述宣稱，在獨立確認前：優先序 ≤ P1（`R-COMPANY-VERIFY`）、不計入遭駭事件 KPI、只計入 `unverified` |
+| INV-05 | 雙聚合器交叉（`corroboration = 2`）的資訊可信度上限為 3；不得評 1 |
+| INV-06 | 官方通告或媒體報導本身不構成獨立確認；監控名單公司的勒索事件無確認清單條目時，優先序 ≤ P1 |
+| INV-07 | 確認清單每筆必須同時具備 `evidence_type` 與 `evidence_urls`；以 `company` 指認者必須有有效 `confirmed_at`；撤回以狀態保留，不得刪列；撤回缺稽核欄位時標 `auditIncomplete` |
+| INV-08 | 確認狀態每輪自確認清單重新導出，撤回後不得殘留 |
+| INV-09 | 漏洞公告（`vuln`）不得觸發 `R-WATCH-HIT`、不得升 P0 確認路徑、不得計入遭駭 KPI（遭駭事件標題點名被利用漏洞者除外，見 §6.1） |
+| INV-10 | 資訊可信度由本則主張特徵決定，不得由來源等級推導；來源可靠度由來源類型決定，不看本則內容；兩軸各自留下書面理由（`admiraltyBasis`） |
+| INV-11 | `confidence` 恆由 Admiralty 資訊可信度導出：≤2 ＝ `confirmed`、3 ＝ `credible`、≥4 ＝ `unverified` |
+| INV-12 | 受害歸屬只認標題點名（或標題以產業別描述受害者時的摘要點名）；順帶提及者不得進入 KPI、歷史受害公司或確認比對；leak-site 項目的簡介不得用於比對 |
+| INV-13 | 去重合併不增加 `corroboration`；循環轉載不計佐證；同一事實被多方收錄不是獨立佐證 |
+| INV-14 | 全球優先序不表示本企業存在或暴露該資產；沒有資產證據時，不得宣稱企業已有或逾期資產 |
+| INV-15 | 判定層為純函式；同一輸入（項目＋脈絡）必須得出相同判定；時間只經脈絡傳入 |
+| INV-16 | 重判（封存、上一輪延續）使用現行規則，且重判副本不得改動上一輪項目（它們是升降級基準）；重判失敗時退回原判定並警示 |
+
+### 12.2 資料完整性與新鮮度
+
+| 編號 | 不變式 |
+|---|---|
+| INV-20 | 任一來源失敗不得中止整輪；單一來源的 `error` 不得造成其他來源結果遺失 |
+| INV-21 | 不得以綠燈掩蓋靜默漏收：HTML 取代 feed、結構不符、日期全不可解析，皆視為該網址失敗 |
+| INV-22 | 「正常＋0 筆」只代表視窗內確實沒有新項目；長期只回舊文或無關項目者必須標「已 N 天無新資料」 |
+| INV-23 | 先過濾、後截斷；`raw` 為截斷前筆數 |
+| INV-24 | 暗網顯示上限只作用於 `latest.json` 的顯示清單；封存、歷史、先制簡報用完整清單 |
+| INV-25 | `NEW` 只標封存與上一輪都未出現過的項目；來源失敗一輪或顯示上限截掉後回來者不得整批判 `NEW` |
+| INV-26 | 同一宣稱不得因集團名寫法不同而成為兩張卡；id 遷移時歷史、封存、確認清單別名同步遷移 |
+| INV-27 | 無日期項目不得因每輪被蓋上當下時間而重複進入多個月份或無限期留在 KPI 時間窗 |
+| INV-28 | 事件資格以 `event_kinds` 為單一判準；重判後不再構成事件者自歷史移除 |
+| INV-29 | 歷史檔損毀時整輪中止，不得靜默重置；磁碟讀回的型別錯誤欄位不得中止整輪 |
+| INV-30 | `run-status.json` 最後寫出，且其 `generatedAt` 必須等於同輪 `latest.json` |
+| INV-31 | 每日歸檔（`preempt/`）依檔名日期保留 120 天，與索引一致 |
+| INV-32 | 宣稱 id 的正規化規則變更時，用舊 id 登錄的確認仍須命中 |
+
+### 12.3 發布與機密
+
+| 編號 | 不變式 |
+|---|---|
+| INV-40 | `docs/` 下不得出現非 `TLP:CLEAR` 的標記，也不得與 `docs/` 以外的私有內容有正規化後的重疊（§10.4 白名單欄位除外） |
+| INV-41 | 公開守門（§10.1 檢查 1–4）在**提交前**與**發布前**各通過一次；部署後再核對（檢查 5） |
+| INV-42 | 公開 JSON 的鍵名受白名單約束（`run-status.json`） |
+| INV-43 | 儲存庫必須為 Private，非 Private 即告警；Pages 站台來源必須是 GitHub Actions |
+| INV-44 | 暗網項目中的 email、電話、內部主機名、私有 IP 在**寫入任何檔案之前**已遮蔽；遮罩須保持兩聚合器交叉比對可行；已部署內容視為不可逆地公開 |
+| INV-45 | `main` 不得直推；合併前驗證必須通過；合併綁定已驗證的提交 |
+| INV-46 | 發布一律取 `main` 最新內容後重驗再部署，不得沿用 collect 當下的產物 |
+| INV-47 | 金鑰不得出現在日誌、命令列、URL 或提交內容；帶認證請求不得跨來源轉送認證標頭 |
+| INV-48 | `confirmed_by` 只能是單位或代號，不得含個人姓名或聯絡方式 |
+| INV-49 | 發布 job 的權限僅限 `contents: read`、`pages: write`、`id-token: write`，不持有任何跨儲存庫憑證；收集 job 與 PR 驗證拿不到部署權 |
+| INV-50 | 確認清單或來源帳缺失、JSON 損毀或無法解析時**整輪中止（fail closed）**，不得以空輸入發布 |
+| INV-51 | 部署 artifact 的內容恰為通過守門的 `docs/` 發布樹；原始碼、測試、工作流程、私有狀態不得進入 artifact |
+| INV-52 | 確認清單進入公開輸出的欄位僅限 §10.4 白名單（撤回原因不公開） |
+| INV-53 | PR 觸發的驗證工作流程不得使用任何機密；測試只用固定資料 |
+| INV-54 | 部署失敗**不得**使資料提交失敗；下一輪須重新部署完整樹；公開站台落後超過 18 小時須告警 |
+
+### 12.4 誠實原則
+
+| 編號 | 不變式 |
+|---|---|
+| INV-60 | 「沒查到」不得寫成「沒發生」；覆蓋缺口必須明列 |
+| INV-61 | 營運可用率與內容正確率分開；不得單憑可用率調高來源可靠度 |
+| INV-62 | 範圍內但未組態的來源如實標示（`unconfigured`＋原因），不得假裝接了；範圍外的來源不得出現在健康表 |
+| INV-63 | （保留編號；原「AI 輔助標註不得標示為獨立驗證」隨每月人工評鑑移出範圍，見 §0 D-4） |
+
+### 12.5 工程與變更約束
+
+| 編號 | 不變式 |
+|---|---|
+| INV-70 | 後端與測試只使用 Python 標準函式庫；專案內不得有 Python 相依宣告檔；前端測試只用 Node 內建模組 |
+| INV-71 | 判定規則表（§5.6、§6.4～§6.9）的變更必須遞增 `rulesVersion`，並經 PR 附回放差異報告、還原方式與連帶影響（§6.13）；黃金檔必須涵蓋以上全部規則表，且每一列都有可執行的探針 |
+
+---
+
+## 13. 驗收條件
+
+格式：**Given**（前置）／**When**（動作）／**Then**（預期）。「測試」欄為建議的自動化層級：U＝單元、I＝整合（含固定資料）、E＝端到端／煙霧、M＝人工。
+
+### 13.1 判定規則（逐條）
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-R01 | KEV 項目且 `kevRansom = true` | `P0`／`R-KEV-RANSOM` | U |
+| AC-R02 | KEV 項目且 `kevRansom = false` | `P1`／`R-KEV` | U |
+| AC-R03 | 監控名單公司的 leak-site 宣稱（單聚合器），確認清單無條目 | `P1`／`R-COMPANY-VERIFY`、Admiralty `D4`、`claimStatus = Unverified-CompanySpecific`、SLA「2h 複查」、KPI 只計 `unverified` | U |
+| AC-R04 | 同上，但兩聚合器皆有 | 仍為 `P1`／`R-COMPANY-VERIFY`、Admiralty `D3`、KPI 只計 `unverified`；**不得**升 P0 | U |
+| AC-R05 | 同 AC-R03，確認清單新增有效條目（含證據類型與連結） | `P0`／`R-WATCH-RANSOM-CONFIRMED`、Admiralty 資訊可信度 1、`claimStatus = Confirmed-CompanyCompromise`、卡片顯示證據類型／連結／登錄者／時間 | U/I |
+| AC-R06 | 確認清單條目缺 `evidence_urls` | 拒絕套用並於日誌警示；項目維持 `R-COMPANY-VERIFY` | U |
+| AC-R07 | 以 `company` 指認的條目缺 `confirmed_at` | 拒絕套用；加了 `group` 也一樣 | U |
+| AC-R08 | 確認 `confirmed_at = T`；項目日期在 `T-30d` 與 `T+14d` 之外 | 不命中；加 `group` 時後窗為 `T+45d` | U |
+| AC-R09 | 該公司「產品／市場」新聞（非遭害）命中確認條目 | 不掛確認，不升 P0 | U |
+| AC-R10 | 確認條目改為 `retracted` 並填撤回原因與時間 | 項目回到 `R-COMPANY-VERIFY`、歷史 KPI 不再留在 P0；卡片顯示撤回紀錄；缺欄位標 `auditIncomplete` | U |
+| AC-R11 | 路透社報導「某集團宣稱入侵廣達」，標題無證實措辭 | 視為媒體轉述宣稱：`P1`／`R-COMPANY-VERIFY`，計入 `unverified` | U |
+| AC-R12 | 官方通告（來源可靠度 A、`confirmed`）描述監控名單公司遭勒索，確認清單無條目 | `P1`／`R-WATCH-HIT`，**不是** P0 | U |
+| AC-R13 | 標題「Foxconn hit by ransomware」，摘要順帶提及 Quanta | 受害公司只歸 Foxconn；KPI 不得同時計入電子五哥 | U |
+| AC-R14 | Ransomware.live 貼文簡介列出「serving Foxconn and Quanta」，受害者是無關公司 | 不命中監控名單 | U |
+| AC-R15 | 非 KEV、`confidence ≠ unverified`、`epss = 0.6` | `P2`／`R-EPSS-HIGH` | U |
+| AC-R16 | `confidence = unverified` 且 `epss = 0.9`（假設的輸入；實際封存中不存在） | `P3`／`R-UNVERIFIED`（決議 D-1，刻意；不得被 `R-EPSS-HIGH` 取代） | U |
+| AC-R17 | `cvss = 9.5`，標題含 `VPN`／`SSL` 等邊界片語 | `P2`／`R-CVSS-EDGE` | U |
+| AC-R18 | `twcert` 的漏洞公告 `cvss = 9.1`，無邊界關鍵字 | `P2`／`R-TVN-CRITICAL` | U |
+| AC-R19 | `twcert` 漏洞公告 `cvss = 7.0` | 不得 `R-TVN-CRITICAL` | U |
+| AC-R20 | `cisa_ics` 通告（`confirmed`） | `P2`／`R-OT-ADVISORY`；`research_*` 部落格（B 級）維持 `P3`／`R-RESEARCH` | U |
+| AC-R21 | `twcert_news` 轉載的「CISA 更新 Medusa 勒索軟體防護指引」 | `taiwan_content = false`，不得 `R-TW-RANSOM-CONTEXT`；`twLevel = 低` | U |
+| AC-R22 | 路由器廠商（監控名單內）的產品漏洞 | `P2`／`R-WATCH-VULN` | U |
+| AC-R23 | 「Thousands of ASUS routers hacked」型標題 | 視為產品層級（`vuln`），不算公司遭駭 | U |
+| AC-R24 | 標題「仁寶遭駭客利用 VPN 漏洞入侵，客戶資料外洩」 | 不得被標 `vuln`；計入 KPI；重判封存副本後仍成立 | U |
+| AC-R25 | 其餘研究文章 | `P3`／`R-RESEARCH` | U |
+| AC-R26 | 針對每個項目遍歷全部規則 | 恆有且僅有一個 `priority` 與一個屬於 §6.5 規則表的 `priorityRule` | U（屬性測試） |
+| AC-R27 | 非 KEV 的 EUVD 項目，標 `exploited` | `P1`／`R-EXPLOITED-AUTH`；Admiralty `A1`、`confirmed` | U |
+| AC-R28 | 內文含臺灣關鍵字的勒索新聞（專業媒體，`credible`），未命中監控名單 | `P2`／`R-TW-RANSOM-CONTEXT`（`AC-R21` 是反例） | U |
+| AC-R29 | 官方通告描述監控名單公司遭勒索，且確認清單有有效條目（通過 `is_incident`） | `P0`／`R-WATCH-RANSOM-CONFIRMED`（非 leak-site 路徑，§6.5 第 3 列）；資訊可信度 1 | U |
+| AC-R30 | 媒體轉述宣稱（`AC-R11` 的情境），確認清單有有效條目 | `P0`／`R-WATCH-RANSOM-CONFIRMED`（§6.5 第 2a 列的新聞路徑） | U |
+| AC-R31 | `epss = 0.5` 與 `epss = 0.49`（非 KEV、`credible`） | 0.5 → `R-EPSS-HIGH`；0.49 → 不是（落 `R-RESEARCH`） | U |
+| AC-R32 | `cvss = 9.0` 與 `8.9`，標題命中邊界關鍵字；另一組 `cvss = 9.0` 但無邊界關鍵字 | 9.0＋關鍵字 → `R-CVSS-EDGE`；8.9 或無關鍵字 → 不是 | U |
+| AC-R33 | `twcert` 漏洞公告，`cvss = 9.0` 與 `8.9` | 9.0 → `R-TVN-CRITICAL`；8.9 → 不是 | U |
+| AC-R34 | 含 `ot` 標籤、`confirmed`，`tier` 分別為 2、3、4；另一組 `credible` 的 OT 研究文章 | tier 2、4 → `R-OT-ADVISORY`；tier 3 或 `credible` → `R-RESEARCH` | U |
+| AC-R35 | 確認時間 `T`：項目日期恰為 `T-30d`、`T-30d-1s`、`T+14d`、`T+14d+1s`；指定 `group` 時再測 `T+45d`、`T+45d+1s` | 兩端**含端點**：`T-30d`、`T+14d`、（group）`T+45d` 命中；各多 1 秒則不命中 | U |
+| AC-N01 | ThreatFox 彙總卡，`iocStats.c2HighConfidence = 3` | `T-06`；Owner「SOC L2(Detection Queue)」、SLA「24h」 | U |
+| AC-N02 | ThreatFox 彙總卡，`c2HighConfidence = 0` | `T-04` | U |
+| AC-N03 | OTX 彙總卡（標籤 `ioc`、`summary`，未命中監控名單） | `T-04` | U |
+| AC-N04 | OTX Pulse 命中監控名單公司 | `T-05`，**不是** `T-04`（順序：監控名單命中先於 IOC 列） | U |
+| AC-N05 | 含 `credential` 標籤的項目（以固定資料測試） | `T-03`；Owner「SOC／IAM」、SLA「4h」 | U |
+| AC-N06 | 對任何輸入遍歷全部規則 | `T-07`、`T-08` 永不被指派；每個項目恰有一個處置代號，且屬於附錄 F | U（屬性測試） |
+| AC-N07 | 沒有 `iocStats` 的舊 ThreatFox 彙總卡（如封存回放） | 視為 `c2HighConfidence = 0` → `T-04`，不得崩潰 | U |
+| AC-N08 | 任何 `T-04` 或 `T-06` 項目（ThreatFox／OTX 彙總卡，`P3`、可信度 3） | `assessment.action` ＝ 「建議納入日報」（決議 V-1），不是「僅記錄」 | U |
+
+### 13.2 Admiralty
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-A01 | 無網址且摘要 < 10 字 | `F6`、`unverified` | U |
+| AC-A02 | KEV | 可靠度 A、可信度 1 → `A1`、`confirmed` | U |
+| AC-A03 | `twcert` 漏洞公告（非 KEV） | `A2`、`confirmed` | U |
+| AC-A04 | `twcert_news` | 可靠度 C（與 `twcert` 分列） | U |
+| AC-A05 | 專業媒體、單一來源、無佐證 | `B3`、`credible` | U |
+| AC-A06 | 二手轉載（`news_reuters`） | 可靠度 C | U |
+| AC-A07 | 兩家媒體報導同一事件 | `corroboration = 2` 仍評 3，不得評 1 | U |
+| AC-A08 | `threatfox`／`otx` | 可靠度 B、可信度 3 | U |
+| AC-A09 | 來源帳有 `manual_reliability = B` 與非空 `manual_basis`（來源原為 C） | 採 B，理由寫明人工基準 | U |
+| AC-A10 | 來源帳只有高可用率、無人工值 | 不調整等級，僅在理由後附註歷史 | U |
+| AC-A11 | 每個項目 | `admiraltyBasis` 同時含兩軸的中英文書面理由 | U |
+| AC-A12 | 來源帳人工檔與自動檔同時被修改 | 互不覆蓋（由不同角色寫入不同檔案）；有效確認數 ＝ 自動值 ＋ 調整值 | I |
+| AC-A13 | 來源標臺灣（`victimCountry = TW`），內文含 `in China`／`中國企業`，無臺灣關鍵字，未命中監控名單 | 資訊可信度 5（例 `D5`）、`confidence = unverified`、`P3`／`R-UNVERIFIED`；不貼 `taiwan` 標籤；`admiraltyBasis` 寫明國別矛盾 | U |
+| AC-A14 | 同 AC-A13，但命中監控名單公司 | **不適用**國別矛盾（交由人工判斷），依一般 leak-site 規則（`R-COMPANY-VERIFY`） | U |
+| AC-A15 | 同 AC-A13，但確認清單已獨立確認 | 獨立確認優先，資訊可信度 1 | U |
+| AC-A16 | 同 AC-A13，且雙聚合器皆有（`corroboration = 2`） | 仍評 5：矛盾優先於佐證數 | U |
+| AC-A17 | 同 AC-A13（國別矛盾，可信度 5） | `assessment.twLevel` ＝ 「無」、`twNote*` 為空；`assessment.verify` ＝ 「未核實」、`assessment.action` ＝ 「需交叉驗證」（決議 V-1） | U |
+
+### 13.3 升降級、KPI、歷史
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-T01 | 上一輪 P2 → 本輪 P1 | `ESCALATED` | U |
+| AC-T02 | 優先序相同，信心 `credible` → `confirmed` | `ESCALATED` | U |
+| AC-T03 | 優先序相同、信心相同 | `ONGOING`，`changedAt` 沿用先前實質變更時間 | U |
+| AC-T04 | 項目不在上一輪但在封存 | 與封存最後判定比較，**不是** `NEW` | U |
+| AC-T05 | KEV 來源失敗一輪，下一輪回來 | 這批項目不得整批判 `NEW`/P1 | I |
+| AC-T06 | 暗網顯示上限截掉的宣稱，下一輪回來 | 不判 `NEW` | I |
+| AC-K01 | 同一公司、同一類別，7 天內 3 則不同媒體報導 | 計 1 件 | U |
+| AC-K02 | 同一公司、同一類別，間隔 > 7 天的兩則報導 | 計 2 件 | U |
+| AC-K03 | 同一宣稱的 leak-site 卡與新聞卡 | `unverified` 只計 1 件 | U |
+| AC-K04 | 同一公司被兩個不同集團宣稱 | 計 2 件 | U |
+| AC-K05 | 電子五哥事件，受害公司中無電子製造公司 | 只計 `big5`，不計 `ems` | U |
+| AC-K06 | 視窗外舊報導 | 不得吃掉視窗內的新件；未來日期事件不計 | U |
+| AC-K07 | KPI 與走勢圖 | 兩者天數相同（30 天），總和一致 | U |
+| AC-K08 | 重判後不再構成事件的項目 | 自 `history.events` 移除 | U |
+| AC-K09 | 同一公司、同一類別，與該件首則報導相隔 7 個曆日與 8 個曆日的報導 | 相隔 7 日併為一件；相隔 8 日另計一件 | U |
+| AC-W01 | 自訂監控名單只有一個群組 `bank`（`kpiKey = bank`） | KPI 鍵為 `ransomLeak`、`unverified`、`bank`；前端標籤取自名單，無「電子五哥」字樣 | U/E |
+| AC-W02 | 預設資料集（三群組）回放 2026-10 封存 | KPI 鍵（`big5`／`semi`／`ems`）與數值和既有系統一致 | I |
+| AC-W03 | 群組 A 宣告 `suppressKeywordOnly: [B]`；事件受害公司只屬 A，且僅 B 的產業關鍵字命中 | 不計 B；若受害公司中同時有 B 的公司則照計 | U |
+
+### 13.4 來源與健康
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-S01 | 主網址回 HTML（CAPTCHA）、備援正常 | 使用備援並在備註註明；狀態 `ok` | I |
+| AC-S02 | 主網址與備援都失敗 | 狀態 `error`，其他來源不受影響，整輪不中止 | I |
+| AC-S03 | feed 含 DOCTYPE／ENTITY | 拒絕解析（視為該網址失敗） | U |
+| AC-S04 | 結構化來源回 200 列但無任何可解析日期 | 視為該網址失敗，不記綠燈 | U |
+| AC-S05 | 來源狀態正常，原始筆數 > 0、保留 0 筆，連續超過 stale 門檻 | 標「已 N 天無新資料」；關鍵來源進入 `criticalStale` | U |
+| AC-S06 | 缺 `OTX_API_KEY` | `unconfigured`，其餘來源照常 | U |
+| AC-S07 | 帶認證請求遇跨來源重新導向 | 不轉送認證標頭 | U |
+| AC-S08 | 超過 9 分鐘整輪預算 | 截止並標示降級，已完成來源的資料保留 | I |
+| AC-S09 | 回應 > 10 MB | 拒收並記錄 | U |
+| AC-S10 | 無日期項目連續多輪出現 | 日期穩定，不重複進入多個月份 | I |
+| AC-S11 | Ransomware.live 與 RansomLook 皆有同一宣稱，寫法不同（`Storm`／`storm`） | 合併為一張卡、`corroboration = 2` | U |
+| AC-S12 | 一方聚合器當輪失敗 | 另一方宣稱仍以單源未核實保留，不遺漏 | I |
+| AC-S13 | 宣稱日期早於某聚合器清單涵蓋期 | 該聚合器缺席視為未知，佐證數延續歷史最大值，不掉回 D4 | U |
+| AC-S14 | 新聞來源回行銷文、徵才、網站靜態頁 | 濾除；但標題含威脅語意的「career-themed phishing」類不得誤殺 | U |
+| AC-S15 | ThreatFox 回應含 `botnet_cc` 且 `confidence_level` 分別為 74、75、90 的 IOC，另有 `cc_skimming` 且 `confidence_level = 90` 的 IOC | `c2HighConfidence` 只計 `botnet_cc` 的 75 與 90（`IOC_HIGH_CONFIDENCE = 75`）；`cc_skimming` 不計；彙總卡仍一日一張 | U |
+
+### 13.5 KEV 勒索旗標翻轉
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-V01 | 前一輪快照 `Unknown`、本輪 `Known` | 項目補進本輪、`P0`／`R-KEV-RANSOM` | U |
+| AC-V02 | 本輪 KEV 取得失敗 | 不動快照 | U |
+| AC-V03 | 單輪翻轉 21 筆（> 20） | 不補進 P0、保留上一輪基準、`cisa_kev` 記降級、`run-status` 有警示；翻轉 20 筆時照常處理 | U |
+| AC-V04 | 無基準檔（首次執行）且目錄有大量 `Known` | 不回報任何翻轉，只建立基準 | U |
+| AC-V05 | 本輪目錄超過半數缺 `knownRansomwareCampaignUse` 欄位 | 判為結構異常：保留舊基準、不判翻轉、60 天視窗內條目的 `kevRansom` 沿用上一輪 | U |
+| AC-V06 | 上一輪基準有 `Known`，本輪全目錄 `Known` 為 0 | 同 AC-V05 | U |
+
+### 13.6 去重
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-D01 | 同一 CVE 出現在 KEV 與 EUVD | 只保留 KEV 一張；兩個來源都在 `sources`；P1 計數不灌水；`corroboration` 不增 | U |
+| AC-D02 | RansomLook 99 筆單源（網址皆為 `/recent`） | 不得被併成 1 張 | U |
+| AC-D03 | 併入造成標籤改變（`exploited`） | 重判後優先序更新 | U |
+
+### 13.7 隱私與發布
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-P01 | 暗網項目含 email、電話、`.corp` 主機名、私有 IP | 全部遮蔽，遮罩含短雜湊；兩聚合器的同一宣稱仍可交叉比對 | U |
+| AC-P02 | 既有封存／上一輪／歷史含未遮蔽個資 | 下次收集自動清理 | I |
+| AC-P03 | `docs/` 放入 `TLP:AMBER` 字樣（含全形、HTML 實體、`\u` 跳脫） | 公開守門失敗（同形字、URL／CSS 跳脫為可選強化） | U |
+| AC-P04 | `docs/` 內檔案或其子物件，與 `docs/` 以外的私有內容（`confirmations/`、`state/`）位元組相同或正規化後重疊（確認清單的白名單欄位除外） | 公開守門失敗 | U |
+| AC-P05 | `run-status.json` 含白名單外鍵名 | 失敗 | U |
+| AC-P06 | 私有庫改為 Public | 看門狗開 `repo-visibility` 單 | M |
+| AC-P07 | 公開守門失敗 | 不得提交、不得部署 | I |
+| AC-P08 | 直推 `main` | 被規則集拒絕 | M |
+| AC-P09 | 驗證期間分支被改動 | 合併被 `--match-head-commit` 拒絕 | I |
+| AC-G01 | 確認清單檔案缺失或 JSON 損毀 | 整輪中止、不寫 `latest.json`、不提交、不發布；開 `collector-failure` 單 | I |
+| AC-G02 | 列出一次部署 artifact 的全部檔案 | 只有 `docs/` 發布樹（符合 §10.1 路徑白名單）；沒有工作流程檔、原始碼、測試或私有狀態 | I |
+| AC-G03 | 公開輸出中出現確認清單 `note` 的文字 | 公開守門失敗 | U |
+| AC-G04 | 由分支發出的 PR | 驗證工作流程拿不到任何機密，也沒有部署權限，測試仍只用固定資料全數通過 | M |
+| AC-G05 | 檢查發布 job 的權限宣告與可見機密 | 權限僅 `contents: read`、`pages: write`、`id-token: write`；看不到任何跨儲存庫憑證；收集 job 與 PR 驗證沒有部署權 | I |
+| AC-G06 | 發布 job 連續失敗 | 資料提交不受影響；站台超過 18 小時未更新時 `collector-failure` 告警；恢復後下一輪部署完整樹 | I |
+| AC-G07 | 確認清單某筆一輪下來未命中任何項目 | 寫入 `state/diagnostics.json` 並開 `confirmation-review` 單；`docs/` 任何檔案都不含該診斷內容 | I |
+| AC-G08 | 卡片的確認資訊 | 只顯示 §10.4 白名單欄位 | U |
+| AC-G09 | 首次提交資料前的遮蔽 | 含 email、電話、`.corp` 主機名的暗網項目在第一個資料提交中已遮蔽 | I |
+| AC-G10 | 部署 artifact 上傳前 | 內容與守門通過的樹逐檔相同；不同則不上傳 | I |
+| AC-G11 | Pages 來源被改成非 GitHub Actions，或儲存庫被改為 Public | `ruleset-drift`／`repo-visibility` 告警 | M |
+| AC-G12 | 發布後公開站台的 `generatedAt` | 與剛發布者一致；逾 10 分鐘仍不一致只警示，不使 job 失敗 | I |
+| AC-G13 | 確認清單條目撤回，`retracted_reason` 有內容 | 卡片只顯示「已撤回」與 `retracted_at`；`docs/` 任何檔案都不含撤回原因文字（否則守門檢查 4 失敗） | U |
+
+### 13.8 前端
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-F01 | 資料欄位含 `<script>`、引號、`javascript:` 網址 | 全部跳脫或拒絕，不執行 | E |
+| AC-F02 | 以固定資料繪製每個分頁 | 無例外、無空殼 | E |
+| AC-F03 | `latest.json` 載入失敗 | 頁首顯示錯誤並可重試；依賴主資料區塊隱藏 | E |
+| AC-F04 | 某月封存 404 | 顯示錯誤、可重試、不快取失敗 | E |
+| AC-F05 | `generatedAt` 距今超過 SLO | 燈號 `STALE`；離線 `OFFLINE` | E |
+| AC-F06 | 5 分鐘輪詢拿到相同資料 | 不重繪、不重置分頁／篩選／捲動 | E |
+| AC-F07 | `localStorage` 拋例外 | 頁面仍正常運作 | E |
+| AC-F08 | `run-status.json` 的 `generatedAt` 與 `latest.json` 不同 | 不採用 | E |
+| AC-F11 | 列印預覽 | 內容可讀 | M |
+| AC-F12 | 手機寬度 | 底部導覽可用，每個按鈕有完整可及名稱 | M |
+
+### 13.9 衍生產出（M5）
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-X01 | 先制簡報：當期範圍外項目 | 不入簡報；未核實宣稱只列「待釐清」 | U |
+| AC-X02 | 先制簡報：無資產證據 | 只要求盤點，不宣稱已有或逾期資產 | U |
+
+### 13.10 流程與告警
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-O01 | 先制簡報（或其他衍生元件）拋例外 | 主資料照寫；對應 `run_warning`；該元件檔案維持上一輪 | I |
+| AC-O02 | 歷史檔損毀 | 整輪中止，不寫 `latest.json` | I |
+| AC-O03 | `source_ledger` 欄位是非數字或非物件 | 當 0／空帳，不中止 | U |
+| AC-O04 | 收集 job 失敗 | 開 `collector-failure` 單，註明失敗步驟與保留資料的 PR | M |
+| AC-O05 | 公開站台超過 18 小時沒有新資料 | 看門狗開單 | M |
+| AC-O06 | 排程執行被較新的排程取代 | 不開失敗單 | I |
+| AC-O07 | 恢復正常 | 對應告警單自動關閉 | M |
+| AC-O08 | 兩個部署（收集後部署、人工部署）競爭 | 站台資料不倒退 | M |
+| AC-O09 | 連續 30 天的 Actions 用量（各工作流程執行時間加總） | ≤ 3,000 分鐘；超過 2,400 分鐘時 `data-quality` 提醒 | M |
+| AC-O10 | 部署完成 / 部署未完成 | 完成後向 healthchecks.io 回報；未完成不回報，超過 period＋grace（16 小時）無 ping 時外部服務通知；ping 失敗只警示，不使 job 失敗 | M |
+
+### 13.11 整體驗收（上線門檻）
+
+1. 以 2026-05～10 的封存當作回放輸入（預設監控名單資料集），新系統產出與既有系統**逐筆一致**，僅允許下列**預期差異**（以 2026-10-19 的封存計；必須逐筆出現在回放差異報告中，欄位範圍見 AC-C02）：（a）決議 D-2、V-1：258 筆 ThreatFox／OTX 彙總卡：`action` 由 `HUNT` 變 `T-04`、`owner` 由「SOC L2(Detection Queue)」變「SOC → IT 基礎架構」、`sla` 由「本週」變「24h」、`assessment.action` 由「僅記錄」變「建議納入日報」，其餘欄位不變（封存無 `iocStats`，故不會出現 `T-06`）；（b）決議 D-3、V-1：1 筆（`5787050de02e8b8b`，Intron Technology Holdings）：`admiralty` 由 `D3` 變 `D5`、`confidence` 由 `credible` 變 `unverified`、`priorityRule` 由 `R-RESEARCH` 變 `R-UNVERIFIED`、`assessment.verify` 由「需人工覆核」變「未核實」、`assessment.twLevel` 由「高」變「無」（`twNote*` 隨之清空）、`assessment.action` 由「僅記錄」變「需交叉驗證」；`assessment.confLevel`（低）與 `action`（`T-05`）不變。
+2. 同一組輸入執行兩次，產出（排除 `generatedAt`）位元組相同。
+3. 所有 AC 的自動化項目綠燈；人工項目有簽核紀錄。
+4. 連續 7 天、14 輪排程中，無關鍵來源靜默漏收，且告警都能正確開關。
+5. **公開面驗收**：抓取公開站台的全部檔案，搜尋私有特徵字串（確認清單備註與撤回原因、來源帳數值、原始碼識別字如 `classify_priority`），命中數必須為 0。
+
+### 13.12 零相依與工程約束
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-Z01 | 掃描後端與測試的全部 `import` | 只有標準函式庫模組；專案內沒有 `requirements*.txt`、`pyproject.toml`、`Pipfile` 等相依宣告 | U |
+| AC-Z02 | 前端測試的相依 | 只用 Node 內建模組，沒有 `package.json` 相依 | U |
+| AC-Z03 | 自寫 feed 解析器遇畸形 XML、非法字元、超大回應、DTD | 依 AC-S03、AC-S09 的行為處理，不崩潰、不外洩實體內容 | U |
+| AC-Z04 | 自寫日期解析器遇各式格式（RFC 2822、ISO、時區縮寫、AM／PM、無時區） | 皆得到帶時區的時間；未來日期不被採信 | U |
+
+### 13.13 規則變更紀律
+
+| 編號 | 情境 | 預期 | 測試 |
+|---|---|---|---|
+| AC-C01 | PR 改動判定層相關檔案，說明內文缺「還原方式」或「連帶影響的項目」 | 說明內文檢查失敗，不得合併 | I |
+| AC-C02 | 執行回放工具 | 對同一批輸入跑舊、新兩版判定層，輸出逐項差異清單，欄位含 `priority`、`priorityRule`、`admiralty`、`confidence`、`action`、`owner`、`sla`、`assessment.*`（含 `twNote*`）、`transitionStatus`，並列 KPI 鍵數值差異；差異為空，或每一筆都在 PR 內逐筆說明 | I |
+| AC-C03 | 程式內宣告式規則表序列化後與黃金檔內容不同，或程式內 `rulesVersion` 不等於黃金檔的 `rulesVersion` | 測試失敗 | U |
+| AC-C04 | `latest.json` 頂層 | 含 `rulesVersion`，且等於程式內常數 | U |
+| AC-C05 | **黃金檔驅動測試**：對黃金檔每一列的 `probe`（`admiralty.sourceReliability` 另對每個 `members` 逐一）執行判定函式 | 輸出必須等於該列的 `result`／`expect`；若輸出落在**其他列**（後列遮蔽前列，或前列條件過寬）也算失敗 | U |
+| AC-C06 | 黃金檔的完整性 | 每一列都有 `probe`；有 `negativeProbes` 的列，其反例輸出符合各自的 `expect`；沒有探針的列 → 失敗 | U |
+| AC-C07 | 黃金檔頂層結構 | 必須含 `priorityRules`、`admiralty`、`assessment`、`sop`、`kpiClassification`、`transition`、`confirmation`（對應 §6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6）；缺任何一節 → 失敗 | U |
+| AC-C08 | PR 相對 `main` 的黃金檔變更 | 內容（扣除 `rulesVersion` 欄）有改動但版本未遞增 → CI 失敗；版本遞增但內容無改動（空遞增）→ CI 失敗 | I |
+| AC-C09 | PR 說明內文所附的回放差異報告筆數 | 不等於回放工具實際輸出的筆數（含說明內文缺該報告）→ 說明內文檢查失敗 | I |
+
+---
+
+## 14. 非功能需求
+
+| 類別 | 要求 |
+|---|---|
+| 可靠度 | 單輪成功率 ≥ 95%；任何一輪失敗不丟棄已採集資料（PR 保留待處理） |
+| 時效 | 排程觸發後 10 分鐘內完成收集；整輪不超過 9 分鐘預算 |
+| 資源 | 單一 HTTP 回應 ≤ 10 MB；單輪對外請求遵守各來源速率限制（NVD 無金鑰每 30 秒 5 次、有金鑰每 30 秒 50 次） |
+| 可重現 | 判定層純函式；保留版本化規則參數以便歷史重算 |
+| 可稽核 | 每個判定可由 `priorityRule`、`admiraltyBasis`、`transition` 與確認清單說明 |
+| 可攜 | 後端零第三方相依；前端無建置步驟 |
+| 可存取 | 不得只靠顏色表達狀態；尊重減少動態效果；鍵盤可操作 |
+| 國際化 | 正體中文為主、英文為輔；時間一律臺北時區 |
+| 安全 | 最小權限；發布 job 不持跨儲存庫憑證；部署 artifact 只含 `docs/`；固定第三方 Actions 版本；輸入視為不受信任 |
+| 容量 | 封存單月檔可達約 1,800 筆；項目 120 天、每日檔 120 天、輪次 180 筆為上限 |
+| 規模 | 預期讀者為內部 SOC 數十人（決議 7）；Pages 靜態站台足夠；讀者超過數百人或需要正式 SLA 時須重新評估（§15.2） |
+| 可用性 | 盡力而為，無 SLA；新鮮度目標：資料以 `generatedAt` 計不超過 18 小時（兩輪排程加觸發延遲） |
+| Actions 用量 | 每月 ≤ 3,000 分鐘（決議 N-4）；M3 起每月實測並記錄，超過 80% 時提醒 |
+
+---
+
+## 15. 重製時的範圍建議與值得重新裁量之處
+
+### 15.1 分期（依 §0 決議修訂）
+
+| 期 | 範圍 | 完成標準 |
+|---|---|---|
+| **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
+| **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
+| **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32 |
+| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位；外部存活回報；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A09～A12 |
+| **M4 來源擴充** | NVD、EUVD、EPSS 富化、MSRC、Fortinet、CISA ICS、OT 與微軟專區、其餘 RSS 與各國 CERT、ThreatFox／OTX／GreyNoise（可選金鑰） | 其餘 AC-S；§13.11 回放驗收。註：EPSS、CVSS、OT 相關**規則**在 M1 就以固定資料實作並測試，M4 才接資料來源 |
+| **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍） | AC-X01～X02 |
+| **範圍外** | PCS、實驗 II、企業脈絡、OSV、Shadowserver、X | 見 §8.3 接縫 |
+
+### 15.2 現行行為中值得重新裁量之處
+
+| 項目 | 現況 | 建議 |
+|---|---|---|
+| Google News 鏡像來源 | 多個官方 feed 已死，改走鏡像，降噪成本高 | 評估是否保留；或改用付費／官方 API |
+| IOC 類處置的實際價值 | `T-04`／`T-06` 只作用於每日一張的彙總卡，不攜帶逐筆 IOC（決議 D-2） | 若 SOC 要真正自動阻擋，需另做 IOC 匯出或訂閱介面，屬本專案範圍外 |
+| 零相依的代價 | 已決議維持；日期、XML、HTTP 重試皆自寫（收集器約 4,400 行） | 把省下的依賴風險換成測試投資：AC-Z01～Z04 與惡意輸入測試不可省 |
+| 單庫的前提 | 依賴帳號方案支援從私有庫發布公開 Pages | M0 驗證；若方案改變，啟用 §3.5 的拆庫接縫 |
+| 看門狗與收集器同庫 | 沒有「不同庫」的獨立性 | 以公開站台 `generatedAt` 為判準，並把外部 dead-man's switch 升為「應」（§11） |
+| 站台揭露判定概要 | 規則代號與 Admiralty 理由在站台上可見 | 刻意透明（§0 N-1）；若日後想隱藏，需改前端顯示，但卡片仍須能被分析師稽核 |
+| 規則變更不需第二人核准 | 決議 6：擁有者自行合併 | 回放報告與還原方式是唯一的制衡；若團隊擴大，改為 CODEOWNERS 要求第二人核准 |
+| 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
+| 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算須自行重寫 |
+| 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
+| 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 可略 |
+| 儲存 | git 內 JSON | 若需查詢或多使用者，改用資料庫與 API（本次決議為不改） |
+
+### 15.3 開放問題與決議
+
+**架構層級的問題已全部決議**（詳見 §0）：服務對象、實驗 II 與 PCS、儲存與託管、後端相依、原始碼公開、私有輸入取得方式、規則變更裁定、使用規模、撤回原因、Actions 用量、發布庫。
+
+**細節決議已全部完成**（詳見 §0）：D-1 規則順序、D-2 SOP 代號、D-3 資訊可信度 5、D-4 M5 範圍、D-5 存活監控、D-6 Owner 與 SLA、D-7 高信心 C2 定義、D-8 保留代號。
+
+**動工時須驗證的前提**（不是待決問題，而是各階段的第一個實證步驟）
+
+| 階段 | 驗證項目 |
+|---|---|
+| M0 | 帳號方案確實能從私有庫發布公開 Pages；healthchecks.io 帳號與 check 已建立 |
+| M1 | 以現行系統的 2026-05～10 封存回放，差異只限 §13.11 列出的預期差異 |
+| M4 | 以 ThreatFox 實際回應（含 `Auth-Key`）建立固定資料，驗證 `iocStats` 的計算與 AC-S15 |
+
+---
+
+## 附錄 A：規則代號索引
+
+| 代號 | 優先序 | 位置 |
+|---|---|---|
+| `R-KEV-RANSOM` | P0 | §6.5 #1 |
+| `R-WATCH-RANSOM-CONFIRMED` | P0 | §6.5 #2a、#3 |
+| `R-COMPANY-VERIFY` | P1 | §6.5 #2b |
+| `R-KEV` | P1 | §6.5 #4 |
+| `R-EXPLOITED-AUTH` | P1 | §6.5 #5 |
+| `R-WATCH-HIT` | P1 | §6.5 #6 |
+| `R-WATCH-VULN` | P2 | §6.5 #7 |
+| `R-EPSS-HIGH` | P2 | §6.5 #9 |
+| `R-CVSS-EDGE` | P2 | §6.5 #10 |
+| `R-TVN-CRITICAL` | P2 | §6.5 #11 |
+| `R-OT-ADVISORY` | P2 | §6.5 #12 |
+| `R-TW-RANSOM-CONTEXT` | P2 | §6.5 #13 |
+| `R-UNVERIFIED` | P3 | §6.5 #8 |
+| `R-RESEARCH` | P3 | §6.5 #14 |
+
+## 附錄 B：常數表
+
+| 常數 | 值 | 用途 |
+|---|---|---|
+| `KEV_WINDOW_DAYS` | 60 | KEV 近期收錄視窗；旗標翻轉補回天數 |
+| `RANSOM_WINDOW_DAYS` | 14 | 勒索受害者清單視窗 |
+| `NEWS_WINDOW_DAYS` | 4 | 新聞／研究預設視窗 |
+| `KPI_WINDOW_DAYS` | 30 | KPI 滾動視窗 |
+| `EVENT_RETENTION_DAYS` | 120 | 歷史與封存保留 |
+| `DAILY_KEEP_DAYS` | 120 | `preempt/` 日檔保留 |
+| `INCIDENT_MERGE_DAYS` | 7 | 同一件事件合併天數 |
+| `CONFIRMATION_LOOKBACK_DAYS` | 30 | 確認前窗 |
+| `CONFIRMATION_REACH_DAYS` | 14 | 確認後窗（company） |
+| `CONFIRMATION_GROUP_REACH_DAYS` | 45 | 確認後窗（company＋group） |
+| `DARKWEB_LIMIT` | 60 | 顯示清單暗網上限 |
+| `RUN_BUDGET_SEC` | 540 | 整輪時限 |
+| `MAX_RESPONSE_BYTES` | 10 MiB | 回應大小上限 |
+| `EPSS_MIN_COVERAGE` | 0.5 | EPSS 覆蓋率下限 |
+| `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻 |
+| `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
+| `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
+| `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
+| `EUVD_WINDOW_DAYS` | 21 | EUVD 視窗 |
+| `CSAF_CAP` | 40 | CISA ICS 上限 |
+| `PSIRT_CAP` | 15 | PSIRT 個別列出上限 |
+| `history.runs` 保留 | 180 | 輪次摘要 |
+| `runsSummary` | 12 | `latest.json` 內輪次摘要 |
+| EPSS 優先序門檻 | 0.5 | `R-EPSS-HIGH` |
+| CVSS 門檻 | 9.0 | `R-CVSS-EDGE`、`R-TVN-CRITICAL` |
+
+## 附錄 C：來源 `sourceKey` 全表
+
+`cisa_kev`、`twcert`、`twcert_news`、`cisa_ics`、`psirt_msrc`、`psirt_fortinet`、`nvd`、`euvd`、`ransomware_live`、`ransomlook`、`news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_csn`、`news_reuters`、`news_databreaches`、`research_unit42`、`research_mandiant`、`research_dragos`、`ot_securityweek`、`ot_industrialcyber`、`ot_darkreading`、`research_nozomi`、`research_sansics`、`research_team82`、`cert_jpcert`、`cert_certeu`、`cert_enisa`、`cert_nukib`、`threatfox`、`otx`、`epss`、`greynoise`、`community`。
+
+## 附錄 D：既有實作對照
+
+| 本規格章節 | 既有檔案 | 備註 |
+|---|---|---|
+| §4 收集 | `collector/collect.py`（`collect_*`、`RSS_SOURCES`、`fetch`、`parse_feed`、`guarded`） | |
+| §5.6、§6.3 宣稱與確認 | `collector/claims.py`、`collector/confirmed_incidents.json` | 確認清單移到 `confirmations/`（與程式同在私有庫，不發布） |
+| §5.9 來源帳 | `collect.py`：`_load_source_ledger`、`_apply_source_track_record`；`pcs.py`：`_update_source_ledger` | 自動欄位計算要自行重寫，動工前先盤點 |
+| §6 判定 | `collect.py`：`classify_priority`、`admiralty_rate`、`assess`、`finalize`、`event_kinds`、`apply_transitions`、`dedupe_items` | |
+| §6.8 KPI | `collect.py`：`_incident_starts`、`compute_kpis` | 需泛化為可設定群組 |
+| §6.5.1 KEV 翻轉 | `collect.py`：`kev_ransom_flips`、`kev_flag_anomaly`、`apply_kev_ransom_flips` | 快照沿用 `state/kev-ransom-flags.json` |
+| §7.2 封存 | `collect.py`：`update_archive`、`_refresh_archived` | |
+| §8.1 先制簡報 | `collector/preempt.py` | M5 |
+| §8.2 每月評鑑（已移出） | `collector/evaluate.py`、`evaluation/README.md` | 不實作，見 §8.3 |
+| §9 前端 | `docs/index.html`、`docs/app.js`、`docs/style.css` | 移除 PCS 分頁與吉祥物；文字改讀 `watchlistMeta` |
+| §10.1 公開守門 | `collector/tlp_guard.py` | 沿用其正規化與比對手法；比對範圍改為 `docs/` 對 `confirmations/`、`state/`；新增部署後核對；比對時納入 `retracted_reason` |
+| §7.4、§11 發布與告警 | `collector/alert_state.py`、`.github/workflows/*.yml` | 既有流程大致沿用；`deploy-pages.yml` 增加部署後核對；新增 `confirmation-review`、`rulesVersion` 檢查、Actions 用量提醒 |
+| 驗收 | `tests/test_*.py`、`tests/smoke_render.mjs`、`tests/fixtures/*` | `test_pcs_*`、`test_expii_*`、`tests/expii_gate.py` 不適用 |
+| 範圍外 | `collector/pcs.py`、`pcs_config.json`、`expii_*`、`reports/`、`collect_osv`、`evaluate.py`、`evaluation/` | 見 §8.3 |
+
+## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
+
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-01"` 的內容。`specRef` 指向本規格書章節。
+
+```json
+{
+  "schemaVersion": 1,
+  "rulesVersion": "2026-11-01",
+  "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2)。isIncident、isVuln、leakClaim、taiwanContent、edgeKeywordHit、textChina 等衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。expect 為輸出。",
+  "params": {
+    "epssHigh": 0.5,
+    "cvssCritical": 9.0,
+    "iocHighConfidence": 75,
+    "iocC2ThreatTypes": ["botnet_cc"],
+    "kpiWindowDays": 30,
+    "incidentMergeDays": 7,
+    "confirmationLookbackDays": 30,
+    "confirmationReachDays": 14,
+    "confirmationGroupReachDays": 45
+  },
+  "priorityRules": [
+    {
+      "order": 1,
+      "key": "P0-KEV-RANSOM",
+      "id": "R-KEV-RANSOM",
+      "priority": "P0",
+      "when": "kev AND kevRansom",
+      "specRef": "6.5 #1",
+      "probe": {"tags": ["kev"], "kevRansom": true}
+    },
+    {
+      "order": 2,
+      "key": "P0-CONFIRMED-LEAKSITE",
+      "id": "R-WATCH-RANSOM-CONFIRMED",
+      "priority": "P0",
+      "when": "leak_claim AND NOT is_vuln AND independently_confirmed",
+      "specRef": "6.5 #2a",
+      "probe": {
+        "leakClaim": true,
+        "isVuln": false,
+        "independentConfirmation": true,
+        "matchedCompanies": ["c1"],
+        "tags": ["darkweb", "ransom"]
+      }
+    },
+    {
+      "order": 3,
+      "key": "P1-COMPANY-VERIFY",
+      "id": "R-COMPANY-VERIFY",
+      "priority": "P1",
+      "when": "leak_claim AND NOT is_vuln AND NOT independently_confirmed",
+      "specRef": "6.5 #2b",
+      "probe": {
+        "leakClaim": true,
+        "isVuln": false,
+        "independentConfirmation": false,
+        "matchedCompanies": ["c1"],
+        "tags": ["darkweb", "ransom"]
+      }
+    },
+    {
+      "order": 4,
+      "key": "P0-CONFIRMED-INCIDENT",
+      "id": "R-WATCH-RANSOM-CONFIRMED",
+      "priority": "P0",
+      "when": "watch_hit AND ransomish AND NOT is_vuln AND independently_confirmed AND is_incident",
+      "specRef": "6.5 #3",
+      "probe": {
+        "leakClaim": false,
+        "matchedCompanies": ["c1"],
+        "tags": ["ransom"],
+        "isVuln": false,
+        "independentConfirmation": true,
+        "isIncident": true,
+        "confidence": "confirmed"
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": ["c1"],
+            "tags": ["ransom"],
+            "isVuln": false,
+            "independentConfirmation": true,
+            "isIncident": false,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "key": "P1-KEV",
+      "id": "R-KEV",
+      "priority": "P1",
+      "when": "kev",
+      "specRef": "6.5 #4",
+      "probe": {"tags": ["kev"], "kevRansom": false}
+    },
+    {
+      "order": 6,
+      "key": "P1-EXPLOITED",
+      "id": "R-EXPLOITED-AUTH",
+      "priority": "P1",
+      "when": "exploited",
+      "specRef": "6.5 #5",
+      "probe": {"tags": ["exploited"]}
+    },
+    {
+      "order": 7,
+      "key": "P1-WATCH-HIT",
+      "id": "R-WATCH-HIT",
+      "priority": "P1",
+      "when": "watch_hit AND NOT is_vuln AND confidence IN (confirmed, credible) AND is_incident",
+      "specRef": "6.5 #6",
+      "probe": {"matchedCompanies": ["c1"], "isVuln": false, "confidence": "credible", "isIncident": true, "tags": []}
+    },
+    {
+      "order": 8,
+      "key": "P2-WATCH-VULN",
+      "id": "R-WATCH-VULN",
+      "priority": "P2",
+      "when": "watch_hit AND is_vuln",
+      "specRef": "6.5 #7",
+      "probe": {"matchedCompanies": ["c1"], "isVuln": true, "tags": ["vuln"]}
+    },
+    {
+      "order": 9,
+      "key": "P3-UNVERIFIED",
+      "id": "R-UNVERIFIED",
+      "priority": "P3",
+      "when": "confidence = unverified",
+      "specRef": "6.5 #8",
+      "probe": {"confidence": "unverified", "epss": 0.9},
+      "note": "刻意先於 R-EPSS-HIGH(決議 D-1);probe 的 epss=0.9 即鎖住這個順序"
+    },
+    {
+      "order": 10,
+      "key": "P2-EPSS-HIGH",
+      "id": "R-EPSS-HIGH",
+      "priority": "P2",
+      "when": "epss >= params.epssHigh",
+      "specRef": "6.5 #9",
+      "probe": {"confidence": "credible", "epss": 0.5},
+      "negativeProbes": [{"probe": {"confidence": "credible", "epss": 0.49}, "expectKey": "P3-RESEARCH"}]
+    },
+    {
+      "order": 11,
+      "key": "P2-CVSS-EDGE",
+      "id": "R-CVSS-EDGE",
+      "priority": "P2",
+      "when": "cvss >= params.cvssCritical AND edge_keywords hit",
+      "specRef": "6.5 #10",
+      "probe": {"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": true},
+      "negativeProbes": [
+        {"probe": {"confidence": "credible", "cvss": 8.9, "edgeKeywordHit": true}, "expectKey": "P3-RESEARCH"},
+        {"probe": {"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": false}, "expectKey": "P3-RESEARCH"}
+      ]
+    },
+    {
+      "order": 12,
+      "key": "P2-TVN-CRITICAL",
+      "id": "R-TVN-CRITICAL",
+      "priority": "P2",
+      "when": "sourceKey = twcert AND is_vuln AND cvss >= params.cvssCritical",
+      "specRef": "6.5 #11",
+      "probe": {"confidence": "confirmed", "sourceKey": "twcert", "isVuln": true, "cvss": 9.0, "tags": ["vuln"]},
+      "negativeProbes": [
+        {
+          "probe": {"confidence": "confirmed", "sourceKey": "twcert", "isVuln": true, "cvss": 8.9, "tags": ["vuln"]},
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 13,
+      "key": "P2-OT-ADVISORY",
+      "id": "R-OT-ADVISORY",
+      "priority": "P2",
+      "when": "ot AND confidence = confirmed AND tier IN (1, 2, 4)",
+      "specRef": "6.5 #12",
+      "probe": {"confidence": "confirmed", "tags": ["ot"], "tier": 4},
+      "negativeProbes": [
+        {"probe": {"confidence": "confirmed", "tags": ["ot"], "tier": 3}, "expectKey": "P3-RESEARCH"},
+        {"probe": {"confidence": "credible", "tags": ["ot"], "tier": 4}, "expectKey": "P3-RESEARCH"}
+      ],
+      "memberProbes": [{"confidence": "confirmed", "tags": ["ot"], "tier": 1}, {"confidence": "confirmed", "tags": ["ot"], "tier": 2}]
+    },
+    {
+      "order": 14,
+      "key": "P2-TW-RANSOM",
+      "id": "R-TW-RANSOM-CONTEXT",
+      "priority": "P2",
+      "when": "(taiwan_content OR sectors) AND ransomish",
+      "specRef": "6.5 #13",
+      "probe": {"confidence": "credible", "tags": ["ransom"], "taiwanContent": true},
+      "negativeProbes": [
+        {
+          "probe": {"confidence": "credible", "tags": ["ransom"], "taiwanContent": false, "sectors": []},
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "key": "P3-RESEARCH",
+      "id": "R-RESEARCH",
+      "priority": "P3",
+      "when": "otherwise",
+      "specRef": "6.5 #14",
+      "probe": {"confidence": "credible"}
+    }
+  ],
+  "admiralty": {
+    "shortCircuit": {
+      "when": "no url AND summary length < 10",
+      "result": {"admiralty": "F6", "confidence": "unverified"},
+      "probe": {"url": "", "summary": "short"}
+    },
+    "sourceReliability": [
+      {
+        "order": 1,
+        "when": "sourceKey IN official",
+        "result": "A",
+        "members": ["cisa_kev", "twcert", "cisa_ics", "cert_jpcert", "cert_certeu", "cert_enisa", "cert_nukib", "nvd", "euvd"]
+      },
+      {"order": 2, "when": "sourceKey startswith psirt_", "result": "B", "members": ["psirt_msrc", "psirt_fortinet"]},
+      {
+        "order": 3,
+        "when": "sourceKey startswith research_",
+        "result": "B",
+        "members": ["research_unit42", "research_mandiant", "research_dragos", "research_nozomi", "research_sansics", "research_team82"]
+      },
+      {
+        "order": 4,
+        "when": "sourceKey IN securityMedia",
+        "result": "B",
+        "members": [
+          "news_bleeping",
+          "news_therecord",
+          "news_securityweek",
+          "news_hackernews",
+          "news_databreaches",
+          "ot_securityweek",
+          "ot_darkreading"
+        ]
+      },
+      {
+        "order": 5,
+        "when": "sourceKey IN secondhand",
+        "result": "C",
+        "members": ["news_csn", "news_reuters", "ot_industrialcyber", "twcert_news"]
+      },
+      {"order": 6, "when": "sourceKey IN (threatfox, otx)", "result": "B", "members": ["threatfox", "otx"]},
+      {
+        "order": 7,
+        "when": "sourceKey IN (ransomware_live, ransomlook)",
+        "result": "D",
+        "members": ["ransomware_live", "ransomlook"]
+      },
+      {"order": 8, "when": "otherwise", "result": "C", "members": ["some_unlisted_source"]}
+    ],
+    "sourceLedgerOverride": {
+      "when": "rel != A AND manual_reliability in A-F AND manual_basis non-empty",
+      "result": "manual_reliability",
+      "probe": {"sourceKey": "news_csn", "ledger": {"manual_reliability": "B", "manual_basis": "x"}},
+      "expectRel": "B"
+    },
+    "infoCredibility": [
+      {
+        "order": 1,
+        "when": "independentConfirmation AND NOT darkweb",
+        "result": 1,
+        "probe": {"tags": [], "sourceKey": "news_bleeping", "independentConfirmation": true}
+      },
+      {
+        "order": 2,
+        "when": "victimCountry = TW AND china_markers AND NOT taiwan_keywords AND NOT matchedCompanies AND NOT independentConfirmation",
+        "result": 5,
+        "probe": {
+          "tags": ["darkweb"],
+          "sourceKey": "ransomware_live",
+          "victimCountry": "TW",
+          "textChina": true,
+          "corroboration": 2,
+          "matchedCompanies": []
+        },
+        "negativeProbes": [
+          {
+            "probe": {
+              "tags": ["darkweb"],
+              "sourceKey": "ransomware_live",
+              "victimCountry": "TW",
+              "textChina": true,
+              "corroboration": 2,
+              "matchedCompanies": ["c1"]
+            },
+            "expectCred": 3
+          },
+          {
+            "probe": {
+              "tags": ["darkweb"],
+              "sourceKey": "ransomware_live",
+              "victimCountry": "TW",
+              "textChina": true,
+              "independentConfirmation": true
+            },
+            "expectCred": 1
+          },
+          {
+            "probe": {
+              "tags": ["darkweb"],
+              "sourceKey": "ransomware_live",
+              "victimCountry": "TW",
+              "textChina": true,
+              "taiwanKeyword": true,
+              "corroboration": 1
+            },
+            "expectCred": 4
+          }
+        ],
+        "note": "決議 D-3"
+      },
+      {"order": 3, "when": "kev", "result": 1, "probe": {"tags": ["kev"], "sourceKey": "cisa_kev"}},
+      {"order": 4, "when": "exploited", "result": 1, "probe": {"tags": ["exploited"], "sourceKey": "euvd"}},
+      {
+        "order": 5,
+        "when": "sourceKey IN official OR startswith psirt_",
+        "result": 2,
+        "probe": {"tags": [], "sourceKey": "cert_jpcert"},
+        "memberProbesFrom": "admiralty.sourceReliability[1..2].members"
+      },
+      {
+        "order": 6,
+        "when": "darkweb AND independentConfirmation",
+        "result": 1,
+        "probe": {"tags": ["darkweb"], "sourceKey": "ransomware_live", "independentConfirmation": true}
+      },
+      {
+        "order": 7,
+        "when": "darkweb AND corroboration >= 2",
+        "result": 3,
+        "probe": {"tags": ["darkweb"], "sourceKey": "ransomware_live", "corroboration": 2}
+      },
+      {
+        "order": 8,
+        "when": "darkweb",
+        "result": 4,
+        "probe": {"tags": ["darkweb"], "sourceKey": "ransomlook", "corroboration": 1}
+      },
+      {
+        "order": 9,
+        "when": "sourceKey IN (threatfox, otx)",
+        "result": 3,
+        "probe": {"tags": ["ioc"], "sourceKey": "threatfox"}
+      },
+      {
+        "order": 10,
+        "when": "corroboration >= 2",
+        "result": 3,
+        "probe": {"tags": [], "sourceKey": "news_bleeping", "corroboration": 2}
+      },
+      {
+        "order": 11,
+        "when": "otherwise",
+        "result": 3,
+        "probe": {"tags": [], "sourceKey": "news_bleeping", "corroboration": 1}
+      }
+    ],
+    "confidenceMap": {"1-2": "confirmed", "3": "credible", "4-6": "unverified"}
+  },
+  "assessment": {
+    "confLevel": [
+      {"order": 1, "when": "cred = 1", "result": "高", "probe": {"cred": 1, "rel": "D"}},
+      {"order": 2, "when": "cred = 2 AND rel IN (A, B)", "result": "高", "probe": {"cred": 2, "rel": "B"}},
+      {"order": 3, "when": "cred = 3 AND rel IN (A, B, C)", "result": "中", "probe": {"cred": 3, "rel": "C"}},
+      {"order": 4, "when": "otherwise", "result": "低", "probe": {"cred": 3, "rel": "D"}}
+    ],
+    "verify": [
+      {"order": 1, "when": "cred <= 2", "result": "已核實", "probe": {"cred": 2}},
+      {"order": 2, "when": "cred = 3", "result": "需人工覆核", "probe": {"cred": 3}},
+      {"order": 3, "when": "otherwise", "result": "未核實", "probe": {"cred": 5}}
+    ],
+    "twLevel": [
+      {"order": 1, "when": "matchedCompanies", "result": "高", "probe": {"matchedCompanies": ["c1"]}},
+      {"order": 2, "when": "sourceKey = twcert", "result": "高", "probe": {"sourceKey": "twcert"}},
+      {
+        "order": 3,
+        "when": "victimCountry = TW AND NOT country_contradiction",
+        "result": "高",
+        "probe": {"victimCountry": "TW", "textChina": false},
+        "negativeProbes": [{"probe": {"victimCountry": "TW", "textChina": true}, "expect": "無"}],
+        "note": "決議 V-1:舊實作直接看 victimCountry"
+      },
+      {"order": 4, "when": "taiwan_content", "result": "中", "probe": {"taiwanContent": true}},
+      {"order": 5, "when": "sourceKey = twcert_news", "result": "低", "probe": {"sourceKey": "twcert_news"}},
+      {"order": 6, "when": "taiwan tag", "result": "中", "probe": {"tags": ["taiwan"]}},
+      {"order": 7, "when": "sectors", "result": "低", "probe": {"sectors": ["semiconductor"]}},
+      {"order": 8, "when": "otherwise", "result": "無", "probe": {}}
+    ],
+    "action": [
+      {
+        "order": 1,
+        "when": "priorityRule = R-COMPANY-VERIFY",
+        "result": "2h 內複查(不得宣告遭入侵)",
+        "probe": {"priorityRule": "R-COMPANY-VERIFY", "priority": "P1"}
+      },
+      {
+        "order": 2,
+        "when": "sopCode IN (T-04, T-06)",
+        "result": "建議納入日報",
+        "probe": {"sopCode": "T-04", "priority": "P3", "cred": 3, "twLevel": "無"},
+        "note": "決議 V-1"
+      },
+      {"order": 3, "when": "priority = P0", "result": "建議立即告警", "probe": {"priority": "P0"}},
+      {"order": 4, "when": "priority = P1", "result": "建議納入日報", "probe": {"priority": "P1"}},
+      {
+        "order": 5,
+        "when": "priority = P2 AND (twLevel IN (高, 中) OR kev)",
+        "result": "建議納入日報",
+        "probe": {"priority": "P2", "twLevel": "高", "tags": []}
+      },
+      {
+        "order": 6,
+        "when": "priority = P2 AND cred >= 3",
+        "result": "需交叉驗證",
+        "probe": {"priority": "P2", "twLevel": "無", "tags": [], "cred": 3}
+      },
+      {
+        "order": 7,
+        "when": "priority = P2",
+        "result": "僅記錄",
+        "probe": {"priority": "P2", "twLevel": "無", "tags": [], "cred": 2}
+      },
+      {
+        "order": 8,
+        "when": "priority = P3 AND cred >= 4",
+        "result": "需交叉驗證",
+        "probe": {"priority": "P3", "cred": 4, "sopCode": "HUNT"}
+      },
+      {"order": 9, "when": "otherwise", "result": "僅記錄", "probe": {"priority": "P3", "cred": 3, "sopCode": "HUNT"}}
+    ],
+    "srcHealth": [
+      {"order": 1, "when": "sourceStatus IN (ok, derived) OR unknown", "result": "OK", "probe": {"sourceStatus": "ok"}},
+      {
+        "order": 2,
+        "when": "sourceStatus = unconfigured",
+        "result": "Not configured",
+        "probe": {"sourceStatus": "unconfigured"}
+      },
+      {"order": 3, "when": "otherwise", "result": "Error", "probe": {"sourceStatus": "error"}}
+    ]
+  },
+  "sop": [
+    {
+      "order": 1,
+      "when": "priorityRule = R-COMPANY-VERIFY",
+      "code": "T-05-VERIFY",
+      "owner": "CSIRT / CTI 分析師",
+      "sla": "2h 複查",
+      "probe": {"priorityRule": "R-COMPANY-VERIFY"}
+    },
+    {
+      "order": 2,
+      "when": "kev AND edge_keywords hit (title + assets)",
+      "code": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {"tags": ["kev"], "edgeKeywordHit": true}
+    },
+    {
+      "order": 3,
+      "when": "ot AND (kev OR tier IN (1, 4))",
+      "code": "T-02",
+      "owner": "OT 據點資安窗口",
+      "sla": "24h 評估 / 72h 落地",
+      "probe": {"tags": ["ot"], "tier": 4}
+    },
+    {
+      "order": 4,
+      "when": "credential",
+      "code": "T-03",
+      "owner": "SOC / IAM",
+      "sla": "4h",
+      "status": "dormant",
+      "probe": {"tags": ["credential"]}
+    },
+    {
+      "order": 5,
+      "when": "matchedCompanies OR (ransom AND taiwan)",
+      "code": "T-05",
+      "owner": "CSIRT",
+      "sla": "24h",
+      "probe": {"matchedCompanies": ["c1"]},
+      "memberProbes": [{"tags": ["ransom", "taiwan"]}]
+    },
+    {"order": 6, "when": "kev", "code": "T-01", "owner": "SOC → IT 基礎架構", "sla": "24h", "probe": {"tags": ["kev"]}},
+    {"order": 7, "when": "darkweb", "code": "T-05", "owner": "CSIRT(人工複核)", "sla": "24h", "probe": {"tags": ["darkweb"]}},
+    {
+      "order": 8,
+      "when": "ioc AND sourceKey = threatfox AND iocStats.c2HighConfidence > 0",
+      "code": "T-06",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "24h",
+      "probe": {"tags": ["ioc"], "sourceKey": "threatfox", "iocStats": {"c2HighConfidence": 3}},
+      "note": "決議 D-2、D-6"
+    },
+    {
+      "order": 9,
+      "when": "ioc",
+      "code": "T-04",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {"tags": ["ioc"], "sourceKey": "otx"},
+      "memberProbes": [
+        {"tags": ["ioc"], "sourceKey": "threatfox", "iocStats": {"c2HighConfidence": 0}},
+        {"tags": ["ioc"], "sourceKey": "threatfox"}
+      ],
+      "note": "決議 D-2、D-6"
+    },
+    {
+      "order": 10,
+      "when": "otherwise",
+      "code": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "probe": {"tags": []}
+    }
+  ],
+  "reservedSopCodes": ["T-07", "T-08"],
+  "kpiClassification": [
+    {
+      "order": 1,
+      "when": "vuln",
+      "result": [],
+      "probe": {"tags": ["vuln"], "matchedCompanies": ["c1"], "sectors": ["semiconductor"]}
+    },
+    {
+      "order": 2,
+      "when": "no sectors AND no matchedCompanies",
+      "result": [],
+      "probe": {"tags": [], "sectors": [], "matchedCompanies": []}
+    },
+    {
+      "order": 3,
+      "when": "confidence = unverified OR unverifiedClaim",
+      "result": ["unverified"],
+      "probe": {"tags": ["darkweb"], "sectors": ["semiconductor"], "confidence": "unverified"}
+    },
+    {
+      "order": 4,
+      "when": "NOT is_incident",
+      "result": [],
+      "probe": {"tags": ["ransom"], "sectors": ["semiconductor"], "confidence": "credible", "isIncident": false}
+    },
+    {
+      "order": 5,
+      "when": "ransom OR leak → add ransomLeak",
+      "result": ["ransomLeak", "semi"],
+      "probe": {
+        "tags": ["ransom"],
+        "sectors": ["semiconductor"],
+        "victimGroups": ["semiconductor"],
+        "confidence": "confirmed",
+        "isIncident": true
+      }
+    },
+    {
+      "order": 6,
+      "when": "add kpiKey of victim groups and keyword sectors",
+      "result": ["ems"],
+      "probe": {
+        "tags": [],
+        "sectors": ["electronics"],
+        "victimGroups": ["electronics"],
+        "confidence": "confirmed",
+        "isIncident": true
+      }
+    },
+    {
+      "order": 7,
+      "when": "group A suppressKeywordOnly B AND victims only in A AND B only by keyword → drop B",
+      "result": ["big5"],
+      "probe": {
+        "tags": [],
+        "sectors": ["big5"],
+        "victimGroups": ["big5"],
+        "keywordSectors": ["electronics"],
+        "confidence": "confirmed",
+        "isIncident": true
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [],
+            "sectors": ["big5", "electronics"],
+            "victimGroups": ["big5", "electronics"],
+            "confidence": "confirmed",
+            "isIncident": true
+          },
+          "expect": ["big5", "ems"]
+        }
+      ]
+    }
+  ],
+  "transition": {
+    "priorityRank": {"P3": 0, "P2": 1, "P1": 2, "P0": 3},
+    "confidenceRank": {"unverified": 0, "credible": 1, "confirmed": 2},
+    "compare": "tuple(priorityRank, confidenceRank)",
+    "status": {"greater": "ESCALATED", "less": "DE-ESCALATED", "equal": "ONGOING", "noPrevious": "NEW"},
+    "cases": [
+      {"from": ["P2", "credible"], "to": ["P1", "credible"], "expect": "ESCALATED"},
+      {"from": ["P1", "credible"], "to": ["P1", "confirmed"], "expect": "ESCALATED"},
+      {"from": ["P1", "confirmed"], "to": ["P1", "confirmed"], "expect": "ONGOING"},
+      {"from": ["P1", "confirmed"], "to": ["P2", "confirmed"], "expect": "DE-ESCALATED"},
+      {"from": ["P1", "confirmed"], "to": ["P1", "credible"], "expect": "DE-ESCALATED"},
+      {"from": null, "to": ["P3", "credible"], "expect": "NEW"}
+    ]
+  },
+  "confirmation": {
+    "requiredFields": ["evidence_type", "evidence_urls"],
+    "statusValues": ["confirmed", "retracted", "pending"],
+    "evidenceTypes": ["VICTIM_STATEMENT", "REGULATOR", "LAW_ENFORCEMENT", "INDEPENDENT_REPORTING"],
+    "companyMatchRequiresConfirmedAt": true,
+    "windowInclusive": true,
+    "cases": [
+      {"match": "company", "itemDate": "T-30d", "expect": "hit"},
+      {"match": "company", "itemDate": "T-30d-1s", "expect": "miss"},
+      {"match": "company", "itemDate": "T+14d", "expect": "hit"},
+      {"match": "company", "itemDate": "T+14d+1s", "expect": "miss"},
+      {"match": "company+group", "itemDate": "T+45d", "expect": "hit"},
+      {"match": "company+group", "itemDate": "T+45d+1s", "expect": "miss"},
+      {"match": "id", "itemDate": "T+400d", "expect": "hit"},
+      {"match": "company", "confirmedAt": null, "expect": "rejected"}
+    ]
+  }
+}
+```
+
+**與既有實作的差異**（供回放驗收對照，AC-C02、§13.11）
+
+| 區段 | 差異 |
+|---|---|
+| `priorityRules` | 規則內容完全沿用；新增唯一的 `key`（`id` 在第 2、4 列重複，測試以 `key` 為索引）與 `probe` |
+| `admiralty` | `infoCredibility` 新增第 2 列（D-3）；`epss` 來源列移除（EPSS 不是項目來源，是死列）；F6 由來源可靠度表移至 `shortCircuit` |
+| `assessment` | `twLevel` 第 3 列由「直接看 `victimCountry`」改為「國別未與內文矛盾」（V-1）；`action` 新增第 2 列（V-1）；其餘為文件化既有行為 |
+| `sop` | 新增第 8、9 列（D-2、D-6）；每列新增 `owner`、`sla`（字串與既有 `assign_action` 相同） |
+| `kpiClassification`、`transition`、`confirmation` | 文件化既有行為，無變更；`kpiClassification` 第 6、7 列為泛化後的寫法（§6.8） |
+
+黃金檔在草案階段內容有調整，但尚未釋出，故 `rulesVersion` 維持 `2026-11-01`。
+
+## 附錄 F：SOP 處置代號表（`collector/sop.json` 的預設內容）
+
+文字取自既有前端字典；Owner 與 SLA 取自既有 `assign_action`，`T-04`、`T-06` 為決議 D-2 新增並經 D-6 確認。實際輸出的字串以附錄 E 黃金檔為準。
+
+| 代號 | 狀態 | 中文 | English | Owner | SLA |
+|---|---|---|---|---|---|
+| `T-01` | 啟用 | 緊急變更：24h 內修補或隔離對外邊界設備，不排入一般補丁週期 | Emergency change: patch or isolate exposed edge device within 24h, outside normal patch cycle | SOC → IT 基礎架構 | 24h |
+| `T-02` | 啟用 | OT 補償控制：zones/conduits 檢視、NDR 規則更新、遠端存取管制；補丁依 OT 維護窗 | OT compensating controls: review zones/conduits, update NDR rules, restrict remote access; patch per OT maintenance window | OT 據點資安窗口 | 24h 評估／72h 落地 |
+| `T-03` | 休眠（有觸發條件，目前無來源設定 `credential` 標籤） | 帳號防護：強制重設密碼＋撤銷全部 session/token，調查感染來源 | Account protection: force reset + revoke all sessions/tokens, investigate infection source | SOC／IAM | 4h |
+| `T-04` | **啟用（D-2、D-6 確認）** | 三通道預先封鎖（Email/Proxy/DNS）＋啟動 takedown | Pre-block on Email/Proxy/DNS + initiate takedown | SOC → IT 基礎架構 | 24h |
+| `T-05` | 啟用 | 第三方 IR：檢視互聯通道與跨組織帳號，啟動供應鏈應變 | Third-party IR: review interconnections & cross-org accounts, start supply-chain response | CSIRT（宣稱類為「CSIRT（人工複核）」） | 24h |
+| `T-05-VERIFY` | 啟用 | 公司具名早期訊號：保存證據、聯繫內部窗口、2h 內尋找受害者聲明或獨立佐證；驗證前不得宣告遭入侵 | Company-specific early signal: preserve evidence, contact internal owner and seek victim/independent confirmation within 2h; do not claim compromise before verification | CSIRT／CTI 分析師 | 2h 複查 |
+| `T-06` | **啟用（D-2、D-6 確認）** | 高信心 C2 自動封鎖（FW/DNS），15 分鐘級（文字中的「15 分鐘級」是日後接上自動化後的目標，目前 SLA 為 24h） | Auto-block high-confidence C2 (FW/DNS), 15-minute class (the 15-minute figure is the target once automation is connected; the current SLA is 24h) | SOC L2（Detection Queue） | 24h |
+| `T-07` | **保留，不得指派** | 暴露面收斂：關閉服務或完成風險核可 | Attack-surface reduction: close service or record risk acceptance | — | — |
+| `T-08` | **保留，不得指派** | 移交 PSIRT，依 CRA Art.14 通報時限辦理 | Hand over to PSIRT per CRA Art.14 reporting deadlines | — | — |
+| `HUNT` | 啟用 | Threat Hunting / Detection Queue 人工判讀 | Threat hunting / Detection-queue manual review | SOC L2（Detection Queue） | 本週 |
