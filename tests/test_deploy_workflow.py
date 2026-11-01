@@ -148,12 +148,33 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.assertCaught(self.mutate("      name: github-pages\n", "      name: production\n"), "github-pages")
 
 
+class ArtifactScopeTest(unittest.TestCase):
+    """部署包範圍:不得開啟 include-hidden-files,否則點開頭的檔案會進入部署包,
+    使「部署包恰等於守門通過的樹」多一條只靠守門白名單才能擋住的路徑(INV-51)。"""
+
+    def test_hidden_files_not_included(self):
+        body = strip_comments(WORKFLOW.read_text(encoding="utf-8"))
+        self.assertNotRegex(body, r"include-hidden-files")
+
+    def test_detector_catches_the_flag(self):
+        text = WORKFLOW.read_text(encoding="utf-8").replace(
+            "          path: docs\n", "          path: docs\n          include-hidden-files: true\n")
+        self.assertRegex(strip_comments(text), r"include-hidden-files")
+
+
 class PlaceholderSiteTest(unittest.TestCase):
-    """佔位站台:只有首頁與 .nojekyll;首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
+    """佔位站台:只有首頁;首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
 
     def test_site_tree_is_exactly_the_placeholder(self):
         files = sorted(p.name for p in SITE.rglob("*") if p.is_file())
-        self.assertEqual([".nojekyll", "index.html"], files)
+        self.assertEqual(["index.html"], files)
+
+    def test_no_dotfiles_in_site_tree(self):
+        """不放 .nojekyll:Actions 部署不跑 Jekyll,而 upload-pages-artifact 預設也不收點開頭的檔案。
+        發布樹內任何點開頭的檔案或目錄都不該存在(部署包恰等於守門通過的樹,INV-51)。"""
+        dots = [p.relative_to(SITE).as_posix() for p in SITE.rglob("*")
+                if any(part.startswith(".") for part in p.relative_to(SITE).parts)]
+        self.assertEqual([], dots)
 
     def test_index_has_no_external_resources(self):
         html = (SITE / "index.html").read_text(encoding="utf-8")
