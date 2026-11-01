@@ -1,0 +1,423 @@
+"""來源契約外殼(SPEC §4.1 S-1~S-5、S-10、S-11;只用標準函式庫,INV-70)。
+
+每個來源實作 `fn(ctx) -> list[dict]`,由 `Run.collect(spec, fn)` 包裝執行:
+- S-1:每個來源恰好記一列健康(`Run.record_health`;第二次呼叫拋 `DuplicateHealth`)。
+- S-2:來源丟出任何 `Exception` 只讓該來源記為 `error`,其他來源照常;錯誤文字經金鑰遮蔽並截短。
+- S-3:狀態四值 ok / error / unconfigured / derived;缺金鑰(`MissingSecret`)或 `Unconfigured` → unconfigured。
+- S-4:`fetch_with_fallback()` 依序嘗試主網址與備援;HTML、缺合法根元素、DTD、超過 10 MB、
+  結構化來源有資料列卻沒有任何可解析日期,都算「該網址失敗」並換下一個;備援使用原因寫進備註,
+  全部失敗才拋 `AllUrlsFailed`(來源記 `error`)。
+- S-5:`finalize_items()` 先依日期排序、過濾視窗與條件,之後才截斷;`raw` 是過濾前的原始筆數,
+  `truncated` 是超出上限的筆數。
+- S-10:`stale_threshold()` 與 `update_stale()`:狀態 ok 但連續 N 天「保留 0 筆」記「已 N 天無新資料」。
+- S-11:`summarize()` 彙總關鍵來源的 `error`(`criticalErrors`)與逾 stale(`criticalStale`),
+  供之後寫入 `run-status.json`。
+- 整輪 540 秒與逐來源時間預算(`Budget`、`Run`):用盡後後續來源不再執行並標示降級,已收集的保留。
+
+時鐘一律可注入(`monotonic`、`now`),測試不需要真的等待。本檔不寫檔。
+"""
+import json
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from collector import dates, feed_parser, http_fetch
+
+STATUSES = ("ok", "error", "unconfigured", "derived")
+RUN_BUDGET_SEC = 540
+DEFAULT_SOURCE_BUDGET_SEC = 120
+# 逐來源預算(秒);沿用現行系統的數值(SPEC §4.2 備註),未列者用預設
+SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 60, "osv": 120,
+                     "nvd": 150, "epss": 90}
+CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
+
+# S-10:key 對門檻(天);類別 "filtered_news" = 經相關性過濾的新聞,"mirror_research" = 只靠 Google News 鏡像的研究類
+STALE_DAYS_BY_KEY = {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40}
+STALE_DAYS_BY_CATEGORY = {"filtered_news": 5, "mirror_research": 14}
+DEFAULT_STALE_DAYS = 30
+
+ERROR_MAX = 200
+NOTE_MAX = 300
+
+REASON_LABELS = {
+    "html": "回應是 HTML 頁面而非預期格式",
+    "bad_root": "feed 缺少合法根元素",
+    "dtd": "XML 含 DTD/ENTITY 宣告",
+    "too_large": "回應超過 10 MB",
+    "malformed": "XML 格式錯誤",
+    "no_parseable_dates": "有資料列但沒有任何可解析的日期",
+    "bad_json": "JSON 無法解析",
+    "bad_shape": "JSON 結構不符",
+    "timeout": "連線逾時",
+    "network": "連線失敗",
+    "http": "HTTP 錯誤",
+    "redirect": "重新導向異常",
+    "config": "請求設定不合法",
+}
+
+
+class SourceFailure(Exception):
+    """某個網址的內容不合格(S-4):呼叫端應換備援。`reason` 為 REASON_LABELS 的鍵。"""
+
+    def __init__(self, reason, message=""):
+        super().__init__(message or reason)
+        self.reason = reason
+
+
+class AllUrlsFailed(Exception):
+    """主網址與備援皆失敗。`reasons` 依序是各網址的失敗原因。"""
+
+    def __init__(self, reasons):
+        super().__init__("所有網址皆失敗:" + "、".join(reasons))
+        self.reasons = list(reasons)
+
+
+class Unconfigured(Exception):
+    """缺組態或尚未實作;訊息要說明如何取得(S-7)。"""
+
+
+class DuplicateHealth(Exception):
+    """同一來源第二次記健康列(S-1 要求恰好一次)。"""
+
+
+def scrub_text(text, secrets):
+    for s in secrets or ():
+        if s:
+            text = "***".join(text.split(s))
+    return text
+
+
+# ── 健康列 ────────────────────────────────────────────────────────────────
+
+@dataclass
+class Health:
+    key: str
+    tier: str
+    name_zh: str
+    name_en: str
+    status: str
+    items: int = 0
+    raw: int = None
+    truncated: int = None
+    ms: int = 0
+    http: int = None
+    error: str = ""
+    notes: list = field(default_factory=list)
+    category: str = None
+    stale_days: int = None
+    last_data: str = None
+
+    def to_dict(self):
+        return {
+            "key": self.key, "tier": self.tier, "name_zh": self.name_zh, "name_en": self.name_en,
+            "status": self.status, "items": self.items, "raw": self.raw, "truncated": self.truncated,
+            "ms": self.ms, "http": self.http, "error": (self.error or "")[:ERROR_MAX],
+            "degraded": " ; ".join(self.notes)[:NOTE_MAX], "staleDays": self.stale_days,
+            "lastData": self.last_data,
+        }
+
+
+@dataclass(frozen=True)
+class SourceSpec:
+    key: str
+    tier: str
+    name_zh: str
+    name_en: str
+    category: str = None
+
+    @property
+    def critical(self):
+        return self.key in CRITICAL_SOURCES
+
+
+# ── 時間預算 ──────────────────────────────────────────────────────────────
+
+class Budget:
+    """單一來源的時間預算,同時受整輪期限約束。逐筆請求前檢查 `exhausted()`,逾時值用 `timeout()` 收斂。"""
+
+    def __init__(self, key, *, run_deadline=None, monotonic=time.monotonic, seconds=None):
+        self._mono = monotonic
+        self.deadline = monotonic() + (SOURCE_BUDGET_SEC.get(key, DEFAULT_SOURCE_BUDGET_SEC)
+                                       if seconds is None else seconds)
+        if run_deadline is not None:
+            self.deadline = min(self.deadline, run_deadline)
+
+    def left(self):
+        return self.deadline - self._mono()
+
+    def exhausted(self):
+        return self.left() <= 0
+
+    def timeout(self, default):
+        return max(5, min(default, int(self.left()) + 1))
+
+
+class SourceContext:
+    """傳給來源函式的上下文:預算、備註與計數。來源不直接記健康列。"""
+
+    def __init__(self, spec, budget, secrets):
+        self.spec = spec
+        self.budget = budget
+        self.secrets = list(secrets)
+        self.notes = []
+        self.raw = None
+        self.truncated = None
+        self.http = None
+        self.derived = False
+
+    def note(self, text):
+        self.notes.append(scrub_text(str(text), self.secrets))
+
+    def apply(self, result):
+        """套用 `finalize_items()` 的結果並回傳保留的項目。"""
+        self.raw = result.raw
+        self.truncated = result.truncated
+        return result.items
+
+
+# ── 整輪 ──────────────────────────────────────────────────────────────────
+
+class Run:
+    def __init__(self, *, budget_sec=RUN_BUDGET_SEC, monotonic=time.monotonic):
+        self._mono = monotonic
+        self.deadline = monotonic() + budget_sec
+        self.health = {}
+        self.degraded = False
+        self.skipped = []
+
+    def exhausted(self):
+        return self._mono() >= self.deadline
+
+    def record_health(self, key, tier, name_zh, name_en, status, items=0, ms=0, error=None, http=None,
+                      raw=None, truncated=None, notes=None, category=None):
+        if status not in STATUSES:
+            raise ValueError(f"狀態必須是 {STATUSES} 之一:{status!r}")
+        if key in self.health:
+            raise DuplicateHealth(f"{key} 已記過健康列")
+        h = Health(key, tier, name_zh, name_en, status, items, raw, truncated, ms, http,
+                   (error or "")[:ERROR_MAX], list(notes or []), category)
+        self.health[key] = h
+        return h
+
+    def collect(self, spec, fn, *, secrets=()):
+        """執行一個來源,保證恰好記一列健康並回傳項目清單(失敗時為空清單)。"""
+        if spec.key in self.health:
+            raise DuplicateHealth(f"{spec.key} 已記過健康列")
+        if self.exhausted():
+            self.degraded = True
+            self.skipped.append(spec.key)
+            self._record(spec, "error", [], 0, error="整輪時間預算用盡,本輪未執行此來源",
+                         notes=["整輪預算用盡,未執行"])
+            return []
+        ctx = SourceContext(spec, Budget(spec.key, run_deadline=self.deadline, monotonic=self._mono), secrets)
+        start = self._mono()
+        status, error, items = "ok", "", []
+        try:
+            out = fn(ctx)
+            items = [] if out is None else out
+            if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+                raise TypeError("來源必須回傳項目(dict)的清單")
+            if ctx.derived:
+                status = "derived"
+        except http_fetch.MissingSecret as exc:
+            status, error, items = "unconfigured", str(exc), []
+        except Unconfigured as exc:
+            status, error, items = "unconfigured", str(exc), []
+        except Exception as exc:  # noqa: BLE001  S-2:任何例外只影響該來源
+            status, items = "error", []
+            error = scrub_text(f"{type(exc).__name__}: {exc}", ctx.secrets)
+        except BaseException as exc:
+            ms = int((self._mono() - start) * 1000)
+            self._record(spec, "error", [], ms, error=f"{type(exc).__name__}(執行被中斷)", ctx=ctx)
+            raise
+        ms = int((self._mono() - start) * 1000)
+        if self.exhausted():
+            self.degraded = True
+            ctx.note("整輪預算在此來源執行中用盡,後續來源不再執行")
+        self._record(spec, status, items, ms, error=error, ctx=ctx)
+        return items
+
+    def _record(self, spec, status, items, ms, *, error="", notes=None, ctx=None):
+        return self.record_health(
+            spec.key, spec.tier, spec.name_zh, spec.name_en, status, items=len(items), ms=ms, error=error,
+            http=ctx.http if ctx else None, raw=ctx.raw if ctx else None,
+            truncated=ctx.truncated if ctx else None, notes=(ctx.notes if ctx else notes), category=spec.category)
+
+    def run_all(self, sources):
+        """依序執行 `[(spec, fn), ...]`,回傳 `{key: items}`。"""
+        return {spec.key: self.collect(spec, fn) for spec, fn in sources}
+
+
+# ── S-4 網址層級的失敗與備援 ──────────────────────────────────────────────
+
+def classify_failure(exc):
+    if isinstance(exc, (http_fetch.FetchError,)):
+        return exc.kind
+    if isinstance(exc, (feed_parser.FeedError, SourceFailure)):
+        return exc.reason
+    return "unexpected"
+
+
+def reason_label(reason):
+    return REASON_LABELS.get(reason, f"未預期的錯誤({reason})")
+
+
+def fetch_with_fallback(urls, fetch, parse, *, note=None):
+    """依序嘗試 `urls`:`parse(fetch(url).body)` 成功即回傳 `(結果, 使用的網址序號)`。
+
+    `fetch(url)` 回傳有 `.body` 的物件(例如 `http_fetch.Response`);`parse(body)` 不合格時丟
+    `SourceFailure`/`FeedError`。缺金鑰(`MissingSecret`)不換網址,直接往外丟。
+    用了備援就呼叫 `note(原因)`;全部失敗丟 `AllUrlsFailed`。
+    """
+    reasons = []
+    for index, url in enumerate(urls):
+        try:
+            response = fetch(url)
+            result = parse(response.body)
+        except http_fetch.MissingSecret:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            reasons.append(classify_failure(exc))
+            continue
+        if index > 0 and note:
+            note(f"改用備援網址 #{index}:主網址失敗,原因:{reason_label(reasons[0])}")
+        return result, index
+    raise AllUrlsFailed([reason_label(r) for r in reasons])
+
+
+def _reject_html(body):
+    if isinstance(body, (bytes, bytearray)) and http_fetch.looks_like_html(bytes(body)):
+        raise SourceFailure("html", "回應是 HTML 頁面")
+
+
+def parse_feed_body(body, *, note=None):
+    _reject_html(body)                     # CAPTCHA 頁的 <!DOCTYPE html> 不是 DTD,原因要寫對
+    result = feed_parser.parse_feed(body)
+    if result.used_fallback and note:
+        note("feed 格式異常,改用正規式備援解析")
+    return result
+
+
+def parse_json_body(body, shape=None):
+    _reject_html(body)
+    try:
+        text = body.decode("utf-8", errors="replace") if isinstance(body, (bytes, bytearray)) else str(body)
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        raise SourceFailure("bad_json", "JSON 無法解析") from None
+    if shape is not None and not shape(data):
+        raise SourceFailure("bad_shape", "JSON 結構不符")
+    return data
+
+
+def require_parseable_dates(rows, get, *, naive_tz=dates.UTC, now=None):
+    """結構化來源有資料列卻沒有任何一列日期可解析 → 視為該網址失敗(S-4、AC-S04)。"""
+    if not rows:
+        return rows
+    for row in rows:
+        _, reason = dates.parse_date_detail(get(row), naive_tz=naive_tz, now=now)
+        if reason in ("ok", "future"):          # 未來日期也是「解析得出來」,只是不被採信
+            return rows
+    raise SourceFailure("no_parseable_dates", f"{len(rows)} 列資料沒有任何可解析的日期")
+
+
+# ── S-5 先過濾、後截斷 ────────────────────────────────────────────────────
+
+@dataclass
+class Finalized:
+    items: list
+    raw: int
+    truncated: int = None
+
+
+def finalize_items(entries, *, date_of, cutoff=None, keep=None, cap=None):
+    """依日期由新到舊排序 → 套用視窗(`cutoff`)與條件(`keep`)→ 最後才截斷到 `cap`。
+
+    `date_of(entry)` 回傳帶時區的 `datetime` 或 `None`;無日期者排在最後,且不被視窗濾掉(S-6 另處理)。
+    `raw` 是過濾前的筆數;`truncated` 是超出 `cap` 的筆數(沒有則為 `None`)。
+    """
+    entries = list(entries)
+
+    def sort_key(entry):
+        d = date_of(entry)
+        return (d is None, -(d.timestamp()) if d is not None else 0)
+    eligible = []
+    for entry in sorted(entries, key=sort_key):
+        d = date_of(entry)
+        if cutoff is not None and d is not None and d < cutoff:
+            continue
+        if keep is not None and not keep(entry):
+            continue
+        eligible.append(entry)
+    over = max(0, len(eligible) - cap) if cap is not None else 0
+    kept = eligible[:cap] if cap is not None else eligible
+    return Finalized(kept, len(entries), over or None)
+
+
+# ── S-10 新鮮度 ───────────────────────────────────────────────────────────
+
+def stale_threshold(key, category=None):
+    if key in STALE_DAYS_BY_KEY:
+        return STALE_DAYS_BY_KEY[key]
+    if category in STALE_DAYS_BY_CATEGORY:
+        return STALE_DAYS_BY_CATEGORY[category]
+    return DEFAULT_STALE_DAYS
+
+
+def stale_message(days):
+    return f"⚠ 已 {days} 天無新資料"
+
+
+def _parse_iso(text):
+    try:
+        d = datetime.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
+    return d if d.tzinfo else datetime(d.year, d.month, d.day, d.hour, d.minute, d.second, tzinfo=dates.TAIPEI)
+
+
+def update_stale(state, healths, now):
+    """更新 `state`(`lastKept`、`firstSeen`)並在 `Health` 上標 `stale_days`。回傳逾門檻者清單。
+
+    以「保留筆數」而非原始筆數判定:feed 凍結或查詢失效時原始筆數仍大於 0。從未保留過資料的來源
+    自首次出現日起算。只有狀態 `ok` 才可能被標 stale。
+    """
+    last_kept = state.setdefault("lastKept", {})
+    first_seen = state.setdefault("firstSeen", {})
+    stale = []
+    for h in healths:
+        if _parse_iso(first_seen.get(h.key)) is None:
+            first_seen[h.key] = now.isoformat()
+        if h.status in ("ok", "derived") and h.items > 0:
+            last_kept[h.key] = now.isoformat()
+        h.last_data = last_kept.get(h.key)
+        h.stale_days = None
+        if h.status != "ok":
+            continue
+        base = _parse_iso(last_kept.get(h.key)) or _parse_iso(first_seen[h.key])
+        days = (now - base).days
+        threshold = stale_threshold(h.key, h.category)
+        if days > threshold:
+            h.stale_days = days
+            stale.append({"key": h.key, "staleDays": days, "threshold": threshold})
+    return stale
+
+
+# ── S-11 彙總 ─────────────────────────────────────────────────────────────
+
+def summarize(run, stale):
+    """彙總本輪結果,欄位對應 `run-status.json`(§5.5;公開化與寫檔在之後的票)。"""
+    healths = list(run.health.values())
+    warnings = [f"{h.key}: {' ; '.join(h.notes)}"[:200] for h in healths if h.notes]
+    if run.degraded:
+        warnings.append("整輪時間預算用盡,部分來源未執行或降級"[:200])
+    return {
+        "sourcesOk": sum(1 for h in healths if h.status in ("ok", "derived")),
+        "sourcesTotal": len(healths),
+        "sourcesUnconfigured": sum(1 for h in healths if h.status == "unconfigured"),
+        "criticalErrors": sorted(h.key for h in healths if h.status == "error" and h.key in CRITICAL_SOURCES),
+        "criticalStale": sorted(s["key"] for s in stale if s["key"] in CRITICAL_SOURCES),
+        "warnings": warnings,
+        "degraded": run.degraded,
+        "skipped": list(run.skipped),
+    }
