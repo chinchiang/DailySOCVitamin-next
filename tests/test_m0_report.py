@@ -86,6 +86,15 @@ class M0ReportTest(unittest.TestCase):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
 
+    def test_l02_row_does_not_claim_the_live_ruleset_changed_before_it_did(self):
+        """L-02:定義檔改了,但線上規則集要等擁有者同意 PUT 才會變。列上必須同時寫明兩件事。"""
+        row = next(ln for ln in self.text.splitlines() if ln.startswith("| L-02 |"))
+        self.assertIn("已解決", row)
+        self.assertIn("線上待套用", row)
+        self.assertIn("pull_request", row)
+        self.assertIn("PUT", row)
+        self.assertIn("reports/evidence/l02-pull-request-bypass-probe.md", row)
+
     def test_report_never_contains_a_complete_fake_secret(self):
         """報告談到假金鑰,但不得把它整串寫出來(否則機密掃描會掃到,也違反 INV-47 的精神)。"""
         self.assertNotIn("FAKEFAKEFAKE", self.text)
