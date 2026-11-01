@@ -1,0 +1,8 @@
+{
+  "title": "臺灣資安威脅情資",
+  "generatedAt": "2026-11-02T08:23:00+08:00",
+  "items": [
+    {"id": "a1", "title": "KEV 新增一筆", "summary": "已知遭利用的漏洞", "url": "https://example.com/a1", "tags": ["kev", "vuln"]},
+    {"id": "a2", "title": "TWCERT 通報", "summary": "請儘速更新", "url": "/recent", "tags": []}
+  ]
+}
