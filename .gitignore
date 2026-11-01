@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+
+# 從 Windows 複製檔案時產生的下載標記檔,不屬於專案內容
+*:Zone.Identifier
