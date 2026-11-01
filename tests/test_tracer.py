@@ -68,6 +68,9 @@ class BuildLatestTest(unittest.TestCase):
         rows = [ck.row(f"C{i}", ck.day(-(i % 5)), "Known" if i % 3 == 0 else "Unknown") for i in range(30)]
         a, _ = self.build(*rows)
         b, _ = self.build(*reversed(rows))
+        for data in (a, b):
+            for h in data["health"]:
+                h["ms"] = 0                       # 耗時是真實時鐘量到的,每次都不同;其餘內容必須完全一樣
         self.assertEqual(a, b)
 
     def test_failed_source_gives_empty_items_and_zero_total(self):
