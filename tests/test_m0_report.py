@@ -96,6 +96,38 @@ class M0ReportTest(unittest.TestCase):
         self.assertIn("操作失誤", ev, "第 1 次失敗的嘗試必須如實標註")
         self.assertNotRegex(ev, r"(?i)ghp_|github_pat_|hc-ping")
 
+    def test_l03_records_the_pause_and_its_fragility_without_claiming_resolution(self):
+        """L-03:check 已被擁有者暫停(自述),但暫停預設會被下一次 ping 解除。不得宣稱已解決,也不得隱瞞這點。"""
+        row = next(ln for ln in self.text.splitlines() if ln.startswith("| L-03 |"))
+        self.assertNotRegex(row, r"^\| L-03 \| 已解決", "暫停不是解決:通知未驗證、且可能被恢復")
+        self.assertIn("已緩解,但脆弱", row)
+        self.assertNotIn("暫停很穩", row)
+        for needle in ("暫停", "但暫停很脆弱", "擁有者自述", "我看不到儀表板", "離開暫停狀態", "sticky",
+                       "HEALTHCHECK_PING_URL", "docs/**", "publisher/**", "deploy-pages.yml",
+                       "16 小時後又會響", "仍未驗證", "暫停期間無法驗證"):
+            self.assertIn(needle, row, f"L-03 缺少:{needle}")
+
+    def test_l03_deploy_trigger_claim_matches_the_real_workflow(self):
+        """L-03 說『哪些變更會觸發部署(也就是送出存活回報)』,必須和實際的工作流程一致。"""
+        wf = (ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(encoding="utf-8")
+        paths = wf.split("paths:")[1].split("workflow_dispatch:")[0]
+        for p in ('"docs/**"', '"publisher/**"', '".github/workflows/deploy-pages.yml"'):
+            self.assertIn(p, paths, f"部署觸發路徑少了 {p},L-03 的說明需要同步修改")
+        for p in ("reports/", "tests/"):
+            self.assertNotIn(p, paths, f"{p} 不應觸發部署;若觸發了,L-03『只改 reports/、tests/ 不會觸發』就不成立")
+        self.assertIn("heartbeat:", wf)
+        self.assertIn("needs: deploy", wf.split("heartbeat:")[1])
+
+    def test_item9_stays_partial_and_explains_why(self):
+        """第 9 項:暫停 check 沒有增加證據,仍是部分通過;原因必須寫在 §3.8。"""
+        table = self.text.split("## 2. 驗收清單逐項結果")[1].split("## 3. 證據")[0]
+        row = next(ln for ln in table.splitlines() if ln.startswith("| 9 |"))
+        self.assertIn("**部分通過**", row)
+        sec = self.text.split("### 3.8")[1].split("## 4.")[0]
+        hc = next(ln for ln in sec.splitlines() if "`healthchecks.io` 帳號與 check 已建立" in ln)
+        for needle in ("**部分**", "我看不到儀表板", "擁有者自述", "尚未驗證", "暫停", "不增加任何證據", "sticky"):
+            self.assertIn(needle, hc, f"§3.8 缺少:{needle}")
+
     def test_probe_table_has_all_five_stages(self):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
