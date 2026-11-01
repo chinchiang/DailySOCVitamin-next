@@ -219,7 +219,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 
 ## 5. 遺留問題
 
-沒有「無」。共 12 項,其中 **L-01 已於取證後解決**,待處理 11 項;依優先序處理即可。
+沒有「無」。共 12 項,其中 **L-01 已於取證後解決**、**L-05 的 (a) 已解決**(其餘兩小項仍待決定),待處理 11 項(含 L-05 剩餘兩小項);依優先序處理即可。
 
 | 編號 | 嚴重度 | 問題 | 建議處理 | 誰 |
 |---|---|---|---|---|
@@ -227,7 +227,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 | L-02 | 決策 | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | `SPEC.md` §10.2 允許。若希望擁有者也受紅燈約束,把旁路模式改為只允許經拉取請求旁路,或移除旁路——這是規則集設定變更與規格決議 | 擁有者 |
 | L-03 | 中 | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,**16 小時內沒有新部署就會通知你(假警報)**。「停止回報後外部服務確實通知」未驗證 | 建議先在儀表板暫停該 check,M1 排程上線再啟用;用縮短週期的測試 check 驗證通知 | 擁有者(人工) |
 | L-04 | 低 | 第 06 張的兩項驗證只在單元測試與命令列層做過:(1) `TLP:AMBER` 檔案擋下部署未在線上驗證;(2) 真正的 `deploy-pages` 失敗行為未製造 | (1) 拉取請求驗證其實已對真實 `docs/` 跑公開守門(`tests/test_public_gate.py` 的 `test_real_repository_passes`),所以含 `TLP:AMBER` 的 `docs/` 檔案在拉取請求階段就會讓 `test` 變紅,另外發布時守門再擋一次;沿用第 4 節的探針、把階段 B 換成 `docs/` 內含標記的檔案即可線上實證;(2) 由 `needs: deploy` 與工作流程測試鎖住。是否值得線上驗證請擁有者決定 | 擁有者決定 |
-| L-05 | 低 | 平台層設定:`sha_pinning_required: false`;Dependabot 安全性警示停用;`delete_branch_on_merge: false`(合併後分支不會自動刪,已合併的分支需手動清理) | 皆為儲存庫設定,需擁有者同意。`delete_branch_on_merge` 建議開;`sha_pinning_required` 與檢查器重複把關,可開 | 擁有者 |
+| L-05 | 低(部分已解決) | 平台層設定三小項:(a) `delete_branch_on_merge` — **已解決**:設定前 `false`(取證時 2026-11-01 15:00 與設定前一刻各讀到一次)→ 設定後 `true`(`gh api -X PATCH repos/chinchiang/DailySOCVitamin-next -F delete_branch_on_merge=true`,另以獨立的一次查詢讀回確認);三種合併方式、規則集與 `Pages` 設定未被動到。(b) `sha_pinning_required: false` — 仍待決定。(c) Dependabot 安全性警示停用 — 仍待決定 | (a) 之後合併的拉取請求,來源分支由 GitHub 自動刪除;本機分支不會被刪,仍需 `git fetch --prune` 與 `git branch -D`。**清理分支改用 `refs/pull/N/head` 做 `git merge-tree` 驗證**(`origin/<分支>` 合併後即消失),已用 `#16` 實際演練:抓取 `refs/pull/16/head` 得 `c0ed520`、等於 API 的 `head.sha`,結果樹等於 `origin/main`。(b)(c) 皆為儲存庫設定,需擁有者同意;`sha_pinning_required` 與檢查器重複把關,可開 | (a) 已完成;(b)(c) 擁有者 |
 | L-06 | 資訊 | `generatedAt` 部署後核對只有在值**改變**時才有意義;目前的 `latest.json` 是固定值 | M1 收集器每輪更新 `generatedAt` 後自然成立 | M1 |
 | L-07 | 資訊 | 部署 job 現在會在持有 `pages: write`、`id-token: write` 的環境執行儲存庫內的 Python(守門與發布器) | 緩解:只允許 `main` 的定義、`main` 受規則集保護、該 job 沒有機密。屬設計取捨 | 知悉 |
 | L-08 | 中 | `write_gate` 與 `publisher` 尚無呼叫端:「遮蔽先於寫入」現由測試保證,非執行中的流程 | M1 的 `latest.json` 寫出必須走 `write_public_json`,並加整合驗收(`AC-P11`) | M1 |
@@ -240,7 +240,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 
 1. ~~先處理 L-01~~ 已完成(見 §3.4)。驗收清單目前 9 項通過、1 項部分通過。
 2. **決定 L-02、L-03**:前者是治理選擇,後者決定今晚會不會收到假警報;L-03 還需要擁有者在儀表板操作,是第 9 項能否轉為通過的關鍵。
-3. L-05 的 `delete_branch_on_merge` 建議順手開啟,省去每張票後的分支清理。
+3. ~~L-05 的 `delete_branch_on_merge` 建議順手開啟~~ 已完成:之後合併的分支由 GitHub 自動刪除,清理改用 `refs/pull/N/head` 驗證(見 L-05)。L-05 剩下 `sha_pinning_required` 與 Dependabot 安全性警示兩小項。
 4. M1 開工第一件事:把 `write_public_json` 與 `publisher` 接到真的收集流程(L-06、L-08),並依 `N-7` 實作遮蔽時機(L-09)。
 
 ## 附錄:重現指令
@@ -261,7 +261,9 @@ python3 -m unittest discover -s tests                                     # 全�
 python3 tools/secret_scan.py && python3 collector/public_gate.py
 gh api $API/pulls/15 --jq '{state,merged,base:.base.ref}'                 # §4
 cat reports/evidence/inv45-direct-push-probe.md                           # §3.4 直推、刪除、強制推送的原始輸出
-gh api $API/actions/permissions --jq '.sha_pinning_required'              # L-05
+gh api $API/actions/permissions --jq '.sha_pinning_required'              # L-05 (b)
+gh api $API --jq '.delete_branch_on_merge'                                # L-05 (a) → true
+git fetch origin refs/pull/16/head:refs/tmp/pr16 && git merge-tree --write-tree origin/main refs/tmp/pr16   # 合併後分支已刪,仍可驗證
 ```
 
 測試項數(取證時,`python3 -m unittest discover -s tests -p <檔名>`):`test_deploy_workflow` 41、`test_publisher` 41、`test_public_gate` 36、`test_pii_masking` 與 `test_write_gate` 合計 36、`test_workflow_hygiene` 35、`test_secret_patterns` 14、`test_pr_validation_workflow` 14、`test_ruleset_definition` 11、`test_dependabot_config` 10、`test_heartbeat_behavior` 8;合計 **246**,全部 `OK`。

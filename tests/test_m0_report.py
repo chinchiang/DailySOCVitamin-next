@@ -64,6 +64,19 @@ class M0ReportTest(unittest.TestCase):
         self.assertGreaterEqual(ev.count("[結束碼 1]"), 4, "直推、刪除、兩種強制推送都應是結束碼 1")
         self.assertIn("ba0349dc4efcba31598be3afda3ab388f0408127", ev)
 
+    def test_l05_records_the_branch_deletion_setting_with_before_and_after(self):
+        """L-05 (a) 標為已解決時,必須附設定前後的值,並寫明清理改用 refs/pull/N/head 驗證。"""
+        row = next(ln for ln in self.text.splitlines() if ln.startswith("| L-05 |"))
+        self.assertIn("delete_branch_on_merge", row)
+        self.assertIn("(a) `delete_branch_on_merge` — **已解決**", row)
+        self.assertRegex(row, r"設定前 `false`.*設定後 `true`")
+        self.assertIn("refs/pull/N/head", row)
+        self.assertIn("git merge-tree", row)
+        # 另兩小項沒有被誤標為已解決
+        for pending in ("sha_pinning_required", "Dependabot 安全性警示停用"):
+            part = row.split(pending)[1].split("—")[1].split("(")[0] if "—" in row.split(pending)[1] else ""
+            self.assertIn("仍待決定", part, f"{pending} 不應被標為已解決")
+
     def test_probe_table_has_all_five_stages(self):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
