@@ -19,7 +19,7 @@
 | 結果 | 項數 | 項目 |
 |---|---|---|
 | 通過 | 9 | 第 1、2、3、4、5、6、7、8、10 項 |
-| 部分通過 | 1 | 第 9 項(`healthchecks.io`:通知功能未驗證) |
+| 部分通過 | 1 | 第 9 項(`healthchecks.io`:儀表板不可見、通知功能未驗證;check 已由擁有者暫停,但可能被下一次部署的 ping 恢復) |
 | 未達成 | 0 | — |
 
 「部分通過」的一項不是做錯了,而是**證據不全**:`healthchecks.io` 儀表板只有擁有者看得到,細節與處理方式見第 5 節 L-03。
@@ -153,7 +153,7 @@ python3 -m unittest tests.test_pii_masking tests.test_write_gate
 | 前提 | 結果 | 證據 |
 |---|---|---|
 | 帳號方案確實能從私有庫發布公開 `Pages` | 通過 | §3.1:私有庫、`build_type: workflow`、站台公開可讀,並已實際部署三次 |
-| `healthchecks.io` 帳號與 check 已建立 | **部分** | 新庫的回報網址有效:run `41278307334` 的回報步驟 `success`(`curl -f` 收到 2xx),日誌輸出 `外部存活回報已送出`。**但我看不到儀表板**:check 的週期 12 小時、寬限 4 小時是擁有者自述,未獨立驗證;「停止回報後外部服務確實通知」(第 07 張最後一項)尚未驗證。見 L-03 |
+| `healthchecks.io` 帳號與 check 已建立 | **部分** | 新庫的回報網址有效:run `41278307334` 的回報步驟 `success`(`curl -f` 收到 2xx),日誌輸出 `外部存活回報已送出`。**但我看不到儀表板**:check 的週期 12 小時、寬限 4 小時是擁有者自述,未獨立驗證;「停止回報後外部服務確實通知」(第 07 張最後一項)尚未驗證。**2026-11-01 擁有者自述已在儀表板暫停該 check**:這不增加任何證據,反而使通知驗證暫時無法進行;而且依官方文件,暫停預設會在下一次 ping 時被解除(除非啟用 sticky 選項)。見 L-03 |
 
 ## 4. 線上探針:機密掃描與規則集(階段 A 到 E)
 
@@ -225,7 +225,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 |---|---|---|---|---|
 | L-01 | 已解決 | `INV-45`「直推被拒」缺原始紀錄 | 2026-11-01 15:05 補做:無旁路臨時規則集 + 直推、刪除、強制推送三項實驗與對照組,原始輸出存於 `reports/evidence/inv45-direct-push-probe.md`;已清理,`main` 仍是 `ba0349d` | 已完成 |
 | L-02 | 已解決 | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | 擁有者決議 **O1** 並已**套用到線上**:2026-11-01 19:01:54(臺北)對 `26299446` 送出一次 `PUT`(整份定義檔,`gh api -X PUT repos/chinchiang/DailySOCVitamin-next/rulesets/26299446 --input .github/rulesets/main-require-pr-and-ci.json`),旁路模式 `always` → `pull_request`。送出前線上與定義檔的差異恰為旁路模式一行;讀回六個可寫欄位與定義檔逐欄位相同,`current_user_can_bypass` 由 `always` 變為 **`pull_requests_only`**,`enforcement` 仍 `active`;`main` 仍是 `df63d3e`、沒有新部署、沒有產生旁路紀錄。**前後 JSON 備份**:`reports/evidence/l02-main-ruleset-before.json`(`always`)、`reports/evidence/l02-main-ruleset-after.json`(`pull_request`);過程記錄 `reports/evidence/l02-main-ruleset-put.md`。探針與演練依據:`reports/evidence/l02-pull-request-bypass-probe.md`、`reports/evidence/runbook-window-drill.md`。**限制**:沒有對 `main` 做真實的直推測試(沒生效的話會寫進 `main`),依據是平台算出的 `current_user_can_bypass` 與臨時規則集上的實測;緊急停用視窗對 `26299446` 本身仍未實測(手冊 §2)。還原:`PUT` `l02-main-ruleset-before.json`(手冊 §5.1 區塊 0),並同步定義檔、規格與測試 | 已完成 |
-| L-03 | 中 | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,**16 小時內沒有新部署就會通知你(假警報)**。「停止回報後外部服務確實通知」未驗證 | 建議先在儀表板暫停該 check,M1 排程上線再啟用;用縮短週期的測試 check 驗證通知 | 擁有者(人工) |
+| L-03 | 中(已緩解,但脆弱) | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,16 小時內沒有新部署就會通知(假警報)。「停止回報後外部服務確實通知」未驗證 | **擁有者於 2026-11-01 在儀表板暫停了該 check**(擁有者自述;我看不到儀表板,無法由命令列驗證),假警報風險暫時解除。**但暫停很脆弱**:`healthchecks.io` 官方文件(Configuring checks)寫明「預設情況下,對已暫停的 check 送 ping,它會離開暫停狀態、回到 up」,除非在該 check 啟用「忽略 ping、維持暫停」(sticky)選項;我無法確認有沒有啟用。新庫的 `heartbeat` 在每次**部署成功**後都會送 ping(`HEALTHCHECK_PING_URL` 仍存在),而部署會被推送到 `main` 且改動 `docs/**`、`publisher/**` 或 `deploy-pages.yml` 觸發,或手動觸發;只改 `reports/`、`tests/` 的拉取請求不會觸發。所以**下一次這類部署就會讓 check 恢復並重新計時,16 小時後又會響**。處理(擇一或並用,皆需擁有者):(a) 在儀表板確認或啟用 sticky 選項;(b) 刪除新庫的 `HEALTHCHECK_PING_URL`,讓 `heartbeat` 走明確的「略過外部存活回報」路徑(M1 再補回,需擁有者同意);(c) M1 排程上線後取消暫停。「停止回報後外部服務確實通知」仍未驗證,**暫停期間無法驗證**,延到取消暫停後用縮短週期的測試 check 做 | 擁有者(人工) |
 | L-04 | 低 | 第 06 張的兩項驗證只在單元測試與命令列層做過:(1) `TLP:AMBER` 檔案擋下部署未在線上驗證;(2) 真正的 `deploy-pages` 失敗行為未製造 | (1) 拉取請求驗證其實已對真實 `docs/` 跑公開守門(`tests/test_public_gate.py` 的 `test_real_repository_passes`),所以含 `TLP:AMBER` 的 `docs/` 檔案在拉取請求階段就會讓 `test` 變紅,另外發布時守門再擋一次;沿用第 4 節的探針、把階段 B 換成 `docs/` 內含標記的檔案即可線上實證;(2) 由 `needs: deploy` 與工作流程測試鎖住。是否值得線上驗證請擁有者決定 | 擁有者決定 |
 | L-05 | 低(部分已解決) | 平台層設定三小項:(a) `delete_branch_on_merge` — **已解決**:設定前 `false`(取證時 2026-11-01 15:00 與設定前一刻各讀到一次)→ 設定後 `true`(`gh api -X PATCH repos/chinchiang/DailySOCVitamin-next -F delete_branch_on_merge=true`,另以獨立的一次查詢讀回確認);三種合併方式、規則集與 `Pages` 設定未被動到。(b) `sha_pinning_required: false` — 仍待決定。(c) Dependabot 安全性警示停用 — 仍待決定 | (a) 之後合併的拉取請求,來源分支由 GitHub 自動刪除;本機分支不會被刪,仍需 `git fetch --prune` 與 `git branch -D`。**清理分支改用 `refs/pull/N/head` 做 `git merge-tree` 驗證**(`origin/<分支>` 合併後即消失),已用 `#16` 實際演練:抓取 `refs/pull/16/head` 得 `c0ed520`、等於 API 的 `head.sha`,結果樹等於 `origin/main`。(b)(c) 皆為儲存庫設定,需擁有者同意;`sha_pinning_required` 與檢查器重複把關,可開 | (a) 已完成;(b)(c) 擁有者 |
 | L-06 | 資訊 | `generatedAt` 部署後核對只有在值**改變**時才有意義;目前的 `latest.json` 是固定值 | M1 收集器每輪更新 `generatedAt` 後自然成立 | M1 |
@@ -239,7 +239,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 ## 6. 進入 M1 的建議
 
 1. ~~先處理 L-01~~ 已完成(見 §3.4)。驗收清單目前 9 項通過、1 項部分通過。
-2. ~~決定 L-02~~ 已完成並套用到線上(見 L-02)。**決定 L-03**:它決定今晚會不會收到假警報,還需要擁有者在儀表板操作,是第 9 項能否轉為通過的關鍵。
+2. ~~決定 L-02~~ 已完成並套用到線上(見 L-02)。**L-03**:擁有者已暫停 check(自述),但暫停預設會被下一次部署的 ping 解除,需要確認 sticky 選項或移除密鑰(見 L-03);第 9 項要轉為通過,還需要儀表板上的證據與通知驗證。
 3. ~~L-05 的 `delete_branch_on_merge` 建議順手開啟~~ 已完成:之後合併的分支由 GitHub 自動刪除,清理改用 `refs/pull/N/head` 驗證(見 L-05)。L-05 剩下 `sha_pinning_required` 與 Dependabot 安全性警示兩小項。
 4. M1 開工第一件事:把 `write_public_json` 與 `publisher` 接到真的收集流程(L-06、L-08),並依 `N-7` 實作遮蔽時機(L-09)。
 
