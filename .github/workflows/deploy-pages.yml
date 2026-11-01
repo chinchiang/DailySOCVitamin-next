@@ -86,3 +86,50 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           EXPECTED_GENERATED_AT: ${{ needs.deploy.outputs.generated_at }}
         run: python3 -m publisher await-live --url "${PAGE_URL}data/latest.json" --expected "$EXPECTED_GENERATED_AT"
+
+  # 外部存活回報(healthchecks.io;SPEC §4.3、§11、決議 D-5):平台層故障(例如帳務封鎖)時,
+  # 看門狗與收集器都跑不起來,外部服務是唯一獨立於平台的訊號。
+  #   - needs: deploy:部署成功才回報;部署失敗或被取消不回報(AC-O10)。不等 verify:
+  #     部署後核對只警示,不該左右存活訊號。
+  #   - 不簽出程式碼、權限為空:這個 job 不執行任何儲存庫程式,也拿不到 GITHUB_TOKEN 的權限。
+  #   - 回報網址只經標準輸入交給 curl,不出現在命令列、日誌或輸出(INV-47)。
+  #   - 未設定網址時,回報步驟是「跳過」狀態(不是成功),並另有警示與摘要明確寫出「略過外部存活回報」;
+  #     舊系統在未設定時把該步驟顯示成成功,是 2026-10 停擺 8 天卻沒人發現的原因之一。
+  #   - 回報失敗只警示,不使部署失敗(continue-on-error)。
+  heartbeat:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check whether the heartbeat URL is configured
+        id: hc
+        env:
+          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}
+        run: |
+          if [ -z "$HEALTHCHECK_PING_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Send external heartbeat
+        id: ping
+        if: steps.hc.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}
+        run: |
+          printf 'url = "%s"\n' "$HEALTHCHECK_PING_URL" | curl -fsS -m 10 --retry 3 -o /dev/null -K -
+          echo "外部存活回報已送出"
+      - name: Warn that the external heartbeat failed
+        if: steps.ping.outcome == 'failure'
+        run: echo "::warning title=外部存活回報失敗::回報未送達,不影響部署;若持續失敗,外部服務將在寬限期後發出通知"
+      - name: Note skipped external heartbeat (HEALTHCHECK_PING_URL not set)
+        if: steps.hc.outputs.configured != 'true'
+        run: |
+          echo "::warning title=略過外部存活回報::未設定 HEALTHCHECK_PING_URL,本次沒有送出存活回報;外部服務將因收不到回報而判定失聯"
+          {
+            echo "### ⚠️ 略過外部存活回報"
+            echo
+            echo "未設定儲存庫機密 \`HEALTHCHECK_PING_URL\`,本次部署後**沒有**送出存活回報。"
+          } >> "$GITHUB_STEP_SUMMARY"

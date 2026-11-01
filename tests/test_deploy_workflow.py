@@ -8,16 +8,20 @@
   - 部署包路徑必須是守門後的暫存目錄 `${{ runner.temp }}/site`(R-1:不得打包儲存庫根目錄或 docs 以外的東西);
   - 步驟順序:公開守門與暫存 → 上傳前逐檔核對 → 上傳 → 部署(任何一步失敗,後面都不會執行);
   - 每次都從 main 取最新內容(INV-46),且只允許 main 上的工作流程定義部署;
-  - 部署後核對在獨立的 verify job,只有 contents: read,且需要 deploy 成功(INV-49、INV-54)。
+  - 部署後核對在獨立的 verify job,只有 contents: read,且需要 deploy 成功(INV-49、INV-54);
+  - 機密:deploy 與 verify 完全不得使用;只有 heartbeat job 可以,而且只能是 HEALTHCHECK_PING_URL
+    (外部存活回報;權限為空、不簽出程式碼、只在部署成功後執行)。
 
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應通過」與「應失敗」的測試。
 """
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-pages.yml"
 SITE = ROOT / "docs"
 EXPECTED_PERMISSIONS = {"contents: read", "pages: write", "id-token: write"}
@@ -63,8 +67,31 @@ def violations(text: str) -> list:
         if not re.search(r"^    environment:\n      name: github-pages\s*$", block, re.M):
             v.append("deploy 必須使用 github-pages 環境")
 
-    if re.search(r"\bsecrets\s*(\.|\[)", body):
-        v.append("使用了機密 (secrets)")
+    # 機密:持有 Pages 寫入權的 deploy 與讀取用的 verify 完全不得使用;只有 heartbeat 可用,且只能是存活回報網址
+    hblock = _job_block(body, "heartbeat")
+    outside = body.replace(hblock.rstrip("\n"), "") if hblock else body
+    if re.search(r"\bsecrets\s*(\.|\[)", outside):
+        v.append("使用了機密 (secrets)(只有 heartbeat job 可以)")
+    if hblock:
+        for name in re.findall(r"\bsecrets\.([A-Za-z0-9_]+)", hblock):
+            if name != "HEALTHCHECK_PING_URL":
+                v.append(f"heartbeat 只能使用 HEALTHCHECK_PING_URL,實際用了 {name}")
+        if re.search(r"\bsecrets\s*\[", hblock):
+            v.append("heartbeat 不得以索引方式取用機密")
+        if not re.search(r"^    needs: deploy\s*$", hblock, re.M):
+            v.append("heartbeat 必須 needs: deploy(部署成功才回報)")
+        if not re.search(r"^    permissions: \{\}\s*$", hblock, re.M):
+            v.append("heartbeat 的權限必須為 permissions: {}")
+        if "actions/checkout" in hblock:
+            v.append("heartbeat 不得簽出程式碼(不執行任何儲存庫程式)")
+        if "continue-on-error: true" not in hblock:
+            v.append("heartbeat 的回報步驟必須 continue-on-error: true(回報失敗只警示)")
+        if not re.search(r"if: steps\.hc\.outputs\.configured == 'true'", hblock):
+            v.append("回報步驟必須以 configured == 'true' 為條件(未設定時為跳過,不是成功)")
+        if "略過外部存活回報" not in hblock:
+            v.append("未設定時必須明確標示「略過外部存活回報」")
+    else:
+        v.append("找不到名為 heartbeat 的 job")
 
     for ln in body.splitlines():
         um = re.search(r"\buses:\s*(\S+)", ln)
@@ -212,6 +239,65 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
 
     def test_must_use_github_pages_environment(self):
         self.assertCaught(self.mutate("      name: github-pages\n", "      name: production\n"), "github-pages")
+
+
+class HeartbeatMutationTest(unittest.TestCase):
+    """外部存活回報(決議 D-5、AC-O10、INV-47)的結構檢查會抓到哪些破壞。"""
+
+    def setUp(self):
+        self.good = WORKFLOW.read_text(encoding="utf-8")
+
+    def mutate(self, old, new):
+        self.assertIn(old, self.good, f"測試前提不成立:找不到 {old!r}")
+        return self.good.replace(old, new, 1)
+
+    def assertCaught(self, text, keyword):
+        found = violations(text)
+        self.assertTrue(any(keyword in x for x in found), f"應偵測到「{keyword}」,實際 {found}")
+
+    def test_deploy_job_must_not_use_secrets(self):
+        self.assertCaught(self.mutate("    timeout-minutes: 10\n    permissions:\n      contents: read\n      pages: write",
+                                      "    timeout-minutes: 10\n    env:\n      T: ${{ secrets.HEALTHCHECK_PING_URL }}\n"
+                                      "    permissions:\n      contents: read\n      pages: write"), "只有 heartbeat")
+
+    def test_verify_job_must_not_use_secrets(self):
+        self.assertCaught(self.mutate("          PAGE_URL: ${{", "          X: ${{ secrets.HEALTHCHECK_PING_URL }}\n          PAGE_URL: ${{"),
+                          "只有 heartbeat")
+
+    def test_heartbeat_may_only_use_its_own_secret(self):
+        bad = self.good.replace("secrets.HEALTHCHECK_PING_URL", "secrets.GITHUB_TOKEN", 1)
+        self.assertCaught(bad, "只能使用 HEALTHCHECK_PING_URL")
+
+    def test_heartbeat_requires_deploy_success(self):
+        h = self.good[self.good.index("  heartbeat:"):]
+        self.assertCaught(self.good.replace(h, h.replace("    needs: deploy\n", "", 1)), "needs: deploy")
+
+    def test_heartbeat_must_have_empty_permissions(self):
+        self.assertCaught(self.mutate("    permissions: {}\n    steps:", "    permissions:\n      contents: read\n    steps:"),
+                          "permissions: {}")
+
+    def test_heartbeat_must_not_checkout(self):
+        self.assertCaught(self.mutate("    steps:\n      - name: Check whether the heartbeat",
+                                      "    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+                                      "        with:\n          persist-credentials: false\n          ref: main\n"
+                                      "      - name: Check whether the heartbeat"), "簽出")
+
+    def test_ping_failure_must_not_fail_the_job(self):
+        self.assertCaught(self.mutate("        continue-on-error: true\n", ""), "continue-on-error")
+
+    def test_ping_must_be_skipped_when_not_configured(self):
+        self.assertCaught(self.mutate("        if: steps.hc.outputs.configured == 'true'\n", ""), "configured")
+
+    def test_skip_must_be_announced(self):
+        self.assertCaught(self.good.replace("略過外部存活回報", "x"), "略過外部存活回報")
+
+    def test_secret_hygiene_lint_still_applies(self):
+        """金鑰用法受共用檢查器約束:不得改成 echo 或當命令列參數。"""
+        import workflow_lint
+        self.assertEqual(workflow_lint.lint(self.good), [])
+        bad = self.mutate("printf 'url = \"%s\"\\n' \"$HEALTHCHECK_PING_URL\" | curl",
+                          "curl \"$HEALTHCHECK_PING_URL\" #")
+        self.assertTrue(any("不被允許" in x for x in workflow_lint.lint(bad)))
 
 
 class ArtifactScopeTest(unittest.TestCase):
