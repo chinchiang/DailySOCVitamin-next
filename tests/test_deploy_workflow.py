@@ -314,18 +314,18 @@ class ArtifactScopeTest(unittest.TestCase):
         self.assertRegex(strip_comments(text), r"include-hidden-files")
 
 
-class PlaceholderSiteTest(unittest.TestCase):
-    """佔位站台:首頁加一份空的 latest.json;首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
+class SiteTreeTest(unittest.TestCase):
+    """站台目前的內容(追蹤彈,M1 第 06 張):首頁、前端程式與 latest.json;首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
 
-    def test_site_tree_is_exactly_the_placeholder(self):
+    def test_site_tree_is_exactly_the_tracer_bullet(self):
         files = sorted(p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file())
-        self.assertEqual(["data/latest.json", "index.html"], files)
+        self.assertEqual(["app.js", "data/latest.json", "index.html"], files)
 
-    def test_empty_latest_json_has_contract_fields(self):
+    def test_latest_json_has_contract_fields(self):
         data = json.loads((SITE / "data" / "latest.json").read_text(encoding="utf-8"))
         self.assertEqual(1, data["schemaVersion"])
         self.assertRegex(data["generatedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$")
-        self.assertEqual([], data["items"])
+        self.assertIsInstance(data["items"], list)
 
     def test_no_dotfiles_in_site_tree(self):
         """不放 .nojekyll:Actions 部署不跑 Jekyll,而 upload-pages-artifact 預設也不收點開頭的檔案。
@@ -338,6 +338,22 @@ class PlaceholderSiteTest(unittest.TestCase):
         html = (SITE / "index.html").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"""(?:src|href)\s*=\s*["']\s*(?:https?:)?//""", html, re.I))
         self.assertNotIn("@import", html)
+
+    def test_index_loads_only_the_local_app_script(self):
+        html = (SITE / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"<script\b[^>]*>", html), ['<script src="app.js">'])    # 沒有行內腳本
+        self.assertIn('<div id="app">', html)
+        self.assertNotRegex(html, r"\son\w+\s*=")                                          # 沒有行內事件處理器
+
+    def test_app_js_has_no_dangerous_sinks(self):
+        js = (SITE / "app.js").read_text(encoding="utf-8")
+        js = re.sub(r"(?s)/\*.*?\*/", "", js)                      # 只檢查程式碼,不看註解
+        js = re.sub(r"(?m)(^|\s)//[^\n]*", "", js)
+        for bad in ("eval(", "new Function", "document.write", "insertAdjacentHTML", "outerHTML", "XMLHttpRequest",
+                    "setTimeout(\"", "javascript:"):
+            self.assertNotIn(bad, js, bad)
+        self.assertEqual(js.count("innerHTML"), 2)                  # 只有兩處:成功與失敗訊息,內容皆為已跳脫的繪製輸出
+        self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["'data/latest.json'"])   # 只讀站內資料
 
     def test_index_is_noindex(self):
         html = (SITE / "index.html").read_text(encoding="utf-8")
