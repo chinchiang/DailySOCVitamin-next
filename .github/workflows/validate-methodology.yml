@@ -1,0 +1,39 @@
+name: Validate methodology rules
+
+# 拉取請求(PR)驗證:只用固定資料、不使用任何機密、沒有部署權限(SPEC §10.2、INV-53)。
+# 觸發只用 pull_request 與 push 到 main。嚴禁 pull_request_target / workflow_run:
+# 它們會在持有機密的環境執行 PR 帶入的程式。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 預設權限為空;各 job 明確宣告所需權限(SPEC §10.2)。
+permissions: {}
+
+concurrency:
+  group: validate-methodology-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # job 代號 test 即規則集要求的必要檢查名稱,不得更名
+  # (.github/rulesets/main-require-pr-and-ci.json 以 context "test" 比對)。
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # persist-credentials: false —— 本 job 會執行 PR 分支帶入的 Python,
+      # 不把 GITHUB_TOKEN 寫進 .git/config。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # 僅標準函式庫(INV-70):沒有相依需要安裝。
+      - name: Python tests (fixed data only)
+        run: python -m unittest discover -s tests -v
+      - name: Python syntax checks
+        run: python -m compileall -q tests
