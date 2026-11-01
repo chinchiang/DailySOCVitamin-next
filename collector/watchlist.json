@@ -1,0 +1,1137 @@
+{
+  "schemaVersion": 1,
+  "notes": {
+    "comment": "監控名單:臺灣電子五哥、上市櫃半導體及電子製造業。en_aliases 以字詞邊界比對(避免誤判),zh_aliases 以子字串比對;zh_exclude 為中文常用詞中含別名之片語(如「東南亞科技」含「南亞科」),比對前先遮蔽。domains(官方可註冊網域)與 victim_aliases(縮寫/簡稱)只用於 leak-site 受害者名稱(victimName):受害者常以網域或簡稱發布,但縮寫放到新聞全文會誤判(UMC Health System);victim_aliases 與正式名(zh/en)須與整個受害者名稱相符才算命中。",
+    "domains_note": "domains 經 2026-10 查證(官網可連線且 TLS 憑證組織名或內容/轉址屬該公司);無法確認者不填。mic.com.tw 屬神達(MiTAC International),不是帆宣(帆宣為 micb2b.com);mitac.com.tw 為神通資訊(另一家公司),不列入。",
+    "sector_keywords_note": "泛用產業關鍵字(須同時具臺灣關聯才生效):補捉不在具名監控名單內之臺灣上市櫃電子/半導體業者。2026-10 審查:單字「晶片」(晶片卡/晶片護照)、「foundry」(Palantir Foundry)、「connector」(SharePoint connector)、「連接器」(軟體連接器)會把非電子業事件算進 KPI,改為須緊鄰產業語境之片語",
+    "taiwan_keywords_note": "2026-10 審查:移除 twcert、資通安全 —— TWCERT/CC 轉載之國際新聞摘要常以「TWCERT/CC 提醒」作結、「資通安全」為一般用語,並不表示事件與臺灣有關",
+    "edge_keywords_note": "2026-10 審查:單字 gateway 命中 WordPress payment gateway、LLM/MCP/API gateway 等非邊界產品(R-CVSS-EDGE 142 筆中 41 筆只因 gateway),改為邊界設備之片語"
+  },
+  "groups": [
+    {
+      "id": "big5",
+      "kpiKey": "big5",
+      "zh": "電子五哥",
+      "en": "Big Five ODMs",
+      "subsectors": [],
+      "suppressKeywordOnly": [
+        "electronics"
+      ],
+      "companies": [
+        {
+          "id": "quanta",
+          "zh": "廣達電腦",
+          "en": "Quanta Computer",
+          "ticker": "2382",
+          "aliases_zh": [
+            "廣達"
+          ],
+          "aliases_en": [
+            "quanta computer",
+            "quanta"
+          ],
+          "zh_exclude": [
+            "範圍廣達",
+            "面積廣達",
+            "幅員廣達",
+            "層面廣達",
+            "規模廣達",
+            "推廣達",
+            "寬廣達"
+          ],
+          "en_exclude": [
+            "quanta services",
+            "quanta magazine",
+            "quanta telecom"
+          ],
+          "domains": [
+            "quantatw.com"
+          ],
+          "note": "en_exclude:『quanta』為常見英文詞,須排除同名之他國公司/刊物,避免跨公司誤判;zh_exclude:「範圍廣達 30 國」等「廣達」作動詞(範圍達到)之用法"
+        },
+        {
+          "id": "compal",
+          "zh": "仁寶電腦",
+          "en": "Compal Electronics",
+          "ticker": "2324",
+          "aliases_zh": [
+            "仁寶"
+          ],
+          "aliases_en": [
+            "compal"
+          ],
+          "domains": [
+            "compal.com"
+          ]
+        },
+        {
+          "id": "wistron",
+          "zh": "緯創資通",
+          "en": "Wistron",
+          "ticker": "3231",
+          "aliases_zh": [
+            "緯創"
+          ],
+          "aliases_en": [
+            "wistron"
+          ],
+          "domains": [
+            "wistron.com"
+          ]
+        },
+        {
+          "id": "inventec",
+          "zh": "英業達",
+          "en": "Inventec",
+          "ticker": "2356",
+          "aliases_zh": [
+            "英業達"
+          ],
+          "aliases_en": [
+            "inventec"
+          ],
+          "domains": [
+            "inventec.com"
+          ]
+        },
+        {
+          "id": "pegatron",
+          "zh": "和碩聯合科技",
+          "en": "Pegatron",
+          "ticker": "4938",
+          "aliases_zh": [
+            "和碩"
+          ],
+          "aliases_en": [
+            "pegatron"
+          ],
+          "domains": [
+            "pegatroncorp.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "semiconductor",
+      "kpiKey": "semi",
+      "zh": "半導體(臺灣上市櫃)",
+      "en": "Semiconductor (TW-listed)",
+      "subsectors": [
+        {
+          "id": "foundry",
+          "zh": "晶圓代工",
+          "en": "Foundry"
+        },
+        {
+          "id": "icdesign",
+          "zh": "IC 設計",
+          "en": "IC Design"
+        },
+        {
+          "id": "osat",
+          "zh": "封裝測試",
+          "en": "Packaging & Testing (OSAT)"
+        },
+        {
+          "id": "memory",
+          "zh": "記憶體",
+          "en": "Memory"
+        },
+        {
+          "id": "equipment",
+          "zh": "設備／材料",
+          "en": "Equipment / Materials"
+        }
+      ],
+      "suppressKeywordOnly": [],
+      "companies": [
+        {
+          "id": "tsmc",
+          "zh": "台積電",
+          "en": "TSMC",
+          "ticker": "2330",
+          "sub": "foundry",
+          "aliases_zh": [
+            "台積電",
+            "臺積電"
+          ],
+          "aliases_en": [
+            "tsmc",
+            "taiwan semiconductor manufacturing"
+          ],
+          "domains": [
+            "tsmc.com",
+            "tsmc.com.tw"
+          ]
+        },
+        {
+          "id": "umc",
+          "zh": "聯電",
+          "en": "UMC",
+          "ticker": "2303",
+          "sub": "foundry",
+          "aliases_zh": [
+            "聯電"
+          ],
+          "aliases_en": [
+            "united microelectronics"
+          ],
+          "zh_exclude": [
+            "並聯電",
+            "串聯電",
+            "關聯電",
+            "互聯電",
+            "蘇聯電",
+            "車聯電"
+          ],
+          "domains": [
+            "umc.com"
+          ],
+          "victim_aliases": [
+            "UMC"
+          ]
+        },
+        {
+          "id": "psmc",
+          "zh": "力積電",
+          "en": "Powerchip (PSMC)",
+          "ticker": "6770",
+          "sub": "foundry",
+          "aliases_zh": [
+            "力積電"
+          ],
+          "aliases_en": [
+            "powerchip",
+            "psmc"
+          ],
+          "domains": [
+            "powerchip.com"
+          ]
+        },
+        {
+          "id": "vis",
+          "zh": "世界先進",
+          "en": "Vanguard (VIS)",
+          "ticker": "5347",
+          "sub": "foundry",
+          "aliases_zh": [
+            "世界先進"
+          ],
+          "aliases_en": [
+            "vanguard international semiconductor"
+          ],
+          "zh_exclude": [
+            "世界先進國家",
+            "世界先進水準",
+            "世界先進水平"
+          ],
+          "domains": [
+            "vis.com.tw"
+          ]
+        },
+        {
+          "id": "mediatek",
+          "zh": "聯發科",
+          "en": "MediaTek",
+          "ticker": "2454",
+          "sub": "icdesign",
+          "aliases_zh": [
+            "聯發科"
+          ],
+          "aliases_en": [
+            "mediatek"
+          ],
+          "domains": [
+            "mediatek.com",
+            "mediatek.com.tw"
+          ]
+        },
+        {
+          "id": "realtek",
+          "zh": "瑞昱半導體",
+          "en": "Realtek",
+          "ticker": "2379",
+          "sub": "icdesign",
+          "aliases_zh": [
+            "瑞昱"
+          ],
+          "aliases_en": [
+            "realtek"
+          ],
+          "domains": [
+            "realtek.com"
+          ]
+        },
+        {
+          "id": "novatek",
+          "zh": "聯詠科技",
+          "en": "Novatek",
+          "ticker": "3034",
+          "sub": "icdesign",
+          "aliases_zh": [
+            "聯詠"
+          ],
+          "aliases_en": [
+            "novatek"
+          ],
+          "en_exclude_regex": [
+            "(?:russia'?s|russian|pao|pjsc|oao)\\s+novatek",
+            "novatek(?=[^.\\n]{0,80}\\b(?:lng|gas|yamal|arctic|russia|russian)\\b)"
+          ],
+          "domains": [
+            "novatek.com.tw"
+          ]
+        },
+        {
+          "id": "himax",
+          "zh": "奇景光電",
+          "en": "Himax",
+          "ticker": "HIMX",
+          "sub": "icdesign",
+          "aliases_zh": [
+            "奇景光電"
+          ],
+          "aliases_en": [
+            "himax"
+          ],
+          "domains": [
+            "himax.com.tw",
+            "himax.com"
+          ]
+        },
+        {
+          "id": "ase",
+          "zh": "日月光投控",
+          "en": "ASE Technology",
+          "ticker": "3711",
+          "sub": "osat",
+          "aliases_zh": [
+            "日月光"
+          ],
+          "aliases_en": [
+            "ase technology",
+            "ase group",
+            "advanced semiconductor engineering"
+          ],
+          "domains": [
+            "aseglobal.com"
+          ],
+          "victim_aliases": [
+            "ASE Holdings"
+          ]
+        },
+        {
+          "id": "pti",
+          "zh": "力成科技",
+          "en": "Powertech (PTI)",
+          "ticker": "6239",
+          "sub": "osat",
+          "aliases_zh": [
+            "力成"
+          ],
+          "aliases_en": [
+            "powertech technology"
+          ],
+          "zh_exclude": [
+            "努力成",
+            "能力成",
+            "實力成",
+            "助力成",
+            "動力成",
+            "壓力成",
+            "潛力成",
+            "算力成",
+            "人力成",
+            "電力成",
+            "戮力成",
+            "致力成",
+            "全力成",
+            "協力成",
+            "合力成",
+            "國力成",
+            "財力成",
+            "心力成",
+            "盡力成",
+            "活力成",
+            "暴力成",
+            "權力成",
+            "魅力成",
+            "戰力成",
+            "勢力成",
+            "效力成",
+            "主力成",
+            "張力成",
+            "智力成",
+            "體力成",
+            "精力成",
+            "產力成",
+            "爭力成",
+            "響力成",
+            "買力成",
+            "引力成"
+          ],
+          "domains": [
+            "pti.com.tw"
+          ]
+        },
+        {
+          "id": "kyec",
+          "zh": "京元電子",
+          "en": "KYEC",
+          "ticker": "2449",
+          "sub": "osat",
+          "aliases_zh": [
+            "京元電"
+          ],
+          "aliases_en": [
+            "king yuan electronics",
+            "kyec"
+          ],
+          "domains": [
+            "kyec.com.tw"
+          ]
+        },
+        {
+          "id": "chipbond",
+          "zh": "頎邦科技",
+          "en": "Chipbond",
+          "ticker": "6147",
+          "sub": "osat",
+          "aliases_zh": [
+            "頎邦"
+          ],
+          "aliases_en": [
+            "chipbond"
+          ],
+          "domains": [
+            "chipbond.com.tw"
+          ]
+        },
+        {
+          "id": "nanya",
+          "zh": "南亞科技",
+          "en": "Nanya Technology",
+          "ticker": "2408",
+          "sub": "memory",
+          "aliases_zh": [
+            "南亞科"
+          ],
+          "aliases_en": [
+            "nanya technology"
+          ],
+          "zh_exclude": [
+            "東南亞科"
+          ],
+          "domains": [
+            "nanya.com"
+          ],
+          "victim_aliases": [
+            "Nanya Tech"
+          ]
+        },
+        {
+          "id": "winbond",
+          "zh": "華邦電子",
+          "en": "Winbond",
+          "ticker": "2344",
+          "sub": "memory",
+          "aliases_zh": [
+            "華邦"
+          ],
+          "aliases_en": [
+            "winbond"
+          ],
+          "domains": [
+            "winbond.com"
+          ]
+        },
+        {
+          "id": "macronix",
+          "zh": "旺宏電子",
+          "en": "Macronix",
+          "ticker": "2337",
+          "sub": "memory",
+          "aliases_zh": [
+            "旺宏"
+          ],
+          "aliases_en": [
+            "macronix"
+          ],
+          "domains": [
+            "macronix.com",
+            "mxic.com.tw"
+          ]
+        },
+        {
+          "id": "foxsemicon",
+          "zh": "京鼎精密",
+          "en": "Foxsemicon",
+          "ticker": "3413",
+          "sub": "equipment",
+          "aliases_zh": [
+            "京鼎"
+          ],
+          "aliases_en": [
+            "foxsemicon"
+          ],
+          "zh_exclude": [
+            "北京鼎",
+            "南京鼎",
+            "東京鼎"
+          ],
+          "domains": [
+            "foxsemicon.com"
+          ]
+        },
+        {
+          "id": "gudeng",
+          "zh": "家登精密",
+          "en": "Gudeng Precision",
+          "ticker": "3680",
+          "sub": "equipment",
+          "aliases_zh": [
+            "家登"
+          ],
+          "aliases_en": [
+            "gudeng"
+          ],
+          "zh_exclude": [
+            "大家登",
+            "國家登",
+            "玩家登",
+            "專家登",
+            "回家登",
+            "居家登",
+            "在家登",
+            "全家登",
+            "店家登",
+            "賣家登",
+            "買家登",
+            "住家登",
+            "自家登",
+            "人家登"
+          ],
+          "domains": [
+            "gudeng.com"
+          ]
+        },
+        {
+          "id": "mic",
+          "zh": "帆宣系統",
+          "en": "Marketech (MIC)",
+          "ticker": "6196",
+          "sub": "equipment",
+          "aliases_zh": [
+            "帆宣"
+          ],
+          "aliases_en": [
+            "marketech international"
+          ],
+          "domains": [
+            "micb2b.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "electronics",
+      "kpiKey": "ems",
+      "zh": "電子製造(臺灣上市櫃)",
+      "en": "Electronics Manufacturing (TW-listed)",
+      "subsectors": [
+        {
+          "id": "ems",
+          "zh": "EMS／ODM",
+          "en": "EMS / ODM"
+        },
+        {
+          "id": "brand",
+          "zh": "品牌／系統",
+          "en": "Brands / Systems"
+        },
+        {
+          "id": "components",
+          "zh": "零組件／PCB",
+          "en": "Components / PCB"
+        },
+        {
+          "id": "ipc",
+          "zh": "工業電腦",
+          "en": "Industrial PC"
+        }
+      ],
+      "suppressKeywordOnly": [],
+      "companies": [
+        {
+          "id": "foxconn",
+          "zh": "鴻海精密",
+          "en": "Foxconn (Hon Hai)",
+          "ticker": "2317",
+          "sub": "ems",
+          "aliases_zh": [
+            "鴻海"
+          ],
+          "aliases_en": [
+            "foxconn",
+            "hon hai"
+          ],
+          "domains": [
+            "foxconn.com",
+            "honhai.com",
+            "foxconn.com.tw"
+          ],
+          "victim_aliases": [
+            "HonHai"
+          ]
+        },
+        {
+          "id": "wiwynn",
+          "zh": "緯穎科技",
+          "en": "Wiwynn",
+          "ticker": "6669",
+          "sub": "ems",
+          "aliases_zh": [
+            "緯穎"
+          ],
+          "aliases_en": [
+            "wiwynn"
+          ],
+          "domains": [
+            "wiwynn.com"
+          ]
+        },
+        {
+          "id": "qisda",
+          "zh": "佳世達",
+          "en": "Qisda",
+          "ticker": "2352",
+          "sub": "ems",
+          "aliases_zh": [
+            "佳世達"
+          ],
+          "aliases_en": [
+            "qisda"
+          ],
+          "domains": [
+            "qisda.com"
+          ]
+        },
+        {
+          "id": "mitac",
+          "zh": "神達電腦",
+          "en": "MiTAC",
+          "ticker": "3706",
+          "sub": "ems",
+          "aliases_zh": [
+            "神達"
+          ],
+          "aliases_en": [
+            "mitac"
+          ],
+          "zh_exclude": [
+            "精神達",
+            "傳神達",
+            "眼神達",
+            "女神達",
+            "男神達",
+            "大神達",
+            "財神達",
+            "戰神達",
+            "股神達"
+          ],
+          "domains": [
+            "mitac.com",
+            "mic.com.tw",
+            "mitaccomputing.com"
+          ]
+        },
+        {
+          "id": "liteon",
+          "zh": "光寶科技",
+          "en": "Lite-On",
+          "ticker": "2301",
+          "sub": "ems",
+          "aliases_zh": [
+            "光寶"
+          ],
+          "aliases_en": [
+            "lite-on",
+            "liteon"
+          ],
+          "domains": [
+            "liteon.com"
+          ]
+        },
+        {
+          "id": "asus",
+          "zh": "華碩電腦",
+          "en": "ASUS",
+          "ticker": "2357",
+          "sub": "brand",
+          "aliases_zh": [
+            "華碩"
+          ],
+          "aliases_en": [
+            "asus",
+            "asustek"
+          ],
+          "domains": [
+            "asus.com"
+          ]
+        },
+        {
+          "id": "acer",
+          "zh": "宏碁",
+          "en": "Acer",
+          "ticker": "2353",
+          "sub": "brand",
+          "aliases_zh": [
+            "宏碁"
+          ],
+          "aliases_en": [
+            "acer"
+          ],
+          "domains": [
+            "acer.com",
+            "acer.com.tw"
+          ]
+        },
+        {
+          "id": "msi",
+          "zh": "微星科技",
+          "en": "MSI",
+          "ticker": "2377",
+          "sub": "brand",
+          "aliases_zh": [
+            "微星"
+          ],
+          "aliases_en": [
+            "micro-star international",
+            "msi laptop",
+            "msi motherboard",
+            "msi radix",
+            "msi router",
+            "msi center",
+            "msi afterburner",
+            "msi dragon center"
+          ],
+          "domains": [
+            "msi.com"
+          ],
+          "victim_aliases": [
+            "MSI",
+            "Micro-Star"
+          ]
+        },
+        {
+          "id": "gigabyte",
+          "zh": "技嘉科技",
+          "en": "GIGABYTE",
+          "ticker": "2376",
+          "sub": "brand",
+          "aliases_zh": [
+            "技嘉"
+          ],
+          "aliases_en": [
+            "gigabyte"
+          ],
+          "en_exclude_regex": [
+            "\\d[\\d,.]*\\s*gigabytes?",
+            "gigabytes?\\s+of\\b",
+            "\\bgigabytes\\b",
+            "per\\s+gigabyte"
+          ],
+          "domains": [
+            "gigabyte.com",
+            "gigabyte.com.tw"
+          ]
+        },
+        {
+          "id": "delta",
+          "zh": "台達電子",
+          "en": "Delta Electronics",
+          "ticker": "2308",
+          "sub": "components",
+          "aliases_zh": [
+            "台達電",
+            "台達電子"
+          ],
+          "aliases_en": [
+            "delta electronics"
+          ],
+          "domains": [
+            "deltaww.com"
+          ]
+        },
+        {
+          "id": "chicony",
+          "zh": "群光電子",
+          "en": "Chicony",
+          "ticker": "2385",
+          "sub": "components",
+          "aliases_zh": [
+            "群光"
+          ],
+          "aliases_en": [
+            "chicony"
+          ],
+          "domains": [
+            "chicony.com"
+          ]
+        },
+        {
+          "id": "yageo",
+          "zh": "國巨",
+          "en": "Yageo",
+          "ticker": "2327",
+          "sub": "components",
+          "aliases_zh": [
+            "國巨"
+          ],
+          "aliases_en": [
+            "yageo"
+          ],
+          "zh_exclude": [
+            "國巨頭",
+            "國巨擘",
+            "美國巨",
+            "中國巨",
+            "韓國巨",
+            "英國巨",
+            "法國巨",
+            "德國巨",
+            "俄國巨",
+            "泰國巨",
+            "各國巨",
+            "全國巨",
+            "該國巨",
+            "兩國巨",
+            "大國巨",
+            "強國巨",
+            "帝國巨",
+            "王國巨",
+            "外國巨",
+            "他國巨",
+            "本國巨",
+            "鄰國巨",
+            "我國巨",
+            "祖國巨",
+            "跨國巨",
+            "敵國巨",
+            "盟國巨",
+            "母國巨",
+            "島國巨",
+            "小國巨",
+            "列國巨",
+            "諸國巨"
+          ],
+          "domains": [
+            "yageo.com",
+            "yageogroup.com"
+          ],
+          "note": "zh_exclude:「美國巨頭」「韓國巨頭」等「X國+巨頭/巨擘/巨額…」。以「國巨頭」「國巨擘」後綴通吃任意國名,其餘巨字詞(巨額、巨型、巨大…)以常見國名/國家代稱前綴遮蔽;「美國國巨」「台灣國巨」不受影響"
+        },
+        {
+          "id": "unimicron",
+          "zh": "欣興電子",
+          "en": "Unimicron",
+          "ticker": "3037",
+          "sub": "components",
+          "aliases_zh": [
+            "欣興"
+          ],
+          "aliases_en": [
+            "unimicron"
+          ],
+          "zh_exclude": [
+            "欣興奮"
+          ],
+          "domains": [
+            "unimicron.com"
+          ]
+        },
+        {
+          "id": "zdt",
+          "zh": "臻鼎科技",
+          "en": "Zhen Ding (ZDT)",
+          "ticker": "4958",
+          "sub": "components",
+          "aliases_zh": [
+            "臻鼎"
+          ],
+          "aliases_en": [
+            "zhen ding"
+          ],
+          "domains": [
+            "zdtco.com"
+          ]
+        },
+        {
+          "id": "tripod",
+          "zh": "健鼎科技",
+          "en": "Tripod Technology",
+          "ticker": "3044",
+          "sub": "components",
+          "aliases_zh": [
+            "健鼎"
+          ],
+          "aliases_en": [
+            "tripod technology"
+          ],
+          "domains": [
+            "tripod-tech.com"
+          ]
+        },
+        {
+          "id": "compeq",
+          "zh": "華通電腦",
+          "en": "Compeq",
+          "ticker": "2313",
+          "sub": "components",
+          "aliases_zh": [
+            "華通"
+          ],
+          "aliases_en": [
+            "compeq"
+          ],
+          "zh_exclude": [
+            "中華通"
+          ],
+          "domains": [
+            "compeq.com.tw"
+          ]
+        },
+        {
+          "id": "advantech",
+          "zh": "研華科技",
+          "en": "Advantech",
+          "ticker": "2395",
+          "sub": "ipc",
+          "aliases_zh": [
+            "研華"
+          ],
+          "aliases_en": [
+            "advantech"
+          ],
+          "domains": [
+            "advantech.com",
+            "advantech.com.tw"
+          ]
+        },
+        {
+          "id": "ennoconn",
+          "zh": "樺漢科技",
+          "en": "Ennoconn",
+          "ticker": "6414",
+          "sub": "ipc",
+          "aliases_zh": [
+            "樺漢"
+          ],
+          "aliases_en": [
+            "ennoconn"
+          ],
+          "domains": [
+            "ennoconn.com"
+          ]
+        }
+      ]
+    }
+  ],
+  "keywords": {
+    "sector": {
+      "semiconductor": {
+        "en": [
+          "semiconductor",
+          "chipmaker",
+          "chip maker",
+          "chip foundry",
+          "wafer foundry",
+          "semiconductor foundry",
+          "foundry giant",
+          "foundry business",
+          "contract chipmaker",
+          "ic design",
+          "wafer",
+          "osat",
+          "chip packaging",
+          "chip testing"
+        ],
+        "zh": [
+          "半導體",
+          "晶圓",
+          "晶片廠",
+          "晶片大廠",
+          "晶片製造",
+          "晶片設計",
+          "晶片業",
+          "晶片商",
+          "封測",
+          "IC設計",
+          "記憶體廠"
+        ]
+      },
+      "electronics": {
+        "en": [
+          "electronics manufacturer",
+          "electronics maker",
+          "taiwan electronics",
+          "taiwanese electronics",
+          "pcb",
+          "ems provider",
+          "odm",
+          "connector maker",
+          "connector manufacturer",
+          "connector supplier",
+          "electronic components",
+          "motherboard",
+          "power supply manufacturer"
+        ],
+        "zh": [
+          "電子製造",
+          "電子代工",
+          "電子廠",
+          "PCB廠",
+          "連接器廠",
+          "連接器大廠",
+          "零組件廠",
+          "主機板",
+          "電源供應器"
+        ]
+      }
+    },
+    "msft": [
+      "microsoft",
+      "windows",
+      "windows server",
+      "windows 11",
+      "windows 10",
+      "azure",
+      "microsoft office",
+      "office 365",
+      "microsoft 365",
+      "m365",
+      "exchange server",
+      "sharepoint",
+      "outlook",
+      "active directory",
+      "entra",
+      "hyper-v",
+      "defender",
+      "sentinel",
+      "msrc",
+      "sql server",
+      "bitlocker",
+      "powershell",
+      "netlogon",
+      "intune",
+      "微軟",
+      "視窗作業系統"
+    ],
+    "taiwan": [
+      "taiwan",
+      "taiwanese",
+      "taipei",
+      "hsinchu",
+      "kaohsiung",
+      "taoyuan",
+      "臺灣",
+      "台灣",
+      "台北",
+      "臺北",
+      "新竹",
+      "高雄",
+      "桃園",
+      "行政院",
+      "數位發展部"
+    ],
+    "ransom": [
+      "ransomware",
+      "ransom",
+      "extortion",
+      "leak site",
+      "data leak",
+      "data breach",
+      "stolen data",
+      "double extortion",
+      "lockbit",
+      "ransomhub",
+      "cl0p",
+      "clop",
+      "akira",
+      "play ransomware",
+      "blackcat",
+      "alphv",
+      "qilin",
+      "incransom",
+      "8base",
+      "medusa",
+      "勒索",
+      "外洩",
+      "資料外洩",
+      "竊取"
+    ],
+    "ot": [
+      "ics",
+      "scada",
+      "plcs",
+      "programmable logic controller",
+      "hmi",
+      "dcs",
+      "operational technology",
+      "industrial control",
+      "iec 62443",
+      "modbus",
+      "s7comm",
+      "ethernet/ip",
+      "siemens",
+      "rockwell",
+      "schneider electric",
+      "mitsubishi electric",
+      "yokogawa",
+      "omron",
+      "moxa",
+      "honeywell",
+      "ge vernova",
+      "aveva",
+      "工控",
+      "工業控制"
+    ],
+    "edge": [
+      "vpn",
+      "firewall",
+      "vpn gateway",
+      "ssl gateway",
+      "secure web gateway",
+      "security gateway",
+      "access gateway",
+      "remote access gateway",
+      "iot gateway",
+      "load balancer",
+      "citrix",
+      "fortinet",
+      "fortios",
+      "fortigate",
+      "ivanti",
+      "pulse secure",
+      "f5 big-ip",
+      "palo alto",
+      "pan-os",
+      "globalprotect",
+      "sonicwall",
+      "cisco asa",
+      "cisco ios",
+      "netscaler",
+      "vcenter",
+      "vmware esxi",
+      "exchange server",
+      "sharepoint",
+      "connect secure",
+      "sslvpn",
+      "ssl-vpn",
+      "router",
+      "email gateway",
+      "mail gateway",
+      "remote access"
+    ]
+  }
+}
