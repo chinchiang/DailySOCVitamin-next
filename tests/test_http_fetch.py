@@ -494,7 +494,9 @@ class StdlibOnlyTest(unittest.TestCase):
     """AC-Z01、INV-70:後端與測試只 import 標準函式庫;沒有相依宣告檔。"""
 
     def test_imports_are_stdlib_or_local(self):
-        local = {"collector", "publisher", "tools", "tests", "workflow_lint", "secret_scan"}
+        # 本地模組:頂層套件,加上 tests/、tools/ 同層實際存在的 .py(測試之間會互相 import)
+        local = {"collector", "publisher", "tools", "tests"}
+        local |= {p.stem for d in ("tests", "tools") for p in (ROOT / d).glob("*.py")}
         bad = []
         for d in ("collector", "publisher", "tools", "tests"):
             for f in (ROOT / d).glob("*.py"):

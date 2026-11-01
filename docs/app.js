@@ -1,0 +1,116 @@
+/* 臺灣資安威脅情資儀表板 — 追蹤彈前端(SPEC §9 F-9)。
+ * 原生 JS、無框架、無建置步驟。所有來自資料的字串進入 DOM 前一律先跳脫(esc / safeUrl);
+ * class 屬性只取固定對照表的值,不使用資料欄位。
+ * 同一份檔案可在瀏覽器載入,也可被 Node 的測試座 require(tests/frontend)。
+ */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    root.DailySOC = api;
+    api.start(root);
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return ESC[c]; });
+  }
+
+  // 只放行 http(s) 絕對網址與站內路徑;其餘(javascript:、data:、混淆寫法)一律預設拒絕,改成 "#"。
+  // 空白與控制字元先移除:瀏覽器解析網址前也會這麼做,混淆寫法才不會繞過檢查。
+  function safeUrl(value) {
+    var cleaned = String(value == null ? '' : value).replace(/[\u0000-\u0020\u007f-\u009f\u200b-\u200d\ufeff]+/g, '');
+    if (/^https?:\/\/[^/]/i.test(cleaned)) return cleaned;
+    if (/^(\/(?!\/)|#)/.test(cleaned)) return cleaned;
+    return '#';
+  }
+
+  var STATUS_CLASS = { ok: 'ok', error: 'err', unconfigured: 'unc', derived: 'der' };
+  var STATUS_TEXT = { ok: '正常', error: '失敗', unconfigured: '未設定', derived: '衍生' };
+  var PRIORITY_CLASS = { P0: 'p0', P1: 'p1', P2: 'p2', P3: 'p3' };
+
+  function own(map, key) {
+    return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+  }
+
+  function createRenderer(e, u) {
+    function list(v) { return Array.isArray(v) ? v : []; }
+
+    function counts(prio) {
+      var p = prio && typeof prio === 'object' ? prio : {};
+      return '<section class="counts"><ul>' + ['P0', 'P1', 'P2', 'P3'].map(function (k) {
+        return '<li class="' + PRIORITY_CLASS[k] + '">' + k + ' <strong>' + e(p[k] == null ? 0 : p[k]) + '</strong></li>';
+      }).join('') + '</ul></section>';
+    }
+
+    function healthRow(h) {
+      h = h && typeof h === 'object' ? h : {};
+      var cls = own(STATUS_CLASS, h.status) || 'unk';
+      var text = own(STATUS_TEXT, h.status);
+      var note = [h.error, h.degraded].filter(function (x) { return x; }).join(' ; ');
+      return '<tr><td>' + e(h.name_zh || h.key) + '</td><td class="status ' + cls + '">' + e(text || h.status) +
+        '</td><td>' + e(h.items) + '</td><td>' + e(h.raw) + '</td><td>' + e(h.ms) + '</td><td>' + e(note) + '</td></tr>';
+    }
+
+    function health(rows) {
+      return '<section class="health"><h2>來源健康</h2><table><thead><tr><th>來源</th><th>狀態</th><th>保留</th>' +
+        '<th>原始</th><th>毫秒</th><th>備註</th></tr></thead><tbody>' + list(rows).map(healthRow).join('') +
+        '</tbody></table></section>';
+    }
+
+    function card(it) {
+      it = it && typeof it === 'object' ? it : {};
+      var cls = own(PRIORITY_CLASS, it.priority) || 'p9';
+      var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」
+      return '<article class="card ' + cls + '" data-id="' + e(it.id) + '">' +
+        '<h3><span class="prio">' + e(it.priority) + '</span> <a href="' + u(it.url) +
+        '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
+        '<p class="meta">日期 ' + e(String(it.date == null ? '' : it.date).slice(0, 10)) + ' · 資產 ' + e(it.assets) +
+        ' · 規則 ' + e(it.priorityRule) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + e(it.kevDueDate || '—') + '</p>' +
+        '<p class="summary">' + e(it.summary) + '</p>' +
+        '<p class="action">要求行動:' + e(it.kevRequiredAction) + '</p></article>';
+    }
+
+    function renderApp(data) {
+      data = data && typeof data === 'object' ? data : {};
+      return '<header><h1>臺灣資安威脅情資</h1><p class="generated">資料時間(臺北):' + e(data.generatedAt) +
+        '</p><p class="meta">規則版本 ' + e(data.rulesVersion) + ' · 結構版本 ' + e(data.schemaVersion) +
+        ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p></header><main>' + counts(data.prioCounts) +
+        health(data.health) + '<section class="cards"><h2>項目(' + e(list(data.items).length) + ')</h2>' +
+        list(data.items).map(card).join('') + '</section></main>';
+    }
+
+    function renderError(message) {
+      return '<main><p class="error">' + e(message) + '</p></main>';
+    }
+
+    return { renderApp: renderApp, renderError: renderError };
+  }
+
+  var renderer = createRenderer(esc, safeUrl);
+
+  function start(win) {
+    if (!win || !win.document || typeof win.fetch !== 'function') return;
+    var target = win.document.getElementById('app');
+    if (!target) return;
+    win.fetch('data/latest.json', { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) { target.innerHTML = renderer.renderApp(data); })
+      .catch(function () { target.innerHTML = renderer.renderError('無法載入資料,請稍後重試。'); });
+  }
+
+  return {
+    esc: esc, safeUrl: safeUrl, createRenderer: createRenderer,
+    renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
+    ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
+      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
+  };
+});
