@@ -32,7 +32,7 @@
 | 2 | 空內容可通過守門並部署 | 通過 | §3.2 |
 | 3 | `INV-43` 儲存庫 Private,`Pages` 來源是 `Actions` | 通過 | §3.1 |
 | 4 | `INV-44` 個資遮蔽先於任何資料寫入 | 通過 | §3.3 |
-| 5 | `INV-45` `main` 不得直推、合併前驗證必須通過 | 通過 | §3.4、`reports/evidence/inv45-direct-push-probe.md`;注意 L-02 |
+| 5 | `INV-45` `main` 不得直推、合併前驗證必須通過 | 通過 | §3.4、`reports/evidence/inv45-direct-push-probe.md`;旁路模式見 L-02(已套用 `pull_request`) |
 | 6 | `INV-47` 金鑰不出現在日誌、命令列或網址 | 通過 | §3.5 |
 | 7 | `INV-49` 部署 job 權限僅限三項,不持有跨儲存庫憑證 | 通過 | §3.6 |
 | 8 | `INV-53` 拉取請求驗證不使用機密 | 通過 | §3.7 |
@@ -100,7 +100,7 @@ python3 -m unittest tests.test_pii_masking tests.test_write_gate
 | 刪除被拒 | **已實證** | `git push origin --delete probe/direct` → `Cannot delete this branch` |
 | 強制推送被拒 | **已實證** | `git push --force`(本機提交與遠端歷史無共同祖先)與 `+refspec` 兩種寫法,皆回 `Cannot force-push to this branch`;未測 `--force-with-lease` |
 | 被拒之後遠端沒被改動 | **已實證** | 每次實驗後 `probe/direct` 都仍是 `ba0349d` |
-| 擁有者能否直推 `main` | **目前能**(線上旁路仍是 `always`);決議改為 `pull_request` 後**不能**(待套用,見 L-02) | 旁路 `always` 給管理員。原先 `SPEC.md` §10.2 允許這樣(「旁路只留管理員(緊急修復)」),不是缺陷;擁有者已決議改為 `pull_request`(決議 N-8),探針證實管理員在該模式下直推、刪除、強制推送皆被拒,僅能經拉取請求旁路。**所以直推實驗不能在 `main` 上做**——上述被拒的是「規則與 `main` 逐項相同、但無旁路」的臨時規則集(`probe-direct-push`,規則清單以程式比對與 `main-require-pr-and-ci` 逐項相同,已刪除)。見 L-02 |
+| 擁有者能否直推 `main` | 取證當時**能**(旁路 `always`);**2026-11-01 19:01:54(臺北)起不能**(旁路已改為 `pull_request`,見 L-02) | 取證當時旁路 `always` 給管理員。原先 `SPEC.md` §10.2 允許這樣(「旁路只留管理員(緊急修復)」),不是缺陷;擁有者決議改為 `pull_request`(決議 N-8)並已套用,探針證實管理員在該模式下直推、刪除、強制推送皆被拒,僅能經拉取請求旁路。**所以直推實驗不能在 `main` 上做**——上述被拒的是「規則與 `main` 逐項相同、但無旁路」的臨時規則集(`probe-direct-push`,規則清單以程式比對與 `main-require-pr-and-ci` 逐項相同,已刪除)。見 L-02 |
 
 直推被拒的取證時間為 2026-11-01 15:05(臺北);探針沒有開拉取請求,所以**沒有留下**已關閉的拉取請求或 `refs/pull/N/head`;`main` 全程仍是 `ba0349d`,探針期間沒有部署執行。
 
@@ -215,16 +215,16 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 ### 4.4 這個探針證明與不證明的事
 
 - 證明「規則機制」:紅燈會被擋,且是被正確的測試擋下。
-- 本探針本身不證明擁有者能否合併紅燈進 `main`:依現行(線上仍是 `always`)的旁路設定**可以**。L-02 已另做 `pull_request` 模式的探針(`reports/evidence/l02-pull-request-bypass-probe.md`),結果是管理員仍可經拉取請求旁路合併,但不能直推;套用到正式規則集前以線上為準。
+- 本探針本身不證明擁有者能否合併紅燈進 `main`:取證當時(旁路 `always`)**可以**。L-02 已另做 `pull_request` 模式的探針(`reports/evidence/l02-pull-request-bypass-probe.md`),結果是管理員仍可經拉取請求旁路合併,但不能直推;該模式已於2026-11-01 19:01:54(臺北)套用到正式規則集。
 
 ## 5. 遺留問題
 
-沒有「無」。共 12 項,其中 **L-01 已於取證後解決**、**L-05 的 (a) 已解決**(其餘兩小項仍待決定),待處理 11 項(含 L-05 剩餘兩小項);依優先序處理即可。
+沒有「無」。共 12 項,其中 **L-01、L-02 已於取證後解決**、**L-05 的 (a) 已解決**(其餘兩小項仍待決定),待處理 10 項(含 L-05 剩餘兩小項);依優先序處理即可。
 
 | 編號 | 嚴重度 | 問題 | 建議處理 | 誰 |
 |---|---|---|---|---|
 | L-01 | 已解決 | `INV-45`「直推被拒」缺原始紀錄 | 2026-11-01 15:05 補做:無旁路臨時規則集 + 直推、刪除、強制推送三項實驗與對照組,原始輸出存於 `reports/evidence/inv45-direct-push-probe.md`;已清理,`main` 仍是 `ba0349d` | 已完成 |
-| L-02 | 已解決(定義檔、測試、規格);**線上待套用** | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | 擁有者決議 **O1**(2026-11-01):旁路模式改為 `pull_request`(`SPEC.md` 決議 N-8、§10.2)。探針實測(原始輸出 `reports/evidence/l02-pull-request-bypass-probe.md`):管理員直推、刪除、強制推送皆被拒;紅燈拉取請求可旁路合併,**不需額外參數**;旁路記錄在 `gh api repos/.../rulesets/rule-suites`(`result: bypass`);合併後來源分支被自動刪除。定義檔 `.github/rulesets/main-require-pr-and-ci.json` 與 `tests/test_ruleset_definition.py`(含 `always`、`exempt`、移除旁路必須被抓到的變異測試)已改。**線上正式規則集尚未套用,目前仍是 `always`,與定義檔暫時不一致**;待擁有者同意後對 `26299446` 做 `PUT`(整份取代),讀回並與定義檔比對,再把本列改為完全已解決 | 擁有者(同意 `PUT`) |
+| L-02 | 已解決 | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | 擁有者決議 **O1** 並已**套用到線上**:2026-11-01 19:01:54(臺北)對 `26299446` 送出一次 `PUT`(整份定義檔,`gh api -X PUT repos/chinchiang/DailySOCVitamin-next/rulesets/26299446 --input .github/rulesets/main-require-pr-and-ci.json`),旁路模式 `always` → `pull_request`。送出前線上與定義檔的差異恰為旁路模式一行;讀回六個可寫欄位與定義檔逐欄位相同,`current_user_can_bypass` 由 `always` 變為 **`pull_requests_only`**,`enforcement` 仍 `active`;`main` 仍是 `df63d3e`、沒有新部署、沒有產生旁路紀錄。**前後 JSON 備份**:`reports/evidence/l02-main-ruleset-before.json`(`always`)、`reports/evidence/l02-main-ruleset-after.json`(`pull_request`);過程記錄 `reports/evidence/l02-main-ruleset-put.md`。探針與演練依據:`reports/evidence/l02-pull-request-bypass-probe.md`、`reports/evidence/runbook-window-drill.md`。**限制**:沒有對 `main` 做真實的直推測試(沒生效的話會寫進 `main`),依據是平台算出的 `current_user_can_bypass` 與臨時規則集上的實測;緊急停用視窗對 `26299446` 本身仍未實測(手冊 §2)。還原:`PUT` `l02-main-ruleset-before.json`(手冊 §5.1 區塊 0),並同步定義檔、規格與測試 | 已完成 |
 | L-03 | 中 | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,**16 小時內沒有新部署就會通知你(假警報)**。「停止回報後外部服務確實通知」未驗證 | 建議先在儀表板暫停該 check,M1 排程上線再啟用;用縮短週期的測試 check 驗證通知 | 擁有者(人工) |
 | L-04 | 低 | 第 06 張的兩項驗證只在單元測試與命令列層做過:(1) `TLP:AMBER` 檔案擋下部署未在線上驗證;(2) 真正的 `deploy-pages` 失敗行為未製造 | (1) 拉取請求驗證其實已對真實 `docs/` 跑公開守門(`tests/test_public_gate.py` 的 `test_real_repository_passes`),所以含 `TLP:AMBER` 的 `docs/` 檔案在拉取請求階段就會讓 `test` 變紅,另外發布時守門再擋一次;沿用第 4 節的探針、把階段 B 換成 `docs/` 內含標記的檔案即可線上實證;(2) 由 `needs: deploy` 與工作流程測試鎖住。是否值得線上驗證請擁有者決定 | 擁有者決定 |
 | L-05 | 低(部分已解決) | 平台層設定三小項:(a) `delete_branch_on_merge` — **已解決**:設定前 `false`(取證時 2026-11-01 15:00 與設定前一刻各讀到一次)→ 設定後 `true`(`gh api -X PATCH repos/chinchiang/DailySOCVitamin-next -F delete_branch_on_merge=true`,另以獨立的一次查詢讀回確認);三種合併方式、規則集與 `Pages` 設定未被動到。(b) `sha_pinning_required: false` — 仍待決定。(c) Dependabot 安全性警示停用 — 仍待決定 | (a) 之後合併的拉取請求,來源分支由 GitHub 自動刪除;本機分支不會被刪,仍需 `git fetch --prune` 與 `git branch -D`。**清理分支改用 `refs/pull/N/head` 做 `git merge-tree` 驗證**(`origin/<分支>` 合併後即消失),已用 `#16` 實際演練:抓取 `refs/pull/16/head` 得 `c0ed520`、等於 API 的 `head.sha`,結果樹等於 `origin/main`。(b)(c) 皆為儲存庫設定,需擁有者同意;`sha_pinning_required` 與檢查器重複把關,可開 | (a) 已完成;(b)(c) 擁有者 |
@@ -239,7 +239,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 ## 6. 進入 M1 的建議
 
 1. ~~先處理 L-01~~ 已完成(見 §3.4)。驗收清單目前 9 項通過、1 項部分通過。
-2. **決定 L-02、L-03**:前者是治理選擇,後者決定今晚會不會收到假警報;L-03 還需要擁有者在儀表板操作,是第 9 項能否轉為通過的關鍵。
+2. ~~決定 L-02~~ 已完成並套用到線上(見 L-02)。**決定 L-03**:它決定今晚會不會收到假警報,還需要擁有者在儀表板操作,是第 9 項能否轉為通過的關鍵。
 3. ~~L-05 的 `delete_branch_on_merge` 建議順手開啟~~ 已完成:之後合併的分支由 GitHub 自動刪除,清理改用 `refs/pull/N/head` 驗證(見 L-05)。L-05 剩下 `sha_pinning_required` 與 Dependabot 安全性警示兩小項。
 4. M1 開工第一件事:把 `write_public_json` 與 `publisher` 接到真的收集流程(L-06、L-08),並依 `N-7` 實作遮蔽時機(L-09)。
 
@@ -264,6 +264,7 @@ cat reports/evidence/inv45-direct-push-probe.md                           # §3.
 gh api $API/actions/permissions --jq '.sha_pinning_required'              # L-05 (b)
 gh api $API --jq '.delete_branch_on_merge'                                # L-05 (a) → true
 git fetch origin refs/pull/16/head:refs/tmp/pr16 && git merge-tree --write-tree origin/main refs/tmp/pr16   # 合併後分支已刪,仍可驗證
+gh api $API/rulesets/26299446 --jq '.current_user_can_bypass'             # L-02 → pull_requests_only
 ```
 
 測試項數(取證時,`python3 -m unittest discover -s tests -p <檔名>`):`test_deploy_workflow` 41、`test_publisher` 41、`test_public_gate` 36、`test_pii_masking` 與 `test_write_gate` 合計 36、`test_workflow_hygiene` 35、`test_secret_patterns` 14、`test_pr_validation_workflow` 14、`test_ruleset_definition` 11、`test_dependabot_config` 10、`test_heartbeat_behavior` 8;合計 **246**,全部 `OK`。

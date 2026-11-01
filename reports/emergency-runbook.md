@@ -6,7 +6,7 @@
 | 規則集 | `main-require-pr-and-ci`,id `26299446` |
 | 依據 | `SPEC.md` 決議 N-8、§10.2、`INV-45`、`AC-P08`/`AC-P12` |
 | 實測證據 | `reports/evidence/l02-pull-request-bypass-probe.md`、`reports/evidence/inv45-direct-push-probe.md` |
-| 撰寫時的線上狀態(2026-11-01) | 旁路模式 **仍是 `always`**,`PUT` 尚未套用;定義檔已是 `pull_request`。**這份手冊以決議後的 `pull_request` 為準**,第 1 節的指令能判斷你現在是哪一種 |
+| 線上狀態 | 旁路模式 **`pull_request`**:2026-11-01 19:01:54(臺北)已套用到線上(證據:`reports/evidence/l02-main-ruleset-put.md`、前後 JSON 備份在同目錄)。撰寫手冊時原為 `always`;第 1 節的指令能判斷你現在是哪一種 |
 | 位置 | `reports/`,**不在** `docs/`,不會被部署到公開站台 |
 
 ## 0. 先看這裡:三步決策
@@ -26,7 +26,7 @@
 R=chinchiang/DailySOCVitamin-next
 RID=26299446
 
-# 現在的旁路模式:pull_requests_only = 決議後(目標);always = 舊狀態,管理員可直推 main
+# 現在的旁路模式:應為 pull_requests_only(已於 2026-11-01 套用);若看到 always,代表被改回舊狀態,管理員可直推 main
 gh api repos/$R/rulesets/$RID --jq '{enforcement,bypass_actors,current_user_can_bypass}'
 
 # 線上規則集 vs 定義檔(唯讀)。線上與定義檔一致時沒有任何輸出
@@ -48,7 +48,8 @@ gh api repos/$R/git/ref/heads/main --jq .object.sha
 | 直推、強制推送、刪除被擋 | 已實測(臨時規則集) | 同上、`inv45-direct-push-probe.md` |
 | 停用視窗腳本的控制流程(先備份、停用、恢復、命令失敗也恢復、收到 `SIGTERM` 也恢復、備份失敗不停用、規則集不是 `active` 時拒絕、恢復失敗會大聲說) | 已用**假的 `gh`** 實測;其中停用→強制推送→恢復、命令失敗保留結束碼、非 `active` 拒絕,**也已對真實 GitHub 的臨時規則集實測** | `tests/test_runbook.py`;`reports/evidence/runbook-window-drill.md` 演練 1、2、3 |
 | 請求本體的轉換(只留可寫欄位) | 已對真實線上資料實測(只轉換、不送出) | 撰寫本手冊時 |
-| **對正式規則集送出 `PUT`(停用、恢復)** | **未實測** | `PUT`(整份取代、停用、恢復)已在**臨時規則集**上演練成功;正式規則集 `26299446` 本身從未被 `PUT` 過 |
+| 對正式規則集送出 `PUT`(整份取代,§5.1 區塊 1 的形式) | 已實測 | 2026-11-01 19:01:54(臺北)對 `26299446` 送出,旁路 `always` → `pull_request`;讀回逐欄位與定義檔相同,`current_user_can_bypass` 變 `pull_requests_only`;證據 `reports/evidence/l02-main-ruleset-put.md` |
+| **對正式規則集做停用與恢復(§4 腳本、§5.1 區塊 0)** | **未實測** | 這些已在**臨時規則集**上演練成功;`26299446` 本身從未被停用過(上一列的 `PUT` 是整份取代,`enforcement` 維持 `active`) |
 | 規則集停用後,強制推送確實成功 | 已實測(臨時規則集) | 演練 1:`+ 08e3e22...64dfb7d (forced update)`;恢復後再推送又被擋 |
 | §5.1 的兩個恢復指令(從備份恢復、用定義檔整份取代) | 已實測(臨時規則集) | 演練 4、5;恢復後可寫欄位逐欄位相同 |
 | 停用視窗內的操作會不會出現在 `rule-suites` | **實測:不會** | 演練 1 之後,`rule-suites` 只有被擋的嘗試,視窗內成功的強制推送沒有任何紀錄。**事故紀錄(§7)是唯一的紀錄** |
@@ -57,7 +58,7 @@ gh api repos/$R/git/ref/heads/main --jq .object.sha
 | Actions 被封鎖時,建立拉取請求與 `PUT /pulls/N/merge` 是否仍可用 | **未實測**(推論:它們不依賴 Actions) | — |
 | 改寫歷史用的工具 | 不在本手冊範圍,未驗證 | S4 |
 
-**2026-11-01 已在臨時規則集上演練過**(證據:`reports/evidence/runbook-window-drill.md`),上表剩下的「未實測」主要是**對正式規則集本身**的 `PUT`。第一次真的對 `main` 的規則集動手時,仍要特別小心。
+**2026-11-01 已在臨時規則集上演練過**(證據:`reports/evidence/runbook-window-drill.md`),對正式規則集本身,已實測的是**整份取代**(2026-11-01 套用 `pull_request` 旁路);上表剩下的「未實測」主要是**對它做停用與恢復**。第一次真的停用 `main` 的規則集時,仍要特別小心。
 
 ## 3. 旁路合併單一拉取請求
 
@@ -253,7 +254,7 @@ gh run list -R $R --workflow deploy-pages.yml --limit 3
 2. 等 `test` 綠燈(通常一分鐘內),合併。來源分支會自動刪除。
 3. 若 CI 在等不到(平台故障)→ 改走 S1。**不要為了省一分鐘而停用規則集。**
 
-> 注意:在線上仍是 `always` 的期間,直推 `main` 其實會成功。手冊以決議後的行為為準,請自律。
+> 注意:旁路已於 2026-11-01 改為 `pull_request`,直推 `main` 現在會被擋。若 §1 的指令顯示 `always`,代表規則集被改回舊狀態,直推會成功,請先查明原因。
 
 ### S4:需要改寫 `main` 歷史(例如機密進了提交)
 
@@ -288,7 +289,7 @@ gh run list -R $R --workflow deploy-pages.yml --limit 3
 
 ## 8. 已知限制
 
-- **新庫沒有漂移檢查**:規則集被停用、或定義檔與線上不一致,不會有警示(規格 M3)。目前線上旁路仍是 `always`、定義檔是 `pull_request`,就是一個存在中的漂移。
+- **新庫沒有漂移檢查**:規則集被停用、或定義檔與線上不一致,不會有警示(規格 M3)。線上與定義檔在 2026-11-01 套用後一致,但這只是當下的快照,之後若有人改動不會被發現;需要時用 §1 的比對指令確認。
 - 本手冊假設 `gh` 已登入且權杖有 `repo` 權限(你的管理員權杖)。權杖若外洩,對方可以直接改規則集——旁路的嚴格程度防的是手滑,不是權杖被盜。
 - §2 表中標「未實測」的項目,在第一次真的用之前都只是推論。
 - 本手冊不涵蓋 `Pages` 站台被入侵、儲存庫被改為公開(`INV-43`)等事件;那些屬 M3 的看門狗範圍。
