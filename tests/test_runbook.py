@@ -212,12 +212,27 @@ class RunbookContentTest(unittest.TestCase):
         self.assertIn("HTTP/2.0 200 OK", ev)
 
     def test_unverified_items_are_not_hidden(self):
-        """手冊必須誠實標示『未實測』,而且對正式規則集送出 PUT 這一項一定在其中。"""
+        """手冊必須誠實標示『未實測』。對正式規則集:整份取代已實測;停用與恢復仍未實測,不得被混為一談。"""
         table = self.text.split("## 2. 指令的驗證狀態")[1].split("## 3.")[0]
         self.assertIn("未實測", table)
-        row = next(ln for ln in table.splitlines() if "對正式規則集送出" in ln)
-        self.assertIn("未實測", row)
+        put_row = next(ln for ln in table.splitlines() if "對正式規則集送出" in ln)
+        self.assertIn("已實測", put_row)
+        self.assertNotIn("未實測", put_row)
+        self.assertIn("整份取代", put_row)
+        self.assertIn("reports/evidence/l02-main-ruleset-put.md", put_row)
+        window_row = next(ln for ln in table.splitlines() if "對正式規則集做停用與恢復" in ln)
+        self.assertIn("未實測", window_row, "停用視窗對 26299446 本身沒做過,不得標成已實測")
+        self.assertIn("臨時規則集", window_row)
         self.assertIn("已用**假的 `gh`** 實測", table)
+
+    def test_runbook_no_longer_describes_the_live_ruleset_as_always(self):
+        """旁路已於 2026-11-01 套用 pull_request;手冊不得再把線上說成 always 或『尚未套用』。"""
+        for stale in ("`PUT` 尚未套用", "線上仍是 `always`", "目前線上旁路仍是", "請自律", "存在中的漂移"):
+            self.assertNotIn(stale, self.text, f"過時說法仍在:{stale}")
+        self.assertIn("已於 2026-11-01 套用", self.text)
+        self.assertIn("reports/evidence/l02-main-ruleset-put.md", self.text)
+        self.assertTrue((ROOT / "reports" / "evidence" / "l02-main-ruleset-before.json").exists())
+        self.assertTrue((ROOT / "reports" / "evidence" / "l02-main-ruleset-after.json").exists())
 
     def test_never_bypass_list_covers_secret_scan_and_public_gate(self):
         sec = self.text.split("絕對不要旁路的紅燈")[1].split("## 1.")[0]

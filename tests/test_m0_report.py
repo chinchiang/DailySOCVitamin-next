@@ -3,6 +3,7 @@
 報告本身是人寫的文件,這裡只防止它悄悄失去必要的內容:十項驗收項都在、遺留問題段落存在且
 不是空的、報告不在 docs/(否則會進入部署包)。內容的真偽靠報告附錄的重現指令。
 """
+import json
 import re
 import unittest
 from pathlib import Path
@@ -99,14 +100,41 @@ class M0ReportTest(unittest.TestCase):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
 
-    def test_l02_row_does_not_claim_the_live_ruleset_changed_before_it_did(self):
-        """L-02:定義檔改了,但線上規則集要等擁有者同意 PUT 才會變。列上必須同時寫明兩件事。"""
+    def test_l02_row_records_the_applied_put_with_evidence(self):
+        """L-02 已對線上套用:列上必須是完全已解決,附 PUT 的證據、讀回結果與限制,不得再留『待套用』。"""
         row = next(ln for ln in self.text.splitlines() if ln.startswith("| L-02 |"))
-        self.assertIn("已解決", row)
-        self.assertIn("線上待套用", row)
-        self.assertIn("pull_request", row)
-        self.assertIn("PUT", row)
-        self.assertIn("reports/evidence/l02-pull-request-bypass-probe.md", row)
+        self.assertRegex(row, r"^\| L-02 \| 已解決 \|", "狀態欄必須是『已解決』,不得帶『待套用』之類的限定")
+        self.assertNotIn("待套用", row)
+        self.assertNotIn("尚未套用", row)
+        for needle in ("pull_requests_only", "PUT", "df63d3e", "19:01:54",
+                       "reports/evidence/l02-main-ruleset-before.json",
+                       "reports/evidence/l02-main-ruleset-after.json",
+                       "reports/evidence/l02-main-ruleset-put.md",
+                       "reports/evidence/l02-pull-request-bypass-probe.md"):
+            self.assertIn(needle, row, f"L-02 缺少:{needle}")
+        self.assertIn("沒有對 `main` 做真實的直推測試", row, "限制必須如實寫明")
+        self.assertIn("仍未實測", row, "停用視窗對正式規則集本身未實測,必須如實寫明")
+        self.assertNotIn("待套用", self.text, "報告任何地方都不該再說『待套用』")
+        self.assertNotIn("線上仍是 `always`", self.text)
+
+    def test_l02_before_after_snapshots_are_consistent(self):
+        """前後兩份 JSON 是 PUT 的證據:只能差旁路模式(與 updated_at),且後者是 pull_requests_only。"""
+        ev = ROOT / "reports" / "evidence"
+        b = json.loads((ev / "l02-main-ruleset-before.json").read_text(encoding="utf-8"))
+        a = json.loads((ev / "l02-main-ruleset-after.json").read_text(encoding="utf-8"))
+        self.assertEqual((b["id"], a["id"]), (26299446, 26299446))
+        self.assertEqual(b["bypass_actors"][0]["bypass_mode"], "always")
+        self.assertEqual(a["bypass_actors"][0]["bypass_mode"], "pull_request")
+        self.assertEqual((b["current_user_can_bypass"], a["current_user_can_bypass"]), ("always", "pull_requests_only"))
+        for k in ("name", "target", "enforcement", "conditions", "rules"):
+            self.assertEqual(a[k], b[k], f"{k} 不該被這次 PUT 改動")
+        self.assertEqual(a["enforcement"], "active")
+        self.assertEqual(b["bypass_actors"][0]["actor_id"], a["bypass_actors"][0]["actor_id"])
+        self.assertEqual(b["created_at"], a["created_at"])
+        self.assertNotEqual(b["updated_at"], a["updated_at"])
+        rec = (ev / "l02-main-ruleset-put.md").read_text(encoding="utf-8")
+        for needle in ("[PUT 結束碼 0]", "RESULT=OK", "pull_requests_only", "不是檔案重導向的原始輸出", "存檔時重新讀回"):
+            self.assertIn(needle, rec)
 
     def test_report_never_contains_a_complete_fake_secret(self):
         """報告談到假金鑰,但不得把它整串寫出來(否則機密掃描會掃到,也違反 INV-47 的精神)。"""
