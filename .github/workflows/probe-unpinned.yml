@@ -1,0 +1,17 @@
+name: Probe unpinned action (never runs)
+
+# 探針階段 D:以版本標籤(而非完整 SHA)引用動作。只有 workflow_dispatch,不會被事件觸發。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
