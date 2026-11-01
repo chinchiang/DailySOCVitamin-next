@@ -1,0 +1,17 @@
+name: Probe unpinned action (never runs)
+
+# 探針:以版本標籤引用動作,讓 test 檢查失敗。只有 workflow_dispatch,不會被事件觸發。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
