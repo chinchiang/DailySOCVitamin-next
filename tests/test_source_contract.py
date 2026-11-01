@@ -1,0 +1,772 @@
+"""來源契約外殼(SPEC §4.1 S-1~S-5、S-10、S-11;AC-S01、AC-S02、AC-S04、AC-S05、AC-S08)。"""
+import itertools
+import sys
+import threading
+import unittest
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import http_fetch, source_contract as sc  # noqa: E402
+
+UTC = timezone.utc
+FAKE_KEY = "sk-FAKE-contract-0123456789"
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+    def advance(self, seconds):
+        self.t += seconds
+
+
+def spec(key, **kw):
+    return sc.SourceSpec(key, kw.pop("tier", "T1"), f"{key}中文", f"{key} en", **kw)
+
+
+def make_run(**kw):
+    clock = Clock()
+    return sc.Run(monotonic=clock, **kw), clock
+
+
+def good(n=2):
+    return lambda ctx: [{"id": f"{ctx.spec.key}-{i}"} for i in range(n)]
+
+
+def boom(exc):
+    def fn(ctx):
+        raise exc
+    return fn
+
+
+class FailureIsolationTest(unittest.TestCase):
+    def test_exception_only_affects_its_own_source(self):
+        run, _ = make_run()
+        out = run.run_all([(spec("a"), good()), (spec("b"), boom(RuntimeError("boom"))), (spec("c"), good(3))])
+        self.assertEqual({k: len(v) for k, v in out.items()}, {"a": 2, "b": 0, "c": 3})
+        self.assertEqual([h.status for h in run.health.values()], ["ok", "error", "ok"])
+        self.assertEqual(run.health["b"].error, "RuntimeError: boom")
+        self.assertEqual(run.health["c"].items, 3)
+
+    def test_any_subset_of_failing_sources_leaves_the_rest_intact(self):
+        keys = ["a", "b", "c", "d", "e"]
+        for mask in itertools.product([False, True], repeat=len(keys)):
+            run, _ = make_run()
+            run.run_all([(spec(k), boom(ValueError(k)) if bad else good()) for k, bad in zip(keys, mask)])
+            self.assertEqual(len(run.health), 5)
+            for k, bad in zip(keys, mask):
+                self.assertEqual(run.health[k].status, "error" if bad else "ok", (k, mask))
+
+    def test_many_exception_types(self):
+        for exc in (ValueError("x"), KeyError("k"), ZeroDivisionError(), TypeError("t"), OSError("o"),
+                    RecursionError("r"), MemoryError(), UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad"),
+                    http_fetch.FetchError("http", "HTTP 500", status=500), sc.AllUrlsFailed(["x"])):
+            with self.subTest(exc=type(exc).__name__):
+                run, _ = make_run()
+                self.assertEqual(run.collect(spec("s"), boom(exc)), [])
+                self.assertEqual(run.health["s"].status, "error")
+                self.assertTrue(run.health["s"].error.startswith(type(exc).__name__))
+
+    def test_keyboard_interrupt_is_recorded_then_propagates(self):
+        run, _ = make_run()
+        with self.assertRaises(KeyboardInterrupt):
+            run.collect(spec("s"), boom(KeyboardInterrupt()))
+        self.assertEqual(run.health["s"].status, "error")
+        self.assertIn("KeyboardInterrupt", run.health["s"].error)
+
+    def test_bad_return_values_are_errors(self):
+        for bad in ("text", 5, {"a": 1}, [1, 2], [{"ok": 1}, "x"], (x for x in [])):
+            with self.subTest(bad=repr(bad)[:20]):
+                run, _ = make_run()
+                self.assertEqual(run.collect(spec("s"), lambda ctx, b=bad: b), [])
+                self.assertEqual(run.health["s"].status, "error")
+
+    def test_none_return_is_ok_with_zero_items(self):
+        run, _ = make_run()
+        self.assertEqual(run.collect(spec("s"), lambda ctx: None), [])
+        self.assertEqual((run.health["s"].status, run.health["s"].items), ("ok", 0))
+
+
+class ExactlyOnceTest(unittest.TestCase):
+    def test_second_record_for_same_key_raises(self):
+        run, _ = make_run()
+        run.record_health("k", "T1", "中", "en", "ok")
+        with self.assertRaises(sc.DuplicateHealth):
+            run.record_health("k", "T1", "中", "en", "ok")
+        called = []
+        with self.assertRaises(sc.DuplicateHealth):
+            run.collect(spec("k"), lambda ctx: called.append(1) or [])
+        self.assertEqual(called, [])                   # 重複的來源根本不該被執行
+        self.assertEqual(len(run.health), 1)
+
+    def test_every_outcome_produces_exactly_one_row(self):
+        run, clock = make_run(budget_sec=10)
+
+        def derived(ctx):
+            ctx.derived = True
+            return [{"id": 1}]
+
+        def slow(ctx):
+            clock.advance(11)
+            return [{"id": 1}]
+        run.run_all([(spec("ok"), good()), (spec("err"), boom(RuntimeError("x"))),
+                     (spec("unc"), boom(sc.Unconfigured("尚未實作"))), (spec("der"), derived),
+                     (spec("slow"), slow), (spec("skipped"), good())])
+        self.assertEqual(list(run.health), ["ok", "err", "unc", "der", "slow", "skipped"])
+        self.assertEqual([h.status for h in run.health.values()],
+                         ["ok", "error", "unconfigured", "derived", "ok", "error"])
+
+    def test_invalid_status_rejected(self):
+        run, _ = make_run()
+        for bad in ("OK", "done", "", None):
+            with self.assertRaises(ValueError):
+                run.record_health("k", "T1", "中", "en", bad)
+        self.assertEqual(sc.STATUSES, ("ok", "error", "unconfigured", "derived"))
+
+
+class StatusesTest(unittest.TestCase):
+    def test_missing_secret_is_unconfigured_not_error(self):
+        run, _ = make_run()
+        run.collect(spec("s"), lambda ctx: http_fetch.auth_from_env("X-KEY", "ABUSECH_AUTH_KEY", environ={}))
+        h = run.health["s"]
+        self.assertEqual(h.status, "unconfigured")
+        self.assertIn("ABUSECH_AUTH_KEY", h.error)
+
+    def test_unconfigured_keeps_hint(self):
+        run, _ = make_run()
+        run.collect(spec("s"), boom(sc.Unconfigured("請到 https://example.com 申請金鑰")))
+        self.assertEqual(run.health["s"].status, "unconfigured")
+        self.assertIn("申請金鑰", run.health["s"].error)
+
+    def test_unconfigured_does_not_affect_others(self):
+        run, _ = make_run()
+        run.run_all([(spec("a"), boom(sc.Unconfigured("x"))), (spec("b"), good())])
+        self.assertEqual(run.health["b"].status, "ok")
+
+    def test_derived(self):
+        def fn(ctx):
+            ctx.derived = True
+            return [{"id": 1}]
+        run, _ = make_run()
+        run.collect(spec("community"), fn)
+        self.assertEqual((run.health["community"].status, run.health["community"].items), ("derived", 1))
+
+    def test_counts_http_and_notes_pass_through(self):
+        def fn(ctx):
+            ctx.http = 200
+            ctx.note("覆蓋率偏低")
+            return ctx.apply(sc.finalize_items([{"d": datetime(2026, 1, i + 1, tzinfo=UTC)} for i in range(5)],
+                                               date_of=lambda e: e["d"], cap=3))
+        run, clock = make_run()
+
+        def timed(ctx):
+            clock.advance(1.5)
+            return fn(ctx)
+        run.collect(spec("s", category="filtered_news"), timed)
+        h = run.health["s"]
+        self.assertEqual((h.items, h.raw, h.truncated, h.http, h.ms, h.category),
+                         (3, 5, 2, 200, 1500, "filtered_news"))
+        self.assertEqual(h.notes, ["覆蓋率偏低"])
+
+    def test_to_dict_shape_and_truncation(self):
+        run, _ = make_run()
+        direct = sc.Health("k", "T1", "中", "en", "error", error="e" * 500, notes=["n" * 400])   # 不經 record_health
+        self.assertEqual(len(direct.to_dict()["error"]), 200)
+        self.assertEqual(len(direct.to_dict()["degraded"]), 300)
+        h = run.record_health("k", "T1", "中", "en", "error", error="e" * 500, notes=["n" * 400])
+        self.assertEqual(len(h.error), 200)                         # record_health 本身也截斷
+        d = h.to_dict()
+        self.assertEqual(len(d["error"]), 200)
+        self.assertEqual(len(d["degraded"]), 300)
+        self.assertEqual(set(d), {"key", "tier", "name_zh", "name_en", "status", "items", "raw", "truncated", "ms",
+                                  "http", "error", "degraded", "staleDays", "lastData"})
+
+
+class SecretHygieneTest(unittest.TestCase):
+    def test_secret_is_masked_in_error_and_notes(self):
+        def fn(ctx):
+            ctx.note(f"retry with {FAKE_KEY}")
+            raise RuntimeError(f"auth failed for token={FAKE_KEY}")
+        run, _ = make_run()
+        run.collect(spec("s"), fn, secrets=[FAKE_KEY, ""])
+        h = run.health["s"]
+        self.assertNotIn(FAKE_KEY, h.error)
+        self.assertNotIn(FAKE_KEY, " ".join(h.notes))
+        self.assertIn("***", h.error)
+        self.assertNotIn(FAKE_KEY, str(h.to_dict()))
+        self.assertEqual(sc.scrub_text(f"a{FAKE_KEY}b{FAKE_KEY}", [FAKE_KEY]), "a***b***")
+
+
+# ── S-4 備援 ──────────────────────────────────────────────────────────────
+
+class Resp:
+    def __init__(self, body):
+        self.body = body
+
+
+RSS = b"<rss><channel><item><title>t</title><link>http://x/1</link><pubDate>Sun, 01 Nov 2026 10:00:00 GMT</pubDate></item></channel></rss>"
+HTML = b"<!DOCTYPE html><html><body>captcha</body></html>"
+DTD = b'<!DOCTYPE r [<!ENTITY a "b">]><rss><channel></channel></rss>'
+NO_ROOT = b"<div>nothing</div>"
+
+
+def table_fetch(table):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        v = table[url]
+        if isinstance(v, Exception):
+            raise v
+        return Resp(v)
+    fetch.calls = calls
+    return fetch
+
+
+class FallbackTest(unittest.TestCase):
+    def test_primary_ok_no_backup_no_note(self):
+        notes = []
+        fetch = table_fetch({"p": RSS, "b": RSS})
+        result, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body, note=notes.append)
+        self.assertEqual((idx, len(result.items), notes, fetch.calls), (0, 1, [], ["p"]))
+
+    def test_every_s4_failure_triggers_backup_with_reason_in_note(self):
+        cases = {
+            "html": (HTML, "HTML 頁面"),
+            "no root": (NO_ROOT, "缺少合法根元素"),
+            "dtd": (DTD, "DTD"),
+            "malformed": (b"<rss><channel><item><title>x", "XML 格式錯誤"),
+            "fetch html": (http_fetch.FetchError("html", "x"), "HTML 頁面"),
+            "fetch too_large": (http_fetch.FetchError("too_large", "x"), "10 MB"),
+            "fetch timeout": (http_fetch.FetchError("timeout", "x"), "逾時"),
+            "fetch http": (http_fetch.FetchError("http", "x", status=500), "HTTP 錯誤"),
+        }
+        for name, (primary, label) in cases.items():
+            with self.subTest(name):
+                notes = []
+                fetch = table_fetch({"p": primary, "b": RSS})
+                result, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body, note=notes.append)
+                self.assertEqual(idx, 1)
+                self.assertEqual(len(notes), 1)
+                self.assertIn("改用備援", notes[0])
+                self.assertIn(label, notes[0])
+
+    def test_note_names_the_primary_failure_and_the_backup_index(self):
+        notes = []
+        fetch = table_fetch({"p": HTML, "b": DTD, "c": RSS})
+        _, idx = sc.fetch_with_fallback(["p", "b", "c"], fetch, sc.parse_feed_body, note=notes.append)
+        self.assertEqual(idx, 2)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("#2", notes[0])
+        self.assertIn("HTML 頁面", notes[0])
+        self.assertNotIn("DTD", notes[0])
+
+    def test_oversize_body_from_feed_parser_counts_as_failure(self):
+        big = b"<rss>" + b"x" * (feed_max() + 1)
+        fetch = table_fetch({"p": big, "b": RSS})
+        notes = []
+        _, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body, note=notes.append)
+        self.assertEqual(idx, 1)
+        self.assertIn("10 MB", notes[0])
+
+    def test_all_urls_failed_carries_each_reason(self):
+        fetch = table_fetch({"p": HTML, "b": DTD, "c": http_fetch.FetchError("timeout", "x")})
+        with self.assertRaises(sc.AllUrlsFailed) as cm:
+            sc.fetch_with_fallback(["p", "b", "c"], fetch, sc.parse_feed_body)
+        self.assertEqual(len(cm.exception.reasons), 3)
+        self.assertIn("HTML 頁面", cm.exception.reasons[0])
+        self.assertIn("DTD", cm.exception.reasons[1])
+        self.assertIn("逾時", cm.exception.reasons[2])
+        self.assertEqual(fetch.calls, ["p", "b", "c"])
+
+    def test_error_only_when_primary_and_backup_both_fail_ac_s02(self):
+        run, _ = make_run()
+        fetch_bad = table_fetch({"p": HTML, "b": NO_ROOT})
+        fetch_ok = table_fetch({"p": HTML, "b": RSS})
+
+        def src(fetch):
+            def fn(ctx):
+                res, _ = sc.fetch_with_fallback(["p", "b"], fetch, lambda b: sc.parse_feed_body(b, note=ctx.note),
+                                                note=ctx.note)
+                return [{"title": i["title"]} for i in res.items]
+            return fn
+        run.run_all([(spec("bad"), src(fetch_bad)), (spec("ok"), src(fetch_ok)), (spec("other"), good())])
+        self.assertEqual(run.health["bad"].status, "error")
+        self.assertIn("所有網址皆失敗", run.health["bad"].error)
+        self.assertEqual((run.health["ok"].status, run.health["ok"].items), ("ok", 1))
+        self.assertIn("改用備援", run.health["ok"].notes[0])
+        self.assertEqual(run.health["other"].status, "ok")
+
+    def test_missing_secret_propagates_without_trying_backup(self):
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            raise http_fetch.MissingSecret("KEY")
+        with self.assertRaises(http_fetch.MissingSecret):
+            sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body)
+        self.assertEqual(calls, ["p"])
+
+    def test_unexpected_parser_bug_is_just_a_failed_url(self):
+        def parse(body):
+            raise ZeroDivisionError("bug")
+        fetch = table_fetch({"p": RSS, "b": RSS})
+        with self.assertRaises(sc.AllUrlsFailed) as cm:
+            sc.fetch_with_fallback(["p", "b"], fetch, parse)
+        self.assertIn("未預期", cm.exception.reasons[0])
+
+    def test_empty_url_list(self):
+        with self.assertRaises(sc.AllUrlsFailed):
+            sc.fetch_with_fallback([], table_fetch({}), sc.parse_feed_body)
+
+    def test_feed_regex_fallback_leaves_a_note(self):
+        notes = []
+        res = sc.parse_feed_body(b"<rss><channel><item><title>a</title></item><item><title>cut", note=notes.append)
+        self.assertTrue(res.used_fallback)
+        self.assertEqual(notes, ["feed 格式異常,改用正規式備援解析"])
+        sc.parse_feed_body(RSS, note=notes.append)
+        self.assertEqual(len(notes), 1)
+
+
+def feed_max():
+    from collector import feed_parser
+    return feed_parser.MAX_RESPONSE_BYTES
+
+
+class JsonShapeTest(unittest.TestCase):
+    def test_json_failures_and_shape(self):
+        self.assertEqual(sc.parse_json_body(b'{"vulnerabilities": []}', lambda d: "vulnerabilities" in d),
+                         {"vulnerabilities": []})
+        for body, reason in ((b"<html></html>", "html"), (b"<!DOCTYPE html><html>x</html>", "html"),
+                             (b"", "bad_json"), (b"plain", "bad_json"), (b"{", "bad_json"),
+                             (b"[" * 100000, "bad_json"), (b'{"x": 1}', "bad_shape"), (b"[]", "bad_shape")):
+            with self.subTest(body=body[:15]), self.assertRaises(sc.SourceFailure) as cm:
+                sc.parse_json_body(body, lambda d: isinstance(d, dict) and "vulnerabilities" in d)
+            self.assertEqual(cm.exception.reason, reason)
+        self.assertEqual(sc.parse_json_body("[1]"), [1])          # 不給 shape 就只要求是合法 JSON
+
+    def test_json_primary_html_then_backup(self):
+        notes = []
+        fetch = table_fetch({"p": HTML, "b": b'{"vulnerabilities": [1]}'})
+        data, idx = sc.fetch_with_fallback(["p", "b"], fetch, lambda b: sc.parse_json_body(b, lambda d: "vulnerabilities" in d),
+                                           note=notes.append)
+        self.assertEqual((idx, data["vulnerabilities"]), (1, [1]))
+        self.assertIn("HTML 頁面", notes[0])
+
+
+class ParseableDatesTest(unittest.TestCase):
+    NOW = datetime(2026, 12, 1, tzinfo=UTC)
+
+    def test_rows_without_any_parseable_date_fail_ac_s04(self):
+        rows = [{"d": "garbage"}] * 200
+        with self.assertRaises(sc.SourceFailure) as cm:
+            sc.require_parseable_dates(rows, lambda r: r["d"], now=self.NOW)
+        self.assertEqual(cm.exception.reason, "no_parseable_dates")
+        self.assertIn("200", str(cm.exception))
+
+    def test_one_parseable_row_is_enough(self):
+        rows = [{"d": "garbage"}, {"d": None}, {"d": ""}, {"d": "2026-11-01"}]
+        self.assertIs(sc.require_parseable_dates(rows, lambda r: r["d"], now=self.NOW), rows)
+
+    def test_future_date_counts_as_parseable(self):
+        rows = [{"d": "2027-06-01"}]
+        self.assertIs(sc.require_parseable_dates(rows, lambda r: r["d"], now=self.NOW), rows)
+
+    def test_empty_rows_are_not_a_date_failure(self):
+        self.assertEqual(sc.require_parseable_dates([], lambda r: r), [])
+
+    def test_missing_dates_for_all_rows_fail(self):
+        for rows in ([{}], [{"d": None}] * 3, [{"d": 5.5e30}]):
+            with self.subTest(rows=rows), self.assertRaises(sc.SourceFailure):
+                sc.require_parseable_dates(rows, lambda r: r.get("d"), now=self.NOW)
+
+    def test_naive_tz_is_respected_for_parseability(self):
+        rows = [{"d": "2026-11-01 10:00:00"}]
+        sc.require_parseable_dates(rows, lambda r: r["d"], naive_tz=timezone(timedelta(hours=1)), now=self.NOW)
+
+    def test_in_a_fallback_chain_primary_with_undated_rows_switches_to_backup(self):
+        undated = b'[{"d": "x"}, {"d": "y"}]'
+        dated = b'[{"d": "2026-11-01"}]'
+
+        def parse(body):
+            rows = sc.parse_json_body(body, lambda d: isinstance(d, list))
+            return sc.require_parseable_dates(rows, lambda r: r["d"], now=self.NOW)
+        notes = []
+        rows, idx = sc.fetch_with_fallback(["p", "b"], table_fetch({"p": undated, "b": dated}), parse, note=notes.append)
+        self.assertEqual((idx, len(rows)), (1, 1))
+        self.assertIn("沒有任何可解析的日期", notes[0])
+
+
+# ── 端到端:AC-S01 用真的 HTTP 抓取元件 ───────────────────────────────────
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):  # noqa: N802
+        body, ctype = {"/captcha": (HTML, "text/html"), "/feed": (RSS, "application/rss+xml")}.get(
+            self.path, (b"", "text/plain"))
+        self.send_response(200 if body else 404)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class EndToEndTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.base = f"http://127.0.0.1:{cls.srv.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def test_captcha_primary_real_backup_marked_in_notes_ac_s01(self):
+        def fn(ctx):
+            fetch = lambda url: http_fetch.fetch(url, expect="feed", retries=0, browser_retry=False)  # noqa: E731
+            res, _ = sc.fetch_with_fallback([self.base + "/captcha", self.base + "/feed"], fetch,
+                                            lambda b: sc.parse_feed_body(b, note=ctx.note), note=ctx.note)
+            return [{"title": i["title"]} for i in res.items]
+        run, _ = make_run()
+        run.collect(spec("s"), fn)
+        h = run.health["s"]
+        self.assertEqual((h.status, h.items), ("ok", 1))
+        self.assertIn("改用備援", h.notes[0])
+        self.assertIn("HTML 頁面", h.notes[0])
+
+    def test_both_urls_dead_is_error_ac_s02(self):
+        def fn(ctx):
+            fetch = lambda url: http_fetch.fetch(url, expect="feed", retries=0, browser_retry=False)  # noqa: E731
+            sc.fetch_with_fallback([self.base + "/captcha", self.base + "/missing"], fetch, sc.parse_feed_body)
+        run, _ = make_run()
+        run.collect(spec("s"), fn)
+        self.assertEqual(run.health["s"].status, "error")
+
+
+# ── S-5 ───────────────────────────────────────────────────────────────────
+
+def day(n):
+    return datetime(2026, 11, 1, tzinfo=UTC) + timedelta(days=n)
+
+
+class FinalizeTest(unittest.TestCase):
+    def fin(self, entries, **kw):
+        return sc.finalize_items(entries, date_of=lambda e: e.get("d"), **kw)
+
+    def test_sorted_newest_first_undated_last(self):
+        es = [{"id": "old", "d": day(-5)}, {"id": "none"}, {"id": "new", "d": day(0)}, {"id": "mid", "d": day(-2)}]
+        self.assertEqual([e["id"] for e in self.fin(es).items], ["new", "mid", "old", "none"])
+
+    def test_filter_before_truncate_not_the_other_way(self):
+        # 回歸:Google News 鏡像依相關性排序,先截斷再過濾會把視窗內的新文章截掉
+        es = [{"id": f"junk{i}", "d": day(-100), "ok": False} for i in range(10)]
+        es += [{"id": f"good{i}", "d": day(-i), "ok": True} for i in range(6)]
+        res = self.fin(es, cutoff=day(-30), keep=lambda e: e["ok"], cap=4)
+        self.assertEqual([e["id"] for e in res.items], ["good0", "good1", "good2", "good3"])
+        self.assertEqual((res.raw, res.truncated), (16, 2))
+
+    def test_keep_predicate_filters_on_its_own(self):
+        es = [{"id": i, "d": day(-i), "ok": i % 2 == 0} for i in range(6)]        # 全在視窗內
+        res = self.fin(es, keep=lambda e: e["ok"])
+        self.assertEqual([e["id"] for e in res.items], [0, 2, 4])
+        self.assertEqual((res.raw, res.truncated), (6, None))
+        res = self.fin(es, keep=lambda e: e["ok"], cap=2)
+        self.assertEqual(([e["id"] for e in res.items], res.truncated), ([0, 2], 1))
+
+    def test_raw_is_count_before_filtering_truncated_is_overflow(self):
+        es = [{"id": i, "d": day(-i)} for i in range(10)]
+        res = self.fin(es, cutoff=day(-6), cap=3)           # 視窗內 7 筆
+        self.assertEqual((len(res.items), res.raw, res.truncated), (3, 10, 4))
+        self.assertIsNone(self.fin(es, cap=10).truncated)
+        self.assertIsNone(self.fin(es, cap=99).truncated)
+        self.assertIsNone(self.fin(es).truncated)
+
+    def test_cap_zero_and_empty(self):
+        es = [{"id": 1, "d": day(0)}]
+        res = self.fin(es, cap=0)
+        self.assertEqual((res.items, res.raw, res.truncated), ([], 1, 1))
+        res = self.fin([])
+        self.assertEqual((res.items, res.raw, res.truncated), ([], 0, None))
+
+    def test_window_boundary_inclusive_and_undated_not_filtered(self):
+        es = [{"id": "edge", "d": day(-30)}, {"id": "out", "d": day(-30) - timedelta(seconds=1)}, {"id": "nodate"}]
+        self.assertEqual([e["id"] for e in self.fin(es, cutoff=day(-30)).items], ["edge", "nodate"])
+
+    def test_stable_for_equal_dates_and_input_unchanged(self):
+        es = [{"id": c, "d": day(0)} for c in "abcde"]
+        snapshot = list(es)
+        self.assertEqual([e["id"] for e in self.fin(es).items], list("abcde"))
+        self.assertEqual(es, snapshot)
+
+    def test_timezone_aware_comparison(self):
+        taipei = timezone(timedelta(hours=8))
+        es = [{"id": "a", "d": datetime(2026, 11, 1, 7, 0, tzinfo=taipei)},        # = 前一日 23:00 UTC
+              {"id": "b", "d": datetime(2026, 11, 1, 0, 30, tzinfo=UTC)}]
+        self.assertEqual([e["id"] for e in self.fin(es).items], ["b", "a"])
+
+
+# ── S-10 ──────────────────────────────────────────────────────────────────
+
+class StaleTest(unittest.TestCase):
+    NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+
+    def test_threshold_table_matches_s10(self):
+        for key, days in (("cisa_kev", 1), ("ransomware_live", 1), ("ransomlook", 1), ("epss", 1), ("nvd", 2),
+                          ("psirt_fortinet", 40), ("twcert", 30), ("cert_jpcert", 30), ("anything", 30)):
+            self.assertEqual(sc.stale_threshold(key), days, key)
+        self.assertEqual(sc.stale_threshold("news_bleeping", "filtered_news"), 5)
+        self.assertEqual(sc.stale_threshold("research_dragos", "mirror_research"), 14)
+        self.assertEqual(sc.stale_threshold("nvd", "filtered_news"), 2)            # 指名的 key 優先於類別
+        self.assertEqual(sc.stale_threshold("x", "unknown-category"), 30)
+
+    def health(self, key="s", status="ok", items=0, category=None):
+        return sc.Health(key, "T1", "中", "en", status, items=items, category=category)
+
+    def test_ok_with_zero_kept_for_longer_than_threshold_is_stale_ac_s05(self):
+        state = {"lastKept": {"s": (self.NOW - timedelta(days=31)).isoformat()}, "firstSeen": {"s": "2026-01-01T00:00:00+00:00"}}
+        h = self.health()
+        h.raw = 40                                # 原始筆數大於 0 也一樣:以保留筆數判定
+        stale = sc.update_stale(state, [h], self.NOW)
+        self.assertEqual((h.stale_days, stale), (31, [{"key": "s", "staleDays": 31, "threshold": 30}]))
+        self.assertEqual(sc.stale_message(h.stale_days), "⚠ 已 31 天無新資料")
+
+    def test_threshold_is_strictly_greater_than(self):
+        for days, flagged in ((29, False), (30, False), (31, True)):
+            state = {"lastKept": {"s": (self.NOW - timedelta(days=days)).isoformat()}}
+            h = self.health()
+            sc.update_stale(state, [h], self.NOW)
+            self.assertEqual(h.stale_days is not None, flagged, days)
+        state = {"lastKept": {"cisa_kev": (self.NOW - timedelta(days=1)).isoformat()}}
+        h = self.health("cisa_kev")
+        sc.update_stale(state, [h], self.NOW)
+        self.assertIsNone(h.stale_days)
+        state = {"lastKept": {"cisa_kev": (self.NOW - timedelta(days=2)).isoformat()}}
+        sc.update_stale(state, [h], self.NOW)
+        self.assertEqual(h.stale_days, 2)
+
+    def test_kept_items_refresh_the_clock(self):
+        state = {"lastKept": {"s": (self.NOW - timedelta(days=99)).isoformat()}}
+        h = self.health(items=3)
+        self.assertEqual(sc.update_stale(state, [h], self.NOW), [])
+        self.assertEqual(state["lastKept"]["s"], self.NOW.isoformat())
+        self.assertEqual((h.stale_days, h.last_data), (None, self.NOW.isoformat()))
+
+    def test_never_kept_counts_from_first_seen(self):
+        state = {}
+        h = self.health()
+        self.assertEqual(sc.update_stale(state, [h], self.NOW), [])               # 第一次出現:起點就是現在
+        self.assertEqual(state["firstSeen"]["s"], self.NOW.isoformat())
+        later = self.NOW + timedelta(days=31)
+        self.assertEqual(sc.update_stale(state, [h], later)[0]["staleDays"], 31)
+        self.assertNotIn("s", state["lastKept"])
+
+    def test_only_ok_status_can_be_stale(self):
+        for status in ("error", "unconfigured", "derived"):
+            state = {"lastKept": {"s": "2020-01-01T00:00:00+00:00"}}
+            h = self.health(status=status)
+            self.assertEqual(sc.update_stale(state, [h], self.NOW), [], status)
+            self.assertIsNone(h.stale_days)
+
+    def test_derived_with_items_refreshes_clock(self):
+        state = {}
+        sc.update_stale(state, [self.health(status="derived", items=2)], self.NOW)
+        self.assertEqual(state["lastKept"]["s"], self.NOW.isoformat())
+
+    def test_category_thresholds_apply(self):
+        base = {"lastKept": {"n": (self.NOW - timedelta(days=6)).isoformat(),
+                             "r": (self.NOW - timedelta(days=6)).isoformat()}}
+        hn, hr = self.health("n", category="filtered_news"), self.health("r", category="mirror_research")
+        stale = sc.update_stale(base, [hn, hr], self.NOW)
+        self.assertEqual([s["key"] for s in stale], ["n"])
+
+    def test_bad_or_naive_timestamps(self):
+        state = {"lastKept": {"s": "not-a-date"}, "firstSeen": {"s": "also bad"}}
+        h = self.health()
+        self.assertEqual(sc.update_stale(state, [h], self.NOW), [])
+        self.assertEqual(state["firstSeen"]["s"], self.NOW.isoformat())            # 壞掉的起點重設為現在
+        state = {"lastKept": {"s": "2026-10-01T00:00:00"}}                         # 無時區:視為臺北時間
+        h = self.health()
+        sc.update_stale(state, [h], datetime(2026, 11, 20, 0, 0, tzinfo=timezone(timedelta(hours=8))))
+        self.assertEqual(h.stale_days, 50)
+
+    def test_state_is_created_when_missing(self):
+        state = {}
+        sc.update_stale(state, [], self.NOW)
+        self.assertEqual(state, {"lastKept": {}, "firstSeen": {}})
+
+
+# ── 預算 ──────────────────────────────────────────────────────────────────
+
+class BudgetTest(unittest.TestCase):
+    def test_constants(self):
+        self.assertEqual(sc.RUN_BUDGET_SEC, 540)
+        self.assertEqual(sc.SOURCE_BUDGET_SEC["twcert"], 120)
+        self.assertEqual(sc.SOURCE_BUDGET_SEC["nvd"], 150)
+        self.assertEqual(sc.DEFAULT_SOURCE_BUDGET_SEC, 120)
+
+    def test_per_source_budget_and_run_cap(self):
+        clock = Clock()
+        b = sc.Budget("nvd", monotonic=clock)
+        self.assertEqual(b.left(), 150)
+        self.assertEqual(sc.Budget("unknown", monotonic=clock).left(), 120)
+        capped = sc.Budget("nvd", run_deadline=clock.t + 40, monotonic=clock)
+        self.assertEqual(capped.left(), 40)
+        self.assertEqual(sc.Budget("epss", run_deadline=clock.t + 500, monotonic=clock).left(), 90)
+        self.assertEqual(sc.Budget("x", monotonic=clock, seconds=7).left(), 7)
+
+    def test_exhausted_and_timeout(self):
+        clock = Clock()
+        b = sc.Budget("x", monotonic=clock, seconds=100)
+        self.assertFalse(b.exhausted())
+        self.assertEqual(b.timeout(30), 30)
+        clock.advance(80)
+        self.assertEqual(b.timeout(30), 21)          # int(20) + 1
+        clock.advance(19.5)
+        self.assertEqual(b.timeout(30), 5)           # 下限 5 秒
+        clock.advance(0.5)
+        self.assertTrue(b.exhausted())               # 剛好用完也算
+        clock.advance(10)
+        self.assertTrue(b.exhausted())
+        self.assertEqual(b.timeout(30), 5)
+
+
+class RunBudgetTest(unittest.TestCase):
+    def test_run_stops_at_540_and_marks_degraded_ac_s08(self):
+        run, clock = make_run()                       # 預設 540 秒
+
+        def takes(seconds):
+            def fn(ctx):
+                clock.advance(seconds)
+                return [{"id": ctx.spec.key}]
+            return fn
+        out = run.run_all([(spec("a"), takes(300)), (spec("b"), takes(300)), (spec("c"), takes(1)),
+                           (spec("d"), takes(1))])
+        # a 完成;b 跑到一半整輪預算用盡但資料保留;c、d 不再執行
+        self.assertEqual([len(out[k]) for k in "abcd"], [1, 1, 0, 0])
+        self.assertEqual([run.health[k].status for k in "abcd"], ["ok", "ok", "error", "error"])
+        self.assertTrue(run.degraded)
+        self.assertEqual(run.skipped, ["c", "d"])
+        self.assertIn("整輪預算在此來源執行中用盡", run.health["b"].notes[0])
+        self.assertIn("未執行", run.health["c"].error)
+        self.assertEqual(run.health["a"].items, 1)       # 已完成的來源資料保留、不被降級標記污染
+        self.assertEqual(run.health["a"].notes, [])
+        self.assertEqual(clock.t, 1000.0 + 600)          # 被跳過的來源沒有消耗時間
+
+    def test_budget_that_runs_out_between_sources_also_marks_degraded(self):
+        run, clock = make_run(budget_sec=100)
+        run.collect(spec("a"), good())
+        self.assertFalse(run.degraded)
+        clock.advance(150)                           # 來源之間的空檔(例如提交、等待)用掉了預算
+        run.collect(spec("b"), good())
+        self.assertTrue(run.degraded)
+        self.assertEqual(run.skipped, ["b"])
+        self.assertEqual(run.health["b"].status, "error")
+
+    def test_exactly_at_budget_edge(self):
+        run, clock = make_run(budget_sec=100)
+        run.collect(spec("a"), lambda ctx: clock.advance(99) or [])
+        self.assertFalse(run.degraded)
+        run.collect(spec("b"), lambda ctx: clock.advance(1) or [])      # 剛好 100 秒:用盡
+        self.assertTrue(run.degraded)
+        run.collect(spec("c"), good())
+        self.assertEqual(run.skipped, ["c"])
+
+    def test_within_budget_is_not_degraded(self):
+        run, clock = make_run()
+        run.run_all([(spec(k), lambda ctx: clock.advance(100) or [{"id": 1}]) for k in "abcde"])
+        self.assertFalse(run.degraded)
+        self.assertEqual(run.skipped, [])
+
+    def test_source_sees_shrinking_budget_and_can_stop_itself(self):
+        run, clock = make_run(budget_sec=200)
+        seen = []
+
+        def fn(ctx):
+            items = []
+            while not ctx.budget.exhausted():
+                clock.advance(30)
+                items.append({"id": len(items)})
+                seen.append(ctx.budget.left())
+            return items
+        run.collect(spec("nvd"), fn)                  # 受整輪 200 秒而非 nvd 的 150 秒以外約束,取較小者
+        self.assertEqual(run.health["nvd"].items, 5)  # 150 秒 / 30
+        self.assertFalse(run.degraded)
+
+    def test_skipped_critical_source_surfaces_in_summary(self):
+        run, clock = make_run(budget_sec=10)
+        run.collect(spec("a"), lambda ctx: clock.advance(20) or [])
+        run.collect(spec("nvd"), good())
+        s = sc.summarize(run, [])
+        self.assertEqual(s["criticalErrors"], ["nvd"])
+        self.assertTrue(s["degraded"])
+        self.assertEqual(s["skipped"], ["nvd"])
+        self.assertIn("整輪時間預算用盡,部分來源未執行或降級", s["warnings"])
+        self.assertEqual(len(s["warnings"]), 3)        # a 的「執行中用盡」備註、nvd 的「未執行」備註、降級總警示
+        self.assertTrue(s["warnings"][0].startswith("a: "))
+        self.assertTrue(s["warnings"][1].startswith("nvd: "))
+
+
+# ── S-11 彙總 ─────────────────────────────────────────────────────────────
+
+class SummaryTest(unittest.TestCase):
+    def test_critical_set_is_exactly_the_six(self):
+        self.assertEqual(sc.CRITICAL_SOURCES, {"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
+        self.assertTrue(spec("nvd").critical)
+        self.assertFalse(spec("euvd").critical)
+
+    def test_critical_errors_and_stale_flow_into_summary(self):
+        def derived(ctx):
+            ctx.derived = True
+            return [{"id": 1}]
+        run, _ = make_run()
+        run.run_all([
+            (spec("cisa_kev"), boom(RuntimeError("down"))),
+            (spec("twcert"), good()),
+            (spec("ransomware_live"), good(0)),
+            (spec("euvd"), boom(RuntimeError("down"))),                      # 非關鍵來源的 error 不進 criticalErrors
+            (spec("nvd"), boom(sc.Unconfigured("x"))),                       # unconfigured 不是 error
+            (spec("epss"), good()),
+            (spec("news_x"), good(0)),
+            (spec("community"), derived),
+        ])
+        now = datetime(2026, 11, 20, tzinfo=UTC)
+        state = {"lastKept": {"ransomware_live": (now - timedelta(days=5)).isoformat(),
+                              "news_x": "2020-01-01T00:00:00+00:00"}}
+        stale = sc.update_stale(state, list(run.health.values()), now)
+        s = sc.summarize(run, stale)
+        self.assertEqual(s["criticalErrors"], ["cisa_kev"])
+        self.assertEqual(s["criticalStale"], ["ransomware_live"])               # news_x 逾期但非關鍵
+        self.assertEqual((s["sourcesTotal"], s["sourcesOk"], s["sourcesUnconfigured"]), (8, 5, 1))
+        self.assertFalse(s["degraded"])
+        self.assertEqual(s["skipped"], [])
+
+    def test_warnings_from_notes_truncated_to_200(self):
+        run, _ = make_run()
+        run.collect(spec("a"), lambda ctx: ctx.note("x" * 500) or [])
+        run.collect(spec("b"), good())
+        s = sc.summarize(run, [])
+        self.assertEqual(len(s["warnings"]), 1)
+        self.assertEqual(len(s["warnings"][0]), 200)
+        self.assertTrue(s["warnings"][0].startswith("a: "))
+
+    def test_summary_keys_are_run_status_keys(self):
+        run, _ = make_run()
+        s = sc.summarize(run, [])
+        self.assertTrue({"sourcesOk", "sourcesTotal", "sourcesUnconfigured", "criticalErrors", "criticalStale",
+                         "warnings"} <= set(s))
+        self.assertEqual((s["sourcesTotal"], s["criticalErrors"], s["criticalStale"], s["warnings"]), (0, [], [], []))
+
+
+if __name__ == "__main__":
+    unittest.main()
