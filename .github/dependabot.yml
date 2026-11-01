@@ -1,0 +1,18 @@
+version: 2
+
+# 本專案零 pip / npm 相依(Python 純標準函式庫,INV-70),供應鏈攻擊面僅剩 GitHub Actions。
+# 所有動作都釘 40 碼完整 SHA(tests/test_workflow_hygiene.py 把關),但釘版本不等於安全 ——
+# 上游修補仍須追蹤,故由 Dependabot 每週檢查。它會在提出 PR 時同步更新 SHA 與其後的版本註解。
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "01:00"
+      timezone: "Asia/Taipei"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    # 不自訂 labels:自訂標籤必須事先存在於儲存庫,否則 Dependabot 每次開 PR 都報錯
+    # (原庫 2026-09 審查踩過)。預設行為會自動建立並套用 dependencies 與 github_actions 標籤。
