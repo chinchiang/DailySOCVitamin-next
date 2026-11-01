@@ -46,16 +46,18 @@ gh api repos/$R/git/ref/heads/main --jq .object.sha
 | 旁路合併單一拉取請求(§3) | 已實測,**但是在 `pull_request` 模式的臨時規則集上**,不是正式的 `main` 規則集 | `l02-pull-request-bypass-probe.md`:紅燈拉取請求,`PUT /pulls/N/merge` 回 `200`,不需額外參數 |
 | 查旁路的稽核紀錄(`rule-suites`) | 已實測 | 同上;旁路那一筆 `result: bypass` |
 | 直推、強制推送、刪除被擋 | 已實測(臨時規則集) | 同上、`inv45-direct-push-probe.md` |
-| 停用視窗腳本的控制流程(先備份、停用、恢復、命令失敗也恢復、收到 `SIGTERM` 也恢復、備份失敗不停用、規則集不是 `active` 時拒絕、恢復失敗會大聲說) | 已用**假的 `gh`** 實測 | `tests/test_runbook.py` |
+| 停用視窗腳本的控制流程(先備份、停用、恢復、命令失敗也恢復、收到 `SIGTERM` 也恢復、備份失敗不停用、規則集不是 `active` 時拒絕、恢復失敗會大聲說) | 已用**假的 `gh`** 實測;其中停用→強制推送→恢復、命令失敗保留結束碼、非 `active` 拒絕,**也已對真實 GitHub 的臨時規則集實測** | `tests/test_runbook.py`;`reports/evidence/runbook-window-drill.md` 演練 1、2、3 |
 | 請求本體的轉換(只留可寫欄位) | 已對真實線上資料實測(只轉換、不送出) | 撰寫本手冊時 |
-| **對正式規則集送出 `PUT`(停用、恢復)** | **未實測** | 管理員可編輯規則集,但這條規則集從未被 `PUT` 過 |
-| 規則集停用後,強制推送或直推確實成功 | **未實測** | 規則被擋是實測過的;「停用後放行」是推論 |
-| 重建被刪除的規則集(`POST`) | 部分:`POST` 曾用於初次套用與臨時規則集;重建後 **id 會改變** | 初次套用紀錄 |
+| **對正式規則集送出 `PUT`(停用、恢復)** | **未實測** | `PUT`(整份取代、停用、恢復)已在**臨時規則集**上演練成功;正式規則集 `26299446` 本身從未被 `PUT` 過 |
+| 規則集停用後,強制推送確實成功 | 已實測(臨時規則集) | 演練 1:`+ 08e3e22...64dfb7d (forced update)`;恢復後再推送又被擋 |
+| §5.1 的兩個恢復指令(從備份恢復、用定義檔整份取代) | 已實測(臨時規則集) | 演練 4、5;恢復後可寫欄位逐欄位相同 |
+| 停用視窗內的操作會不會出現在 `rule-suites` | **實測:不會** | 演練 1 之後,`rule-suites` 只有被擋的嘗試,視窗內成功的強制推送沒有任何紀錄。**事故紀錄(§7)是唯一的紀錄** |
+| 重建被刪除的規則集(`POST`),新 id 會改變 | 已實測(臨時規則集) | 演練 6:`26307895` → `26307943` |
 | 合併頁面上的旁路選項字樣 | **未取得** | 命令列看不到瀏覽器介面;以下一律用 API |
 | Actions 被封鎖時,建立拉取請求與 `PUT /pulls/N/merge` 是否仍可用 | **未實測**(推論:它們不依賴 Actions) | — |
 | 改寫歷史用的工具 | 不在本手冊範圍,未驗證 | S4 |
 
-**第一次真的需要用之前,建議先在臨時規則集上演練一遍**(需要擁有者同意建立與刪除臨時規則集),把上表的「未實測」縮到最少。
+**2026-11-01 已在臨時規則集上演練過**(證據:`reports/evidence/runbook-window-drill.md`),上表剩下的「未實測」主要是**對正式規則集本身**的 `PUT`。第一次真的對 `main` 的規則集動手時,仍要特別小心。
 
 ## 3. 旁路合併單一拉取請求
 
@@ -144,7 +146,11 @@ exit $rc
 bash /tmp/ruleset-window.sh git push --force-with-lease origin main
 ```
 
-**這個腳本的限制**:命令成功、失敗、或腳本收到 `SIGTERM`(已實測;`SIGINT` 未實測)時,恢復都會執行。但若程序被強制殺掉(`SIGKILL`、`kill -9`)或斷電,恢復不會執行,規則集會停在停用狀態。新庫目前**沒有漂移檢查**(規格排在 M3),不會有任何警示。所以用完務必做 §5 的驗證;也建議設鬧鐘提醒自己。
+**這個腳本的限制**:命令成功、失敗、或腳本收到 `SIGTERM`(已實測;`SIGINT` 未實測)時,恢復都會執行。但若程序被強制殺掉(`SIGKILL`、`kill -9`)或斷電,恢復不會執行,規則集會停在停用狀態。
+
+**停用視窗內的操作不會出現在 `rule-suites` 稽核紀錄**(2026-11-01 演練實測:只有被擋的嘗試有紀錄,視窗內成功的強制推送沒有)。這和旁路合併不同。所以每次使用停用視窗都**必須**寫事故紀錄(§7),那是唯一的紀錄。
+
+新庫目前**沒有漂移檢查**(規格排在 M3),不會有任何警示。所以用完務必做 §5 的驗證;也建議設鬧鐘提醒自己。
 
 ## 5. 還原與驗證
 
@@ -166,8 +172,10 @@ PY
 沒有備份時,從倉庫的定義檔恢復(`PUT` 是**整份取代**,所以送完整定義檔):
 
 ```bash
-gh api -X PUT repos/$R/rulesets/$RID --input .github/rulesets/main-require-pr-and-ci.json
+gh api -X PUT repos/$R/rulesets/$RID --input .github/rulesets/main-require-pr-and-ci.json >/dev/null
 ```
+
+> **警告:這個定義檔的範圍是預設分支(`~DEFAULT_BRANCH`)。`RID` 只能是 `26299446`。** 把它 `PUT` 到任何其他規則集的 id,那條規則集就會被改成管 `main`——等於繞路把規則(含旁路模式)套到 `main`。演練時對臨時規則集一律改用範圍是 `probe/*` 的同形狀檔案。
 
 如果瀏覽器可用,也可以到儲存庫的 Settings → Rules → Rulesets 把 `Enforcement status` 改回 `Active`。
 
@@ -177,7 +185,7 @@ gh api -X PUT repos/$R/rulesets/$RID --input .github/rulesets/main-require-pr-an
 gh api -X POST repos/$R/rulesets --input .github/rulesets/main-require-pr-and-ci.json --jq .id
 ```
 
-**新 id 會不同**。手冊、報告與日後的漂移檢查若寫死了 `26299446`,要同步更新。
+**新 id 會不同**(演練實測:`26307895` → `26307943`)。手冊、報告與日後的漂移檢查若寫死了 `26299446`,要同步更新。這個定義檔的範圍是預設分支,只用來重建 `main` 的規則集。
 
 ### 5.3 驗證清單(每次緊急操作結束都要做)
 
@@ -189,7 +197,7 @@ diff <(gh api repos/$R/rulesets/$RID --jq '{name,target,enforcement,conditions,r
      <(python3 -m json.tool --sort-keys .github/rulesets/main-require-pr-and-ci.json)
 # main 套用的規則來源仍只有這一條
 gh api repos/$R/rules/branches/main --jq '[.[].ruleset_id]|unique'
-# 稽核紀錄:這次操作留下了什麼
+# 稽核紀錄:這次操作留下了什麼(旁路合併會有 result 為 bypass;停用視窗內的操作不會有任何紀錄)
 gh api "repos/$R/rulesets/rule-suites?time_period=day&per_page=20&ref=refs/heads/main" --jq '.[]|[.pushed_at,.result,.actor_name]|@tsv'
 # main 的提交與預期相同、沒有多出不明的部署執行
 gh api repos/$R/git/ref/heads/main --jq .object.sha
@@ -275,7 +283,7 @@ gh run list -R $R --workflow deploy-pages.yml --limit 3
 
 1. §5.3 全部驗證通過。
 2. 寫一份簡短事故紀錄放進 `reports/incidents/<日期>-<主題>.md`:發生什麼、為什麼要旁路或停用、跑了哪些指令、窗口多長、如何驗證已恢復、後續行動。
-3. 旁路與被拒的推送都在 `rulesets/rule-suites`;保存期限未確認,重要的就把輸出存進事故紀錄。
+3. 旁路合併與被拒的推送都在 `rulesets/rule-suites`;**停用視窗內成功的操作不在其中**(演練實測),所以停用視窗的事故紀錄不可省略。保存期限未確認,重要的就把輸出存進事故紀錄。
 4. 若是 S1/S2 的暫時繞過,補拉取請求把根因修掉。
 
 ## 8. 已知限制
