@@ -227,6 +227,48 @@ class RunbookContentTest(unittest.TestCase):
     def test_no_secret_like_text(self):
         self.assertNotRegex(self.text, r"(?i)ghp_|github_pat_|hc-ping\.")
 
+    def test_drill_findings_are_written_back_into_the_runbook(self):
+        """2026-11-01 演練的發現必須留在手冊裡,而且不能寫錯名稱。"""
+        self.assertIn("reports/evidence/runbook-window-drill.md", self.text)
+        self.assertNotIn("rules-suites", self.text, "端點名稱是 rule-suites")
+        # 發現 1:停用視窗內的操作不會出現在 rule-suites
+        self.assertRegex(self.text, r"停用視窗內的操作不會出現在 `rule-suites`")
+        self.assertIn("事故紀錄", self.text.split("## 7. 事後")[1])
+        # 發現 3:定義檔的範圍是預設分支,不可 PUT 到別的 id
+        self.assertIn("RID` 只能是 `26299446`", self.text)
+        self.assertIn("~DEFAULT_BRANCH", self.text)
+        # 發現 2:靜音
+        self.assertIn("--input .github/rulesets/main-require-pr-and-ci.json >/dev/null", self.text)
+        # 已被實測取代的推論,不得再標成未實測
+        table = self.text.split("## 2. 指令的驗證狀態")[1].split("## 3.")[0]
+        row = next(ln for ln in table.splitlines() if "規則集停用後,強制推送確實成功" in ln)
+        self.assertIn("已實測", row)
+        row = next(ln for ln in table.splitlines() if "重建被刪除的規則集" in ln)
+        self.assertIn("已實測", row)
+
+    def test_drill_evidence_covers_each_claim(self):
+        """宣稱必須有『原始輸出』支撐:不能只出現在我寫的摘要裡,所以逐項只在『## 原始輸出』之後找。"""
+        ev = (ROOT / "reports" / "evidence" / "runbook-window-drill.md").read_text(encoding="utf-8")
+        self.assertEqual(ev.count("\n## 原始輸出\n"), 1)
+        raw = ev.split("\n## 原始輸出\n")[1]
+        for needle in ("+ 08e3e22...64dfb7d HEAD -> probe/drill (forced update)",  # 停用視窗內強制推送成功
+                       "規則集已停用(備份", "規則集已恢復為 active",                  # 腳本的輸出
+                       "[腳本結束碼 3]",                                           # 命令失敗保留結束碼
+                       "規則集目前不是 active(是 disabled)", "[腳本結束碼 1]",        # 非 active 拒絕
+                       "全部相同",                                                 # 恢復後逐欄位相同
+                       "新 id = 26307943;舊 id = 26307895;是否不同: 是",            # 重建 id 變
+                       "兩份完整 JSON(含 updated_at)是否逐欄位相同: 是",             # 正式規則集未被動
+                       "參數含正式規則集 id 的呼叫: 0",
+                       "main 與演練開始前完全相同(08e3e22)"):
+            self.assertIn(needle, raw, f"原始輸出缺少:{needle}")
+        self.assertGreaterEqual(raw.count("! [remote rejected]"), 2, "對照組與恢復後對照組都應被擋")
+        self.assertGreaterEqual(raw.count("Cannot force-push to this branch"), 2)
+        # 護欄:完整的拒絕訊息與結束碼 99 都要有(存檔時重跑的那一節在『原始輸出』之前)
+        guard = ev.split("## 護欄的事前實測")[1].split("\n## 原始輸出\n")[0]
+        self.assertIn("GUARD: 拒絕觸碰正式規則集 26299446(演練只能動臨時規則集)", guard)
+        self.assertIn("[結束碼 99]", guard)
+        self.assertNotRegex(ev, r"(?i)ghp_|github_pat_|hc-ping")
+
     def test_documents_the_known_gap_of_no_drift_check(self):
         self.assertIn("沒有漂移檢查", self.text)
         self.assertIn("SIGKILL", self.text)
