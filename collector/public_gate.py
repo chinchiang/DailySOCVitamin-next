@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""公開守門最小版(SPEC §10.1 檢查 1–4、INV-40/41/42;只用標準函式庫,INV-70)。
+
+對 `docs/` 發布樹做四項檢查,任一失敗即以結束碼 1 結束,工作流程據此不提交、不部署:
+
+  G1 路徑白名單   docs/ 只允許 index.html、style.css、app.js、assets/**、已知模式的 data/**、.nojekyll;
+                  符號連結(檔案或目錄)一律失敗(Pages 打包會解參照,可夾帶 docs/ 以外的內容)
+  G2 鍵名白名單   data/run-status.json 的頂層只能有已知鍵
+  G3 標記掃描     標記類鍵名(tlp、marking、classification、distribution、handling、sensitivity…)
+                  之下出現 AMBER/RED/GREEN 或 Internal/Confidential 等分級值;程式與頁面檔出現
+                  「TLP 語境」的受限顏色。比對前做 NFKC、解 HTML 實體與 JS 跳脫
+  G4 私有比對     docs/ 的檔案或 JSON 子物件,與私有目錄(confirmations/、state/)的內容位元組相同、
+                  正規化 JSON 相同或子物件重疊即失敗;確認清單的「非白名單欄位的值」(note、
+                  retracted_reason…)不得出現在 docs/ 的任何檔案(§10.4)
+
+輸出紀律:失敗訊息只列檢查編號與路徑,絕不印出被比對的私有內容。
+
+M0 最小版的已知限制(完整強度屬 M1):
+  - 不折疊同形字母(西里爾、希臘)、不解 URL/CSS 跳脫;
+  - 子物件比對有長度下限(MIN_SUB_LEN),避免 `{"schemaVersion":1}` 這類兩邊都有的小物件誤報;
+    因此小於下限的私有小物件外洩不會被抓到;
+  - G2 只檢查頂層鍵名,不檢查 warnings[] 內部結構;
+  - 只比對私有 JSON 的結構與字串值,不比對二進位檔的片段。
+
+用法: python3 collector/public_gate.py [docs目錄] [私有目錄 ...]   # 預設 docs、confirmations、state
+結束碼: 0 通過;1 守門失敗;2 用法或環境錯誤(例如 docs 目錄不存在)
+"""
+import hashlib
+import html
+import json
+import re
+import sys
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記掃描", "G4": "私有比對"}
+
+# ── G1 ───────────────────────────────────────────────────────────────────
+_SEG = r"[\w-][\w.-]*"
+_MONTH = r"\d{4}-(?:0[1-9]|1[0-2])"
+_DAY = _MONTH + r"-(?:0[1-9]|[12]\d|3[01])"
+ALLOWED_PATHS = [re.compile(p) for p in (
+    r"index\.html", r"style\.css", r"app\.js", r"\.nojekyll",
+    rf"assets(?:/{_SEG})+",
+    r"data/(?:latest|history|watchlist|run-status|preempt-latest)\.json",
+    rf"data/archive/(?:index|{_MONTH})\.json",
+    rf"data/preempt/(?:index|{_DAY})\.json",
+)]
+
+# ── G2 ───────────────────────────────────────────────────────────────────
+RUN_STATUS_PATH = "data/run-status.json"
+RUN_STATUS_KEYS = frozenset({
+    "schemaVersion", "generatedAt", "sourcesOk", "sourcesTotal", "sourcesUnconfigured",
+    "criticalErrors", "criticalStale", "warnings",
+})
+
+# ── G3 ───────────────────────────────────────────────────────────────────
+MARKING_TOKENS = frozenset({
+    "marking", "markings", "classification", "classifications", "distribution", "handling",
+    "sensitivity", "sensitivities", "caveat", "caveats", "releasability", "dissemination",
+})
+MARKING_CJK = ("密等", "密級", "密级", "分級", "分级", "機密", "机密", "標記", "标记")
+# TLP 語境:TLP 之後隔 0–3 個非字母數字字元再接受限顏色。(?![A-Za-z]) 讓 TLP:REDACTED 不被誤擋
+TLP_TEXT = re.compile(r"TLP[\W_]{0,3}(?:AMBER|RED|琥珀|紅|红)(?![A-Za-z])", re.I)
+# 標記類欄位的受限值。拉丁字詞以「前後不是字母」為界(REDACTED 不命中),並允許直接接在 TLP 後
+RESTRICTED_VALUE = re.compile(
+    r"(?:(?<![A-Za-z])|(?<=TLP))"
+    r"(?:AMBER|RED|GREEN|CONFIDENTIAL|RESTRICTED|SECRET|PRIVATE|INTERNAL|PROPRIETARY|SENSITIVE"
+    r"|LIMITED|NOFORN)(?![A-Za-z])"
+    r"|(?<![非不])(?:琥珀|紅|红|機密|机密|密件|限閱|限阅|內部|内部|敏感|不公開|不公开|非公開|非公开)",
+    re.I)
+TEXT_EXT = frozenset({".html", ".htm", ".js", ".mjs", ".css", ".svg", ".xml", ".txt", ".md"})
+
+_JS_ESC = re.compile(r"\\x([0-9A-Fa-f]{2})|\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})")
+_TAG = re.compile(r"<[^<>]{0,500}>")
+
+
+def _norm(s: str) -> str:
+    """NFKC(全形→半形),並去除格式字元(零寬空白、軟連字號等)。"""
+    s = unicodedata.normalize("NFKC", s)
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Cf")
+
+
+def _chr(code: str) -> str:
+    try:
+        cp = int(code, 16)
+        return "" if 0xD800 <= cp <= 0xDFFF else chr(cp)
+    except (ValueError, OverflowError):
+        return ""
+
+
+def _unescape(s: str) -> str:
+    """HTML 實體(&#58;、&colon;,含雙重編碼)與 JS 跳脫(\\x41、\\u0041、\\u{41})。"""
+    for _ in range(2):
+        s = html.unescape(s)
+    return _JS_ESC.sub(lambda m: _chr(m.group(1) or m.group(2) or m.group(3)), s)
+
+
+def _clean(s: str) -> str:
+    return _norm(_unescape(_norm(s)))
+
+
+def _key_tokens(key: str) -> list:
+    k = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", _norm(str(key)))
+    return [t for t in re.split(r"[^0-9a-z]+", k.lower()) if t]
+
+
+def _is_marking_key(key: str) -> bool:
+    k = _clean(str(key))
+    return ("tlp" in k.lower() or any(t in MARKING_TOKENS for t in _key_tokens(k))
+            or any(w in k for w in MARKING_CJK))
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield str(k)
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
+def _marking_hit(node, under_marking=False) -> bool:
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if TLP_TEXT.search(_clean(str(k))):
+                return True
+            if _marking_hit(v, under_marking or _is_marking_key(k)):
+                return True
+        return False
+    if isinstance(node, list):
+        return any(_marking_hit(v, under_marking) for v in node)
+    if isinstance(node, str) and under_marking:
+        return bool(RESTRICTED_VALUE.search(_clean(node)))
+    return False
+
+
+# ── G4 ───────────────────────────────────────────────────────────────────
+# §10.4:確認清單可進入公開輸出的欄位。其值本來就會出現在 docs/,不能當作洩漏
+CONFIRMATION_PUBLIC_KEYS = frozenset({
+    "evidence_type", "evidence_urls", "confirmed_at", "confirmed_by", "status", "retracted_at",
+    "independentConfirmation", "claimStatus", "confirmationSources", "confirmationRetractions",
+    "auditIncomplete",
+})
+MIN_SUB_LEN = 32      # JSON 子物件(正規化後)的長度下限,低於此不比對
+MIN_FILE_BYTES = 32   # 整檔位元組比對的大小下限
+MIN_SECRET_LEN = 8    # 非白名單欄位的字串值,短於此不比對(「true」「TW」之類)
+
+
+def _canon(obj) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _h(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+
+
+def _subobjects(node, skip_keys=frozenset()):
+    """產生 node 內所有非空 dict/list 子物件(含自身);skip_keys 之下的值不下探。"""
+    if isinstance(node, dict):
+        if node:
+            yield node
+        for k, v in node.items():
+            if k not in skip_keys:
+                yield from _subobjects(v, skip_keys)
+    elif isinstance(node, list):
+        if node:
+            yield node
+        for v in node:
+            yield from _subobjects(v, skip_keys)
+
+
+def _secret_strings(node):
+    """確認清單中,非白名單欄位的字串值。"""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in CONFIRMATION_PUBLIC_KEYS:
+                continue
+            yield from _secret_strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _secret_strings(v)
+    elif isinstance(node, str):
+        yield node
+
+
+def _fold(s: str) -> str:
+    return " ".join(_clean(s).casefold().split())
+
+
+# ── 守門本體 ─────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Finding:
+    check: str
+    path: str
+    detail: str = ""
+
+    def __str__(self) -> str:
+        tail = f" {self.detail}" if self.detail else ""
+        return f"{self.check} {CHECK_NAMES[self.check]} 失敗:{self.path}{tail}"
+
+
+def _safe(path: str) -> str:
+    # 路徑可能由攻擊者控制(檔名),避免控制字元污染日誌
+    return "".join(c if c.isprintable() else "?" for c in path)
+
+
+def _load_json(path: Path):
+    try:
+        return json.loads(path.read_bytes().decode("utf-8")), True
+    except (ValueError, OSError):
+        return None, False
+
+
+def _list_files(root: Path):
+    """(相對路徑, Path, 是否為符號連結),不跟進符號連結目錄。"""
+    stack = [root]
+    while stack:
+        d = stack.pop()
+        for p in sorted(d.iterdir()):
+            rel = p.relative_to(root).as_posix()
+            if p.is_symlink():
+                yield rel, p, True
+            elif p.is_dir():
+                stack.append(p)
+            elif p.is_file():
+                yield rel, p, False
+
+
+class _Private:
+    """私有目錄的指紋:整檔位元組、正規化 JSON、子物件,以及確認清單的非白名單字串值。"""
+
+    def __init__(self, dirs):
+        self.file_hashes = {}      # sha256(bytes) -> 私有檔相對路徑
+        self.json_hashes = {}      # sha256(正規化 JSON,含子物件) -> 私有檔相對路徑
+        self.secrets = []          # 確認清單非白名單欄位的值(已 fold)
+        for d in dirs:
+            d = Path(d)
+            if not d.is_dir():
+                continue
+            for rel, p, is_link in _list_files(d):
+                if is_link:
+                    continue
+                label = f"{d.name}/{rel}"
+                data = p.read_bytes()
+                if len(data) >= MIN_FILE_BYTES:
+                    self.file_hashes.setdefault(hashlib.sha256(data).hexdigest(), label)
+                obj, ok = _load_json(p)
+                if not ok:
+                    continue
+                is_conf = d.name == "confirmations"
+                skip = CONFIRMATION_PUBLIC_KEYS if is_conf else frozenset()
+                text = _canon(obj)
+                if len(text) >= MIN_SUB_LEN:
+                    self.json_hashes.setdefault(_h(text), label)
+                for sub in _subobjects(obj, skip):
+                    t = _canon(sub)
+                    if len(t) >= MIN_SUB_LEN:
+                        self.json_hashes.setdefault(_h(t), label)
+                if is_conf:
+                    for s in _secret_strings(obj):
+                        f = _fold(s)
+                        if len(f) >= MIN_SECRET_LEN:
+                            self.secrets.append(f)
+
+
+def check_public_tree(docs, private_dirs=()):
+    """回傳 `Finding` 清單;空清單代表通過。docs 必須是存在的目錄。"""
+    docs = Path(docs)
+    findings = []
+    private = _Private(private_dirs)
+    for rel, p, is_link in _list_files(docs):
+        shown = _safe(rel)
+        if is_link:
+            findings.append(Finding("G1", shown, "(符號連結)"))
+            continue
+        if not any(rx.fullmatch(rel) for rx in ALLOWED_PATHS):
+            findings.append(Finding("G1", shown))
+        raw = p.read_bytes()
+        obj, is_json = (None, False)
+        if rel.endswith(".json"):
+            obj, is_json = _load_json(p)
+            if not is_json:
+                findings.append(Finding("G3", shown, "(無法解析為 JSON)"))
+        text = raw.decode("utf-8", "replace")
+
+        if rel == RUN_STATUS_PATH:
+            if not is_json or not isinstance(obj, dict):
+                findings.append(Finding("G2", shown, "(必須是 JSON 物件)"))
+            else:
+                extra = sorted(set(obj) - RUN_STATUS_KEYS)
+                if extra:
+                    findings.append(Finding("G2", shown, f"(白名單外鍵名 {len(extra)} 個)"))
+
+        if is_json:
+            if _marking_hit(obj):
+                findings.append(Finding("G3", shown))
+        elif p.suffix.lower() in TEXT_EXT:
+            base = _clean(text)
+            if TLP_TEXT.search(base) or TLP_TEXT.search(_TAG.sub("", base)):
+                findings.append(Finding("G3", shown))
+
+        # G4
+        if len(raw) >= MIN_FILE_BYTES and hashlib.sha256(raw).hexdigest() in private.file_hashes:
+            findings.append(Finding("G4", shown, f"(位元組與 {private.file_hashes[hashlib.sha256(raw).hexdigest()]} 相同)"))
+        elif is_json:
+            hit = None
+            for sub in _subobjects(obj):
+                t = _canon(sub)
+                if len(t) >= MIN_SUB_LEN and _h(t) in private.json_hashes:
+                    hit = private.json_hashes[_h(t)]
+                    break
+            if hit:
+                findings.append(Finding("G4", shown, f"(與 {hit} 的內容重疊)"))
+        if private.secrets:
+            haystacks = [_fold(text)]
+            if is_json:
+                haystacks.append(_fold("\n".join(_strings(obj))))
+            if any(s in h for s in private.secrets for h in haystacks):
+                findings.append(Finding("G4", shown, "(含確認清單非白名單欄位的值)"))
+    return findings
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    docs = Path(args[0]) if args else ROOT / "docs"
+    private = [Path(a) for a in args[1:]] if len(args) > 1 else [ROOT / "confirmations", ROOT / "state"]
+    if not docs.is_dir():
+        print(f"公開守門:找不到發布樹目錄 {_safe(str(docs))}", file=sys.stderr)
+        return 2
+    findings = check_public_tree(docs, private)
+    for f in findings:
+        print(f)
+    if findings:
+        print(f"公開守門失敗:{len(findings)} 項(不得提交或部署)", file=sys.stderr)
+        return 1
+    print("公開守門:通過")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
