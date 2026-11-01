@@ -1,0 +1,522 @@
+"""HTTP 抓取元件(SPEC §3.3、S-4/S-7/S-8、INV-47、INV-70;AC-S01、AC-S07、AC-S09)。全部用本機假伺服器。"""
+import ast
+import io
+import json
+import logging
+import socket
+import sys
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import http_fetch as hf  # noqa: E402
+
+FAKE_KEY = "sk-FAKE-0123456789abcdef"
+SERVED_BYTES = {"n": 0}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    flaky = {}
+    peer = None  # 另一台伺服器的 base url
+    seen_agents = []
+
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body=b"", ctype="text/plain", extra=None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):  # noqa: N802
+        path = self.path.split("?")[0]
+        Handler.seen_agents.append(self.headers.get("User-Agent", ""))
+        if path == "/ok":
+            self.send(200, b"<rss></rss>", "application/rss+xml")
+        elif path == "/flaky":
+            n = Handler.flaky.get(self.server.server_port, 0)
+            Handler.flaky[self.server.server_port] = n + 1
+            if n < 2:
+                self.send(503, b"busy")
+            else:
+                self.send(200, b"fine")
+        elif path == "/always503":
+            self.send(503, b"busy")
+        elif path == "/notfound":
+            self.send(404, b"no")
+        elif path == "/slow":
+            threading.Event().wait(1.5)
+            try:
+                self.send(200, b"late")
+            except OSError:
+                pass
+        elif path == "/ua-gate":  # 預設 User-Agent 被擋,瀏覽器標頭才放行
+            if "Mozilla" in self.headers.get("User-Agent", ""):
+                self.send(200, b"<rss></rss>")
+            else:
+                self.send(403, b"blocked")
+        elif path == "/captcha":
+            self.send(200, b"<!DOCTYPE html><html><body>captcha</body></html>", "text/html")
+        elif path == "/xhtml-captcha":
+            self.send(200, b'<?xml version="1.0"?>\n<!DOCTYPE html PUBLIC "x"><html></html>', "text/html")
+        elif path == "/html-served-feed":  # Content-Type 寫 text/html 但內容是真的 feed
+            self.send(200, b'<?xml version="1.0"?><rss version="2.0"></rss>', "text/html")
+        elif path == "/json":
+            self.send(200, b'{"a": 1}', "application/json")
+        elif path == "/big":
+            # 宣稱很大,實際一直送;用來證明用戶端不會讀完
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.end_headers()
+            chunk = b"x" * 65536
+            try:
+                for _ in range(1600):  # 100 MB
+                    self.wfile.write(chunk)
+                    SERVED_BYTES["n"] += len(chunk)
+            except OSError:
+                pass
+            self.close_connection = True
+        elif path == "/exact":      # 有 Content-Length,長度由查詢字串 n 指定
+            n = int(self.path.split("n=")[1])
+            self.send(200, b"y" * n)
+        elif path == "/exact-stream":  # 無 Content-Length,送完就關閉連線
+            n = int(self.path.split("n=")[1])
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"y" * n)
+            self.close_connection = True
+        elif path == "/big-declared":
+            self.send_response(200)
+            self.send_header("Content-Length", str(50 * 1024 * 1024))
+            self.end_headers()
+            self.close_connection = True
+        elif path == "/echo":
+            body = json.dumps({k.lower(): v for k, v in self.headers.items()}).encode()
+            self.send(200, body, "application/json")
+        elif path == "/redir-same":
+            self.send(302, b"", extra={"Location": "/echo"})
+        elif path == "/redir-cross":
+            self.send(302, b"", extra={"Location": Handler.peer + "/echo"})
+        elif path == "/redir-loop":
+            self.send(302, b"", extra={"Location": "/redir-loop"})
+        elif path == "/redir-file":
+            self.send(302, b"", extra={"Location": "file:///etc/passwd"})
+        else:
+            self.send(404)
+
+
+class QuietServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):  # 用戶端主動中止是測試的一部分
+        pass
+
+
+def start():
+    srv = QuietServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_port}"
+
+
+class FetchTestBase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv_a, cls.a = start()
+        cls.srv_b, cls.b = start()
+        Handler.peer = cls.b
+
+    @classmethod
+    def tearDownClass(cls):
+        for s in (cls.srv_a, cls.srv_b):
+            s.shutdown()
+            s.server_close()
+
+    def setUp(self):
+        Handler.flaky.clear()
+        Handler.seen_agents.clear()
+        self.sleeps = []
+
+    def fetch(self, path, **kw):
+        kw.setdefault("sleep", self.sleeps.append)
+        return hf.fetch(self.a + path, **kw)
+
+
+class BasicsTest(FetchTestBase):
+    def test_ok(self):
+        r = self.fetch("/ok")
+        self.assertEqual((r.status, r.body, r.via), (200, b"<rss></rss>", "default"))
+
+    def test_limit_constant_is_10mb(self):
+        self.assertEqual(hf.MAX_RESPONSE_BYTES, 10 * 1024 * 1024)
+        self.assertEqual(hf.DEFAULT_TIMEOUT, 30)
+
+    def test_rejects_non_http_scheme(self):
+        for url in ("file:///etc/passwd", "ftp://example.com/x", "gopher://x/"):
+            with self.assertRaises(hf.FetchError) as cm:
+                hf.fetch(url)
+            self.assertEqual(cm.exception.kind, "config")
+
+
+class RetryTest(FetchTestBase):
+    def test_retries_transient_5xx_with_exponential_backoff(self):
+        r = self.fetch("/flaky", retries=2, backoff=0.5)
+        self.assertEqual(r.body, b"fine")
+        self.assertEqual(self.sleeps, [0.5, 1.0])
+
+    def test_gives_up_after_retries(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/always503", retries=2, browser_retry=False)
+        self.assertEqual((cm.exception.kind, cm.exception.status), ("http", 503))
+        self.assertEqual(len(Handler.seen_agents), 3)
+
+    def test_permanent_4xx_not_retried(self):
+        with self.assertRaises(hf.FetchError):
+            self.fetch("/notfound", retries=3, browser_retry=False)
+        self.assertEqual(len(Handler.seen_agents), 1)
+        self.assertEqual(self.sleeps, [])
+
+    def test_timeout_is_reported_as_timeout(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/slow", timeout=0.2, retries=1, browser_retry=False)
+        self.assertEqual(cm.exception.kind, "timeout")
+        self.assertEqual(len(self.sleeps), 1)
+
+    def test_connection_refused_is_network_error(self):
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        with self.assertRaises(hf.FetchError) as cm:
+            hf.fetch(f"http://127.0.0.1:{port}/", retries=0, browser_retry=False)
+        self.assertEqual(cm.exception.kind, "network")
+
+
+class BrowserHeaderTest(FetchTestBase):
+    def test_browser_headers_used_when_default_blocked(self):
+        r = self.fetch("/ua-gate", retries=0)
+        self.assertEqual(r.via, "browser")
+        self.assertIn("改用瀏覽器標頭備援", r.notes[0])
+
+    def test_browser_retry_can_be_disabled(self):
+        with self.assertRaises(hf.FetchError):
+            self.fetch("/ua-gate", retries=0, browser_retry=False)
+
+
+class SizeLimitTest(FetchTestBase):
+    def test_exact_limit_accepted_over_limit_rejected(self):
+        self.assertEqual(len(self.fetch("/echo", max_bytes=10_000).body) > 0, True)
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/echo", max_bytes=10)
+        self.assertEqual(cm.exception.kind, "too_large")
+
+    def test_boundary_exactly_at_limit_ok_one_over_rejected(self):
+        for path in ("/exact", "/exact-stream"):
+            with self.subTest(path=path, n="limit"):
+                self.assertEqual(len(self.fetch(f"{path}?n=1000", max_bytes=1000).body), 1000)
+            with self.subTest(path=path, n="limit+1"), self.assertRaises(hf.FetchError) as cm:
+                self.fetch(f"{path}?n=1001", max_bytes=1000)
+            self.assertEqual(cm.exception.kind, "too_large")
+        # 跨多個分段(64 KB)的邊界
+        n = 64 * 1024 * 2
+        self.assertEqual(len(self.fetch(f"/exact-stream?n={n}", max_bytes=n).body), n)
+        with self.assertRaises(hf.FetchError):
+            self.fetch(f"/exact-stream?n={n + 1}", max_bytes=n)
+
+    def test_streaming_body_aborted_without_reading_everything(self):
+        SERVED_BYTES["n"] = 0
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/big", max_bytes=128 * 1024, browser_retry=True)
+        self.assertEqual(cm.exception.kind, "too_large")
+        threading.Event().wait(0.3)
+        # 伺服器想送 100 MB;用戶端中止後最多只會被緩衝區吸收一小部分
+        self.assertLess(SERVED_BYTES["n"], 20 * 1024 * 1024)
+
+    def test_declared_length_over_limit_rejected_before_body(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/big-declared")
+        self.assertEqual(cm.exception.kind, "too_large")
+
+    def test_too_large_is_not_retried(self):
+        with self.assertRaises(hf.FetchError):
+            self.fetch("/big-declared", retries=3)
+        self.assertEqual(self.sleeps, [])
+
+
+class HtmlDetectionTest(FetchTestBase):
+    def test_captcha_html_is_failure_when_feed_expected(self):
+        for path in ("/captcha", "/xhtml-captcha"):
+            with self.subTest(path=path), self.assertRaises(hf.FetchError) as cm:
+                self.fetch(path, expect="feed", retries=0)
+            self.assertEqual(cm.exception.kind, "html")
+
+    def test_captcha_html_is_failure_when_json_expected(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="json", retries=0)
+        self.assertEqual(cm.exception.kind, "html")
+
+    def test_html_accepted_when_nothing_expected(self):
+        self.assertEqual(self.fetch("/captcha").status, 200)
+
+    def test_feed_with_html_content_type_is_not_html(self):
+        self.assertEqual(self.fetch("/html-served-feed", expect="feed").status, 200)
+
+    def test_real_json_and_feed_pass(self):
+        self.assertEqual(self.fetch("/json", expect="json").body, b'{"a": 1}')
+        self.assertEqual(self.fetch("/ok", expect="feed").status, 200)
+
+    def test_looks_like_html_unit(self):
+        yes = [b"<!DOCTYPE html><html>", b"\xef\xbb\xbf  <HTML lang=en>", b"<!-- c --><html>",
+               b'<?xml version="1.0"?><!DOCTYPE html><html>']
+        no = [b"<rss version='2'>", b'{"a":1}', b"[1]", b"<feed xmlns=...>", b"<rdf:RDF>",
+              b"", b"plain text", b"<rss><channel><description>&lt;html&gt;</description>"]
+        for b in yes:
+            self.assertTrue(hf.looks_like_html(b), b)
+        for b in no:
+            self.assertFalse(hf.looks_like_html(b), b)
+
+
+class AuthRedirectTest(FetchTestBase):
+    AUTH = {"Authorization": f"Bearer {FAKE_KEY}", "X-API-KEY": FAKE_KEY}
+
+    def headers_seen(self, path):
+        return json.loads(self.fetch(path, auth_headers=self.AUTH).body)
+
+    def test_auth_sent_on_direct_request(self):
+        h = self.headers_seen("/echo")
+        self.assertEqual(h["x-api-key"], FAKE_KEY)
+        self.assertEqual(h["authorization"], f"Bearer {FAKE_KEY}")
+
+    def test_auth_kept_on_same_origin_redirect(self):
+        h = self.headers_seen("/redir-same")
+        self.assertEqual(h["x-api-key"], FAKE_KEY)
+        self.assertEqual(h["authorization"], f"Bearer {FAKE_KEY}")
+
+    def test_auth_dropped_on_cross_origin_redirect(self):
+        h = self.headers_seen("/redir-cross")
+        self.assertNotIn("x-api-key", h)
+        self.assertNotIn("authorization", h)
+        self.assertNotIn(FAKE_KEY, json.dumps(h))
+
+    def test_cookie_also_dropped_cross_origin(self):
+        r = self.fetch("/redir-cross", headers={"Cookie": "s=1"}, auth_headers=self.AUTH)
+        self.assertNotIn("cookie", json.loads(r.body))
+
+    def test_non_auth_headers_survive_cross_origin(self):
+        r = self.fetch("/redir-cross", headers={"X-Trace": "t"}, auth_headers=self.AUTH)
+        self.assertEqual(json.loads(r.body)["x-trace"], "t")
+
+    def test_redirect_loop_and_foreign_scheme_rejected(self):
+        for path in ("/redir-loop", "/redir-file"):
+            with self.subTest(path=path), self.assertRaises(hf.FetchError) as cm:
+                self.fetch(path, retries=0, browser_retry=False)
+            self.assertEqual(cm.exception.kind, "redirect")
+
+
+class SecretHygieneTest(FetchTestBase):
+    def test_auth_from_env(self):
+        self.assertEqual(hf.auth_from_env("X-API-KEY", "K", environ={"K": f" {FAKE_KEY} "}),
+                         {"X-API-KEY": FAKE_KEY})
+        self.assertEqual(hf.auth_from_env("Authorization", "K", prefix="Bearer ", environ={"K": "v"}),
+                         {"Authorization": "Bearer v"})
+        for env in ({}, {"K": ""}, {"K": "  "}):
+            with self.assertRaises(hf.MissingSecret) as cm:
+                hf.auth_from_env("X", "K", environ=env)
+            self.assertEqual(cm.exception.env_var, "K")
+
+    def test_safe_url_strips_userinfo_query_fragment(self):
+        u = hf.safe_url(f"https://user:{FAKE_KEY}@example.com:8443/p/a?api_key={FAKE_KEY}#f")
+        self.assertEqual(u, "https://example.com:8443/p/a")
+        self.assertEqual(hf.safe_url("http://[::1]:80/x?y=1"), "http://[::1]:80/x")
+
+    def test_errors_and_logs_never_contain_secrets_or_credentialed_urls(self):
+        log_stream = io.StringIO()
+        handler = logging.StreamHandler(log_stream)
+        hf.log.addHandler(handler)
+        old = hf.log.level
+        hf.log.setLevel(logging.DEBUG)
+        self.addCleanup(hf.log.removeHandler, handler)
+        self.addCleanup(hf.log.setLevel, old)
+        auth = {"X-API-KEY": FAKE_KEY}
+        cases = [
+            f"/always503?api_key={FAKE_KEY}", f"/notfound?token={FAKE_KEY}",
+            f"/big-declared?k={FAKE_KEY}", f"/redir-loop?k={FAKE_KEY}",
+            f"/slow?k={FAKE_KEY}",
+        ]
+        for path in cases:
+            with self.subTest(path=path):
+                with self.assertRaises(hf.FetchError) as cm:
+                    hf.fetch(self.a + path, auth_headers=auth, retries=0, timeout=0.2, sleep=lambda s: None)
+                text = f"{cm.exception} {cm.exception!r} {cm.exception.args}"
+                self.assertNotIn(FAKE_KEY, text)
+                self.assertNotIn("api_key", text)
+        refused = socket.socket()
+        refused.bind(("127.0.0.1", 0))
+        port = refused.getsockname()[1]
+        refused.close()
+        with self.assertRaises(hf.FetchError) as cm:
+            hf.fetch(f"http://u:{FAKE_KEY}@127.0.0.1:{port}/x?k={FAKE_KEY}", retries=0)
+        self.assertNotIn(FAKE_KEY, f"{cm.exception!r}")
+        self.assertNotIn(FAKE_KEY, log_stream.getvalue())
+        self.assertIn("fetch", log_stream.getvalue())  # 確認日誌真的有收到東西
+
+    def test_invalid_header_name_or_url_becomes_config_error_with_fixed_message(self):
+        for kw in ({"auth_headers": {"": "v"}}, {"auth_headers": {"A:B": "v"}}):
+            with self.subTest(kw=kw), self.assertRaises(hf.FetchError) as cm:
+                hf.fetch(self.a + "/ok", retries=0, **kw)
+            self.assertEqual(cm.exception.kind, "config")
+            self.assertEqual(str(cm.exception), f"請求參數不合法:{self.a}/ok")
+        with self.assertRaises(hf.FetchError) as cm:   # 埠號超出範圍:底層丟 ValueError
+            hf.fetch(f"http://u:{FAKE_KEY}@127.0.0.1:99999/x?k={FAKE_KEY}", retries=0)
+        self.assertEqual((cm.exception.kind, str(cm.exception)), ("config", "請求參數不合法:<invalid-url>"))
+
+    def test_scrub_masks_known_secret_in_messages(self):
+        self.assertEqual(hf._scrub(f"x {FAKE_KEY} y", [FAKE_KEY, ""]), "x *** y")
+
+
+class FakeProc:
+    def __init__(self, out=b"hello200", rc=0):
+        self.stdin = io.BytesIO()
+        self._in = self.stdin
+        self.stdout = io.BytesIO(out)
+        self.stderr = io.BytesIO()
+        self.returncode = rc
+        self.killed = False
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+    def kill(self):
+        self.killed = True
+
+
+class SubprocessFallbackTest(unittest.TestCase):
+    def run_fetch(self, proc, auth=None, **kw):
+        calls = []
+
+        def runner(argv, **k):
+            calls.append(argv)
+            # 關閉 stdin 前先保存內容
+            orig_close = proc.stdin.close
+            proc.stdin.close = lambda: setattr(proc, "sent", proc.stdin.getvalue())
+            proc._orig = orig_close
+            return proc
+        kw.setdefault("sleep", lambda s: None)
+        # 用不可連線的埠讓前兩個策略失敗,逼到子程序備援
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        resp = hf.fetch(f"http://127.0.0.1:{port}/feed", auth_headers=auth, retries=0,
+                        subprocess_fallback=True, subprocess_runner=runner, **kw)
+        return resp, calls[0]
+
+    def test_used_as_last_resort_and_secret_stays_off_argv(self):
+        proc = FakeProc()
+        resp, argv = self.run_fetch(proc, auth={"X-API-KEY": FAKE_KEY})
+        self.assertEqual((resp.body, resp.status, resp.via), (b"hello", 200, "subprocess"))
+        self.assertEqual(argv[0], "curl")
+        self.assertNotIn(FAKE_KEY, " ".join(argv))
+        self.assertIn(FAKE_KEY, proc.sent.decode())      # 金鑰只走標準輸入
+        self.assertNotIn("--location", argv)              # 帶認證不追蹤重新導向
+        self.assertIn("改用外部子程序備援", resp.notes[0])
+
+    def test_bad_header_rejected_up_front_without_echoing_value(self):
+        secret = FAKE_KEY + "\noutput = /tmp/pwn"
+        for kw in ({"auth_headers": {"X-API-KEY": secret}}, {"headers": {"X-A": secret}},
+                   {"auth_headers": {"X\nBad": "v"}}, {"auth_headers": {"": "v"}},
+                   {"auth_headers": {"A:B": "v"}}, {"auth_headers": {"X": "a\0b"}}):
+            with self.subTest(kw=kw), self.assertRaises(hf.FetchError) as cm:
+                hf.fetch("http://127.0.0.1:9/", subprocess_fallback=True, **kw)
+            self.assertEqual(cm.exception.kind, "config")
+            self.assertNotIn(FAKE_KEY, f"{cm.exception!r}")
+
+    def test_curl_config_escaping_blocks_line_injection(self):
+        proc = FakeProc()
+        hf._fetch_subprocess("http://h/x", {}, {"X-API-KEY": 'a"\noutput = "/tmp/pwn'}, 5, 100,
+                             lambda argv, **k: setattr(proc.stdin, "close", lambda: setattr(
+                                 proc, "sent", proc.stdin.getvalue())) or proc)
+        lines = proc.sent.decode().splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(all(l.startswith(("url = ", "header = ")) for l in lines))
+        self.assertIn('a\\" output', lines[1])
+
+    def test_follows_redirects_only_without_auth(self):
+        _, argv = self.run_fetch(FakeProc())
+        self.assertIn("--location", argv)
+
+    def test_disabled_by_default(self):
+        with mock.patch("subprocess.Popen") as popen:
+            s = socket.socket()
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+            s.close()
+            with self.assertRaises(hf.FetchError):
+                hf.fetch(f"http://127.0.0.1:{port}/", retries=0)
+            popen.assert_not_called()
+
+    def test_failure_modes(self):
+        for out, rc, kind in ((b"", 28, "timeout"), (b"", 7, "network"), (b"nope404", 0, "http")):
+            with self.subTest(kind=kind), self.assertRaises(hf.FetchError) as cm:
+                self.run_fetch(FakeProc(out, rc))
+            self.assertEqual(cm.exception.kind, kind)
+
+    def test_oversize_killed(self):
+        proc = FakeProc(b"x" * 100)
+        with self.assertRaises(hf.FetchError) as cm:
+            self.run_fetch(proc, max_bytes=10)
+        self.assertEqual(cm.exception.kind, "too_large")
+        self.assertTrue(proc.killed)
+
+    def test_missing_curl_binary(self):
+        def runner(*a, **k):
+            raise FileNotFoundError("curl")
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        with self.assertRaises(hf.FetchError) as cm:
+            hf.fetch(f"http://127.0.0.1:{port}/", retries=0, subprocess_fallback=True,
+                     subprocess_runner=runner)
+        self.assertEqual(cm.exception.kind, "network")
+
+
+class StdlibOnlyTest(unittest.TestCase):
+    """AC-Z01、INV-70:後端與測試只 import 標準函式庫;沒有相依宣告檔。"""
+
+    def test_imports_are_stdlib_or_local(self):
+        local = {"collector", "publisher", "tools", "tests", "workflow_lint", "secret_scan"}
+        bad = []
+        for d in ("collector", "publisher", "tools", "tests"):
+            for f in (ROOT / d).glob("*.py"):
+                for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+                    names = []
+                    if isinstance(node, ast.Import):
+                        names = [a.name for a in node.names]
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                        names = [node.module]
+                    for n in names:
+                        top = n.split(".")[0]
+                        if top not in sys.stdlib_module_names and top not in local:
+                            bad.append(f"{f.name}: {n}")
+        self.assertEqual(bad, [])
+
+    def test_no_dependency_manifests(self):
+        names = ("requirements*.txt", "pyproject.toml", "Pipfile", "Pipfile.lock", "setup.py",
+                 "setup.cfg", "poetry.lock", "package.json", "environment.yml")
+        found = [p.name for pat in names for p in ROOT.rglob(pat)
+                 if ".git" not in p.parts and "node_modules" not in p.parts]
+        self.assertEqual(found, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
