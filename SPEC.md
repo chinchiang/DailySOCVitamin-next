@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.1（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂） |
+| 文件版本 | 0.7.2（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -33,6 +33,7 @@
 | N-4 | Actions 用量 | **每月 ≤ 3,000 分鐘（Pro 額度）**，M3 起每月實測；超過 80% 時提醒 | §11、§14 |
 | N-6 | 是否需要獨立發布庫 | **先單庫、直接部署 Pages，保留日後拆庫的接縫**：發布抽象為「發布器」，現行實作是 Pages artifact；日後若方案或需求改變，可新增「推送到公開庫」的實作而不動收集層與判定層 | §3.5、§7.4、§10 |
 | N-7 | 受害者名稱的遮蔽方式與時機 | **受害者名稱整個換成帶短雜湊的遮罩**，不只遮蔽夾帶的個資；**判定在記憶體用原始名稱完成，遮蔽只發生在寫檔出口**。代價：落地檔案與公開站台看不到未命中監控名單的暗網受害者名稱；隔輪只能做完全相符比對（見 §10.3） | §6.3、§7.1、§10.3、§12 |
+| N-8 | 管理員對 `main` 規則集的旁路模式 | **`pull_request`**（只能在 PR 上旁路）。直推、強制推送、刪除 `main` 連管理員都被擋；平台故障（如 Actions 被帳務封鎖、`test` 無法回報）時，以**一個 PR** 旁路必要檢查後合併，旁路會記錄在 `rulesets/rule-suites`。不採 `always`（可直推、手滑也成功）、不採「無旁路」（平台故障時逼人停用整份規則集）、不採 `exempt`（規則不執行且不留紀錄）。需改寫 `main` 歷史時，暫時停用規則集、事後恢復。探針實測見 `reports/evidence/l02-pull-request-bypass-probe.md` | §10.2、INV-45 |
 | D-1 | 規則 8（未核實→P3）先於規則 9（EPSS≥0.5→P2） | **保留現行順序**。實測 5,694 筆封存中 945 筆未核實項目沒有任何一筆 EPSS≥0.5（它們是勒索宣稱、無 CVE），順序目前無實際影響；理由是 EPSS 描述的是 CVE 而非宣稱本身，不得替不可信的來源背書 | §6.5 |
 | D-2 | SOP 處置代號 | **為 IOC 類補觸發 `T-04`／`T-06`**（其餘 `T-03`、`T-07`、`T-08` 為保留代號）。ThreatFox 彙總卡新增 `iocStats`，高信心 C2 數量大於 0 時指派 `T-06`，其餘 IOC 類指派 `T-04`。本系統只給處置建議與責任歸屬，**不執行阻擋** | §4.2、§6.6、附錄 F |
 | D-3 | 資訊可信度 5 | **國別矛盾自動評 5**：來源標受害者在臺灣、內文明寫中國企業、無臺灣關鍵字、未命中監控名單、且無獨立確認時，資訊可信度評 5（`confidence = unverified`，落 `R-UNVERIFIED`）。6 仍只保留給 F6 | §6.4.2、§13.2 |
@@ -326,7 +327,7 @@
 | `OTX_API_KEY` | Secret | OTX | `unconfigured` |
 | `GREYNOISE_API_KEY` | Secret | GreyNoise | `unconfigured` |
 | `HEALTHCHECK_PING_URL` | Secret（repo） | healthchecks.io 的 ping 網址；發布 job 部署完成後回報（決議 D-5） | 略過並警示，不影響收集；§15.2 記為風險 |
-| `RULESET_READ_TOKEN` | Secret（私有庫） | 規則漂移比對旁路名單 | 不比旁路並留警示 |
+| `RULESET_READ_TOKEN` | Secret（私有庫） | 規則漂移比對旁路名單與模式 | 不比旁路並留警示 |
 | `ALERT_ASSIGNEE` | Variable（私有庫） | 告警單指派對象 | 指派給 repo 擁有者 |
 
 ---
@@ -879,7 +880,7 @@
 ### 10.2 儲存庫與權限
 
 - 儲存庫必須維持 **Private**：它含程式、確認清單與來源帳。改為 Public 等同公開全部內容與 git 歷史，因此每日檢查，非 Private 即開 `repo-visibility` 單；查詢失敗屬「無法判定」，僅留工作流程警示。
-- `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員（緊急修復）。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，每日與線上比對漂移。
+- `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，每日與線上比對漂移。
 - 啟用 secret scanning 與 push protection、Dependabot（只管 Actions 版本）；第三方 Actions 一律以完整 commit SHA 固定。
 - Actions 預設 `permissions: {}`；收集 job 僅持 `contents`、`pull-requests`、`actions` 寫入；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的步驟拿不到它。
 - **發布 job 的權限僅限** `contents: read`、`pages: write`、`id-token: write`，且不持有任何跨儲存庫憑證（INV-49）。
@@ -945,7 +946,7 @@
 | `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
 | `methodology-failure` | `main` 的方法論驗證失敗 |
 | `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/diagnostics.json`，明細只在此單中 |
-| `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
+| `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
 
 **Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。以各工作流程執行時間加總估算；可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
 
@@ -1003,7 +1004,7 @@
 | INV-42 | 公開 JSON 的鍵名受白名單約束（`run-status.json`） |
 | INV-43 | 儲存庫必須為 Private，非 Private 即告警；Pages 站台來源必須是 GitHub Actions |
 | INV-44 | 暗網項目中的 email、電話、內部主機名、私有 IP 與受害者名稱在**寫入任何檔案之前**已遮蔽（判定在記憶體用原始名稱完成，遮蔽只發生在唯一的寫檔出口，決議 N-7）；遮罩須保持兩聚合器交叉比對可行；已部署內容視為不可逆地公開 |
-| INV-45 | `main` 不得直推；合併前驗證必須通過；合併綁定已驗證的提交 |
+| INV-45 | `main` 不得直推（連管理員也不行：旁路模式為 `pull_request`，決議 N-8）；合併前驗證必須通過（旁路合併除外，且必留稽核紀錄）；合併綁定已驗證的提交 |
 | INV-46 | 發布一律取 `main` 最新內容後重驗再部署，不得沿用 collect 當下的產物 |
 | INV-47 | 金鑰不得出現在日誌、命令列、URL 或提交內容；帶認證請求不得跨來源轉送認證標頭 |
 | INV-48 | `confirmed_by` 只能是單位或代號，不得含個人姓名或聯絡方式 |
@@ -1179,10 +1180,11 @@
 | AC-P05 | `run-status.json` 含白名單外鍵名 | 失敗 | U |
 | AC-P06 | 私有庫改為 Public | 看門狗開 `repo-visibility` 單 | M |
 | AC-P07 | 公開守門失敗 | 不得提交、不得部署 | I |
-| AC-P08 | 直推 `main` | 被規則集拒絕 | M |
+| AC-P08 | 直推、強制推送、刪除 `main`（含管理員） | 被規則集拒絕（`GH013`） | M |
 | AC-P09 | 驗證期間分支被改動 | 合併被 `--match-head-commit` 拒絕 | I |
 | AC-P10 | 暗網項目的受害者名稱（含大小寫、全形、空白寫法不同的兩份） | 整個換成同一個遮罩；同項目標題與摘要中的該名稱同換；已遮蔽者再遮蔽結果不變；逐筆網址不含名稱 | U |
 | AC-P11 | 暗網項目命中監控名單，名稱遮蔽後寫出 | 判定仍為命中（`matchedCompanies` 有值、優先序與規則代號不變）；任何落地檔案與 `docs/` 都找不到原始名稱 | I |
+| AC-P12 | 管理員對紅燈（`test` 失敗或無法回報）的 PR 做旁路合併 | 不需額外參數即可合併；`rulesets/rule-suites` 有 `result: bypass` 的紀錄；來源分支被自動刪除 | M |
 | AC-G01 | 確認清單檔案缺失或 JSON 損毀 | 整輪中止、不寫 `latest.json`、不提交、不發布；開 `collector-failure` 單 | I |
 | AC-G02 | 列出一次部署 artifact 的全部檔案 | 只有 `docs/` 發布樹（符合 §10.1 路徑白名單）；沒有工作流程檔、原始碼、測試或私有狀態 | I |
 | AC-G03 | 公開輸出中出現確認清單 `note` 的文字 | 公開守門失敗 | U |

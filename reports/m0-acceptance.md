@@ -100,7 +100,7 @@ python3 -m unittest tests.test_pii_masking tests.test_write_gate
 | 刪除被拒 | **已實證** | `git push origin --delete probe/direct` → `Cannot delete this branch` |
 | 強制推送被拒 | **已實證** | `git push --force`(本機提交與遠端歷史無共同祖先)與 `+refspec` 兩種寫法,皆回 `Cannot force-push to this branch`;未測 `--force-with-lease` |
 | 被拒之後遠端沒被改動 | **已實證** | 每次實驗後 `probe/direct` 都仍是 `ba0349d` |
-| 擁有者能否直推 `main` | **能** | 旁路 `always` 給管理員。這是 `SPEC.md` §10.2 的設計(「旁路只留管理員(緊急修復)」),不是缺陷。**所以直推實驗不能在 `main` 上做**——上述被拒的是「規則與 `main` 逐項相同、但無旁路」的臨時規則集(`probe-direct-push`,規則清單以程式比對與 `main-require-pr-and-ci` 逐項相同,已刪除)。見 L-02 |
+| 擁有者能否直推 `main` | **目前能**(線上旁路仍是 `always`);決議改為 `pull_request` 後**不能**(待套用,見 L-02) | 旁路 `always` 給管理員。原先 `SPEC.md` §10.2 允許這樣(「旁路只留管理員(緊急修復)」),不是缺陷;擁有者已決議改為 `pull_request`(決議 N-8),探針證實管理員在該模式下直推、刪除、強制推送皆被拒,僅能經拉取請求旁路。**所以直推實驗不能在 `main` 上做**——上述被拒的是「規則與 `main` 逐項相同、但無旁路」的臨時規則集(`probe-direct-push`,規則清單以程式比對與 `main-require-pr-and-ci` 逐項相同,已刪除)。見 L-02 |
 
 直推被拒的取證時間為 2026-11-01 15:05(臺北);探針沒有開拉取請求,所以**沒有留下**已關閉的拉取請求或 `refs/pull/N/head`;`main` 全程仍是 `ba0349d`,探針期間沒有部署執行。
 
@@ -215,7 +215,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 ### 4.4 這個探針證明與不證明的事
 
 - 證明「規則機制」:紅燈會被擋,且是被正確的測試擋下。
-- 不證明擁有者本人能否合併紅燈進 `main`:依現行旁路設定**可以**(L-02)。
+- 本探針本身不證明擁有者能否合併紅燈進 `main`:依現行(線上仍是 `always`)的旁路設定**可以**。L-02 已另做 `pull_request` 模式的探針(`reports/evidence/l02-pull-request-bypass-probe.md`),結果是管理員仍可經拉取請求旁路合併,但不能直推;套用到正式規則集前以線上為準。
 
 ## 5. 遺留問題
 
@@ -224,7 +224,7 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 | 編號 | 嚴重度 | 問題 | 建議處理 | 誰 |
 |---|---|---|---|---|
 | L-01 | 已解決 | `INV-45`「直推被拒」缺原始紀錄 | 2026-11-01 15:05 補做:無旁路臨時規則集 + 直推、刪除、強制推送三項實驗與對照組,原始輸出存於 `reports/evidence/inv45-direct-push-probe.md`;已清理,`main` 仍是 `ba0349d` | 已完成 |
-| L-02 | 決策 | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | `SPEC.md` §10.2 允許。若希望擁有者也受紅燈約束,把旁路模式改為只允許經拉取請求旁路,或移除旁路——這是規則集設定變更與規格決議 | 擁有者 |
+| L-02 | 已解決(定義檔、測試、規格);**線上待套用** | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | 擁有者決議 **O1**(2026-11-01):旁路模式改為 `pull_request`(`SPEC.md` 決議 N-8、§10.2)。探針實測(原始輸出 `reports/evidence/l02-pull-request-bypass-probe.md`):管理員直推、刪除、強制推送皆被拒;紅燈拉取請求可旁路合併,**不需額外參數**;旁路記錄在 `gh api repos/.../rulesets/rule-suites`(`result: bypass`);合併後來源分支被自動刪除。定義檔 `.github/rulesets/main-require-pr-and-ci.json` 與 `tests/test_ruleset_definition.py`(含 `always`、`exempt`、移除旁路必須被抓到的變異測試)已改。**線上正式規則集尚未套用,目前仍是 `always`,與定義檔暫時不一致**;待擁有者同意後對 `26299446` 做 `PUT`(整份取代),讀回並與定義檔比對,再把本列改為完全已解決 | 擁有者(同意 `PUT`) |
 | L-03 | 中 | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,**16 小時內沒有新部署就會通知你(假警報)**。「停止回報後外部服務確實通知」未驗證 | 建議先在儀表板暫停該 check,M1 排程上線再啟用;用縮短週期的測試 check 驗證通知 | 擁有者(人工) |
 | L-04 | 低 | 第 06 張的兩項驗證只在單元測試與命令列層做過:(1) `TLP:AMBER` 檔案擋下部署未在線上驗證;(2) 真正的 `deploy-pages` 失敗行為未製造 | (1) 拉取請求驗證其實已對真實 `docs/` 跑公開守門(`tests/test_public_gate.py` 的 `test_real_repository_passes`),所以含 `TLP:AMBER` 的 `docs/` 檔案在拉取請求階段就會讓 `test` 變紅,另外發布時守門再擋一次;沿用第 4 節的探針、把階段 B 換成 `docs/` 內含標記的檔案即可線上實證;(2) 由 `needs: deploy` 與工作流程測試鎖住。是否值得線上驗證請擁有者決定 | 擁有者決定 |
 | L-05 | 低(部分已解決) | 平台層設定三小項:(a) `delete_branch_on_merge` — **已解決**:設定前 `false`(取證時 2026-11-01 15:00 與設定前一刻各讀到一次)→ 設定後 `true`(`gh api -X PATCH repos/chinchiang/DailySOCVitamin-next -F delete_branch_on_merge=true`,另以獨立的一次查詢讀回確認);三種合併方式、規則集與 `Pages` 設定未被動到。(b) `sha_pinning_required: false` — 仍待決定。(c) Dependabot 安全性警示停用 — 仍待決定 | (a) 之後合併的拉取請求,來源分支由 GitHub 自動刪除;本機分支不會被刪,仍需 `git fetch --prune` 與 `git branch -D`。**清理分支改用 `refs/pull/N/head` 做 `git merge-tree` 驗證**(`origin/<分支>` 合併後即消失),已用 `#16` 實際演練:抓取 `refs/pull/16/head` 得 `c0ed520`、等於 API 的 `head.sha`,結果樹等於 `origin/main`。(b)(c) 皆為儲存庫設定,需擁有者同意;`sha_pinning_required` 與檢查器重複把關,可開 | (a) 已完成;(b)(c) 擁有者 |
