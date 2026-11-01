@@ -3,7 +3,8 @@
 
 對 `docs/` 發布樹做四項檢查,任一失敗即以結束碼 1 結束,工作流程據此不提交、不部署:
 
-  G1 路徑白名單   docs/ 只允許 index.html、style.css、app.js、assets/**、已知模式的 data/**、.nojekyll;
+  G1 路徑白名單   docs/ 只允許 index.html、style.css、app.js、assets/**、已知模式的 data/**;
+                  不含 .nojekyll,任何點開頭的檔案或目錄一律失敗(見下方「為什麼沒有 .nojekyll」);
                   符號連結(檔案或目錄)一律失敗(Pages 打包會解參照,可夾帶 docs/ 以外的內容)
   G2 鍵名白名單   data/run-status.json 的頂層只能有已知鍵
   G3 標記掃描     標記類鍵名(tlp、marking、classification、distribution、handling、sensitivity…)
@@ -39,11 +40,15 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記掃描", "G4": "私有比對"}
 
 # ── G1 ───────────────────────────────────────────────────────────────────
+# 為什麼沒有 .nojekyll:Pages 來源是 GitHub Actions,由工作流程自己決定怎麼建置,本庫沒有 Jekyll 步驟,
+# deploy-pages 原樣發布部署包;而 upload-pages-artifact 預設(include-hidden-files: false)本來就排除
+# 所有點開頭的檔案,.nojekyll 從未進過部署包。白名單不收點開頭的路徑,和工作流程的預設行為互相印證:
+# 部署包恰等於守門通過的樹(INV-51)。日後若改成推送到公開庫的發布器(§3.5),.nojekyll 屬發布器的責任。
 _SEG = r"[\w-][\w.-]*"
 _MONTH = r"\d{4}-(?:0[1-9]|1[0-2])"
 _DAY = _MONTH + r"-(?:0[1-9]|[12]\d|3[01])"
 ALLOWED_PATHS = [re.compile(p) for p in (
-    r"index\.html", r"style\.css", r"app\.js", r"\.nojekyll",
+    r"index\.html", r"style\.css", r"app\.js",
     rf"assets(?:/{_SEG})+",
     r"data/(?:latest|history|watchlist|run-status|preempt-latest)\.json",
     rf"data/archive/(?:index|{_MONTH})\.json",

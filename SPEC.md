@@ -170,6 +170,7 @@
 **規則**
 
 - **R-1 artifact 只含發布樹**：部署的 artifact 只能是通過公開守門的 `docs/`；部署 job 不得打包儲存庫根目錄、`collector/`、`tests/`、`state/`、`confirmations/`。
+  - 不放 `.nojekyll`：Pages 來源為 GitHub Actions，不跑 Jekyll；`actions/upload-pages-artifact` 預設（`include-hidden-files: false`）排除所有點開頭的檔案，**不得**開啟該選項，部署包才恰等於守門通過的樹（INV-51）。日後若改成推送到公開庫的發布器，`.nojekyll` 由發布器負責。
 - **R-2 發布器介面**：發布層對外只暴露一個動作——「把守門通過的發布樹交給發布器」。現行實作 `pages-artifact`。判定層與收集層不得知道發布方式。
 - **R-3 發布失敗不影響資料**：資料提交與部署解耦。部署失敗時，下一輪部署完整樹（冪等）；站台落後由看門狗以公開站台的 `generatedAt` 偵測（INV-54）。
 - **R-4 回復**：重新部署 `main` 上最近一次通過守門的提交即可覆蓋站台（暴露窗口＝兩次部署之間）。
@@ -345,7 +346,7 @@
 | `docs/data/watchlist.json` | 是 | 監控名單（供前端比對） | 覆寫 |
 | `docs/data/run-status.json` | 是 | 收集狀態 | 覆寫 |
 | `docs/data/preempt-latest.json`、`preempt/YYYY-MM-DD.json`、`preempt/index.json` | 是 | 先制簡報（M5） | 日檔 120 天 |
-| `docs/index.html`、`style.css`、`app.js`、`assets/**`、`.nojekyll` | 是 | 前端 | — |
+| `docs/index.html`、`style.css`、`app.js`、`assets/**` | 是 | 前端；**不放 `.nojekyll`**（見 §3.5 R-1） | — |
 | `collector/watchlist.json` | 否 | 監控名單來源檔（§5.8） | 永久 |
 | `collector/sop.json` | 否 | 處置對映組態（§6.6），可選 | 永久 |
 | `confirmations/confirmed_incidents.json` | 否（僅 §10.4 白名單欄位出現在卡片） | 確認清單 | 永久（含撤回） |
@@ -864,7 +865,7 @@
 
 | # | 檢查 | 時機 |
 |---|---|---|
-| 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`、`.nojekyll`，且 `data/` 的檔名符合已知模式 | 收集 job（提交前）、發布 job（發布前） |
+| 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`，且 `data/` 的檔名符合已知模式；**任何點開頭的檔案或目錄一律失敗**（含 `.nojekyll`） | 收集 job（提交前）、發布 job（發布前） |
 | 2 | **鍵名白名單**：`run-status.json` 只能有已知鍵 | 同上 |
 | 3 | **標記掃描**：以 Unicode NFKC 正規化、解 HTML 實體與 JS 跳脫後，比對 TLP 欄位與標記類鍵名（`marking`／`classification`／`distribution`／`handling`／`sensitivity`…）的 `AMBER`／`RED`／`GREEN` 與 `Internal`／`Confidential` 等分級值。折疊同形字母、URL／CSS 跳脫解碼為**可選強化** | 同上 |
 | 4 | **私有比對**：與 `docs/` 以外的私有內容（`confirmations/`、`state/`）做位元組、正規化 JSON 與子物件比對，任何重疊即失敗；確認清單改比對「非白名單欄位的值」（如 `note`、`retracted_reason`）是否出現在 `docs/` | 同上 |

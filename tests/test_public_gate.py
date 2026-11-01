@@ -61,7 +61,6 @@ class EmptyTreeTest(TreeCase):
 
     def test_placeholder_site_passes(self):
         self.put("index.html", "<!doctype html><title>x</title>")
-        self.put(".nojekyll", "")
         self.assertPasses()
 
     def test_real_repository_passes(self):
@@ -70,7 +69,7 @@ class EmptyTreeTest(TreeCase):
 
 class G1PathTest(TreeCase):
     def test_allowed_paths_pass(self):
-        for rel in ("index.html", "style.css", "app.js", ".nojekyll", "assets/logo.png", "assets/fonts/a.woff2",
+        for rel in ("index.html", "style.css", "app.js", "assets/logo.png", "assets/fonts/a.woff2",
                     "data/latest.json", "data/history.json", "data/watchlist.json", "data/preempt-latest.json",
                     "data/archive/index.json", "data/archive/2026-10.json",
                     "data/preempt/index.json", "data/preempt/2026-10-31.json"):
@@ -85,7 +84,7 @@ class G1PathTest(TreeCase):
     def test_disallowed_paths_fail(self):
         for rel in ("secret.txt", "Index.html", "data/other.json", "data/archive/2026-13.json",
                     "data/archive/2026-1.json", "data/latest.json.bak", "state/x.json", "collector/a.py",
-                    ".env", ".github/w.yml", "data/expii/r.json", "data/preempt/2026-02-32.json"):
+                    ".env", ".github/w.yml", ".nojekyll", "assets/.hidden", ".well-known/x", "data/expii/r.json", "data/preempt/2026-02-32.json"):
             with self.subTest(rel=rel):
                 self.put(rel, "x")
                 self.assertFails("G1")
