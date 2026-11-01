@@ -4,6 +4,16 @@
 遮罩一律帶「原值的短雜湊」:`[email 已遮蔽#a1b2c3]`。同一個原值不論從哪個來源進來都得到
 相同遮罩,所以兩個勒索聚合器對同一宣稱仍可交叉比對(AC-P01)。
 
+受害者名稱(`victimName`)整個換成帶短雜湊的遮罩 `[受害者 已遮蔽#xxxxxx]`,雜湊取自「正規化後」
+的名稱(NFKC、不分大小寫、空白收攏),所以兩個聚合器寫法不同的同一名稱仍得到同一遮罩。同一項目的
+標題、摘要、說明裡出現的該名稱也換成同一遮罩,否則等於沒遮。
+
+**對比對的影響(呼叫端必須遵守)**:遮蔽後的名稱無法再比對監控名單(名稱、別名、網域、
+`victim_aliases`)、無法做兩聚合器的「部分相符」,也看不出是哪家公司。因此:
+  1. 判定一律在記憶體內用原始名稱完成,遮蔽只能發生在寫檔出口(`write_gate`),不得在收集時就先遮;
+  2. 命中監控名單的項目,公司身分由 `matchedCompanies`(監控名單本身就是公開設定)呈現;
+  3. 落地的狀態檔只剩雜湊:下一輪只能做「完全相符」的比對,部分相符與重新比對監控名單做不到。
+
 已發布的內容視為不可逆地公開(R-5),所以本模組必須在任何檔案寫入之前生效;
 實際的寫檔出口在 `collector/write_gate.py`。
 
@@ -13,6 +23,7 @@
 """
 import hashlib
 import re
+import unicodedata
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _HOST = re.compile(
@@ -29,13 +40,23 @@ _NOT_PHONE = re.compile(
     r"\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{4}|\d{1,3}(?:\.\d{1,3}){3}"
     r"|(?:19|20)\d\d\s?[-–]\s?(?:19|20)\d\d")
 
-_LABELS = {"email": "email", "host": "內部主機名", "ip": "內部 IP", "phone": "電話"}
+_LABELS = {"email": "email", "host": "內部主機名", "ip": "內部 IP", "phone": "電話", "victim": "受害者"}
 HASH_LEN = 6
+
+
+def normalize_name(name: str) -> str:
+    """受害者名稱的比對用正規化:NFKC、不分大小寫、空白收攏。非拉丁文字原樣保留。"""
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
 
 
 def _digest(kind: str, raw: str) -> str:
     # 電話只取數字,讓「+886 2 1234 5678」與「+886-2-1234-5678」得到同一個遮罩
-    norm = "".join(c for c in raw if c.isdigit()) if kind == "phone" else raw.lower()
+    if kind == "phone":
+        norm = "".join(c for c in raw if c.isdigit())
+    elif kind == "victim":
+        norm = normalize_name(raw)
+    else:
+        norm = raw.lower()
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:HASH_LEN]
 
 
@@ -67,16 +88,33 @@ def mask_text(text, *, phones: bool = True):
     return out
 
 
+_VICTIM_MASKED = re.compile(r"\[受害者 已遮蔽#[0-9a-f]{%d}\]" % HASH_LEN)
+
+
 def mask_victim_name(name):
-    """受害者名稱:遮蔽其中夾帶的 email、主機名、私有 IP;不遮電話(名稱中的數字多半不是電話)。"""
-    return mask_text(name, phones=False)
+    """受害者名稱整個換成帶短雜湊的遮罩。已是遮罩者原樣回傳(冪等:狀態檔每輪都會重寫)。
+
+    非字串、空白、正規化後為空者原樣回傳(規格 §6.3:空名稱不參與交叉比對)。
+    """
+    if not isinstance(name, str) or not normalize_name(name):
+        return name
+    if _VICTIM_MASKED.fullmatch(name.strip()):
+        return name.strip()
+    return _token("victim", name)
+
+
+def _name_pattern(name: str):
+    parts = [re.escape(p) for p in name.split()]
+    if not parts:
+        return None
+    return re.compile(r"(?<!\w)" + r"\s+".join(parts) + r"(?!\w)", re.I)
 
 
 _DARKWEB_SOURCES = frozenset({"ransomware_live", "ransomlook"})
-_TEXT_FIELDS = (("victimName", mask_victim_name),
-                ("title", lambda s: mask_text(s, phones=False)),
-                ("summary", mask_text),
-                ("description", mask_text))
+# 逐筆網址是 base64(受害者名稱@集團),會原樣洩漏名稱,遮蔽時改回首頁
+_RLIVE_ID_PREFIX = "https://www.ransomware.live/id/"
+_RLIVE_HOME = "https://www.ransomware.live"
+_FREE_TEXT = (("title", False), ("summary", True), ("description", True))
 
 
 def is_darkweb_item(item) -> bool:
@@ -92,7 +130,33 @@ def mask_item(item):
     if not is_darkweb_item(item):
         return item
     out = dict(item)
-    for key, fn in _TEXT_FIELDS:
+    raw_name = out.get("victimName")
+    pattern = None
+    if isinstance(raw_name, str) and normalize_name(raw_name) \
+            and not _VICTIM_MASKED.fullmatch(raw_name.strip()):
+        pattern = _name_pattern(raw_name)
+    mask = mask_victim_name(raw_name)
+    if isinstance(raw_name, str):
+        out["victimName"] = mask
+    if isinstance(out.get("victimNorm"), str) and isinstance(raw_name, str):
+        out["victimNorm"] = mask
+    for key, phones in _FREE_TEXT:
         if isinstance(out.get(key), str):
-            out[key] = fn(out[key])
+            text = out[key]
+            if pattern is not None:
+                text = pattern.sub(mask, text)
+            out[key] = mask_text(text, phones=phones)
+    out = _mask_urls(out)
+    return out
+
+
+def _mask_urls(out):
+    def bad(u):
+        return isinstance(u, str) and u.startswith(_RLIVE_ID_PREFIX)
+
+    if bad(out.get("url")):
+        out["url"] = _RLIVE_HOME
+    if isinstance(out.get("sources"), list):
+        out["sources"] = [dict(s, url=_RLIVE_HOME) if isinstance(s, dict) and bad(s.get("url")) else s
+                          for s in out["sources"]]
     return out

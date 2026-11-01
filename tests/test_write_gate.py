@@ -41,6 +41,13 @@ class WriteGateBehaviourTest(unittest.TestCase):
                     self.assertNotIn(raw, text)
                 self.assertIn("已遮蔽#", text)
 
+    def test_victim_name_never_lands_verbatim(self):
+        item = dict(dirty(), victimName="Acme Semiconductor", title="Acme Semiconductor claimed")
+        write_gate.write_public_json(self.path, [item])
+        text = self.read()
+        self.assertNotIn("Acme Semiconductor", text)
+        self.assertEqual(text.count("受害者 已遮蔽#"), 2)
+
     def test_other_keys_and_non_darkweb_pass_through(self):
         news = {"id": "n", "tags": ["news"], "summary": "ok"}
         write_gate.write_public_json(self.path, {"generatedAt": "t", "items": [news]})
