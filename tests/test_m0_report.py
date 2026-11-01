@@ -64,6 +64,24 @@ class M0ReportTest(unittest.TestCase):
         self.assertGreaterEqual(ev.count("[結束碼 1]"), 4, "直推、刪除、兩種強制推送都應是結束碼 1")
         self.assertIn("ba0349dc4efcba31598be3afda3ab388f0408127", ev)
 
+    def test_l02_bypass_probe_evidence_covers_each_claim(self):
+        """L-02 旁路探針的存檔:每個宣稱都要有對應的原始輸出,且沒有洩漏。"""
+        ev = (ROOT / "reports" / "evidence" / "l02-pull-request-bypass-probe.md").read_text(encoding="utf-8")
+        for needle in ("pull_requests_only",                        # 旁路能力
+                       "Changes must be made through a pull request",  # 直推被拒
+                       "Cannot delete this branch",                   # 刪除被拒
+                       "Cannot force-push to this branch",            # 強制推送被拒
+                       "\"mergeable_state\":\"blocked\"",             # 紅燈
+                       "HTTP/2.0 200 OK",                             # 旁路合併成功
+                       "Pull Request successfully merged",
+                       "\"result\":\"bypass\"",                      # 稽核紀錄
+                       "scratch/pr-head 在遠端的行數: 0",              # 自動刪除分支
+                       "main 與探針開始前完全相同(45b6ecc)"):
+            self.assertIn(needle, ev, f"存檔缺少:{needle}")
+        self.assertGreaterEqual(ev.count("[remote rejected]"), 3, "直推、刪除、強制推送都應被拒")
+        self.assertIn("操作失誤", ev, "第 1 次失敗的嘗試必須如實標註")
+        self.assertNotRegex(ev, r"(?i)ghp_|github_pat_|hc-ping")
+
     def test_probe_table_has_all_five_stages(self):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
