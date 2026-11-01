@@ -14,15 +14,15 @@
 
 ## 1. 結論
 
-**M0 的程式與設定部分達成;驗收清單 10 項中 8 項通過、2 項部分通過,沒有未達成項。建議處理 L-01 後再進入 M1。**
+**M0 的程式與設定部分達成;驗收清單 10 項中 9 項通過、1 項部分通過,沒有未達成項。**(取證後於 15:06 補做 L-01,第 5 項由「部分通過」轉為「通過」。)
 
 | 結果 | 項數 | 項目 |
 |---|---|---|
-| 通過 | 8 | 第 1、2、3、4、6、7、8、10 項 |
-| 部分通過 | 2 | 第 5 項(`INV-45`:缺「直推被拒」的原始紀錄)、第 9 項(`healthchecks.io`:通知功能未驗證) |
+| 通過 | 9 | 第 1、2、3、4、5、6、7、8、10 項 |
+| 部分通過 | 1 | 第 9 項(`healthchecks.io`:通知功能未驗證) |
 | 未達成 | 0 | — |
 
-「部分通過」的兩項都不是做錯了,而是**證據不全**,細節與處理方式見第 5 節。
+「部分通過」的一項不是做錯了,而是**證據不全**:`healthchecks.io` 儀表板只有擁有者看得到,細節與處理方式見第 5 節 L-03。
 
 ## 2. 驗收清單逐項結果
 
@@ -32,7 +32,7 @@
 | 2 | 空內容可通過守門並部署 | 通過 | §3.2 |
 | 3 | `INV-43` 儲存庫 Private,`Pages` 來源是 `Actions` | 通過 | §3.1 |
 | 4 | `INV-44` 個資遮蔽先於任何資料寫入 | 通過 | §3.3 |
-| 5 | `INV-45` `main` 不得直推、合併前驗證必須通過 | **部分通過** | §3.4、L-01、L-02 |
+| 5 | `INV-45` `main` 不得直推、合併前驗證必須通過 | 通過 | §3.4、`reports/evidence/inv45-direct-push-probe.md`;注意 L-02 |
 | 6 | `INV-47` 金鑰不出現在日誌、命令列或網址 | 通過 | §3.5 |
 | 7 | `INV-49` 部署 job 權限僅限三項,不持有跨儲存庫憑證 | 通過 | §3.6 |
 | 8 | `INV-53` 拉取請求驗證不使用機密 | 通過 | §3.7 |
@@ -88,7 +88,7 @@ python3 -m unittest tests.test_pii_masking tests.test_write_gate
 
 **限制(承接到 M1)**:`write_gate` 目前**沒有呼叫端**(收集層尚未建立),「先於任何資料寫入」現在由測試保證,不是由執行中的流程保證。見 L-08。
 
-### 3.4 `INV-45` `main` 不得直推、合併前驗證必須通過(第 5 項:部分通過)
+### 3.4 `INV-45` `main` 不得直推、合併前驗證必須通過(第 5 項:通過)
 
 `main` 目前生效的規則(`gh api repos/.../rules/branches/main`):`deletion`、`non_fast_forward`、`pull_request`、`required_status_checks`(`test`,`integration_id: 15368`)。規則集 `main-require-pr-and-ci`(`26299446`)的旁路:`RepositoryRole 5`(管理員),模式 `always`。
 
@@ -96,8 +96,13 @@ python3 -m unittest tests.test_pii_masking tests.test_write_gate
 |---|---|---|
 | 合併前驗證必須通過 | **已線上實證** | 探針(第 4 節):`test` 失敗時,合併被擋,回 `405 Repository rule violations found — Required status check "test" is failing`。兩次(階段 B、D) |
 | 規則已宣告在 `main` 上 | **已實證** | 上列規則清單;線上定義與倉庫定義檔 `.github/rulesets/main-require-pr-and-ci.json` 逐欄位一致(第 02 張時核對) |
-| **直推被拒的紀錄** | **缺原始紀錄** | 第 02 張當時已用無旁路探針規則集驗證過(直推被拒 `GH013`、刪除與強制推送被拒),但**原始輸出沒有存檔**,本報告不引用未存檔的輸出。見 L-01 |
-| 擁有者能否直推 `main` | **能** | 旁路 `always` 給管理員。這是 `SPEC.md` §10.2 的設計(「旁路只留管理員(緊急修復)」),不是缺陷。見 L-02 |
+| 直推被拒 | **已實證** | 原始輸出:`reports/evidence/inv45-direct-push-probe.md`。同一個提交推到範圍外的 `scratch/ctrl` **成功**(對照組),推到受保護的 `probe/direct` 被拒:`GH013 ... Changes must be made through a pull request` 與 `Required status check "test" is expected` |
+| 刪除被拒 | **已實證** | `git push origin --delete probe/direct` → `Cannot delete this branch` |
+| 強制推送被拒 | **已實證** | `git push --force`(本機提交與遠端歷史無共同祖先)與 `+refspec` 兩種寫法,皆回 `Cannot force-push to this branch`;未測 `--force-with-lease` |
+| 被拒之後遠端沒被改動 | **已實證** | 每次實驗後 `probe/direct` 都仍是 `ba0349d` |
+| 擁有者能否直推 `main` | **能** | 旁路 `always` 給管理員。這是 `SPEC.md` §10.2 的設計(「旁路只留管理員(緊急修復)」),不是缺陷。**所以直推實驗不能在 `main` 上做**——上述被拒的是「規則與 `main` 逐項相同、但無旁路」的臨時規則集(`probe-direct-push`,規則清單以程式比對與 `main-require-pr-and-ci` 逐項相同,已刪除)。見 L-02 |
+
+直推被拒的取證時間為 2026-11-01 15:05(臺北);探針沒有開拉取請求,所以**沒有留下**已關閉的拉取請求或 `refs/pull/N/head`;`main` 全程仍是 `ba0349d`,探針期間沒有部署執行。
 
 ### 3.5 `INV-47` 金鑰不出現在日誌、命令列或網址(第 6 項)
 
@@ -214,11 +219,11 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 
 ## 5. 遺留問題
 
-沒有「無」。共 12 項;**L-01 建議在進入 M1 前處理**,其餘依優先序處理即可。
+沒有「無」。共 12 項,其中 **L-01 已於取證後解決**,待處理 11 項;依優先序處理即可。
 
 | 編號 | 嚴重度 | 問題 | 建議處理 | 誰 |
 |---|---|---|---|---|
-| L-01 | 中 | `INV-45`「直推被拒」缺原始紀錄(第 02 張當時驗證過但未存檔) | 再做一次無旁路探針:建臨時規則集於 `probe/*`,嘗試直推、刪除、強制推送並**存檔輸出**,事後清理。需擁有者同意建立與刪除臨時規則集 | 擁有者同意後由我執行 |
+| L-01 | 已解決 | `INV-45`「直推被拒」缺原始紀錄 | 2026-11-01 15:05 補做:無旁路臨時規則集 + 直推、刪除、強制推送三項實驗與對照組,原始輸出存於 `reports/evidence/inv45-direct-push-probe.md`;已清理,`main` 仍是 `ba0349d` | 已完成 |
 | L-02 | 決策 | 規則集對管理員是 `always` 旁路:擁有者可直推 `main`,也可合併紅燈拉取請求 | `SPEC.md` §10.2 允許。若希望擁有者也受紅燈約束,把旁路模式改為只允許經拉取請求旁路,或移除旁路——這是規則集設定變更與規格決議 | 擁有者 |
 | L-03 | 中 | `healthchecks.io`:新庫沒有每 12 小時的部署,收集器要到 M1;check 已被回報過而開始計時,**16 小時內沒有新部署就會通知你(假警報)**。「停止回報後外部服務確實通知」未驗證 | 建議先在儀表板暫停該 check,M1 排程上線再啟用;用縮短週期的測試 check 驗證通知 | 擁有者(人工) |
 | L-04 | 低 | 第 06 張的兩項驗證只在單元測試與命令列層做過:(1) `TLP:AMBER` 檔案擋下部署未在線上驗證;(2) 真正的 `deploy-pages` 失敗行為未製造 | (1) 拉取請求驗證其實已對真實 `docs/` 跑公開守門(`tests/test_public_gate.py` 的 `test_real_repository_passes`),所以含 `TLP:AMBER` 的 `docs/` 檔案在拉取請求階段就會讓 `test` 變紅,另外發布時守門再擋一次;沿用第 4 節的探針、把階段 B 換成 `docs/` 內含標記的檔案即可線上實證;(2) 由 `needs: deploy` 與工作流程測試鎖住。是否值得線上驗證請擁有者決定 | 擁有者決定 |
@@ -233,8 +238,8 @@ AssertionError: Lists differ: [] != ['動作未以完整 SHA 固定: actions/che
 
 ## 6. 進入 M1 的建議
 
-1. **先處理 L-01**(補直推被拒的紀錄,約一輪探針的成本);驗收清單才能 10 項全過。
-2. **同時決定 L-02、L-03**:前者是治理選擇,後者決定今晚會不會收到假警報。
+1. ~~先處理 L-01~~ 已完成(見 §3.4)。驗收清單目前 9 項通過、1 項部分通過。
+2. **決定 L-02、L-03**:前者是治理選擇,後者決定今晚會不會收到假警報;L-03 還需要擁有者在儀表板操作,是第 9 項能否轉為通過的關鍵。
 3. L-05 的 `delete_branch_on_merge` 建議順手開啟,省去每張票後的分支清理。
 4. M1 開工第一件事:把 `write_public_json` 與 `publisher` 接到真的收集流程(L-06、L-08),並依 `N-7` 實作遮蔽時機(L-09)。
 
@@ -255,6 +260,7 @@ grep -n -E '^permissions:|^    permissions:|^      (contents|pages|id-token):' .
 python3 -m unittest discover -s tests                                     # 全套 246 項
 python3 tools/secret_scan.py && python3 collector/public_gate.py
 gh api $API/pulls/15 --jq '{state,merged,base:.base.ref}'                 # §4
+cat reports/evidence/inv45-direct-push-probe.md                           # §3.4 直推、刪除、強制推送的原始輸出
 gh api $API/actions/permissions --jq '.sha_pinning_required'              # L-05
 ```
 

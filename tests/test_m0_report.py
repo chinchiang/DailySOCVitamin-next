@@ -53,6 +53,17 @@ class M0ReportTest(unittest.TestCase):
         self.assertEqual(passed + partial, len(CHECKLIST))
         self.assertIn(f"{len(CHECKLIST)} 項中 {passed} 項通過、{partial} 項部分通過", self.text)
 
+    def test_inv45_evidence_file_exists_and_covers_the_three_attempts(self):
+        """第 5 項宣稱通過,所以原始輸出必須在,且三種嘗試與對照組都有被拒或成功的紀錄。"""
+        ev = (ROOT / "reports" / "evidence" / "inv45-direct-push-probe.md").read_text(encoding="utf-8")
+        self.assertIn("reports/evidence/inv45-direct-push-probe.md", self.text)
+        for needle in ("對照組:推送到 scratch/ctrl", "[new branch]", "實驗 1:直推 probe/direct",
+                       "Changes must be made through a pull request", "Cannot delete this branch",
+                       "Cannot force-push to this branch", "GH013", "[remote rejected]"):
+            self.assertIn(needle, ev, f"存檔缺少:{needle}")
+        self.assertGreaterEqual(ev.count("[結束碼 1]"), 4, "直推、刪除、兩種強制推送都應是結束碼 1")
+        self.assertIn("ba0349dc4efcba31598be3afda3ab388f0408127", ev)
+
     def test_probe_table_has_all_five_stages(self):
         for stage in ("A 對照", "B 實驗", "C 復原", "D 實驗", "E 復原"):
             self.assertIn(f"| {stage} |", self.text)
