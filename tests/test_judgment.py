@@ -10,10 +10,12 @@ sys.path.insert(0, str(ROOT))
 
 from collector import judgment as jd  # noqa: E402
 from collector.judgment import JudgmentContext, judge_tags  # noqa: E402
+from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 
 WL = Watchlist.load()
-CTX = JudgmentContext(WL)
+EMPTY_LEDGER = Ledger({})
+CTX = JudgmentContext(WL, EMPTY_LEDGER)
 
 
 def news(title, summary=None, **extra):
@@ -37,7 +39,7 @@ def ids(companies):
 
 class ContextTest(unittest.TestCase):
     def test_a_round_has_exactly_one_watchlist_shared_by_prefilter_and_judgment(self):
-        ctx = JudgmentContext(Watchlist.load())
+        ctx = JudgmentContext(Watchlist.load(), EMPTY_LEDGER)
         calls = []
         real = ctx.watchlist.match
 
@@ -53,7 +55,7 @@ class ContextTest(unittest.TestCase):
         other = JudgmentContext(Watchlist({"schemaVersion": 1, "groups": [
             {"id": "g", "kpiKey": "k", "zh": "群", "en": "G", "subsectors": [], "companies": [
                 {"id": "zeta", "zh": "澤塔", "en": "Zeta", "aliases_zh": [], "aliases_en": ["zeta"], "domains": []}]}],
-            "keywords": {"sector": {}, "msft": [], "taiwan": [], "ransom": ["ransomware"], "ot": [], "edge": []}}))
+            "keywords": {"sector": {}, "msft": [], "taiwan": [], "ransom": ["ransomware"], "ot": [], "edge": []}}), EMPTY_LEDGER)
         self.assertEqual(ids(judge_tags(news("Quanta hit by ransomware"), other)["matchedCompanies"]), [])
         self.assertEqual(ids(judge_tags(news("Zeta hit by ransomware"), other)["matchedCompanies"]), ["zeta"])
         self.assertTrue(jd.news_relevant("Quanta breached by hackers", ctx.watchlist))
@@ -118,7 +120,7 @@ class AttributionTest(unittest.TestCase):
             {"id": f"c{n}", "zh": f"公司{n}", "en": f"Corp{n}", "aliases_zh": [], "aliases_en": [f"corp{n}"], "domains": []}]}
             for n in (8, 3, 6, 1, 7, 2, 5, 4)]
         ctx = JudgmentContext(Watchlist({"schemaVersion": 1, "groups": groups, "keywords": {
-            "sector": {}, "msft": [], "taiwan": [], "ransom": ["ransomware"], "ot": [], "edge": []}}))
+            "sector": {}, "msft": [], "taiwan": [], "ransom": ["ransomware"], "ot": [], "edge": []}}), EMPTY_LEDGER)
         text = " ".join(f"corp{n}" for n in (8, 3, 6, 1, 7, 2, 5, 4)) + " ransomware"
         self.assertEqual(judge_tags(news(text), ctx)["sectors"], [f"g{n}" for n in range(1, 9)])
 

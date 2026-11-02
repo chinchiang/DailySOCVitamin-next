@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 
 from collector import claims
+from collector.source_ledger import Ledger
 from collector.watchlist import Watchlist
 
 # 衍生標籤:重判時剝除;來源預設標籤(`sourceTags`)與去重時併入的標籤不得剝除。
@@ -23,8 +24,11 @@ CHINA_MARKERS = ("in china", "china-based", "chinese company", "位於中國", "
 
 @dataclass(frozen=True)
 class JudgmentContext:
-    """一輪判定的脈絡。`watchlist` 是這一輪唯一的一份名單。"""
+    """一輪判定的脈絡。`watchlist` 是這一輪唯一的一份名單;`ledger` 是一輪開始時讀成的來源帳快照(§6.4.1)。
+
+    兩者都必填:漏傳來源帳不能默默退成空帳(INV-50 的精神:缺私有輸入就該中止,而不是照樣發布)。"""
     watchlist: Watchlist
+    ledger: Ledger
 
 
 # ── 資安語意與新聞預先過濾 ────────────────────────────────────────────────
@@ -114,14 +118,27 @@ def victim_semantics(text):
 
 # ── 臺灣關聯 ──────────────────────────────────────────────────────────────
 
+def china_vs_taiwan(text, ctx):
+    """回傳 `(內文含中國企業字樣, 內文含臺灣關鍵字)`。"""
+    return any(m in text.lower() for m in CHINA_MARKERS), bool(ctx.watchlist.kw_hit(text, "taiwan"))
+
+
+def country_conflict(victim_country, text_china, taiwan_keyword):
+    """國別矛盾的內文部分:來源標受害者在臺灣,內文卻明寫中國企業,又無臺灣關鍵字(§6.4.2、決議 D-3)。
+
+    評鑑還要另外確認「未命中監控名單、無獨立確認」才評 5;臺灣關聯只需要這一段。"""
+    return victim_country == "TW" and bool(text_china) and not taiwan_keyword
+
+
 def country_tw(item, text, ctx):
     """來源標記的受害者國別為臺灣,且內文未明寫為中國企業(與內文矛盾時不採信)。"""
     if item.get("victimCountry") != "TW":
         return False
-    return not (any(m in text.lower() for m in CHINA_MARKERS) and not ctx.watchlist.kw_hit(text, "taiwan"))
+    china, taiwan = china_vs_taiwan(text, ctx)
+    return not country_conflict("TW", china, taiwan)
 
 
-def _text_of(item):
+def item_text(item):
     return " ".join([item.get("title") or "", item.get("summary") or "", item.get("assets") or ""])
 
 
@@ -131,7 +148,7 @@ def taiwan_content(item, ctx):
     TWCERT/CC TVN 漏洞公告收錄的就是臺灣廠商產品,依定義涉臺;資安新聞頻道(轉載)則須看內容。"""
     if item.get("sourceKey") == "twcert":
         return True
-    text = _text_of(item)
+    text = item_text(item)
     return bool(ctx.watchlist.kw_hit(text, "taiwan") or item.get("matchedCompanies") or country_tw(item, text, ctx))
 
 
@@ -164,7 +181,7 @@ def attribute_companies(item, ctx):
         return ctx.watchlist.match(item["victimName"], victim=True)
     if "darkweb" in (item.get("tags") or []):
         return ctx.watchlist.match(item.get("title") or "")       # 空白的受害者名稱:只看標題,不退回摘要
-    return ctx.watchlist.match(_text_of(item))
+    return ctx.watchlist.match(item_text(item))
 
 
 def victim_companies(item, ctx):
@@ -183,7 +200,7 @@ def victim_sectors(item, ctx):
     """產業別(KPI 用):只取受害公司與產業關鍵字,不取順帶提及者。回傳排序後的群組 id 清單。
 
     「Foxconn hit by ransomware」摘要順帶提到 Quanta 時,產業別只有 electronics,不得同時計入 big5。"""
-    text = _text_of(item)
+    text = item_text(item)
     keyword_sectors = set(ctx.watchlist.sector_match(text, tw=country_tw(item, text, ctx)))
     return sorted({c["sector"] for c in victim_companies(item, ctx)} | keyword_sectors)
 
@@ -193,7 +210,7 @@ def judge_tags(item, ctx):
     it = dict(item)
     it["tags"] = list(item.get("tags") or [])
     title = it.get("title") or ""
-    text = _text_of(it)
+    text = item_text(it)
     wl = ctx.watchlist
     it["matchedCompanies"] = attribute_companies(it, ctx)
     tw_country = country_tw(it, text, ctx)
