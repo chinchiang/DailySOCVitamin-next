@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "_README": "人工確認清單(私有,不發布)。leak-site 與媒體轉述的宣稱預設是 P1 待驗證,唯有在此登錄『真正獨立』的證據,才會升為 P0。確認狀態每輪自本檔重新導出;撤回請改 status 並補 retracted_reason 與 retracted_at,不得刪列。變更請經拉取請求。",
+  "_TEMPLATE": {
+    "match": {"company": "公司名(監控名單的正式名、別名或 id)", "group": "勒索集團(選填)"},
+    "status": "confirmed",
+    "evidence_type": "VICTIM_STATEMENT | REGULATOR | LAW_ENFORCEMENT | INDEPENDENT_REPORTING",
+    "evidence_urls": ["https://受害者官網公告或主管機關公告"],
+    "confirmed_at": "2026-08-11T09:00:00+08:00",
+    "confirmed_by": "CSIRT-A1",
+    "note": "簡述確認依據(不公開)"
+  },
+  "_RETRACTION_TEMPLATE": {
+    "說明": "撤回時沿用原列的 match / evidence_* / confirmed_at,只改 status 並補下列兩欄",
+    "status": "retracted",
+    "retracted_reason": "撤回理由(不公開)",
+    "retracted_at": "2026-08-20T10:00:00+08:00"
+  },
+  "confirmations": []
+}
