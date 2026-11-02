@@ -1,0 +1,42 @@
+{
+  "confirmations": [
+    {
+      "match": {"company": "英業達", "group": "qilin"},
+      "status": "confirmed",
+      "evidence_type": "VICTIM_STATEMENT",
+      "evidence_urls": ["https://example.com/statement"],
+      "confirmed_at": "2026-08-11T09:00:00+08:00",
+      "confirmed_by": "CSIRT-A1"
+    },
+    {
+      "match": {"company": "英業達"},
+      "status": "confirmed",
+      "evidence_type": "REGULATOR",
+      "evidence_urls": ["https://example.com/regulator"],
+      "confirmed_at": "2026-08-11T09:00:00+08:00",
+      "confirmed_by": "CSIRT-A1"
+    }
+  ],
+  "sourceStatus": {"cisa_kev": "ok", "twcert": "ok", "threatfox": "error"},
+  "items": [
+    {"id": "kev-ransom", "title": "CVE-2024-0001 Acme flaw", "summary": "Exploited in the wild", "url": "https://x.example/kev-ransom", "assets": "", "tags": ["kev", "vuln"], "sourceKey": "cisa_kev", "tier": 1, "kevRansom": true, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "kev-edge", "title": "SSL VPN flaw CVE-2024-0002", "summary": "Exploited in the wild", "url": "https://x.example/kev-edge", "assets": "", "tags": ["kev", "vuln"], "sourceKey": "cisa_kev", "tier": 1, "kevRansom": false, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "exploited-1", "title": "Acme flaw", "summary": "exploited per EUVD", "url": "https://x.example/exploited", "assets": "", "tags": ["exploited", "vuln"], "sourceKey": "euvd", "tier": 1, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "leak-confirmed", "title": "Inventec — claimed by qilin", "summary": "", "url": "https://r.example/leak-confirmed", "assets": "", "tags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomware_live", "tier": 5, "victimName": "Inventec", "group": "qilin", "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "leak-verify", "title": "Foxconn — claimed by play", "summary": "", "url": "https://r.example/leak-verify", "assets": "", "tags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomware_live", "tier": 5, "victimName": "Foxconn", "group": "play", "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "incident-confirmed", "title": "Inventec hit by ransomware attack", "summary": "Inventec hit by ransomware attack", "url": "https://n.example/incident-confirmed", "assets": "", "tags": [], "sourceKey": "twcert", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "watch-hit", "title": "Foxconn hit by ransomware attack", "summary": "Foxconn hit by ransomware attack", "url": "https://n.example/watch-hit", "assets": "", "tags": [], "sourceKey": "twcert", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "watch-vuln", "title": "ASUS router vulnerability CVE-2025-3001 lets attackers take over devices", "summary": "ASUS router vulnerability CVE-2025-3001 lets attackers take over devices", "url": "https://n.example/watch-vuln", "assets": "", "tags": [], "sourceKey": "news_bleeping", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "unverified-claim", "title": "UnknownCorp — claimed by qilin", "summary": "", "url": "https://r.example/unverified", "assets": "", "tags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomlook", "tier": 5, "victimName": "UnknownCorp", "group": "qilin", "corroboration": 1, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "epss-high", "title": "Some product update", "summary": "Some product update", "url": "https://n.example/epss-high", "assets": "", "tags": [], "sourceKey": "news_bleeping", "tier": 6, "epss": 0.6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "epss-just-below", "title": "Some product update", "summary": "Some product update", "url": "https://n.example/epss-low", "assets": "", "tags": [], "sourceKey": "news_bleeping", "tier": 6, "epss": 0.49, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "cvss-edge", "title": "SSL VPN flaw CVE-2025-1001", "summary": "SSL VPN flaw CVE-2025-1001", "url": "https://n.example/cvss-edge", "assets": "", "tags": [], "sourceKey": "news_bleeping", "tier": 6, "cvss": 9.5, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "tvn-critical", "title": "某廠牌設備存在重大漏洞 CVE-2025-2001", "summary": "某廠牌設備存在重大漏洞 CVE-2025-2001", "url": "https://n.example/tvn", "assets": "", "tags": [], "sourceKey": "twcert", "tier": 6, "cvss": 9.1, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "ot-advisory", "title": "SCADA controller advisory for several vendors", "summary": "SCADA controller advisory for several vendors", "url": "https://n.example/ot", "assets": "", "tags": ["ot"], "sourceKey": "cisa_ics", "tier": 4, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "tw-ransom", "title": "Ransomware gang hits Taiwanese logistics firm", "summary": "Ransomware gang hits Taiwanese logistics firm", "url": "https://n.example/tw-ransom", "assets": "", "tags": [], "sourceKey": "news_therecord", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "research", "title": "A deep dive into packer internals", "summary": "A deep dive into packer internals", "url": "https://n.example/research", "assets": "", "tags": [], "sourceKey": "research_unit42", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "credential", "title": "Credential stuffing wave against SSO portals", "summary": "Credential stuffing wave against SSO portals", "url": "https://n.example/credential", "assets": "", "tags": ["credential"], "sourceKey": "news_bleeping", "tier": 6, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "ioc-otx", "title": "OTX IOC summary", "summary": "Daily summary of indicators", "url": "https://n.example/ioc-otx", "assets": "", "tags": ["ioc", "summary"], "sourceKey": "otx", "tier": 4, "date": "2026-08-11T01:00:00+00:00"},
+    {"id": "ioc-threatfox", "title": "ThreatFox IOC summary", "summary": "Daily summary of indicators", "url": "https://n.example/ioc-threatfox", "assets": "", "tags": ["ioc", "summary"], "sourceKey": "threatfox", "tier": 4, "iocStats": {"total": 10, "byType": {}, "c2HighConfidence": 3}, "date": "2026-08-11T01:00:00+00:00"}
+  ]
+}
