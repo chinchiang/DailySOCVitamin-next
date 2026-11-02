@@ -396,6 +396,17 @@ SPEC_CONFIRMATION = {
 }
 
 
+class FallbackRowTest(unittest.TestCase):
+    """附錄 E:`priorityRules` 保底列(`R-RESEARCH`)的 `when` 寫 `otherwise`,與 admiralty、assessment、sop 各節一致。"""
+
+    def test_golden_fallback_row_says_otherwise(self):
+        last = load_golden()["priorityRules"][-1]
+        self.assertEqual((last["id"], last["when"]), ("R-RESEARCH", "otherwise"))
+
+    def test_code_table_says_otherwise_too(self):
+        self.assertEqual(rt.serialize()["priorityRules"][-1]["when"], "otherwise")
+
+
 class ConfirmationSectionTest(unittest.TestCase):
     def test_golden_confirmation_section_is_appendix_e(self):
         self.assertEqual(load_golden()["confirmation"], SPEC_CONFIRMATION)
