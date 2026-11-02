@@ -5,6 +5,9 @@ name: Validate methodology rules
 # 它們會在持有機密的環境執行 PR 帶入的程式。
 on:
   pull_request:
+    # 指定 types 會蓋掉預設值,所以四個都要列;edited 讓作者改了說明內文之後檢查會重跑
+    # (「重新執行」沿用舊的事件內容,會讀到舊的說明內文)。
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -29,6 +32,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # 完整歷史:規則變更紀律檢查要比對基準分支(origin/main),而 persist-credentials: false 之後無法再抓取。
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -37,3 +42,11 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Python syntax checks
         run: python -m compileall -q tests
+      # 規則變更紀律(SPEC §6.13):只在拉取請求事件執行。基準分支名用執行環境自動提供的 GITHUB_BASE_REF,
+      # 說明內文讀事件檔(GITHUB_EVENT_PATH);不用表達式取用事件內容——PR 標題、說明內文、分支名是不可信輸入。
+      - name: Golden file version discipline (AC-C08)
+        if: github.event_name == 'pull_request'
+        run: python -m collector.rule_discipline golden --base-ref "origin/$GITHUB_BASE_REF"
+      - name: Rule-change PR body (AC-C01, AC-C09)
+        if: github.event_name == 'pull_request'
+        run: python -m collector.rule_discipline body --event "$GITHUB_EVENT_PATH" --base-ref "origin/$GITHUB_BASE_REF"

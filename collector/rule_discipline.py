@@ -6,14 +6,21 @@
 
 用法(在儲存庫根目錄執行):
     python3 -B -m collector.rule_discipline golden --base-ref origin/main [--golden tests/golden/rules-table.json]
-結束碼: 0 通過; 1 有問題(逐行印在標準輸出); 2 用法錯誤、新版黃金檔不存在,或基準參照不存在。
+    python3 -B -m collector.rule_discipline body --event "$GITHUB_EVENT_PATH" --base-ref origin/main
+結束碼: 0 通過(或不適用); 1 有問題(逐行印在標準輸出); 2 用法錯誤、檔案不存在、事件檔不是拉取請求事件,或基準參照不存在。
 基準參照裡沒有黃金檔視為「首次加入」,只檢查新版的版本格式。
+
+說明內文檢查(`body`)只在改動判定層檔案(`JUDGMENT_FILES`)時適用:說明內文要有「變更內容」「還原方式」
+「連帶影響的項目」三節,並附一行 `回放差異筆數:N`(N 等於 `collector.replay` 實際輸出;基準版無法比對時寫
+`回放差異筆數:無法比對`)。說明內文取自事件內容檔,不經過 API、也不經過 shell 表達式,所以不需要任何權限
+且沒有指令注入的風險。
 """
 import argparse
 import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 DEFAULT_GOLDEN = "tests/golden/rules-table.json"
@@ -74,23 +81,92 @@ def version_problems(base_text, head_text):
     return []
 
 
+# 判定層相關檔案(§6.13 的適用範圍):改動它們的拉取請求,說明內文要附變更內容、還原方式、連帶影響與回放差異筆數
+JUDGMENT_FILES = frozenset({
+    "collector/rules_table.py", "collector/admiralty.py", "collector/priority.py", "collector/sop.py",
+    "collector/assessment.py", "collector/confirmations.py", "collector/judgment.py", "collector/claims.py",
+    "collector/judge_chain.py", "tests/golden/rules-table.json",
+})
+SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
+COUNT_PREFIX = "回放差異筆數"
+UNAVAILABLE_TEXT = "無法比對"
+_HEADING = re.compile(r"#{1,6}[ \t]+(\S.*?)[ \t]*")
+_COUNT_LINE = re.compile(COUNT_PREFIX + r"[:：][ \t]*(\d+|" + UNAVAILABLE_TEXT + r")[ \t]*")
+
+
+def changed_judgment_files(paths):
+    """變更檔案清單 → 其中屬於判定層的檔案(排序)。"""
+    return sorted(path for path in set(paths) if path in JUDGMENT_FILES)
+
+
+def _sections(body):
+    """說明內文 → `{標題: 內容}`。標題是 1~6 個 `#` 開頭的行;程式碼區塊(```)裡的行一律是內容,不是標題。"""
+    sections, current, in_fence = {}, None, False
+    for line in body.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence:
+            heading = _HEADING.fullmatch(line)
+            if heading:
+                current = heading.group(1)
+                sections.setdefault(current, "")
+                continue
+        if current is not None:
+            sections[current] += line + "\n"
+    return sections
+
+
+def _content_without_count_line(content):
+    return "\n".join(line for line in content.splitlines() if not line.startswith(COUNT_PREFIX))
+
+
+def _actual_count(result):
+    return UNAVAILABLE_TEXT if "unavailable" in result else str(result["count"])
+
+
+def body_problems(body, changed_files, get_replay):
+    """拉取請求說明內文檢查(AC-C01、AC-C09)。沒改到判定層檔案就不適用(回傳空清單,也不執行回放)。
+
+    `get_replay` 是不帶參數的函式,回傳 `replay.replay()` 的結果;只在適用時才呼叫一次。"""
+    if not changed_judgment_files(changed_files):
+        return []
+    text = body if isinstance(body, str) else ""
+    problems = []
+    sections = _sections(text)
+    for name in SECTIONS:
+        if name not in sections:
+            problems.append(f"說明內文缺少「{name}」一節(標題要寫成 ## {name})")
+        elif not _content_without_count_line(sections[name]).strip():       # 緊接在最後一節下面的筆數行不算內容
+            problems.append(f"「{name}」一節沒有內容")
+    actual = _actual_count(get_replay())
+    lines = [line for line in text.splitlines() if line.startswith(COUNT_PREFIX)]
+    if not lines:
+        problems.append(f"說明內文缺少 `{COUNT_PREFIX}:N` 這一行(貼上 `python3 -B -m collector.replay --base-ref origin/main` 輸出的第一行)")
+    elif len(lines) > 1:
+        problems.append(f"`{COUNT_PREFIX}` 出現 {len(lines)} 行,必須恰好一行")
+    else:
+        matched = _COUNT_LINE.fullmatch(lines[0])
+        if not matched:
+            problems.append(f"`{COUNT_PREFIX}` 這一行格式不合法:{lines[0]!r}(要寫成 {COUNT_PREFIX}:數字 或 {COUNT_PREFIX}:{UNAVAILABLE_TEXT})")
+        elif matched.group(1) != actual:
+            problems.append(f"說明內文宣告的回放差異筆數是 {matched.group(1)},工具實際輸出 {actual}")
+    return problems
+
+
 def _git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8")
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m collector.rule_discipline", description="規則變更紀律檢查")
-    sub = parser.add_subparsers(dest="command", required=True)
-    golden = sub.add_parser("golden", help="黃金檔版本紀律(AC-C08)")
-    golden.add_argument("--base-ref", required=True, help="基準 git 參照(例如 origin/main)")
-    golden.add_argument("--golden", default=DEFAULT_GOLDEN, help="黃金檔路徑(相對於目前目錄)")
-    args = parser.parse_args(argv)
+def _ref_exists(ref):
+    return _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode == 0
 
+
+def _golden_command(args):
     head_path = Path(args.golden)
     if not head_path.is_file():
         print(f"找不到新版黃金檔 {args.golden}", file=sys.stderr)
         return 2
-    if _git("rev-parse", "--verify", "--quiet", f"{args.base_ref}^{{commit}}").returncode != 0:
+    if not _ref_exists(args.base_ref):
         print(f"基準參照 {args.base_ref!r} 不存在(持續整合要先 fetch,或檢查名稱)", file=sys.stderr)
         return 2
     shown = _git("show", f"{args.base_ref}:./{args.golden}")
@@ -103,6 +179,62 @@ def main(argv=None):
         return 1
     print("黃金檔版本紀律檢查通過")
     return 0
+
+
+def _body_command(args):
+    try:
+        event = json.loads(Path(args.event).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"讀不到事件檔 {args.event}:{exc}", file=sys.stderr)
+        return 2
+    pull_request = event.get("pull_request") if isinstance(event, dict) else None
+    if not isinstance(pull_request, dict):
+        print("事件內容沒有 pull_request:這個檢查只用於拉取請求事件(工作流程步驟要加 if 守衛)", file=sys.stderr)
+        return 2
+    if not _ref_exists(args.base_ref):
+        print(f"基準參照 {args.base_ref!r} 不存在(持續整合要先 fetch,或檢查名稱)", file=sys.stderr)
+        return 2
+    diff = _git("diff", "--name-only", "-z", f"{args.base_ref}...HEAD")        # -z:中文檔名不被引號轉義
+    if diff.returncode != 0:
+        print(f"無法列出 {args.base_ref}...HEAD 的變更檔案:{diff.stderr.strip()}", file=sys.stderr)
+        return 2
+    changed = [name for name in diff.stdout.split("\0") if name]
+    head_root = Path.cwd()
+    inputs = args.inputs or str(head_root / "tests" / "fixtures" / "replay_inputs.json")
+    shown = {}
+
+    def get_replay():
+        from collector import replay                    # 延後匯入:只有適用時才需要,golden 子命令不依賴它
+        with tempfile.TemporaryDirectory() as tmp:
+            result = replay.replay(inputs, replay.export_ref(head_root, args.base_ref, tmp), head_root)
+        shown["report"] = replay.format_report(result).splitlines()[0]
+        return result
+
+    problems = body_problems(pull_request.get("body"), changed, get_replay)
+    if problems:
+        print("說明內文檢查失敗:")
+        for problem in problems:
+            print(f"- {problem}")
+        return 1
+    if not changed_judgment_files(changed):
+        print("未改動判定層檔案,不適用說明內文檢查")
+    else:
+        print(f"說明內文檢查通過({shown['report']})")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python -m collector.rule_discipline", description="規則變更紀律檢查")
+    sub = parser.add_subparsers(dest="command", required=True)
+    golden = sub.add_parser("golden", help="黃金檔版本紀律(AC-C08)")
+    golden.add_argument("--base-ref", required=True, help="基準 git 參照(例如 origin/main)")
+    golden.add_argument("--golden", default=DEFAULT_GOLDEN, help="黃金檔路徑(相對於目前目錄)")
+    body = sub.add_parser("body", help="規則變更的拉取請求說明內文(AC-C01、AC-C09)")
+    body.add_argument("--event", required=True, help="GitHub 事件內容檔(工作流程的 $GITHUB_EVENT_PATH)")
+    body.add_argument("--base-ref", required=True, help="基準 git 參照(例如 origin/main)")
+    body.add_argument("--inputs", help="回放用的固定輸入(預設 tests/fixtures/replay_inputs.json)")
+    args = parser.parse_args(argv)
+    return _golden_command(args) if args.command == "golden" else _body_command(args)
 
 
 if __name__ == "__main__":
