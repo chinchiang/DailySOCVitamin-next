@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-02c",
+  "rulesVersion": "2026-11-02d",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -924,9 +924,428 @@
       "4-6": "unverified"
     }
   },
-  "assessment": [],
-  "sop": [],
+  "assessment": {
+    "confLevel": [
+      {
+        "order": 1,
+        "when": "cred = 1",
+        "result": "高",
+        "probe": {
+          "cred": 1,
+          "rel": "D"
+        }
+      },
+      {
+        "order": 2,
+        "when": "cred = 2 AND rel IN (A, B)",
+        "result": "高",
+        "probe": {
+          "cred": 2,
+          "rel": "B"
+        }
+      },
+      {
+        "order": 3,
+        "when": "cred = 3 AND rel IN (A, B, C)",
+        "result": "中",
+        "probe": {
+          "cred": 3,
+          "rel": "C"
+        }
+      },
+      {
+        "order": 4,
+        "when": "otherwise",
+        "result": "低",
+        "probe": {
+          "cred": 3,
+          "rel": "D"
+        }
+      }
+    ],
+    "verify": [
+      {
+        "order": 1,
+        "when": "cred <= 2",
+        "result": "已核實",
+        "probe": {
+          "cred": 2
+        }
+      },
+      {
+        "order": 2,
+        "when": "cred = 3",
+        "result": "需人工覆核",
+        "probe": {
+          "cred": 3
+        }
+      },
+      {
+        "order": 3,
+        "when": "otherwise",
+        "result": "未核實",
+        "probe": {
+          "cred": 5
+        }
+      }
+    ],
+    "twLevel": [
+      {
+        "order": 1,
+        "when": "matchedCompanies",
+        "result": "高",
+        "probe": {
+          "matchedCompanies": [
+            "c1"
+          ]
+        }
+      },
+      {
+        "order": 2,
+        "when": "sourceKey = twcert",
+        "result": "高",
+        "probe": {
+          "sourceKey": "twcert"
+        }
+      },
+      {
+        "order": 3,
+        "when": "victimCountry = TW AND NOT country_contradiction",
+        "result": "高",
+        "probe": {
+          "victimCountry": "TW",
+          "textChina": false
+        },
+        "negativeProbes": [
+          {
+            "probe": {
+              "victimCountry": "TW",
+              "textChina": true
+            },
+            "expect": "無"
+          }
+        ],
+        "note": "決議 V-1:舊實作直接看 victimCountry"
+      },
+      {
+        "order": 4,
+        "when": "taiwan_content",
+        "result": "中",
+        "probe": {
+          "taiwanContent": true
+        }
+      },
+      {
+        "order": 5,
+        "when": "sourceKey = twcert_news",
+        "result": "低",
+        "probe": {
+          "sourceKey": "twcert_news"
+        }
+      },
+      {
+        "order": 6,
+        "when": "taiwan tag",
+        "result": "中",
+        "probe": {
+          "tags": [
+            "taiwan"
+          ]
+        }
+      },
+      {
+        "order": 7,
+        "when": "sectors",
+        "result": "低",
+        "probe": {
+          "sectors": [
+            "semiconductor"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "when": "otherwise",
+        "result": "無",
+        "probe": {}
+      }
+    ],
+    "action": [
+      {
+        "order": 1,
+        "when": "priorityRule = R-COMPANY-VERIFY",
+        "result": "2h 內複查(不得宣告遭入侵)",
+        "probe": {
+          "priorityRule": "R-COMPANY-VERIFY",
+          "priority": "P1"
+        }
+      },
+      {
+        "order": 2,
+        "when": "sopCode IN (T-04, T-06)",
+        "result": "建議納入日報",
+        "probe": {
+          "sopCode": "T-04",
+          "priority": "P3",
+          "cred": 3,
+          "twLevel": "無"
+        },
+        "note": "決議 V-1"
+      },
+      {
+        "order": 3,
+        "when": "priority = P0",
+        "result": "建議立即告警",
+        "probe": {
+          "priority": "P0"
+        }
+      },
+      {
+        "order": 4,
+        "when": "priority = P1",
+        "result": "建議納入日報",
+        "probe": {
+          "priority": "P1"
+        }
+      },
+      {
+        "order": 5,
+        "when": "priority = P2 AND (twLevel IN (高, 中) OR kev)",
+        "result": "建議納入日報",
+        "probe": {
+          "priority": "P2",
+          "twLevel": "高",
+          "tags": []
+        }
+      },
+      {
+        "order": 6,
+        "when": "priority = P2 AND cred >= 3",
+        "result": "需交叉驗證",
+        "probe": {
+          "priority": "P2",
+          "twLevel": "無",
+          "tags": [],
+          "cred": 3
+        }
+      },
+      {
+        "order": 7,
+        "when": "priority = P2",
+        "result": "僅記錄",
+        "probe": {
+          "priority": "P2",
+          "twLevel": "無",
+          "tags": [],
+          "cred": 2
+        }
+      },
+      {
+        "order": 8,
+        "when": "priority = P3 AND cred >= 4",
+        "result": "需交叉驗證",
+        "probe": {
+          "priority": "P3",
+          "cred": 4,
+          "sopCode": "HUNT"
+        }
+      },
+      {
+        "order": 9,
+        "when": "otherwise",
+        "result": "僅記錄",
+        "probe": {
+          "priority": "P3",
+          "cred": 3,
+          "sopCode": "HUNT"
+        }
+      }
+    ],
+    "srcHealth": [
+      {
+        "order": 1,
+        "when": "sourceStatus IN (ok, derived) OR unknown",
+        "result": "OK",
+        "probe": {
+          "sourceStatus": "ok"
+        }
+      },
+      {
+        "order": 2,
+        "when": "sourceStatus = unconfigured",
+        "result": "Not configured",
+        "probe": {
+          "sourceStatus": "unconfigured"
+        }
+      },
+      {
+        "order": 3,
+        "when": "otherwise",
+        "result": "Error",
+        "probe": {
+          "sourceStatus": "error"
+        }
+      }
+    ]
+  },
+  "sop": [
+    {
+      "order": 1,
+      "when": "priorityRule = R-COMPANY-VERIFY",
+      "code": "T-05-VERIFY",
+      "owner": "CSIRT / CTI 分析師",
+      "sla": "2h 複查",
+      "probe": {
+        "priorityRule": "R-COMPANY-VERIFY"
+      }
+    },
+    {
+      "order": 2,
+      "when": "kev AND edge_keywords hit (title + assets)",
+      "code": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "kev"
+        ],
+        "edgeKeywordHit": true
+      }
+    },
+    {
+      "order": 3,
+      "when": "ot AND (kev OR tier IN (1, 4))",
+      "code": "T-02",
+      "owner": "OT 據點資安窗口",
+      "sla": "24h 評估 / 72h 落地",
+      "probe": {
+        "tags": [
+          "ot"
+        ],
+        "tier": 4
+      }
+    },
+    {
+      "order": 4,
+      "when": "credential",
+      "code": "T-03",
+      "owner": "SOC / IAM",
+      "sla": "4h",
+      "status": "dormant",
+      "probe": {
+        "tags": [
+          "credential"
+        ]
+      }
+    },
+    {
+      "order": 5,
+      "when": "matchedCompanies OR (ransom AND taiwan)",
+      "code": "T-05",
+      "owner": "CSIRT",
+      "sla": "24h",
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ]
+      },
+      "memberProbes": [
+        {
+          "tags": [
+            "ransom",
+            "taiwan"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 6,
+      "when": "kev",
+      "code": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "kev"
+        ]
+      }
+    },
+    {
+      "order": 7,
+      "when": "darkweb",
+      "code": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "darkweb"
+        ]
+      }
+    },
+    {
+      "order": 8,
+      "when": "ioc AND sourceKey = threatfox AND iocStats.c2HighConfidence > 0",
+      "code": "T-06",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "ioc"
+        ],
+        "sourceKey": "threatfox",
+        "iocStats": {
+          "c2HighConfidence": 3
+        }
+      },
+      "note": "決議 D-2、D-6"
+    },
+    {
+      "order": 9,
+      "when": "ioc",
+      "code": "T-04",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "ioc"
+        ],
+        "sourceKey": "otx"
+      },
+      "memberProbes": [
+        {
+          "tags": [
+            "ioc"
+          ],
+          "sourceKey": "threatfox",
+          "iocStats": {
+            "c2HighConfidence": 0
+          }
+        },
+        {
+          "tags": [
+            "ioc"
+          ],
+          "sourceKey": "threatfox"
+        }
+      ],
+      "note": "決議 D-2、D-6"
+    },
+    {
+      "order": 10,
+      "when": "otherwise",
+      "code": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "probe": {
+        "tags": []
+      }
+    }
+  ],
   "kpiClassification": [],
   "transition": [],
-  "confirmation": []
+  "confirmation": [],
+  "reservedSopCodes": [
+    "T-07",
+    "T-08"
+  ]
 }

@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import admiralty, rules_table as rt  # noqa: E402
+from collector import admiralty, assessment, sop, rules_table as rt  # noqa: E402
 from collector import judgment as jd  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
@@ -61,7 +61,7 @@ def probe_problems(golden, evaluate):
     problems = []
     for name in rt.SECTIONS:
         rows = golden.get(name) or []
-        if name not in ("priorityRules", "admiralty") and rows:
+        if name not in ("priorityRules", "admiralty", "assessment", "sop") and rows:
             problems.append(f"{name} 有規則列但框架尚無對應的評估函式")
     for row in golden.get("priorityRules") or []:
         key = row.get("key", "?")
@@ -106,6 +106,76 @@ class RealAdmiralty:
     def credibility(self, probe):
         return admiralty.credibility_row(probe, text_china=probe.get("textChina", False),
                                          taiwan_keyword=probe.get("taiwanKeyword", False))
+
+
+class RealAssessment:
+    """把黃金檔 `assessment` 的探針接到真實函式(探針直接注入 `textChina`、`taiwanKeyword`、`taiwanContent`)。"""
+
+    def conf_level(self, probe):
+        return assessment.conf_level(probe["cred"], probe["rel"])
+
+    def verify(self, probe):
+        return assessment.verify(probe["cred"])
+
+    def tw_level(self, probe):
+        return assessment.tw_level(probe, text_china=probe.get("textChina", False),
+                                   taiwan_keyword=probe.get("taiwanKeyword", False),
+                                   taiwan_content=probe.get("taiwanContent", False))
+
+    def action(self, probe):
+        return assessment.action_row(probe)
+
+    def src_health(self, probe):
+        return assessment.src_health(probe.get("sourceStatus"))
+
+
+def assessment_probe_problems(golden, ev):
+    """逐列執行 `assessment` 各表的探針(AC-C05、AC-C06);輸出落在其他列也算失敗。"""
+    section = golden.get("assessment")
+    if not isinstance(section, dict):
+        return ["assessment 不是物件"]
+    problems = []
+    for table, evaluate in (("confLevel", ev.conf_level), ("verify", ev.verify), ("twLevel", ev.tw_level),
+                            ("action", ev.action), ("srcHealth", ev.src_health)):
+        for row in section.get(table) or []:
+            label = f"assessment.{table} 第 {row.get('order')} 列"
+            if not isinstance(row.get("probe"), dict):
+                problems.append(f"{label}缺 probe")
+                continue
+            order, result = evaluate(copy.deepcopy(row["probe"]))
+            if order != row.get("order"):
+                problems.append(f"{label}的 probe 落在第 {order} 列")
+            elif result != row.get("result"):
+                problems.append(f"{label}的 probe 評為 {result},預期 {row.get('result')}")
+            for i, neg in enumerate(row.get("negativeProbes") or []):
+                _, got = evaluate(copy.deepcopy(neg.get("probe", {})))
+                if got != neg.get("expect"):
+                    problems.append(f"{label}的反例 {i} 評為 {got},預期 {neg.get('expect')}")
+    return problems
+
+
+def sop_probe_problems(golden, evaluate):
+    """逐列執行 `sop` 的探針與成員探針;`evaluate(probe)` 回傳命中的規則列。保留代號不得出現在任何一列。"""
+    problems = []
+    for code in golden.get("reservedSopCodes") or []:
+        if any(r.get("code") == code for r in golden.get("sop") or []):
+            problems.append(f"保留代號 {code} 出現在 sop 規則列")
+    for row in golden.get("sop") or []:
+        label = f"sop 第 {row.get('order')} 列"
+        if not isinstance(row.get("probe"), dict):
+            problems.append(f"{label}缺 probe")
+            continue
+        for who, probe in [("probe", row["probe"])] + [(f"成員探針 {i}", m) for i, m in enumerate(row.get("memberProbes") or [])]:
+            hit = evaluate(copy.deepcopy(probe))
+            if hit["order"] != row.get("order"):
+                problems.append(f"{label}的{who}落在第 {hit['order']} 列")
+            elif (hit["code"], hit["owner"], hit["sla"]) != (row.get("code"), row.get("owner"), row.get("sla")):
+                problems.append(f"{label}的{who}輸出與該列的代號、Owner 或 SLA 不符")
+    return problems
+
+
+def real_sop(probe):
+    return sop.sop_row(probe)
 
 
 def _member_orders(reference):
@@ -182,7 +252,9 @@ class GoldenFileTest(unittest.TestCase):
     def test_golden_has_all_seven_sections_and_top_level_keys(self):
         sections = {"priorityRules", "admiralty", "assessment", "sop", "kpiClassification", "transition", "confirmation"}
         self.assertEqual(set(rt.SECTIONS), sections)       # AC-C07 的七節,與規格 §6.5/6.4/6.7/6.6/6.8/6.9/5.6 對應
-        self.assertEqual(set(self.golden), {"schemaVersion", "rulesVersion", "probeNote", "params", *sections})
+        self.assertEqual(set(self.golden), {"schemaVersion", "rulesVersion", "probeNote", "params", "reservedSopCodes",
+                                            *sections})                       # 頂層同附錄 E,多一個保留代號清單
+        self.assertEqual(self.golden["reservedSopCodes"], ["T-07", "T-08"])
         self.assertEqual(self.golden["schemaVersion"], 1)
 
     def test_serialization_is_plain_data(self):
@@ -230,6 +302,68 @@ class ProbeDrivenTest(unittest.TestCase):
         by_key = {r["key"]: r for r in load_golden()["priorityRules"]}
         self.assertTrue(by_key["P1-KEV"]["negativeProbes"])
         self.assertTrue(by_key["P3-RESEARCH"]["negativeProbes"])
+
+
+class SopAndAssessmentProbeTest(unittest.TestCase):
+    """`sop` 與 `assessment` 的探針:每列、每個成員、每個反例都真的執行(AC-C05、AC-C06)。"""
+
+    def setUp(self):
+        self.golden = load_golden()
+
+    def sop_problems(self, mutate):
+        g = copy.deepcopy(self.golden)
+        mutate(g)
+        return sop_probe_problems(g, real_sop)
+
+    def assessment_problems(self, mutate):
+        g = copy.deepcopy(self.golden)
+        mutate(g)
+        return assessment_probe_problems(g, RealAssessment())
+
+    def test_real_golden_passes(self):
+        self.assertEqual(sop_probe_problems(self.golden, real_sop), [])
+        self.assertEqual(assessment_probe_problems(self.golden, RealAssessment()), [])
+
+    def test_shape_and_coverage(self):
+        self.assertEqual([r["order"] for r in self.golden["sop"]], list(range(1, 11)))
+        for row in self.golden["sop"]:
+            for field in ("when", "code", "owner", "sla", "probe"):
+                self.assertIn(field, row, row["order"])
+        for table, count in (("confLevel", 4), ("verify", 3), ("twLevel", 8), ("action", 9), ("srcHealth", 3)):
+            rows = self.golden["assessment"][table]
+            self.assertEqual([r["order"] for r in rows], list(range(1, count + 1)), table)
+            for row in rows:
+                self.assertIsInstance(row.get("probe"), dict, (table, row["order"]))
+
+    def test_sop_checker_catches_each_kind_of_drift(self):
+        self.assertIn("sop 第 3 列缺 probe", self.sop_problems(lambda g: g["sop"][2].pop("probe")))
+        out = self.sop_problems(lambda g: g["sop"][5]["probe"].__setitem__("tags", ["kev", "darkweb", "ioc"]))
+        self.assertEqual(out, [])                                             # 仍落在第 6 列(kev 先於 darkweb、ioc)
+        out = self.sop_problems(lambda g: g["sop"][5].__setitem__("probe", {"tags": ["ot"], "tier": 1}))
+        self.assertIn("sop 第 6 列的probe落在第 3 列", out)
+        out = self.sop_problems(lambda g: g["sop"][4]["memberProbes"].append({"tags": ["kev"]}))
+        self.assertIn("sop 第 5 列的成員探針 1落在第 6 列", out)
+        for field, value in (("code", "T-99"), ("owner", "x"), ("sla", "x")):
+            out = self.sop_problems(lambda g: g["sop"][1].__setitem__(field, value))
+            self.assertIn("sop 第 2 列的probe輸出與該列的代號、Owner 或 SLA 不符", out, field)
+        out = self.sop_problems(lambda g: g["sop"][3].__setitem__("code", "T-07"))
+        self.assertIn("保留代號 T-07 出現在 sop 規則列", out)
+        out = self.sop_problems(lambda g: g["sop"][7]["probe"]["iocStats"].__setitem__("c2HighConfidence", 0))
+        self.assertIn("sop 第 8 列的probe落在第 9 列", out)
+
+    def test_assessment_checker_catches_each_kind_of_drift(self):
+        self.assertEqual(assessment_probe_problems({"assessment": []}, RealAssessment()), ["assessment 不是物件"])
+        out = self.assessment_problems(lambda g: g["assessment"]["twLevel"][3].pop("probe"))
+        self.assertIn("assessment.twLevel 第 4 列缺 probe", out)
+        out = self.assessment_problems(lambda g: g["assessment"]["twLevel"][3].__setitem__("result", "高"))
+        self.assertIn("assessment.twLevel 第 4 列的 probe 評為 中,預期 高", out)
+        out = self.assessment_problems(lambda g: g["assessment"]["twLevel"][3].__setitem__("probe", {"matchedCompanies": ["c"]}))
+        self.assertIn("assessment.twLevel 第 4 列的 probe 落在第 1 列", out)
+        out = self.assessment_problems(lambda g: g["assessment"]["twLevel"][2]["negativeProbes"][0].__setitem__("expect", "高"))
+        self.assertIn("assessment.twLevel 第 3 列的反例 0 評為 無,預期 高", out)
+        for table in ("confLevel", "verify", "action", "srcHealth"):
+            out = self.assessment_problems(lambda g: g["assessment"][table][0].__setitem__("result", "X"))
+            self.assertTrue(any(f"assessment.{table} 第 1 列" in p for p in out), table)
 
 
 class AdmiraltyProbeTest(unittest.TestCase):
@@ -337,7 +471,10 @@ class CheckersCatchDriftTest(unittest.TestCase):
             "改參數": lambda g: g["params"].__setitem__("x", 1),
             "改schema": lambda g: g.__setitem__("schemaVersion", 2),
             "改附註": lambda g: g.__setitem__("probeNote", "x"),
-            "其他節多一列": lambda g: g["sop"].append({"key": "x"}),
+            "其他節多一列": lambda g: g["transition"].append({"key": "x"}),
+            "改保留代號": lambda g: g["reservedSopCodes"].append("T-09"),
+            "sop 改 Owner": lambda g: g["sop"][0].__setitem__("owner", "x"),
+            "assessment 改結果": lambda g: g["assessment"]["verify"][0].__setitem__("result", "x"),
         }.items():
             with self.subTest(name):
                 self.assertIn("程式內規則表序列化後與黃金檔內容不同", self.problems_for(fn))
@@ -400,8 +537,8 @@ class CheckersCatchDriftTest(unittest.TestCase):
 
     def test_rows_in_unevaluable_sections_fail(self):
         g = copy.deepcopy(self.golden)
-        g["sop"].append({"key": "T-01", "probe": {}})
-        self.assertEqual(probe_problems(g, real_evaluate), ["sop 有規則列但框架尚無對應的評估函式"])
+        g["kpiClassification"].append({"key": "x", "probe": {}})
+        self.assertEqual(probe_problems(g, real_evaluate), ["kpiClassification 有規則列但框架尚無對應的評估函式"])
 
     def test_too_broad_earlier_condition_masks_later_rows(self):
         conds = dict(rt.CONDITIONS, **{"P0-KEV-RANSOM": lambda item, params: True})

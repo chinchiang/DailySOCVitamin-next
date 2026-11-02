@@ -429,7 +429,6 @@ class RulesVersionTest(unittest.TestCase):
         self.assertEqual([r["priority"] for r in rt.PRIORITY_RULES],
                          ["P0", "P0", "P1", "P0", "P1", "P1", "P1", "P2", "P3", "P2", "P2", "P2", "P2", "P2", "P3"])
         self.assertEqual(rt.PARAMS, {"epssHigh": 0.5, "cvssCritical": 9.0})
-        self.assertEqual(rt.RULES_VERSION, "2026-11-02c")
 
 
 def vuln_item(title, sourceKey="news_bleeping", **extra):
