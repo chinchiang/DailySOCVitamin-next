@@ -12,12 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from collector import confirmations as cf, judgment, public_gate, write_gate  # noqa: E402
+from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 
 UTC = timezone.utc
 TPE = timezone(timedelta(hours=8))
 NOW = datetime(2026, 11, 2, 12, 0, tzinfo=UTC)
-CTX = judgment.JudgmentContext(Watchlist.load())
+CTX = judgment.JudgmentContext(Watchlist.load(), Ledger({}))
 AT = "2026-08-11T09:00:00+08:00"
 AT_DT = datetime(2026, 8, 11, 9, 0, tzinfo=TPE)
 URL = "https://example.com/statement"
@@ -624,13 +625,17 @@ class SingleSourceOfConfirmationTest(unittest.TestCase):
 
     GUARDED = {"independentConfirmation", "confirmationSources", "confirmationRetractions"}
 
+    # 規則表的探針(probe)是資料字典,不是對項目的寫入;只放行字面值,其餘寫法照擋
+    DATA_LITERAL_MODULES = frozenset({"rules_table.py"})
+
     def writes(self, source, name):
         found = []
+        literals_are_data = name in self.DATA_LITERAL_MODULES
         for node in ast.walk(ast.parse(source)):
             if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store) \
                     and isinstance(node.slice, ast.Constant) and node.slice.value in self.GUARDED:
                 found.append(f"{name}:{node.lineno} 以下標寫入 {node.slice.value}")
-            elif isinstance(node, ast.Dict):
+            elif isinstance(node, ast.Dict) and not literals_are_data:
                 for k in node.keys:
                     if isinstance(k, ast.Constant) and k.value in self.GUARDED:
                         found.append(f"{name}:{k.lineno} 字典寫入 {k.value}")
@@ -649,6 +654,15 @@ class SingleSourceOfConfirmationTest(unittest.TestCase):
             if py.name != "confirmations.py":
                 found += self.writes(py.read_text(encoding="utf-8"), py.name)
         self.assertEqual(found, [])
+
+    def test_data_literal_exemption_is_limited_to_the_rules_table_and_to_literals(self):
+        literal = 'x = {"independentConfirmation": True}'
+        self.assertEqual(self.writes(literal, "rules_table.py"), [])
+        self.assertTrue(self.writes(literal, "admiralty.py"))
+        for src in ('it["independentConfirmation"] = True', 'dict(independentConfirmation=True)',
+                    'it.setdefault("confirmationSources", [])', 'it.update("confirmationRetractions", 1)'):
+            with self.subTest(src=src):
+                self.assertTrue(self.writes(src, "rules_table.py"), src)
 
     def test_the_scanner_catches_each_way_of_writing_the_field(self):
         for src in ('it["independentConfirmation"] = True', 'x = {"independentConfirmation": True}',

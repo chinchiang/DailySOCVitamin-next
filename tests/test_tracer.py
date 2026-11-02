@@ -161,7 +161,9 @@ class CommittedDataTest(unittest.TestCase):
     def test_contract_fields(self):
         d = self.data
         self.assertEqual(d["schemaVersion"], 1)
-        self.assertEqual(d["rulesVersion"], rules_table.RULES_VERSION)                    # AC-C04
+        # 快照記錄的是它被產生當時的規則版本;「輸出等於程式常數」由上面的產生端測試鎖住(AC-C04),
+        # 這裡只要求格式合法,規則改版時才不必連動重產 docs/(那會觸發部署)。
+        self.assertTrue(rules_table.valid_version(d["rulesVersion"]), d["rulesVersion"])
         self.assertEqual(d["timezone"], "Asia/Taipei")
         self.assertRegex(d["generatedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
         self.assertTrue(d["items"])

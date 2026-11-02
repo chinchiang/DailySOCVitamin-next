@@ -14,7 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import rules_table as rt  # noqa: E402
+from collector import admiralty, rules_table as rt  # noqa: E402
+from collector import judgment as jd  # noqa: E402
+from collector.source_ledger import Ledger  # noqa: E402
+from collector.watchlist import Watchlist  # noqa: E402
 
 GOLDEN_PATH = ROOT / "tests" / "golden" / "rules-table.json"
 
@@ -29,7 +32,7 @@ def golden_problems(code, golden):
     if not isinstance(golden, dict):
         return ["黃金檔頂層不是物件"]
     for name in rt.SECTIONS:
-        if not isinstance(golden.get(name), list):
+        if not isinstance(golden.get(name), (list, dict)):       # admiralty 一節是物件(附錄 E),其餘是清單
             problems.append(f"黃金檔缺少 {name} 一節(或不是清單)")
     if not rt.valid_version(golden.get("rulesVersion")):
         problems.append("黃金檔的 rulesVersion 格式不合法")
@@ -48,7 +51,7 @@ def probe_problems(golden, evaluate):
     problems = []
     for name in rt.SECTIONS:
         rows = golden.get(name) or []
-        if name != "priorityRules" and rows:
+        if name not in ("priorityRules", "admiralty") and rows:
             problems.append(f"{name} 有規則列但框架尚無對應的評估函式")
     for row in golden.get("priorityRules") or []:
         key = row.get("key", "?")
@@ -70,6 +73,80 @@ def probe_problems(golden, evaluate):
 
 def real_evaluate(item):
     return rt.evaluate_priority(item)
+
+
+class RealAdmiralty:
+    """把黃金檔 `admiralty` 的探針接到真實的評鑑函式(探針直接注入 `textChina`、`taiwanKeyword` 兩個衍生量)。"""
+
+    def short_circuit(self, probe):
+        out = admiralty.rate(probe, jd.JudgmentContext(Watchlist.load(), Ledger({})))
+        return {"admiralty": out["admiralty"], "confidence": out["confidence"]}
+
+    def reliability(self, source_key):
+        return admiralty.reliability_row(source_key)
+
+    def override(self, probe):
+        ledger = Ledger.from_data({"sources": {probe["sourceKey"]: probe["ledger"]}}, {"sources": {}})
+        return admiralty.source_reliability(probe["sourceKey"], ledger)[0]
+
+    def credibility(self, probe):
+        return admiralty.credibility_row(probe, text_china=probe.get("textChina", False),
+                                         taiwan_keyword=probe.get("taiwanKeyword", False))
+
+
+def _member_orders(reference):
+    """`admiralty.sourceReliability[1..2].members` → [1, 2]。"""
+    m = re.fullmatch(r"admiralty\.sourceReliability\[(\d+)\.\.(\d+)\]\.members", reference or "")
+    return list(range(int(m.group(1)), int(m.group(2)) + 1)) if m else []
+
+
+def admiralty_probe_problems(golden, ev):
+    """逐列執行 `admiralty` 的探針(AC-C05、AC-C06);輸出落在其他列也算失敗。"""
+    adm = golden.get("admiralty")
+    if not isinstance(adm, dict):
+        return ["admiralty 不是物件"]
+    problems = []
+    short = adm.get("shortCircuit") or {}
+    if not isinstance(short.get("probe"), dict):
+        problems.append("shortCircuit 缺 probe")
+    elif ev.short_circuit(copy.deepcopy(short["probe"])) != short.get("result"):
+        problems.append("shortCircuit 的 probe 輸出不等於該列的 result")
+    for row in adm.get("sourceReliability") or []:
+        label = f"sourceReliability 第 {row.get('order')} 列"
+        if not row.get("members"):
+            problems.append(f"{label}缺 members")
+        for member in row.get("members") or []:
+            order, rel = ev.reliability(member)
+            if order != row.get("order"):
+                problems.append(f"{label}的成員 {member} 落在第 {order} 列")
+            elif rel != row.get("result"):
+                problems.append(f"{label}的成員 {member} 評為 {rel},預期 {row.get('result')}")
+    override = adm.get("sourceLedgerOverride") or {}
+    if not isinstance(override.get("probe"), dict):
+        problems.append("sourceLedgerOverride 缺 probe")
+    elif ev.override(copy.deepcopy(override["probe"])) != override.get("expectRel"):
+        problems.append("sourceLedgerOverride 的 probe 輸出不等於 expectRel")
+    rows = {r.get("order"): r for r in adm.get("sourceReliability") or []}
+    for row in adm.get("infoCredibility") or []:
+        label = f"infoCredibility 第 {row.get('order')} 列"
+        if not isinstance(row.get("probe"), dict):
+            problems.append(f"{label}缺 probe")
+            continue
+        probes = [(None, row["probe"])]
+        for n in _member_orders(row.get("memberProbesFrom")):
+            probes += [(m, dict(row["probe"], sourceKey=m)) for m in (rows.get(n) or {}).get("members", [])]
+        for member, probe in probes:
+            order, cred = ev.credibility(copy.deepcopy(probe))
+            who = f"{label}的成員 {member}" if member else label
+            if order != row.get("order"):
+                problems.append(f"{who}的 probe 落在第 {order} 列")
+            elif cred != row.get("result"):
+                problems.append(f"{who}的 probe 評為 {cred},預期 {row.get('result')}")
+        for i, neg in enumerate(row.get("negativeProbes") or []):
+            _, cred = ev.credibility(copy.deepcopy(neg.get("probe", {})))
+            if cred != neg.get("expectCred"):
+                problems.append(f"{label}的反例 {i} 評為 {cred},預期 {neg.get('expectCred')}")
+    return problems
 
 
 class GoldenFileTest(unittest.TestCase):
@@ -141,6 +218,87 @@ class ProbeDrivenTest(unittest.TestCase):
         self.assertTrue(by_key["P3-RESEARCH"]["negativeProbes"])
 
 
+class AdmiraltyProbeTest(unittest.TestCase):
+    """`admiralty` 一節的探針:每列、每個成員、每個反例都真的執行(AC-C05、AC-C06)。"""
+
+    def test_every_admiralty_probe_lands_on_its_own_row(self):
+        self.assertEqual(admiralty_probe_problems(load_golden(), RealAdmiralty()), [])
+
+    def test_every_admiralty_row_is_probed_and_members_cover_the_code_sets(self):
+        adm = load_golden()["admiralty"]
+        self.assertEqual([r["order"] for r in adm["sourceReliability"]], list(range(1, 9)))
+        self.assertEqual([r["order"] for r in adm["infoCredibility"]], list(range(1, 12)))
+        for row in adm["infoCredibility"]:
+            self.assertIsInstance(row.get("probe"), dict, row["order"])
+        # 以集合為準的列:程式用的集合就是黃金檔的 members(單一真相)
+        for order, code_set in ((1, admiralty.OFFICIAL), (4, admiralty.SECURITY_MEDIA), (5, admiralty.SECONDHAND),
+                                (6, admiralty.MACHINE_FEEDS), (7, admiralty.AGGREGATORS)):
+            self.assertEqual(set(adm["sourceReliability"][order - 1]["members"]), set(code_set), order)
+
+    def test_confidence_map_matches_the_function(self):
+        mapping = load_golden()["admiralty"]["confidenceMap"]
+        parsed = {}
+        for span, label in mapping.items():
+            low, _, high = span.partition("-")
+            for n in range(int(low), int(high or low) + 1):
+                parsed[n] = label
+        self.assertEqual(sorted(parsed), [1, 2, 3, 4, 5, 6])
+        for n, label in parsed.items():
+            self.assertEqual(admiralty.confidence_of(n), label, n)
+
+
+class AdmiraltyCheckersCatchDriftTest(unittest.TestCase):
+    def setUp(self):
+        self.golden = load_golden()
+        self.ev = RealAdmiralty()
+
+    def problems_for(self, mutate):
+        g = copy.deepcopy(self.golden)
+        mutate(g)
+        return admiralty_probe_problems(g, self.ev)
+
+    def test_not_an_object(self):
+        self.assertEqual(admiralty_probe_problems({"admiralty": []}, self.ev), ["admiralty 不是物件"])
+
+    def test_missing_probes_are_reported(self):
+        self.assertIn("shortCircuit 缺 probe", self.problems_for(lambda g: g["admiralty"]["shortCircuit"].pop("probe")))
+        self.assertIn("sourceLedgerOverride 缺 probe",
+                      self.problems_for(lambda g: g["admiralty"]["sourceLedgerOverride"].pop("probe")))
+        self.assertIn("infoCredibility 第 3 列缺 probe", self.problems_for(lambda g: g["admiralty"]["infoCredibility"][2].pop("probe")))
+        self.assertIn("sourceReliability 第 2 列缺 members", self.problems_for(lambda g: g["admiralty"]["sourceReliability"][1].pop("members")))
+
+    def test_wrong_results_are_reported(self):
+        self.assertIn("shortCircuit 的 probe 輸出不等於該列的 result",
+                      self.problems_for(lambda g: g["admiralty"]["shortCircuit"]["result"].__setitem__("admiralty", "F5")))
+        self.assertIn("sourceLedgerOverride 的 probe 輸出不等於 expectRel",
+                      self.problems_for(lambda g: g["admiralty"]["sourceLedgerOverride"].__setitem__("expectRel", "C")))
+        out = self.problems_for(lambda g: g["admiralty"]["sourceReliability"][0].__setitem__("result", "B"))
+        self.assertTrue(any("評為 A,預期 B" in p for p in out))
+        out = self.problems_for(lambda g: g["admiralty"]["infoCredibility"][2].__setitem__("result", 2))
+        self.assertIn("infoCredibility 第 3 列的 probe 評為 1,預期 2", out)
+
+    def test_probe_landing_on_another_row_is_reported(self):
+        out = self.problems_for(lambda g: g["admiralty"]["infoCredibility"][10].__setitem__(
+            "probe", {"tags": ["kev"], "sourceKey": "cisa_kev"}))
+        self.assertIn("infoCredibility 第 11 列的 probe 落在第 3 列", out)
+        out = self.problems_for(lambda g: g["admiralty"]["sourceReliability"][3]["members"].append("cisa_kev"))
+        self.assertIn("sourceReliability 第 4 列的成員 cisa_kev 落在第 1 列", out)
+
+    def test_negative_probe_and_member_probes_are_executed(self):
+        out = self.problems_for(lambda g: g["admiralty"]["infoCredibility"][1]["negativeProbes"][0].__setitem__("expectCred", 5))
+        self.assertIn("infoCredibility 第 2 列的反例 0 評為 3,預期 5", out)
+        out = self.problems_for(lambda g: g["admiralty"]["sourceReliability"][0]["members"].append("some_unlisted_source"))
+        self.assertTrue(out)
+        # 第 5 列的成員探針(官方與 psirt 成員)被逐一執行
+        out = self.problems_for(lambda g: g["admiralty"]["infoCredibility"][4].__setitem__("memberProbesFrom", "admiralty.sourceReliability[4..4].members"))
+        self.assertTrue(any("的成員" in p and "落在第" in p for p in out))
+
+    def test_the_real_golden_file_probes_members_of_the_referenced_rows(self):
+        self.assertEqual(_member_orders("admiralty.sourceReliability[1..2].members"), [1, 2])
+        self.assertEqual(_member_orders("x"), [])
+        self.assertEqual(_member_orders(None), [])
+
+
 class CheckersCatchDriftTest(unittest.TestCase):
     """檢查本身必須會抓錯:餵入被動過手腳的資料,應該回報問題。"""
 
@@ -171,7 +329,7 @@ class CheckersCatchDriftTest(unittest.TestCase):
                 self.assertIn("程式內規則表序列化後與黃金檔內容不同", self.problems_for(fn))
 
     def test_version_mismatch_detected_even_if_content_same(self):
-        out = self.problems_for(lambda g: g.__setitem__("rulesVersion", "2026-11-02a"))
+        out = self.problems_for(lambda g: g.__setitem__("rulesVersion", "2026-11-02b"))
         self.assertIn("程式內 rulesVersion 不等於黃金檔", out)
         self.assertNotIn("程式內規則表序列化後與黃金檔內容不同", out)
 

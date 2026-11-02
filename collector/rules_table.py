@@ -12,10 +12,11 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02"
+RULES_VERSION = "2026-11-02a"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
+# `admiralty` 一節是物件(shortCircuit、sourceReliability…,同附錄 E),其餘節是清單。
 SECTIONS = ("priorityRules", "admiralty", "assessment", "sop", "kpiClassification", "transition", "confirmation")
 
 PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。"
@@ -33,6 +34,300 @@ PRIORITY_RULES = [
      "probe": {"tags": []},
      "negativeProbes": [{"probe": {"tags": ["kev"]}, "expectKey": "P1-KEV"}]},
 ]
+
+
+# §6.4 Admiralty 評鑑(附錄 E `admiralty` 一節;條件實作在 `collector/admiralty.py`,來源集合的單一真相就是各列的 `members`)。
+# 評分用的書面理由不進黃金檔,在 `admiralty.py`。
+ADMIRALTY = {
+    "shortCircuit": {
+        "when": "no url AND summary length < 10",
+        "result": {
+            "admiralty": "F6",
+            "confidence": "unverified"
+        },
+        "probe": {
+            "url": "",
+            "summary": "short"
+        }
+    },
+    "sourceReliability": [
+        {
+            "order": 1,
+            "when": "sourceKey IN official",
+            "result": "A",
+            "members": [
+                "cisa_kev",
+                "twcert",
+                "cisa_ics",
+                "cert_jpcert",
+                "cert_certeu",
+                "cert_enisa",
+                "cert_nukib",
+                "nvd",
+                "euvd"
+            ]
+        },
+        {
+            "order": 2,
+            "when": "sourceKey startswith psirt_",
+            "result": "B",
+            "members": [
+                "psirt_msrc",
+                "psirt_fortinet"
+            ]
+        },
+        {
+            "order": 3,
+            "when": "sourceKey startswith research_",
+            "result": "B",
+            "members": [
+                "research_unit42",
+                "research_mandiant",
+                "research_dragos",
+                "research_nozomi",
+                "research_sansics",
+                "research_team82"
+            ]
+        },
+        {
+            "order": 4,
+            "when": "sourceKey IN securityMedia",
+            "result": "B",
+            "members": [
+                "news_bleeping",
+                "news_therecord",
+                "news_securityweek",
+                "news_hackernews",
+                "news_databreaches",
+                "ot_securityweek",
+                "ot_darkreading"
+            ]
+        },
+        {
+            "order": 5,
+            "when": "sourceKey IN secondhand",
+            "result": "C",
+            "members": [
+                "news_csn",
+                "news_reuters",
+                "ot_industrialcyber",
+                "twcert_news"
+            ]
+        },
+        {
+            "order": 6,
+            "when": "sourceKey IN (threatfox, otx)",
+            "result": "B",
+            "members": [
+                "threatfox",
+                "otx"
+            ]
+        },
+        {
+            "order": 7,
+            "when": "sourceKey IN (ransomware_live, ransomlook)",
+            "result": "D",
+            "members": [
+                "ransomware_live",
+                "ransomlook"
+            ]
+        },
+        {
+            "order": 8,
+            "when": "otherwise",
+            "result": "C",
+            "members": [
+                "some_unlisted_source"
+            ]
+        }
+    ],
+    "sourceLedgerOverride": {
+        "when": "rel != A AND manual_reliability in A-F AND manual_basis non-empty",
+        "result": "manual_reliability",
+        "probe": {
+            "sourceKey": "news_csn",
+            "ledger": {
+                "manual_reliability": "B",
+                "manual_basis": "x"
+            }
+        },
+        "expectRel": "B"
+    },
+    "infoCredibility": [
+        {
+            "order": 1,
+            "when": "independentConfirmation AND NOT darkweb",
+            "result": 1,
+            "probe": {
+                "tags": [],
+                "sourceKey": "news_bleeping",
+                "independentConfirmation": True
+            }
+        },
+        {
+            "order": 2,
+            "when": "victimCountry = TW AND china_markers AND NOT taiwan_keywords AND NOT matchedCompanies AND NOT independentConfirmation",
+            "result": 5,
+            "probe": {
+                "tags": [
+                    "darkweb"
+                ],
+                "sourceKey": "ransomware_live",
+                "victimCountry": "TW",
+                "textChina": True,
+                "corroboration": 2,
+                "matchedCompanies": []
+            },
+            "negativeProbes": [
+                {
+                    "probe": {
+                        "tags": [
+                            "darkweb"
+                        ],
+                        "sourceKey": "ransomware_live",
+                        "victimCountry": "TW",
+                        "textChina": True,
+                        "corroboration": 2,
+                        "matchedCompanies": [
+                            "c1"
+                        ]
+                    },
+                    "expectCred": 3
+                },
+                {
+                    "probe": {
+                        "tags": [
+                            "darkweb"
+                        ],
+                        "sourceKey": "ransomware_live",
+                        "victimCountry": "TW",
+                        "textChina": True,
+                        "independentConfirmation": True
+                    },
+                    "expectCred": 1
+                },
+                {
+                    "probe": {
+                        "tags": [
+                            "darkweb"
+                        ],
+                        "sourceKey": "ransomware_live",
+                        "victimCountry": "TW",
+                        "textChina": True,
+                        "taiwanKeyword": True,
+                        "corroboration": 1
+                    },
+                    "expectCred": 4
+                }
+            ],
+            "note": "決議 D-3"
+        },
+        {
+            "order": 3,
+            "when": "kev",
+            "result": 1,
+            "probe": {
+                "tags": [
+                    "kev"
+                ],
+                "sourceKey": "cisa_kev"
+            }
+        },
+        {
+            "order": 4,
+            "when": "exploited",
+            "result": 1,
+            "probe": {
+                "tags": [
+                    "exploited"
+                ],
+                "sourceKey": "euvd"
+            }
+        },
+        {
+            "order": 5,
+            "when": "sourceKey IN official OR startswith psirt_",
+            "result": 2,
+            "probe": {
+                "tags": [],
+                "sourceKey": "cert_jpcert"
+            },
+            "memberProbesFrom": "admiralty.sourceReliability[1..2].members"
+        },
+        {
+            "order": 6,
+            "when": "darkweb AND independentConfirmation",
+            "result": 1,
+            "probe": {
+                "tags": [
+                    "darkweb"
+                ],
+                "sourceKey": "ransomware_live",
+                "independentConfirmation": True
+            }
+        },
+        {
+            "order": 7,
+            "when": "darkweb AND corroboration >= 2",
+            "result": 3,
+            "probe": {
+                "tags": [
+                    "darkweb"
+                ],
+                "sourceKey": "ransomware_live",
+                "corroboration": 2
+            }
+        },
+        {
+            "order": 8,
+            "when": "darkweb",
+            "result": 4,
+            "probe": {
+                "tags": [
+                    "darkweb"
+                ],
+                "sourceKey": "ransomlook",
+                "corroboration": 1
+            }
+        },
+        {
+            "order": 9,
+            "when": "sourceKey IN (threatfox, otx)",
+            "result": 3,
+            "probe": {
+                "tags": [
+                    "ioc"
+                ],
+                "sourceKey": "threatfox"
+            }
+        },
+        {
+            "order": 10,
+            "when": "corroboration >= 2",
+            "result": 3,
+            "probe": {
+                "tags": [],
+                "sourceKey": "news_bleeping",
+                "corroboration": 2
+            }
+        },
+        {
+            "order": 11,
+            "when": "otherwise",
+            "result": 3,
+            "probe": {
+                "tags": [],
+                "sourceKey": "news_bleeping",
+                "corroboration": 1
+            }
+        }
+    ],
+    "confidenceMap": {
+        "1-2": "confirmed",
+        "3": "credible",
+        "4-6": "unverified"
+    }
+}
 
 
 def _tags(item):
@@ -59,7 +354,7 @@ CONDITIONS = {
     "P3-RESEARCH": _otherwise,
 }
 
-TABLES = {"priorityRules": PRIORITY_RULES, "admiralty": [], "assessment": [], "sop": [],
+TABLES = {"priorityRules": PRIORITY_RULES, "admiralty": ADMIRALTY, "assessment": [], "sop": [],
           "kpiClassification": [], "transition": [], "confirmation": []}
 
 
