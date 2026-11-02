@@ -428,7 +428,8 @@ class RulesVersionTest(unittest.TestCase):
                           "R-CVSS-EDGE", "R-TVN-CRITICAL", "R-OT-ADVISORY", "R-TW-RANSOM-CONTEXT", "R-RESEARCH"])
         self.assertEqual([r["priority"] for r in rt.PRIORITY_RULES],
                          ["P0", "P0", "P1", "P0", "P1", "P1", "P1", "P2", "P3", "P2", "P2", "P2", "P2", "P2", "P3"])
-        self.assertEqual(rt.PARAMS, {"epssHigh": 0.5, "cvssCritical": 9.0})
+        # 優先序規則用的兩個門檻(`PARAMS` 的完整 9 項由 test_rules_golden.ParamsTest 保護)
+        self.assertEqual({k: rt.PARAMS[k] for k in ("epssHigh", "cvssCritical")}, {"epssHigh": 0.5, "cvssCritical": 9.0})
 
 
 def vuln_item(title, sourceKey="news_bleeping", **extra):

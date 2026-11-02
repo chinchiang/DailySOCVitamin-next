@@ -33,6 +33,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from collector import claims, dates, judgment, write_gate
+from collector.rules_table import PARAMS
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIRMATIONS_PATH = ROOT / "confirmations" / "confirmed_incidents.json"
@@ -40,9 +41,10 @@ DIAGNOSTICS_PATH = ROOT / "state" / "confirmation-diagnostics.json"
 SCHEMA_VERSION = 1
 
 VALID_EVIDENCE_TYPES = frozenset({"VICTIM_STATEMENT", "REGULATOR", "LAW_ENFORCEMENT", "INDEPENDENT_REPORTING"})
-CONFIRMATION_LOOKBACK_DAYS = 30     # 確認時點之前:集團貼文常晚於入侵數週,再早者是另一起事件
-CONFIRMATION_REACH_DAYS = 14        # 確認時點之後仍視為同一事件的天數
-CONFIRMATION_GROUP_REACH_DAYS = 45  # 同時指定 group 時的後窗:同一集團再次點名同一公司幾乎必為同一事件
+# 三個天數的唯一來源是規則表的 `PARAMS`(黃金檔 `params` 會一併保護)
+CONFIRMATION_LOOKBACK_DAYS = PARAMS["confirmationLookbackDays"]          # 確認時點之前:集團貼文常晚於入侵數週,再早者是另一起事件
+CONFIRMATION_REACH_DAYS = PARAMS["confirmationReachDays"]                # 確認時點之後仍視為同一事件的天數
+CONFIRMATION_GROUP_REACH_DAYS = PARAMS["confirmationGroupReachDays"]     # 同時指定 group 時的後窗:同一集團再次點名同一公司幾乎必為同一事件
 MAX_ALIAS_HOPS = 8
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=dates.UTC)
 _URL = re.compile(r"https?://\S+$")

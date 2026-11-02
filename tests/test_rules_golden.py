@@ -9,12 +9,14 @@ import random
 import re
 import sys
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from collector import admiralty, assessment, sop, rules_table as rt  # noqa: E402
+from collector import confirmations as cf  # noqa: E402
 from collector import judgment as jd  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
@@ -56,12 +58,81 @@ def golden_problems(code, golden):
     return problems
 
 
+_CASE_T = datetime(2026, 8, 11, 9, 0, tzinfo=timezone.utc)        # case 裡的 `T`:確認時點 confirmed_at
+_CASE_NOW = datetime(2026, 11, 2, 12, 0, tzinfo=timezone.utc)
+_CASE_OFFSET = re.compile(r"T(?:([+-])(\d+)d)?(?:([+-])(\d+)s)?")  # 例如 T、T-30d、T+14d+1s
+_CASE_URL = "https://example.com/statement"
+
+
+def _case_date(text):
+    m = _CASE_OFFSET.fullmatch(text) if isinstance(text, str) else None
+    if m is None:
+        raise ValueError(f"itemDate {text!r} 不是 T[±Nd][±Ns]")
+    sign_d, days, sign_s, secs = m.groups()
+    delta = timedelta()
+    if days:
+        delta += timedelta(days=int(days)) * (1 if sign_d == "+" else -1)
+    if secs:
+        delta += timedelta(seconds=int(secs)) * (1 if sign_s == "+" else -1)
+    return _CASE_T + delta
+
+
+def _run_confirmation_case(case):
+    """一個 case → 真實的確認列與項目,經 `parse_confirmations` / `ConfirmationBook.apply` 執行。回傳 hit/miss/rejected。"""
+    kinds = {"company": {"company": "英業達"}, "company+group": {"company": "英業達", "group": "qilin"},
+             "id": {"id": "item-1"}}
+    if case.get("match") not in kinds:
+        raise ValueError(f"match {case.get('match')!r} 無法辨識")
+    row = {"match": kinds[case["match"]], "status": "confirmed", "evidence_type": "VICTIM_STATEMENT",
+           "evidence_urls": [_CASE_URL], "confirmed_at": _CASE_T.isoformat(), "confirmed_by": "CSIRT-A1"}
+    if "confirmedAt" in case:
+        if case["confirmedAt"] is None:
+            row.pop("confirmed_at")
+        else:
+            row["confirmed_at"] = case["confirmedAt"]
+    ctx = jd.JudgmentContext(Watchlist.load(), Ledger({}))
+    parsed = cf.parse_confirmations({"schemaVersion": 1, "confirmations": [row]}, _CASE_NOW)
+    if not parsed.confirmed:
+        return "rejected" if parsed.warnings else "miss"
+    when = _case_date(case.get("itemDate", "T")).isoformat()
+    if case["match"] == "company+group":       # 集團點名的宣稱:ransomware_live 的受害者項目
+        base = {"id": "leak-1", "title": "Inventec — claimed by qilin", "summary": "", "assets": "",
+                "tags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomware_live", "victimName": "Inventec",
+                "group": "qilin", "date": when}
+    else:
+        base = {"id": "item-1", "title": "Qilin claims attack on Inventec", "summary": "Qilin claims attack on Inventec",
+                "assets": "", "tags": [], "sourceKey": "news_reuters", "date": when}
+    out = cf.ConfirmationBook(parsed, ctx).apply(jd.judge_tags(base, ctx))
+    return "hit" if out["independentConfirmation"] is True else "miss"
+
+
+def confirmation_problems(golden):
+    """`confirmation.cases` 逐一執行(AC-C05)。節為空清單(尚未啟用)不檢查;問題訊息指出是哪一個 case。"""
+    section = golden.get("confirmation")
+    if section is None or section == []:         # 缺節由 golden_problems 報告;空清單是尚未啟用
+        return []
+    cases = section.get("cases") if isinstance(section, dict) else None
+    if not isinstance(cases, list):
+        return ["confirmation 缺 cases 清單"]
+    problems = []
+    for i, case in enumerate(cases):
+        who = f"confirmation.cases[{i}]"
+        try:
+            got = _run_confirmation_case(case)
+        except ValueError as exc:
+            problems.append(f"{who} 無法執行:{exc}")
+            continue
+        if got != case.get("expect"):
+            problems.append(f"{who} 的結果是 {got},預期 {case.get('expect')}")
+    return problems
+
+
 def probe_problems(golden, evaluate):
     """逐列執行 probe(AC-C05、AC-C06)。`evaluate(item)` 回傳 `{"key","priority","priorityRule"}`。"""
-    problems = []
+    problems = confirmation_problems(golden)
     for name in rt.SECTIONS:
         rows = golden.get(name) or []
-        if name not in ("priorityRules", "admiralty", "assessment", "sop") and rows:
+        if name not in ("priorityRules", "admiralty", "assessment", "sop", "confirmation") and rows:
             problems.append(f"{name} 有規則列但框架尚無對應的評估函式")
     for row in golden.get("priorityRules") or []:
         key = row.get("key", "?")
@@ -272,6 +343,163 @@ class GoldenFileTest(unittest.TestCase):
             self.assertRegex(r["id"], r"^R-[A-Z0-9-]+$")
             self.assertIn(r["priority"], ("P0", "P1", "P2", "P3"))
         self.assertEqual(rt.validate_table(), [])
+
+
+# 附錄 E `params` 的字面值(規格是獨立來源,不從程式算)
+SPEC_PARAMS = {
+    "epssHigh": 0.5,
+    "cvssCritical": 9.0,
+    "iocHighConfidence": 75,
+    "iocC2ThreatTypes": ["botnet_cc"],
+    "kpiWindowDays": 30,
+    "incidentMergeDays": 7,
+    "confirmationLookbackDays": 30,
+    "confirmationReachDays": 14,
+    "confirmationGroupReachDays": 45,
+}
+
+
+class ParamsTest(unittest.TestCase):
+    def test_golden_params_are_the_nine_in_appendix_e(self):
+        self.assertEqual(load_golden()["params"], SPEC_PARAMS)
+
+    def test_code_params_serialize_to_the_same(self):
+        self.assertEqual(rt.serialize()["params"], SPEC_PARAMS)
+
+    def test_confirmation_windows_come_from_the_params(self):
+        from collector import confirmations as cf
+        self.assertEqual((cf.CONFIRMATION_LOOKBACK_DAYS, cf.CONFIRMATION_REACH_DAYS, cf.CONFIRMATION_GROUP_REACH_DAYS),
+                         (SPEC_PARAMS["confirmationLookbackDays"], SPEC_PARAMS["confirmationReachDays"],
+                          SPEC_PARAMS["confirmationGroupReachDays"]))
+        self.assertIs(cf.CONFIRMATION_LOOKBACK_DAYS, rt.PARAMS["confirmationLookbackDays"])
+        self.assertIs(cf.CONFIRMATION_REACH_DAYS, rt.PARAMS["confirmationReachDays"])
+        self.assertIs(cf.CONFIRMATION_GROUP_REACH_DAYS, rt.PARAMS["confirmationGroupReachDays"])
+
+
+# 附錄 E `confirmation` 一節的字面值(規格是獨立來源)
+SPEC_CONFIRMATION = {
+    "requiredFields": ["evidence_type", "evidence_urls"],
+    "statusValues": ["confirmed", "retracted", "pending"],
+    "evidenceTypes": ["VICTIM_STATEMENT", "REGULATOR", "LAW_ENFORCEMENT", "INDEPENDENT_REPORTING"],
+    "companyMatchRequiresConfirmedAt": True,
+    "windowInclusive": True,
+    "cases": [
+        {"match": "company", "itemDate": "T-30d", "expect": "hit"},
+        {"match": "company", "itemDate": "T-30d-1s", "expect": "miss"},
+        {"match": "company", "itemDate": "T+14d", "expect": "hit"},
+        {"match": "company", "itemDate": "T+14d+1s", "expect": "miss"},
+        {"match": "company+group", "itemDate": "T+45d", "expect": "hit"},
+        {"match": "company+group", "itemDate": "T+45d+1s", "expect": "miss"},
+        {"match": "id", "itemDate": "T+400d", "expect": "hit"},
+        {"match": "company", "confirmedAt": None, "expect": "rejected"},
+    ],
+}
+
+
+class ConfirmationSectionTest(unittest.TestCase):
+    def test_golden_confirmation_section_is_appendix_e(self):
+        self.assertEqual(load_golden()["confirmation"], SPEC_CONFIRMATION)
+
+    def test_code_table_serializes_to_the_same(self):
+        self.assertEqual(rt.serialize()["confirmation"], SPEC_CONFIRMATION)
+
+    def test_evidence_types_and_statuses_match_the_parser(self):
+        from collector import confirmations as cf
+        self.assertEqual(set(rt.CONFIRMATION["evidenceTypes"]), set(cf.VALID_EVIDENCE_TYPES))
+        self.assertEqual(len(rt.CONFIRMATION["evidenceTypes"]), len(cf.VALID_EVIDENCE_TYPES))
+
+
+FLIPPED = {"hit": "miss", "miss": "hit", "rejected": "hit"}
+
+
+class ConfirmationProbeTest(unittest.TestCase):
+    """AC-C05:`confirmation.cases` 逐一經真實的 `parse_confirmations` / `ConfirmationBook.apply` 執行。"""
+
+    def test_every_case_of_the_real_golden_file_passes(self):
+        self.assertEqual(confirmation_problems(load_golden()), [])
+
+    def test_probe_problems_runs_the_confirmation_cases_too(self):
+        self.assertEqual(probe_problems(load_golden(), real_evaluate), [])
+        g = load_golden()
+        g["confirmation"]["cases"][1]["expect"] = "hit"
+        self.assertEqual(probe_problems(g, real_evaluate), ["confirmation.cases[1] 的結果是 miss,預期 hit"])
+
+    def test_a_wrong_expectation_names_exactly_that_case(self):
+        n = len(SPEC_CONFIRMATION["cases"])
+        for i in range(n):
+            g = load_golden()
+            case = g["confirmation"]["cases"][i]
+            case["expect"] = FLIPPED[case["expect"]]
+            got = confirmation_problems(g)
+            self.assertEqual(len(got), 1, (i, got))
+            self.assertTrue(got[0].startswith(f"confirmation.cases[{i}] 的結果是"), got)
+
+    def test_window_edges_move_with_the_params(self):
+        # 邊界是「含」:把某天的 case 往外推一秒必須翻成 miss,往內推一秒必須維持 hit(探針真的在量窗口)
+        for case_i, (inside, outside) in {0: ("T-30d+1s", "T-30d-1s"), 2: ("T+14d-1s", "T+14d+1s"),
+                                          4: ("T+45d-1s", "T+45d+1s")}.items():
+            g = load_golden()
+            g["confirmation"]["cases"][case_i]["itemDate"] = inside
+            self.assertEqual(confirmation_problems(g), [], inside)
+            g["confirmation"]["cases"][case_i]["itemDate"] = outside
+            self.assertEqual(len(confirmation_problems(g)), 1, outside)
+
+    def test_missing_or_malformed_section_is_reported(self):
+        g = load_golden()
+        g["confirmation"] = {}
+        self.assertEqual(confirmation_problems(g), ["confirmation 缺 cases 清單"])
+        g["confirmation"] = []
+        self.assertEqual(confirmation_problems(g), [])        # 空清單 = 尚未啟用的節(例如 kpiClassification)
+
+    def test_unknown_match_kind_and_bad_offset_are_reported(self):
+        g = load_golden()
+        g["confirmation"]["cases"][0]["match"] = "nonsense"
+        g["confirmation"]["cases"][1]["itemDate"] = "yesterday"
+        got = confirmation_problems(g)
+        self.assertEqual(len(got), 2)
+        self.assertIn("confirmation.cases[0]", got[0])
+        self.assertIn("confirmation.cases[1]", got[1])
+
+    def test_content_drift_in_the_confirmation_section_is_detected(self):
+        code = rt.serialize()
+        for name, mutate in {
+            "改證據型別": lambda s: s["evidenceTypes"].pop(),
+            "改必填欄位": lambda s: s["requiredFields"].append("note"),
+            "改狀態值": lambda s: s["statusValues"].remove("pending"),
+            "關掉 company 需要 confirmedAt": lambda s: s.__setitem__("companyMatchRequiresConfirmedAt", False),
+            "關掉含邊界": lambda s: s.__setitem__("windowInclusive", False),
+            "少一個 case": lambda s: s["cases"].pop(),
+            "改 case 預期": lambda s: s["cases"][0].__setitem__("expect", "miss"),
+        }.items():
+            g = load_golden()
+            mutate(g["confirmation"])
+            self.assertEqual(golden_problems(code, g), ["程式內規則表序列化後與黃金檔內容不同"], name)
+
+    def test_swapped_cases_are_caught_by_content_comparison(self):
+        # case 的順序沒有語意(每個 case 自帶 match、itemDate、expect),所以探針都會過;
+        # 順序被調換由逐列內容比對(AC-C03)抓到
+        g = load_golden()
+        cases = g["confirmation"]["cases"]
+        cases[0], cases[1] = cases[1], cases[0]
+        self.assertEqual(confirmation_problems(g), [])
+        self.assertEqual(golden_problems(rt.serialize(), g), ["程式內規則表序列化後與黃金檔內容不同"])
+
+    def test_a_wrong_expectation_swapped_between_cases_is_pinpointed(self):
+        # 只對調兩個 case 的 expect(hit ↔ miss):兩個 case 都該被點名
+        g = load_golden()
+        cases = g["confirmation"]["cases"]
+        cases[0]["expect"], cases[1]["expect"] = cases[1]["expect"], cases[0]["expect"]
+        got = confirmation_problems(g)
+        self.assertEqual(len(got), 2)
+        self.assertTrue(got[0].startswith("confirmation.cases[0]") and got[1].startswith("confirmation.cases[1]"), got)
+
+    def test_code_side_drift_is_pinpointed_by_the_probe(self):
+        # 程式端的窗口被改動(例如後窗 14 → 13 天),黃金檔不變:探針必須指出 T+14d 那一列
+        from unittest import mock
+        with mock.patch.object(cf, "CONFIRMATION_REACH_DAYS", 13):
+            got = confirmation_problems(load_golden())
+        self.assertEqual(len(got), 1)
+        self.assertTrue(got[0].startswith("confirmation.cases[2]"), got)
 
 
 class SerializeAndCliTest(unittest.TestCase):
