@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02e"
+RULES_VERSION = "2026-11-02f"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -124,7 +124,7 @@ PRIORITY_RULES = [
                [({"confidence": "credible", "tags": ["ransom"], "taiwanContent": False, "sectors": []}, "P3-RESEARCH"),
                 ({"confidence": "credible", "tags": [], "taiwanContent": True}, "P3-RESEARCH")],
                members=[{"confidence": "credible", "tags": ["leak"], "sectors": ["g1"]}]),
-    _probe_row(15, "P3-RESEARCH", "R-RESEARCH", "P3", "其餘", "6.5 #14", {"confidence": "credible"},
+    _probe_row(15, "P3-RESEARCH", "R-RESEARCH", "P3", "otherwise", "6.5 #14", {"confidence": "credible"},
                [({"tags": ["kev"]}, "P1-KEV")]),
 ]
 
