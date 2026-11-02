@@ -11,7 +11,9 @@
 
 ## 規則表
 
-- 改動規則表的拉取請求（PR）,同時重產黃金檔並遞增 `RULES_VERSION`。
+- 改動判定層檔案(清單是 `collector/rule_discipline.py` 的 `JUDGMENT_FILES`)的拉取請求（PR）:同時重產黃金檔並遞增 `RULES_VERSION`;
+  說明內文在原三段之外,另有「變更內容」「還原方式」「連帶影響的項目」三節,以及一行 `回放差異筆數:N`
+  (取自 `python3 -B -m collector.replay --base-ref origin/main` 的第一行)。持續整合（CI）會檢查,失敗訊息會說明缺什麼。
 - 門檻與天數只在 `rules_table.PARAMS` 定義,其他模組從這裡取值,黃金檔的 `params` 才保護得到。
 - 寫檔只經 `collector/write_gate.py`。
 - `docs/**` 的變動會觸發部署;與部署無關的票不要動它。
