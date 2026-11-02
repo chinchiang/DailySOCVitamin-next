@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02d"
+RULES_VERSION = "2026-11-02e"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -23,8 +23,19 @@ SECTIONS = ("priorityRules", "admiralty", "assessment", "sop", "kpiClassificatio
 PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。"
               "優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。")
 
-# 規則用到的門檻(附錄 E `params` 的子集;其餘隨用到它們的票加入)
-PARAMS = {"epssHigh": 0.5, "cvssCritical": 9.0}
+# 規則用到的門檻(附錄 E `params` 全部 9 項)。`kpiWindowDays`、`incidentMergeDays` 屬 M2 的 §6.8、§6.9,
+# 這裡只記錄數值;確認清單的三個天數由 `collector/confirmations.py` 從這裡取值,不另寫一份。
+PARAMS = {
+    "epssHigh": 0.5,
+    "cvssCritical": 9.0,
+    "iocHighConfidence": 75,
+    "iocC2ThreatTypes": ["botnet_cc"],
+    "kpiWindowDays": 30,
+    "incidentMergeDays": 7,
+    "confirmationLookbackDays": 30,
+    "confirmationReachDays": 14,
+    "confirmationGroupReachDays": 45,
+}
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):
     row = {"order": order, "key": key, "id": rule_id, "priority": priority, "when": when, "specRef": spec_ref,
@@ -959,8 +970,28 @@ CONDITIONS = {
     "P3-RESEARCH": _otherwise,
 }
 
+# 附錄 E `confirmation`(§5.6 確認清單套用規則)。`cases` 的 `T` 是確認時點 `confirmed_at`;
+# 每個 case 由黃金檔驅動測試轉成真實的確認列與項目,經 `parse_confirmations` / `ConfirmationBook.apply` 執行。
+CONFIRMATION = {
+    "requiredFields": ["evidence_type", "evidence_urls"],
+    "statusValues": ["confirmed", "retracted", "pending"],
+    "evidenceTypes": ["VICTIM_STATEMENT", "REGULATOR", "LAW_ENFORCEMENT", "INDEPENDENT_REPORTING"],
+    "companyMatchRequiresConfirmedAt": True,
+    "windowInclusive": True,
+    "cases": [
+        {"match": "company", "itemDate": "T-30d", "expect": "hit"},
+        {"match": "company", "itemDate": "T-30d-1s", "expect": "miss"},
+        {"match": "company", "itemDate": "T+14d", "expect": "hit"},
+        {"match": "company", "itemDate": "T+14d+1s", "expect": "miss"},
+        {"match": "company+group", "itemDate": "T+45d", "expect": "hit"},
+        {"match": "company+group", "itemDate": "T+45d+1s", "expect": "miss"},
+        {"match": "id", "itemDate": "T+400d", "expect": "hit"},
+        {"match": "company", "confirmedAt": None, "expect": "rejected"},
+    ],
+}
+
 TABLES = {"priorityRules": PRIORITY_RULES, "admiralty": ADMIRALTY, "assessment": ASSESSMENT, "sop": SOP,
-          "kpiClassification": [], "transition": [], "confirmation": []}
+          "kpiClassification": [], "transition": [], "confirmation": CONFIRMATION}
 
 
 def evaluate_priority(item, table=None, conditions=None, params=None):

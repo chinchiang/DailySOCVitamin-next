@@ -1,10 +1,19 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-02d",
+  "rulesVersion": "2026-11-02e",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
-    "cvssCritical": 9.0
+    "cvssCritical": 9.0,
+    "iocHighConfidence": 75,
+    "iocC2ThreatTypes": [
+      "botnet_cc"
+    ],
+    "kpiWindowDays": 30,
+    "incidentMergeDays": 7,
+    "confirmationLookbackDays": 30,
+    "confirmationReachDays": 14,
+    "confirmationGroupReachDays": 45
   },
   "priorityRules": [
     {
@@ -1343,7 +1352,67 @@
   ],
   "kpiClassification": [],
   "transition": [],
-  "confirmation": [],
+  "confirmation": {
+    "requiredFields": [
+      "evidence_type",
+      "evidence_urls"
+    ],
+    "statusValues": [
+      "confirmed",
+      "retracted",
+      "pending"
+    ],
+    "evidenceTypes": [
+      "VICTIM_STATEMENT",
+      "REGULATOR",
+      "LAW_ENFORCEMENT",
+      "INDEPENDENT_REPORTING"
+    ],
+    "companyMatchRequiresConfirmedAt": true,
+    "windowInclusive": true,
+    "cases": [
+      {
+        "match": "company",
+        "itemDate": "T-30d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "itemDate": "T-30d-1s",
+        "expect": "miss"
+      },
+      {
+        "match": "company",
+        "itemDate": "T+14d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "itemDate": "T+14d+1s",
+        "expect": "miss"
+      },
+      {
+        "match": "company+group",
+        "itemDate": "T+45d",
+        "expect": "hit"
+      },
+      {
+        "match": "company+group",
+        "itemDate": "T+45d+1s",
+        "expect": "miss"
+      },
+      {
+        "match": "id",
+        "itemDate": "T+400d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "confirmedAt": null,
+        "expect": "rejected"
+      }
+    ]
+  },
   "reservedSopCodes": [
     "T-07",
     "T-08"
