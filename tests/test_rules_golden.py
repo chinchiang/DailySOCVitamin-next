@@ -78,6 +78,10 @@ def probe_problems(golden, evaluate):
             out = evaluate(copy.deepcopy(neg.get("probe", {})))
             if out["key"] != neg.get("expectKey"):
                 problems.append(f"{key} 的反例 {i} 落在 {out['key']},預期 {neg.get('expectKey')}")
+        for i, member in enumerate(row.get("memberProbes") or []):
+            out = evaluate(copy.deepcopy(member))
+            if out["key"] != key:
+                problems.append(f"{key} 的成員探針 {i} 落在 {out['key']}")
     return problems
 
 
@@ -369,6 +373,18 @@ class CheckersCatchDriftTest(unittest.TestCase):
         g = copy.deepcopy(self.golden)
         row_of(g["priorityRules"], "P1-KEV")["probe"] = {"tags": ["kev"], "kevRansom": True}   # 實際會落在第 1 列
         self.assertEqual(probe_problems(g, real_evaluate), ["P1-KEV 的 probe 落在 P0-KEV-RANSOM"])
+
+    def test_member_probes_are_executed_and_must_land_on_their_own_row(self):
+        rows = self.golden["priorityRules"]
+        ot = row_of(rows, "P2-OT-ADVISORY")
+        self.assertEqual([m["tier"] for m in ot["memberProbes"]], [1, 2])
+        self.assertTrue(row_of(rows, "P2-TW-RANSOM")["memberProbes"])
+        g = copy.deepcopy(self.golden)
+        row_of(g["priorityRules"], "P2-OT-ADVISORY")["memberProbes"][1]["tier"] = 3         # 實際落在保底列
+        self.assertEqual(probe_problems(g, real_evaluate), ["P2-OT-ADVISORY 的成員探針 1 落在 P3-RESEARCH"])
+        g = copy.deepcopy(self.golden)
+        row_of(g["priorityRules"], "P2-OT-ADVISORY")["memberProbes"][0]["tier"] = 3
+        self.assertEqual(probe_problems(g, real_evaluate), ["P2-OT-ADVISORY 的成員探針 0 落在 P3-RESEARCH"])
 
     def test_negative_probe_wrong_expectation_fails(self):
         g = copy.deepcopy(self.golden)

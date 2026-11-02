@@ -8,11 +8,12 @@
 本檔目前只放「已實作」的規則,框架先跑起來;完整規則表在 M1 第 14 張收斂成規格附錄 E。
 """
 import json
+import math
 import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02b"
+RULES_VERSION = "2026-11-02c"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -22,13 +23,18 @@ SECTIONS = ("priorityRules", "admiralty", "assessment", "sop", "kpiClassificatio
 PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。"
               "優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。")
 
-PARAMS = {}
+# 規則用到的門檻(附錄 E `params` 的子集;其餘隨用到它們的票加入)
+PARAMS = {"epssHigh": 0.5, "cvssCritical": 9.0}
 
-def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None):
+def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):
     row = {"order": order, "key": key, "id": rule_id, "priority": priority, "when": when, "specRef": spec_ref,
            "probe": probe}
     if negatives:
         row["negativeProbes"] = [{"probe": p, "expectKey": k} for p, k in negatives]
+    if members:
+        row["memberProbes"] = members            # 同一列的其他成員(例如 tier 1、2),各自也必須落在這一列
+    if note:
+        row["note"] = note
     return row
 
 
@@ -38,7 +44,7 @@ _CONFIRMED_INCIDENT = {"leakClaim": False, "matchedCompanies": ["c1"], "tags": [
                        "independentConfirmation": True, "isIncident": True, "confidence": "confirmed"}
 _WATCH_HIT = {"matchedCompanies": ["c1"], "isVuln": False, "confidence": "credible", "isIncident": True, "tags": []}
 
-# 附錄 E `priorityRules` 的第 1~7 列與保底列;第 12 張補齊其餘列時重新編號。
+# 附錄 E `priorityRules` 的全部列(§6.5 #1~#14 與保底列)。
 # 派生量(`leakClaim`、`isVuln`、`isIncident`)在探針裡直接注入,真實項目由 `collector/priority.py` 導出。
 PRIORITY_RULES = [
     _probe_row(1, "P0-KEV-RANSOM", "R-KEV-RANSOM", "P0", "kev AND kevRansom", "6.5 #1",
@@ -48,7 +54,7 @@ PRIORITY_RULES = [
     _probe_row(2, "P0-CONFIRMED-LEAKSITE", "R-WATCH-RANSOM-CONFIRMED", "P0",
                "leak_claim AND NOT is_vuln AND independently_confirmed", "6.5 #2a", {**_CONFIRMED_LEAK},
                [({**_CONFIRMED_LEAK, "independentConfirmation": False}, "P1-COMPANY-VERIFY"),
-                ({**_CONFIRMED_LEAK, "isVuln": True, "tags": ["darkweb", "ransom", "vuln"]}, "P3-RESEARCH")]),
+                ({**_CONFIRMED_LEAK, "isVuln": True, "tags": ["darkweb", "ransom", "vuln"]}, "P2-WATCH-VULN")]),
     _probe_row(3, "P1-COMPANY-VERIFY", "R-COMPANY-VERIFY", "P1",
                "leak_claim AND NOT is_vuln AND NOT independently_confirmed", "6.5 #2b",
                {**_CONFIRMED_LEAK, "independentConfirmation": False},
@@ -59,7 +65,7 @@ PRIORITY_RULES = [
                [({**_CONFIRMED_INCIDENT, "isIncident": False}, "P3-RESEARCH"),
                 ({**_CONFIRMED_INCIDENT, "independentConfirmation": False}, "P1-WATCH-HIT"),
                 ({**_CONFIRMED_INCIDENT, "tags": []}, "P1-WATCH-HIT"),
-                ({**_CONFIRMED_INCIDENT, "isVuln": True}, "P3-RESEARCH")]),
+                ({**_CONFIRMED_INCIDENT, "isVuln": True}, "P2-WATCH-VULN")]),
     _probe_row(5, "P1-KEV", "R-KEV", "P1", "kev", "6.5 #4", {"tags": ["kev"], "kevRansom": False},
                [({"tags": ["kev"], "kevRansom": True}, "P0-KEV-RANSOM")]),
     _probe_row(6, "P1-EXPLOITED", "R-EXPLOITED-AUTH", "P1", "exploited", "6.5 #5", {"tags": ["exploited"]},
@@ -67,11 +73,47 @@ PRIORITY_RULES = [
     _probe_row(7, "P1-WATCH-HIT", "R-WATCH-HIT", "P1",
                "watch_hit AND NOT is_vuln AND confidence IN (confirmed, credible) AND is_incident", "6.5 #6",
                {**_WATCH_HIT},
-               [({**_WATCH_HIT, "isVuln": True}, "P3-RESEARCH"),
-                ({**_WATCH_HIT, "confidence": "unverified"}, "P3-RESEARCH"),
+               [({**_WATCH_HIT, "isVuln": True}, "P2-WATCH-VULN"),
+                ({**_WATCH_HIT, "confidence": "unverified"}, "P3-UNVERIFIED"),
                 ({**_WATCH_HIT, "isIncident": False}, "P3-RESEARCH"),
                 ({**_WATCH_HIT, "matchedCompanies": []}, "P3-RESEARCH")]),
-    _probe_row(8, "P3-RESEARCH", "R-RESEARCH", "P3", "其餘", "6.5 #14", {"tags": []},
+    _probe_row(8, "P2-WATCH-VULN", "R-WATCH-VULN", "P2", "watch_hit AND is_vuln", "6.5 #7",
+               {"matchedCompanies": ["c1"], "isVuln": True, "tags": ["vuln"]},
+               [({"matchedCompanies": ["c1"], "isVuln": False, "confidence": "credible"}, "P3-RESEARCH"),
+                ({"matchedCompanies": [], "isVuln": True, "tags": ["vuln"]}, "P3-RESEARCH")]),
+    _probe_row(9, "P3-UNVERIFIED", "R-UNVERIFIED", "P3", "confidence = unverified", "6.5 #8",
+               {"confidence": "unverified", "epss": 0.9},
+               [({"confidence": "credible", "epss": 0.9}, "P2-EPSS-HIGH"),
+                ({"confidence": "unverified", "epss": 0.9, "matchedCompanies": ["c1"], "isVuln": True}, "P2-WATCH-VULN")],
+               note="刻意先於 R-EPSS-HIGH(決議 D-1);probe 的 epss=0.9 即鎖住這個順序"),
+    _probe_row(10, "P2-EPSS-HIGH", "R-EPSS-HIGH", "P2", "epss >= params.epssHigh", "6.5 #9",
+               {"confidence": "credible", "epss": 0.5},
+               [({"confidence": "credible", "epss": 0.49}, "P3-RESEARCH"),
+                ({"confidence": "credible", "epss": "0.9"}, "P3-RESEARCH")]),
+    _probe_row(11, "P2-CVSS-EDGE", "R-CVSS-EDGE", "P2", "cvss >= params.cvssCritical AND edge_keywords hit", "6.5 #10",
+               {"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": True},
+               [({"confidence": "credible", "cvss": 8.9, "edgeKeywordHit": True}, "P3-RESEARCH"),
+                ({"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": False}, "P3-RESEARCH")]),
+    _probe_row(12, "P2-TVN-CRITICAL", "R-TVN-CRITICAL", "P2", "sourceKey = twcert AND is_vuln AND cvss >= params.cvssCritical",
+               "6.5 #11",
+               {"confidence": "confirmed", "sourceKey": "twcert", "isVuln": True, "cvss": 9.0, "tags": ["vuln"]},
+               [({"confidence": "confirmed", "sourceKey": "twcert", "isVuln": True, "cvss": 8.9, "tags": ["vuln"]},
+                 "P3-RESEARCH"),
+                ({"confidence": "confirmed", "sourceKey": "news_bleeping", "isVuln": True, "cvss": 9.0, "tags": ["vuln"]},
+                 "P3-RESEARCH"),
+                ({"confidence": "confirmed", "sourceKey": "twcert", "isVuln": False, "cvss": 9.0}, "P3-RESEARCH")]),
+    _probe_row(13, "P2-OT-ADVISORY", "R-OT-ADVISORY", "P2", "ot AND confidence = confirmed AND tier IN (1, 2, 4)",
+               "6.5 #12", {"confidence": "confirmed", "tags": ["ot"], "tier": 4},
+               [({"confidence": "confirmed", "tags": ["ot"], "tier": 3}, "P3-RESEARCH"),
+                ({"confidence": "credible", "tags": ["ot"], "tier": 4}, "P3-RESEARCH")],
+               members=[{"confidence": "confirmed", "tags": ["ot"], "tier": 1},
+                        {"confidence": "confirmed", "tags": ["ot"], "tier": 2}]),
+    _probe_row(14, "P2-TW-RANSOM", "R-TW-RANSOM-CONTEXT", "P2", "(taiwan_content OR sectors) AND ransomish", "6.5 #13",
+               {"confidence": "credible", "tags": ["ransom"], "taiwanContent": True},
+               [({"confidence": "credible", "tags": ["ransom"], "taiwanContent": False, "sectors": []}, "P3-RESEARCH"),
+                ({"confidence": "credible", "tags": [], "taiwanContent": True}, "P3-RESEARCH")],
+               members=[{"confidence": "credible", "tags": ["leak"], "sectors": ["g1"]}]),
+    _probe_row(15, "P3-RESEARCH", "R-RESEARCH", "P3", "其餘", "6.5 #14", {"confidence": "credible"},
                [({"tags": ["kev"]}, "P1-KEV")]),
 ]
 
@@ -427,6 +469,48 @@ def _watch_hit_incident(item, params):
             and _flag(item, "isIncident"))
 
 
+def _number(item, name):
+    """數值欄位:只認有限的整數或浮點數(布林、字串、NaN、無限大一律當沒有)。"""
+    v = item.get(name)
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def _at_least(item, name, threshold):
+    n = _number(item, name)
+    return n is not None and n >= threshold
+
+
+def _watch_vuln(item, params):
+    return _watch_hit(item) and _flag(item, "isVuln")
+
+
+def _unverified(item, params):
+    return item.get("confidence") == "unverified"
+
+
+def _epss_high(item, params):
+    return _at_least(item, "epss", params["epssHigh"])
+
+
+def _cvss_edge(item, params):
+    return _at_least(item, "cvss", params["cvssCritical"]) and _flag(item, "edgeKeywordHit")
+
+
+def _tvn_critical(item, params):
+    return (item.get("sourceKey") == "twcert" and _flag(item, "isVuln")
+            and _at_least(item, "cvss", params["cvssCritical"]))
+
+
+def _ot_advisory(item, params):
+    tier = item.get("tier")
+    return ("ot" in _tags(item) and item.get("confidence") == "confirmed"
+            and isinstance(tier, int) and not isinstance(tier, bool) and tier in (1, 2, 4))
+
+
+def _tw_ransom(item, params):
+    return (_flag(item, "taiwanContent") or bool(item.get("sectors"))) and _ransomish(item)
+
+
 def _otherwise(item, params):
     return True
 
@@ -440,6 +524,13 @@ CONDITIONS = {
     "P1-KEV": _kev,
     "P1-EXPLOITED": _exploited,
     "P1-WATCH-HIT": _watch_hit_incident,
+    "P2-WATCH-VULN": _watch_vuln,
+    "P3-UNVERIFIED": _unverified,
+    "P2-EPSS-HIGH": _epss_high,
+    "P2-CVSS-EDGE": _cvss_edge,
+    "P2-TVN-CRITICAL": _tvn_critical,
+    "P2-OT-ADVISORY": _ot_advisory,
+    "P2-TW-RANSOM": _tw_ransom,
     "P3-RESEARCH": _otherwise,
 }
 

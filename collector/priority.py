@@ -1,7 +1,7 @@
-"""全球優先序判定(SPEC §6.5 #1~#6、INV-01~04、INV-06、INV-09;只用標準函式庫)。
+"""全球優先序判定(SPEC §6.5、INV-01~04、INV-06、INV-09、決議 D-1;只用標準函式庫)。
 
 規則表(順序、代號、優先序、探針)在 `collector/rules_table.py`;這裡負責由項目導出規則要用的衍生量
-(`leakClaim`、`isVuln`、`isIncident`),呼叫規則表評估,再設定與優先序連動的欄位。
+(`leakClaim`、`isVuln`、`isIncident`、`edgeKeywordHit`、`taiwanContent`),呼叫規則表評估,再設定與優先序連動的欄位。
 
 **項目須已依序經過**:`judge_tags`(標籤、`matchedCompanies`)→ `ConfirmationBook.apply`(確認狀態)→
 `admiralty.rate`(`confidence`)→ 本模組。
@@ -17,11 +17,14 @@ CONFIRMED = "Confirmed-CompanyCompromise"
 
 def priority_facts(item, ctx):
     """項目加上規則要用的衍生量。衍生量一律覆蓋項目上同名的欄位(項目自帶的 `leakClaim` 之類不可信)。"""
-    facts = dict(item)
-    facts["leakClaim"] = claims.is_leak_claim(item, ctx.watchlist.match)
-    facts["isVuln"] = "vuln" in (item.get("tags") or [])
-    facts["isIncident"] = judgment.is_incident(item, ctx)
-    return facts
+    derived = {
+        "leakClaim": claims.is_leak_claim(item, ctx.watchlist.match),
+        "isVuln": "vuln" in (item.get("tags") or []),
+        "isIncident": judgment.is_incident(item, ctx),
+        "edgeKeywordHit": bool(ctx.watchlist.kw_hit(judgment.item_text(item), "edge")),
+        "taiwanContent": judgment.taiwan_content(item, ctx),
+    }
+    return {**item, **derived}
 
 
 def judge_priority(item, ctx):

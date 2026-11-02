@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-02b",
+  "rulesVersion": "2026-11-02c",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
-  "params": {},
+  "params": {
+    "epssHigh": 0.5,
+    "cvssCritical": 9.0
+  },
   "priorityRules": [
     {
       "order": 1,
@@ -85,7 +88,7 @@
               "vuln"
             ]
           },
-          "expectKey": "P3-RESEARCH"
+          "expectKey": "P2-WATCH-VULN"
         }
       ]
     },
@@ -207,7 +210,7 @@
             "isIncident": true,
             "confidence": "confirmed"
           },
-          "expectKey": "P3-RESEARCH"
+          "expectKey": "P2-WATCH-VULN"
         }
       ]
     },
@@ -288,7 +291,7 @@
             "isIncident": true,
             "tags": []
           },
-          "expectKey": "P3-RESEARCH"
+          "expectKey": "P2-WATCH-VULN"
         },
         {
           "probe": {
@@ -300,7 +303,7 @@
             "isIncident": true,
             "tags": []
           },
-          "expectKey": "P3-RESEARCH"
+          "expectKey": "P3-UNVERIFIED"
         },
         {
           "probe": {
@@ -328,13 +331,296 @@
     },
     {
       "order": 8,
+      "key": "P2-WATCH-VULN",
+      "id": "R-WATCH-VULN",
+      "priority": "P2",
+      "when": "watch_hit AND is_vuln",
+      "specRef": "6.5 #7",
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ],
+        "isVuln": true,
+        "tags": [
+          "vuln"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "credible"
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [],
+            "isVuln": true,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "key": "P3-UNVERIFIED",
+      "id": "R-UNVERIFIED",
+      "priority": "P3",
+      "when": "confidence = unverified",
+      "specRef": "6.5 #8",
+      "probe": {
+        "confidence": "unverified",
+        "epss": 0.9
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": 0.9
+          },
+          "expectKey": "P2-EPSS-HIGH"
+        },
+        {
+          "probe": {
+            "confidence": "unverified",
+            "epss": 0.9,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": true
+          },
+          "expectKey": "P2-WATCH-VULN"
+        }
+      ],
+      "note": "刻意先於 R-EPSS-HIGH(決議 D-1);probe 的 epss=0.9 即鎖住這個順序"
+    },
+    {
+      "order": 10,
+      "key": "P2-EPSS-HIGH",
+      "id": "R-EPSS-HIGH",
+      "priority": "P2",
+      "when": "epss >= params.epssHigh",
+      "specRef": "6.5 #9",
+      "probe": {
+        "confidence": "credible",
+        "epss": 0.5
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": 0.49
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": "0.9"
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "key": "P2-CVSS-EDGE",
+      "id": "R-CVSS-EDGE",
+      "priority": "P2",
+      "when": "cvss >= params.cvssCritical AND edge_keywords hit",
+      "specRef": "6.5 #10",
+      "probe": {
+        "confidence": "credible",
+        "cvss": 9.0,
+        "edgeKeywordHit": true
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "cvss": 8.9,
+            "edgeKeywordHit": true
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "cvss": 9.0,
+            "edgeKeywordHit": false
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "key": "P2-TVN-CRITICAL",
+      "id": "R-TVN-CRITICAL",
+      "priority": "P2",
+      "when": "sourceKey = twcert AND is_vuln AND cvss >= params.cvssCritical",
+      "specRef": "6.5 #11",
+      "probe": {
+        "confidence": "confirmed",
+        "sourceKey": "twcert",
+        "isVuln": true,
+        "cvss": 9.0,
+        "tags": [
+          "vuln"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "twcert",
+            "isVuln": true,
+            "cvss": 8.9,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "news_bleeping",
+            "isVuln": true,
+            "cvss": 9.0,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "twcert",
+            "isVuln": false,
+            "cvss": 9.0
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 13,
+      "key": "P2-OT-ADVISORY",
+      "id": "R-OT-ADVISORY",
+      "priority": "P2",
+      "when": "ot AND confidence = confirmed AND tier IN (1, 2, 4)",
+      "specRef": "6.5 #12",
+      "probe": {
+        "confidence": "confirmed",
+        "tags": [
+          "ot"
+        ],
+        "tier": 4
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "tags": [
+              "ot"
+            ],
+            "tier": 3
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "tags": [
+              "ot"
+            ],
+            "tier": 4
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ],
+      "memberProbes": [
+        {
+          "confidence": "confirmed",
+          "tags": [
+            "ot"
+          ],
+          "tier": 1
+        },
+        {
+          "confidence": "confirmed",
+          "tags": [
+            "ot"
+          ],
+          "tier": 2
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "key": "P2-TW-RANSOM",
+      "id": "R-TW-RANSOM-CONTEXT",
+      "priority": "P2",
+      "when": "(taiwan_content OR sectors) AND ransomish",
+      "specRef": "6.5 #13",
+      "probe": {
+        "confidence": "credible",
+        "tags": [
+          "ransom"
+        ],
+        "taiwanContent": true
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "tags": [
+              "ransom"
+            ],
+            "taiwanContent": false,
+            "sectors": []
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "tags": [],
+            "taiwanContent": true
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ],
+      "memberProbes": [
+        {
+          "confidence": "credible",
+          "tags": [
+            "leak"
+          ],
+          "sectors": [
+            "g1"
+          ]
+        }
+      ]
+    },
+    {
+      "order": 15,
       "key": "P3-RESEARCH",
       "id": "R-RESEARCH",
       "priority": "P3",
       "when": "其餘",
       "specRef": "6.5 #14",
       "probe": {
-        "tags": []
+        "confidence": "credible"
       },
       "negativeProbes": [
         {
