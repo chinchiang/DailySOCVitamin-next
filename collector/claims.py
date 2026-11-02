@@ -157,3 +157,13 @@ def is_leak_claim(item, match_watchlist):
     if {"ransom", "leak"} & tags and "darkweb" in tags:
         return True
     return is_news_claim(item, match_watchlist)
+
+
+def is_unverified_claim(item, match_watchlist):
+    """未核實宣稱(`unverifiedClaim`,先制簡報只讀此欄位):leak-site 宣稱或媒體轉述宣稱,且尚未經確認清單獨立確認。
+
+    雙聚合器交叉只證明貼文存在,仍是未核實;媒體轉述宣稱不論優先序走哪條規則(含帶 `vuln` 標籤者)皆同。
+    項目須已套用確認清單(`independentConfirmation`)。"""
+    if item.get("independentConfirmation") is True:
+        return False
+    return "darkweb" in (item.get("tags") or []) or is_news_claim(item, match_watchlist)

@@ -12,7 +12,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02a"
+RULES_VERSION = "2026-11-02b"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -24,15 +24,55 @@ PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生�
 
 PARAMS = {}
 
+def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None):
+    row = {"order": order, "key": key, "id": rule_id, "priority": priority, "when": when, "specRef": spec_ref,
+           "probe": probe}
+    if negatives:
+        row["negativeProbes"] = [{"probe": p, "expectKey": k} for p, k in negatives]
+    return row
+
+
+_CONFIRMED_LEAK = {"leakClaim": True, "isVuln": False, "independentConfirmation": True, "matchedCompanies": ["c1"],
+                   "tags": ["darkweb", "ransom"]}
+_CONFIRMED_INCIDENT = {"leakClaim": False, "matchedCompanies": ["c1"], "tags": ["ransom"], "isVuln": False,
+                       "independentConfirmation": True, "isIncident": True, "confidence": "confirmed"}
+_WATCH_HIT = {"matchedCompanies": ["c1"], "isVuln": False, "confidence": "credible", "isIncident": True, "tags": []}
+
+# 附錄 E `priorityRules` 的第 1~7 列與保底列;第 12 張補齊其餘列時重新編號。
+# 派生量(`leakClaim`、`isVuln`、`isIncident`)在探針裡直接注入,真實項目由 `collector/priority.py` 導出。
 PRIORITY_RULES = [
-    {"order": 1, "key": "P0-KEV-RANSOM", "id": "R-KEV-RANSOM", "priority": "P0", "when": "kev AND kevRansom",
-     "specRef": "6.5 #1", "probe": {"tags": ["kev"], "kevRansom": True}},
-    {"order": 2, "key": "P1-KEV", "id": "R-KEV", "priority": "P1", "when": "kev", "specRef": "6.5 #4",
-     "probe": {"tags": ["kev"], "kevRansom": False},
-     "negativeProbes": [{"probe": {"tags": ["kev"], "kevRansom": True}, "expectKey": "P0-KEV-RANSOM"}]},
-    {"order": 3, "key": "P3-RESEARCH", "id": "R-RESEARCH", "priority": "P3", "when": "其餘", "specRef": "6.5 #14",
-     "probe": {"tags": []},
-     "negativeProbes": [{"probe": {"tags": ["kev"]}, "expectKey": "P1-KEV"}]},
+    _probe_row(1, "P0-KEV-RANSOM", "R-KEV-RANSOM", "P0", "kev AND kevRansom", "6.5 #1",
+               {"tags": ["kev"], "kevRansom": True},
+               [({"tags": ["kev"], "kevRansom": False}, "P1-KEV"),
+                ({"tags": [], "kevRansom": True}, "P3-RESEARCH")]),
+    _probe_row(2, "P0-CONFIRMED-LEAKSITE", "R-WATCH-RANSOM-CONFIRMED", "P0",
+               "leak_claim AND NOT is_vuln AND independently_confirmed", "6.5 #2a", {**_CONFIRMED_LEAK},
+               [({**_CONFIRMED_LEAK, "independentConfirmation": False}, "P1-COMPANY-VERIFY"),
+                ({**_CONFIRMED_LEAK, "isVuln": True, "tags": ["darkweb", "ransom", "vuln"]}, "P3-RESEARCH")]),
+    _probe_row(3, "P1-COMPANY-VERIFY", "R-COMPANY-VERIFY", "P1",
+               "leak_claim AND NOT is_vuln AND NOT independently_confirmed", "6.5 #2b",
+               {**_CONFIRMED_LEAK, "independentConfirmation": False},
+               [({**_CONFIRMED_LEAK, "independentConfirmation": False, "leakClaim": False}, "P3-RESEARCH")]),
+    _probe_row(4, "P0-CONFIRMED-INCIDENT", "R-WATCH-RANSOM-CONFIRMED", "P0",
+               "watch_hit AND ransomish AND NOT is_vuln AND independently_confirmed AND is_incident", "6.5 #3",
+               {**_CONFIRMED_INCIDENT},
+               [({**_CONFIRMED_INCIDENT, "isIncident": False}, "P3-RESEARCH"),
+                ({**_CONFIRMED_INCIDENT, "independentConfirmation": False}, "P1-WATCH-HIT"),
+                ({**_CONFIRMED_INCIDENT, "tags": []}, "P1-WATCH-HIT"),
+                ({**_CONFIRMED_INCIDENT, "isVuln": True}, "P3-RESEARCH")]),
+    _probe_row(5, "P1-KEV", "R-KEV", "P1", "kev", "6.5 #4", {"tags": ["kev"], "kevRansom": False},
+               [({"tags": ["kev"], "kevRansom": True}, "P0-KEV-RANSOM")]),
+    _probe_row(6, "P1-EXPLOITED", "R-EXPLOITED-AUTH", "P1", "exploited", "6.5 #5", {"tags": ["exploited"]},
+               [({"tags": ["exploited", "kev"], "kevRansom": False}, "P1-KEV")]),
+    _probe_row(7, "P1-WATCH-HIT", "R-WATCH-HIT", "P1",
+               "watch_hit AND NOT is_vuln AND confidence IN (confirmed, credible) AND is_incident", "6.5 #6",
+               {**_WATCH_HIT},
+               [({**_WATCH_HIT, "isVuln": True}, "P3-RESEARCH"),
+                ({**_WATCH_HIT, "confidence": "unverified"}, "P3-RESEARCH"),
+                ({**_WATCH_HIT, "isIncident": False}, "P3-RESEARCH"),
+                ({**_WATCH_HIT, "matchedCompanies": []}, "P3-RESEARCH")]),
+    _probe_row(8, "P3-RESEARCH", "R-RESEARCH", "P3", "其餘", "6.5 #14", {"tags": []},
+               [({"tags": ["kev"]}, "P1-KEV")]),
 ]
 
 
@@ -335,12 +375,56 @@ def _tags(item):
     return tags if isinstance(tags, (list, tuple, set, frozenset)) else ()
 
 
+def _flag(item, name):
+    """派生量與旗標一律嚴格比對 `True`:字串 "false" 之類的怪值不能被當成真。"""
+    return item.get(name) is True
+
+
 def _kev_ransom(item, params):
-    return "kev" in _tags(item) and item.get("kevRansom") is True
+    return "kev" in _tags(item) and _flag(item, "kevRansom")
 
 
 def _kev(item, params):
     return "kev" in _tags(item)
+
+
+def _exploited(item, params):
+    return "exploited" in _tags(item)
+
+
+def _watch_hit(item):
+    return bool(item.get("matchedCompanies"))
+
+
+def _ransomish(item):
+    tags = _tags(item)
+    return "ransom" in tags or "leak" in tags
+
+
+def _independently_confirmed(item):
+    """`independentConfirmation` 為真,或 `claimStatus = Confirmed-CompanyCompromise`(§6.5)。
+
+    兩者都只由確認清單導出;每輪重判前會先被清空(INV-08),所以撤回後不會自我增強。"""
+    return _flag(item, "independentConfirmation") or item.get("claimStatus") == "Confirmed-CompanyCompromise"
+
+
+def _confirmed_leak_claim(item, params):
+    return _flag(item, "leakClaim") and not _flag(item, "isVuln") and _independently_confirmed(item)
+
+
+def _company_verify(item, params):
+    # 規格 #2b 另有 ¬independently_confirmed:第 2 列已先收走「已獨立確認」的宣稱(首個命中即定案),走到這裡必然未確認
+    return _flag(item, "leakClaim") and not _flag(item, "isVuln")
+
+
+def _confirmed_incident(item, params):
+    return (_watch_hit(item) and _ransomish(item) and not _flag(item, "isVuln") and _independently_confirmed(item)
+            and _flag(item, "isIncident"))
+
+
+def _watch_hit_incident(item, params):
+    return (_watch_hit(item) and not _flag(item, "isVuln") and item.get("confidence") in ("confirmed", "credible")
+            and _flag(item, "isIncident"))
 
 
 def _otherwise(item, params):
@@ -350,7 +434,12 @@ def _otherwise(item, params):
 # 條件函式:key → f(item, params) -> bool。不進黃金檔。
 CONDITIONS = {
     "P0-KEV-RANSOM": _kev_ransom,
+    "P0-CONFIRMED-LEAKSITE": _confirmed_leak_claim,
+    "P1-COMPANY-VERIFY": _company_verify,
+    "P0-CONFIRMED-INCIDENT": _confirmed_incident,
     "P1-KEV": _kev,
+    "P1-EXPLOITED": _exploited,
+    "P1-WATCH-HIT": _watch_hit_incident,
     "P3-RESEARCH": _otherwise,
 }
 

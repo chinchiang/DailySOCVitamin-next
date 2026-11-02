@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-02a",
+  "rulesVersion": "2026-11-02b",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {},
   "priorityRules": [
@@ -16,10 +16,203 @@
           "kev"
         ],
         "kevRansom": true
-      }
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "kev"
+            ],
+            "kevRansom": false
+          },
+          "expectKey": "P1-KEV"
+        },
+        {
+          "probe": {
+            "tags": [],
+            "kevRansom": true
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 2,
+      "key": "P0-CONFIRMED-LEAKSITE",
+      "id": "R-WATCH-RANSOM-CONFIRMED",
+      "priority": "P0",
+      "when": "leak_claim AND NOT is_vuln AND independently_confirmed",
+      "specRef": "6.5 #2a",
+      "probe": {
+        "leakClaim": true,
+        "isVuln": false,
+        "independentConfirmation": true,
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "darkweb",
+          "ransom"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": true,
+            "isVuln": false,
+            "independentConfirmation": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom"
+            ]
+          },
+          "expectKey": "P1-COMPANY-VERIFY"
+        },
+        {
+          "probe": {
+            "leakClaim": true,
+            "isVuln": true,
+            "independentConfirmation": true,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom",
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "key": "P1-COMPANY-VERIFY",
+      "id": "R-COMPANY-VERIFY",
+      "priority": "P1",
+      "when": "leak_claim AND NOT is_vuln AND NOT independently_confirmed",
+      "specRef": "6.5 #2b",
+      "probe": {
+        "leakClaim": true,
+        "isVuln": false,
+        "independentConfirmation": false,
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "darkweb",
+          "ransom"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": false,
+            "isVuln": false,
+            "independentConfirmation": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "key": "P0-CONFIRMED-INCIDENT",
+      "id": "R-WATCH-RANSOM-CONFIRMED",
+      "priority": "P0",
+      "when": "watch_hit AND ransomish AND NOT is_vuln AND independently_confirmed AND is_incident",
+      "specRef": "6.5 #3",
+      "probe": {
+        "leakClaim": false,
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "ransom"
+        ],
+        "isVuln": false,
+        "independentConfirmation": true,
+        "isIncident": true,
+        "confidence": "confirmed"
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
+            "isVuln": false,
+            "independentConfirmation": true,
+            "isIncident": false,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
+            "isVuln": false,
+            "independentConfirmation": false,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P1-WATCH-HIT"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [],
+            "isVuln": false,
+            "independentConfirmation": true,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P1-WATCH-HIT"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
+            "isVuln": true,
+            "independentConfirmation": true,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 5,
       "key": "P1-KEV",
       "id": "R-KEV",
       "priority": "P1",
@@ -44,7 +237,97 @@
       ]
     },
     {
-      "order": 3,
+      "order": 6,
+      "key": "P1-EXPLOITED",
+      "id": "R-EXPLOITED-AUTH",
+      "priority": "P1",
+      "when": "exploited",
+      "specRef": "6.5 #5",
+      "probe": {
+        "tags": [
+          "exploited"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "exploited",
+              "kev"
+            ],
+            "kevRansom": false
+          },
+          "expectKey": "P1-KEV"
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "key": "P1-WATCH-HIT",
+      "id": "R-WATCH-HIT",
+      "priority": "P1",
+      "when": "watch_hit AND NOT is_vuln AND confidence IN (confirmed, credible) AND is_incident",
+      "specRef": "6.5 #6",
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ],
+        "isVuln": false,
+        "confidence": "credible",
+        "isIncident": true,
+        "tags": []
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": true,
+            "confidence": "credible",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "unverified",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "credible",
+            "isIncident": false,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [],
+            "isVuln": false,
+            "confidence": "credible",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
+    },
+    {
+      "order": 8,
       "key": "P3-RESEARCH",
       "id": "R-RESEARCH",
       "priority": "P3",

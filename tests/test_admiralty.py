@@ -557,9 +557,6 @@ class RulesTableWiringTest(unittest.TestCase):
         self.assertEqual(table["shortCircuit"]["result"], {"admiralty": "F6", "confidence": "unverified"})
         self.assertEqual(table["confidenceMap"], {"1-2": "confirmed", "3": "credible", "4-6": "unverified"})
 
-    def test_rules_version_is_bumped_with_the_table_change(self):
-        self.assertEqual(rules_table.RULES_VERSION, "2026-11-02a")
-
 
 if __name__ == "__main__":
     unittest.main()

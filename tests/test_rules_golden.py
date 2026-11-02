@@ -22,6 +22,16 @@ from collector.watchlist import Watchlist  # noqa: E402
 GOLDEN_PATH = ROOT / "tests" / "golden" / "rules-table.json"
 
 
+def row_of(rows, key):
+    """依 key 取規則列(測試不依賴列在清單中的位置)。"""
+    return next(r for r in rows if r["key"] == key)
+
+
+def swap_orders(rows, key_a, key_b):
+    a, b = row_of(rows, key_a), row_of(rows, key_b)
+    a["order"], b["order"] = b["order"], a["order"]
+
+
 def load_golden():
     return json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
 
@@ -329,7 +339,7 @@ class CheckersCatchDriftTest(unittest.TestCase):
                 self.assertIn("程式內規則表序列化後與黃金檔內容不同", self.problems_for(fn))
 
     def test_version_mismatch_detected_even_if_content_same(self):
-        out = self.problems_for(lambda g: g.__setitem__("rulesVersion", "2026-11-02b"))
+        out = self.problems_for(lambda g: g.__setitem__("rulesVersion", "2030-01-01"))
         self.assertIn("程式內 rulesVersion 不等於黃金檔", out)
         self.assertNotIn("程式內規則表序列化後與黃金檔內容不同", out)
 
@@ -350,19 +360,19 @@ class CheckersCatchDriftTest(unittest.TestCase):
 
     def test_missing_probe_fails(self):
         g = copy.deepcopy(self.golden)
-        del g["priorityRules"][1]["probe"]
+        del row_of(g["priorityRules"], "P1-KEV")["probe"]
         self.assertEqual(probe_problems(g, real_evaluate), ["P1-KEV 缺 probe"])
-        g["priorityRules"][1]["probe"] = "not a dict"
+        row_of(g["priorityRules"], "P1-KEV")["probe"] = "not a dict"
         self.assertEqual(probe_problems(g, real_evaluate), ["P1-KEV 缺 probe"])
 
     def test_probe_output_on_another_row_fails(self):
         g = copy.deepcopy(self.golden)
-        g["priorityRules"][1]["probe"] = {"tags": ["kev"], "kevRansom": True}   # 實際會落在第 1 列
+        row_of(g["priorityRules"], "P1-KEV")["probe"] = {"tags": ["kev"], "kevRansom": True}   # 實際會落在第 1 列
         self.assertEqual(probe_problems(g, real_evaluate), ["P1-KEV 的 probe 落在 P0-KEV-RANSOM"])
 
     def test_negative_probe_wrong_expectation_fails(self):
         g = copy.deepcopy(self.golden)
-        g["priorityRules"][1]["negativeProbes"][0]["expectKey"] = "P3-RESEARCH"
+        row_of(g["priorityRules"], "P1-KEV")["negativeProbes"][0]["expectKey"] = "P3-RESEARCH"
         self.assertEqual(len(probe_problems(g, real_evaluate)), 1)
 
     def test_row_priority_or_id_mismatch_fails(self):
@@ -386,7 +396,7 @@ class CheckersCatchDriftTest(unittest.TestCase):
 
     def test_reordered_table_is_caught_by_probes(self):
         table = copy.deepcopy(rt.PRIORITY_RULES)
-        table[0]["order"], table[1]["order"] = 2, 1                      # P1-KEV 排到 P0 前面
+        swap_orders(table, "P0-KEV-RANSOM", "P1-KEV")                    # P1-KEV 排到 P0 前面
         evaluate = lambda item: rt.evaluate_priority(item, table=table)  # noqa: E731
         self.assertTrue(probe_problems(self.golden, evaluate))
 
@@ -396,7 +406,7 @@ class EvaluationOrderTest(unittest.TestCase):
         item = {"tags": ["kev"], "kevRansom": True}
         self.assertEqual(rt.evaluate_priority(item)["key"], "P0-KEV-RANSOM")
         table = copy.deepcopy(rt.PRIORITY_RULES)
-        table[0]["order"], table[1]["order"] = 2, 1
+        swap_orders(table, "P0-KEV-RANSOM", "P1-KEV")
         self.assertEqual(rt.evaluate_priority(item, table=table)["key"], "P1-KEV")
         table.reverse()                                                  # 清單位置顛倒,order 不變
         self.assertEqual(rt.evaluate_priority(item, table=table)["key"], "P1-KEV")
