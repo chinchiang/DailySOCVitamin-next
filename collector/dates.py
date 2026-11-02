@@ -91,7 +91,7 @@ _TIME_FORMATS = ["", " %H:%M:%S", " %H:%M", " %I:%M:%S %p", " %I:%M %p", " %I:%M
 _FORMATS = [d + t for d in _DATE_FORMATS for t in _TIME_FORMATS]
 
 
-def _attach(dt, tz):
+def attach_tz(dt, tz):
     """給 naive 的 `dt` 補上時區(不用 `.replace()`)。"""
     return datetime(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.microsecond, tzinfo=tz)
 
@@ -181,7 +181,7 @@ def _parse(value, naive_tz, abbreviations):
         dt = None
     if dt is not None:
         if dt.tzinfo is None:
-            dt = _attach(dt, naive_tz)
+            dt = attach_tz(dt, naive_tz)
         return dt.astimezone(UTC)
     # RFC 2822、縮寫、AM/PM 與常見寫法
     text = _normalise(s)
@@ -194,7 +194,7 @@ def _parse(value, naive_tz, abbreviations):
         except ValueError:
             continue
         tz = naive_tz if offset is None else timezone(timedelta(minutes=offset))
-        return _attach(naive, tz).astimezone(UTC)
+        return attach_tz(naive, tz).astimezone(UTC)
     return None
 
 
