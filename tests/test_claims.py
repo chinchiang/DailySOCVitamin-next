@@ -274,5 +274,36 @@ class LeakClaimTest(unittest.TestCase):
         self.assertNotIn("claimStatus", item)
 
 
+class RansomWindowTest(unittest.TestCase):
+    def test_window_is_fourteen_days_per_appendix_b(self):
+        """附錄 B:`RANSOM_WINDOW_DAYS` = 14(勒索受害者清單視窗);它是模組常數,不在規則表 `params`(附錄 E 只有 9 項)。"""
+        from collector import rules_table
+        self.assertEqual(claims.RANSOM_WINDOW_DAYS, 14)
+        self.assertNotIn("ransomWindowDays", rules_table.PARAMS)
+
+
+class GenericUrlTest(unittest.TestCase):
+    """§6.10:通用網址(`ransomlook.io/recent`、`ransomware.live` 首頁)不得作為合併鍵(AC-D02)。"""
+
+    def test_the_two_aggregator_pages_are_generic(self):
+        for url in ("https://www.ransomlook.io/recent", "https://www.ransomware.live"):
+            self.assertTrue(claims.is_generic_url(url), url)
+
+    def test_spelling_variants_of_the_same_page_are_generic_too(self):
+        for url in ("https://ransomlook.io/recent", "http://www.ransomlook.io/recent/", "https://WWW.RansomLook.io/Recent",
+                    "https://www.ransomlook.io/recent?x=1#top", "https://www.ransomware.live/", "https://ransomware.live",
+                    "  https://www.ransomware.live  ", "https://www.ransomware.live#top", "https://www.ransomlook.io/recent#x",
+                    "https://www.ransomware.live?utm=1"):
+            self.assertTrue(claims.is_generic_url(url), url)
+
+    def test_per_claim_and_unrelated_urls_are_not_generic(self):
+        for url in ("https://www.ransomware.live/id/QWNtZUBzdG9ybQ==", "https://www.ransomlook.io/group/storm",
+                    "https://www.ransomlook.io/recentfoo", "https://example.com/recent", "", None, 42):
+            self.assertFalse(claims.is_generic_url(url), url)
+
+    def test_the_constant_lists_exactly_the_two_canonical_pages(self):
+        self.assertEqual(set(claims.GENERIC_URLS), {"https://www.ransomlook.io/recent", "https://www.ransomware.live"})
+
+
 if __name__ == "__main__":
     unittest.main()

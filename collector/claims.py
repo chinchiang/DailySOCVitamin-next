@@ -25,6 +25,21 @@ import re
 from collector import pii
 from collector.ids import make_id
 
+RANSOM_WINDOW_DAYS = 14        # 附錄 B:勒索受害者清單視窗;兩個聚合器共用
+
+# 聚合器的首頁／列表頁不是單一項目的網址(§6.10):RansomLook 不提供逐筆貼文網址,單源項目一律落在 /recent;
+# 以此去重會把不同受害者的宣稱併成一張卡(AC-D02)。這兩個網址不得作為合併鍵。
+GENERIC_URLS = ("https://www.ransomlook.io/recent", "https://www.ransomware.live")
+_GENERIC_KEYS = frozenset(u.split("://", 1)[1].removeprefix("www.") for u in GENERIC_URLS)
+
+
+def is_generic_url(url):
+    """網址是否為通用網址。忽略通訊協定、`www.`、大小寫、結尾斜線、查詢字串與片段;非字串回 False。"""
+    if not isinstance(url, str):
+        return False
+    rest = url.strip().split("://", 1)[-1].split("#", 1)[0].split("?", 1)[0]
+    return rest.rstrip("/").lower().removeprefix("www.") in _GENERIC_KEYS
+
 _GROUP_ALIASES = {"threeam": "3am", "blackcat": "alphv", "alphvblackcat": "alphv", "boobaproject": "booba"}
 _GROUP_SUFFIXES = ("ransomware", "group", "team", "gang", "ransom")
 
