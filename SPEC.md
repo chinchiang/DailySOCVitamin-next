@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.5（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向） |
+| 文件版本 | 0.7.6（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -355,7 +355,8 @@
 | `state/kev-ransom-flags.json` | 否 | 上一輪 KEV 勒索旗標快照；與當輪資料同一次提交 | 覆寫 |
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
-| `state/diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
+| `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
+| `state/source-freshness.json` | 否 | 各來源上次保留項目與首次出現時間（S-10 的計算依據）；M1 暫存於此，M2 起併入 `history.json` 的來源新鮮度 | 覆寫 |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
 ### 5.2 項目（Item）
@@ -741,7 +742,7 @@
 19. 寫 `latest.json`。
 20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
 21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`、來源帳自動欄位。
-22. 確認清單診斷（某筆一輪下來未命中、撤回稽核欄位不完整、舊 id 登錄）寫入 `state/diagnostics.json`，由告警流程開 `confirmation-review` 單；**不得**寫入任何 `docs/` 檔案。
+22. 確認清單診斷（某筆一輪下來未命中、撤回稽核欄位不完整、舊 id 登錄）寫入 `state/confirmation-diagnostics.json`，由告警流程開 `confirmation-review` 單；**不得**寫入任何 `docs/` 檔案。
 23. **最後**寫 `run-status.json`（先制簡報等元件都跑完，警示才完整）。
 
 ### 7.2 封存
@@ -945,7 +946,7 @@
 | `data-quality` | 收集成功但：關鍵來源錯誤；關鍵來源正常但逾 stale 門檻；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
 | `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
 | `methodology-failure` | `main` 的方法論驗證失敗 |
-| `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/diagnostics.json`，明細只在此單中 |
+| `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/confirmation-diagnostics.json`，明細只在此單中 |
 | `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
 
 **Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。以各工作流程執行時間加總估算；可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
@@ -1191,7 +1192,7 @@
 | AC-G04 | 由分支發出的 PR | 驗證工作流程拿不到任何機密，也沒有部署權限，測試仍只用固定資料全數通過 | M |
 | AC-G05 | 檢查發布 job 的權限宣告與可見機密 | 權限僅 `contents: read`、`pages: write`、`id-token: write`；看不到任何跨儲存庫憑證；收集 job 與 PR 驗證沒有部署權 | I |
 | AC-G06 | 發布 job 連續失敗 | 資料提交不受影響；站台超過 18 小時未更新時 `collector-failure` 告警；恢復後下一輪部署完整樹 | I |
-| AC-G07 | 確認清單某筆一輪下來未命中任何項目 | 寫入 `state/diagnostics.json` 並開 `confirmation-review` 單；`docs/` 任何檔案都不含該診斷內容 | I |
+| AC-G07 | 確認清單某筆一輪下來未命中任何項目 | 寫入 `state/confirmation-diagnostics.json` 並開 `confirmation-review` 單；`docs/` 任何檔案都不含該診斷內容 | I |
 | AC-G08 | 卡片的確認資訊 | 只顯示 §10.4 白名單欄位 | U |
 | AC-G09 | 首次提交資料前的遮蔽 | 含 email、電話、`.corp` 主機名與受害者名稱的暗網項目在第一個資料提交中已遮蔽；遮蔽拋例外的項目被丟棄並計入警示，不出現在任何檔案 | I |
 | AC-G10 | 部署 artifact 上傳前 | 內容與守門通過的樹逐檔相同；不同則不上傳 | I |

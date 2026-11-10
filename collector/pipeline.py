@@ -1,0 +1,263 @@
+"""收集主流程(SPEC §7.1 的 M1 子集;§5.3~5.5;INV-30、INV-50;只用標準函式庫)。
+
+    python3 -m collector.pipeline
+
+順序(不得任意調換):載入私有輸入(缺檔或損毀整輪中止)→ 設定整輪期限 → 讀上一輪 `latest.json` →
+依序收集 KEV、`twcert`、`twcert_news`、兩個聚合器、雙聚合器交叉、核心新聞 → 其餘固定健康列 →
+記錄 `sourceTags`、回填無日期項目 → 建立判定脈絡 → 判定 → 排序 → 寫 `latest.json` → 寫診斷檔 →
+**最後**寫 `run-status.json`。屬 M2 的頂層欄位輸出有效但為空的結構。
+"""
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from collector import cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
+from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
+from collector import http_fetch, write_gate
+from collector.watchlist import Watchlist
+
+SCHEMA_VERSION = 1
+TIMEZONE = "Asia/Taipei"
+PRIORITIES = ("P0", "P1", "P2", "P3")
+CONFIDENCES = ("confirmed", "credible", "unverified")
+DARKWEB_LIMIT = 60            # 附錄 B:顯示清單的暗網項目上限(§5.3、§6.12)
+_FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
+WARNING_MAX = 200
+# 警示公開化(§5.5):移除 TLP 字樣與受限顏色字(沿用舊系統 `_public_msg`)
+_TLP_WORDS = re.compile(r"TLP\s*[:：_\-]?\s*\w+|\b(?:AMBER|RED)\b", re.I)
+
+
+def _timestamp(item):
+    """判定後的項目一定有可解析的日期(收集器以 `to_iso` 寫入;回填的日期先驗證過)。"""
+    return dates.parse_date(item["date"], now=_FAR_FUTURE).timestamp()
+
+
+def order_items(items):
+    """§7.1 第 16 步:先依日期新→舊,再依(優先序, −監控名單命中數, 臺灣相關優先)穩定排序。"""
+    rank = {p: n for n, p in enumerate(PRIORITIES)}
+    out = sorted(items, key=_timestamp, reverse=True)
+    out.sort(key=lambda i: (rank[i["priority"]], -len(i.get("matchedCompanies") or []),
+                            0 if "taiwan" in (i.get("tags") or []) else 1))
+    return out
+
+
+def cap_darkweb(ordered, limit=DARKWEB_LIMIT):
+    """顯示清單的暗網項目只留排序最前的 `limit` 筆;其餘項目不受影響。"""
+    out, dark = [], 0
+    for item in ordered:
+        if "darkweb" in (item.get("tags") or []):
+            dark += 1
+            if dark > limit:
+                continue
+        out.append(item)
+    return out
+
+
+def _kpi_keys(watchlist):
+    return ["ransomLeak", "unverified"] + [g["kpiKey"] for g in watchlist.meta]
+
+
+def build_latest(run, items, now, watchlist):
+    """組成 `latest.json` 的內容(尚未遮蔽;遮蔽在寫檔出口)。`items` 是判定後的項目。"""
+    kpi_keys = _kpi_keys(watchlist)
+    items = cap_darkweb(order_items(items))
+    kev = run.health.get("cisa_kev")
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "generatedAt": dates.to_taipei(now).isoformat(timespec="seconds"),
+        "timezone": TIMEZONE,
+        "rulesVersion": rt.RULES_VERSION,
+        "kevCatalogTotal": kev.raw if kev and kev.raw is not None else 0,
+        "kpis": dict.fromkeys(kpi_keys, 0),                                   # M2(§6.8)
+        "trend": {"days": [], "series": {k: [] for k in kpi_keys}},           # M2
+        "prioCounts": {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES},
+        "confCounts": {c: sum(1 for i in items if i.get("confidence") == c) for c in CONFIDENCES},
+        "newCounts": {"P0": 0, "P1": 0, "total": 0},                          # M2(§6.9 isNew)
+        "runsSummary": [],                                                    # M2(歷史 runs)
+        "items": list(items),
+        "health": [h.to_dict() for h in run.health.values()],
+        "nextRuns": [],                                                       # 排程在第 23 張
+        "kpiWindowDays": rt.PARAMS["kpiWindowDays"],
+        "watchlistMeta": watchlist.meta,
+    }
+
+
+def public_warning(text):
+    return re.sub(r"\s+", " ", _TLP_WORDS.sub("[已移除]", str(text))).strip()[:WARNING_MAX]
+
+
+def build_run_status(run, stale, generated_at, extra_warnings=()):
+    """組成 `run-status.json`:只含公開守門允許的鍵(G2);`generatedAt` 必須等於同輪 `latest.json`(INV-30)。
+
+    `extra_warnings` 是不屬於任何來源的整輪警示(上一輪資料無法讀取、遮蔽失敗丟棄項目)。"""
+    summary = sc.summarize(run, stale)
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "generatedAt": generated_at,
+        "sourcesOk": summary["sourcesOk"],
+        "sourcesTotal": summary["sourcesTotal"],
+        "sourcesUnconfigured": summary["sourcesUnconfigured"],
+        "criticalErrors": summary["criticalErrors"],
+        "criticalStale": summary["criticalStale"],
+        "warnings": [public_warning(w) for w in [*summary["warnings"], *extra_warnings]],
+    }
+
+
+# ── 上一輪與前處理 ────────────────────────────────────────────────────────
+
+def read_previous(path):
+    """上一輪 `latest.json` 的項目。缺檔視為第一輪;損毀或型別錯亂視為空並回一條警示(不中止整輪)。
+
+    回傳 `(項目清單, 警示清單)`;只留帶字串 `id` 的物件項目(§5.2 型別容錯)。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return [], []
+    try:
+        data = json.loads(text)
+        items = data["items"]
+        if not isinstance(items, list):
+            raise TypeError("items 不是清單")
+    except (ValueError, TypeError, KeyError) as exc:
+        return [], [f"上一輪 latest.json 無法讀取({type(exc).__name__}),本輪不沿用上一輪資料"]
+    return [i for i in items if isinstance(i, dict) and isinstance(i.get("id"), str)], []
+
+
+def _parsed(value):
+    return dates.parse_date(value, now=_FAR_FUTURE) if isinstance(value, str) else None
+
+
+def prepare_items(items, previous):
+    """記錄 `sourceTags`(來源預設標籤的副本);無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。"""
+    known = {}                                   # 上一輪 latest.json 的 id 不重複
+    for prev in previous:
+        d = _parsed(prev.get("date"))
+        if d is not None:
+            known[prev["id"]] = (d, prev["date"])
+    out = []
+    for item in items:
+        tags = item.get("tags") or []
+        it = {**item, "tags": list(tags), "sourceTags": tags}
+        if it.get("dateInferred") and it["id"] in known:
+            current = _parsed(it.get("date"))
+            if current is None or known[it["id"]][0] < current:
+                it["date"] = known[it["id"]][1]
+        out.append(it)
+    return out
+
+
+# ── 一整輪 ────────────────────────────────────────────────────────────────
+
+ROOT = Path(__file__).resolve().parents[1]
+LATEST = "docs/data/latest.json"
+RUN_STATUS = "docs/data/run-status.json"
+FRESHNESS = "state/source-freshness.json"                 # S-10 新鮮度狀態(lastKept、firstSeen;私有)
+DIAGNOSTICS = "state/confirmation-diagnostics.json"       # 確認清單診斷(私有,§7.1 第 22 步)
+CONFIRMATIONS = "confirmations/confirmed_incidents.json"
+LEDGER_MANUAL = "state/source-ledger-manual.json"
+LEDGER_AUTO = "state/source-ledger-auto.json"
+
+# §7.1 第 7 步:其餘固定健康列。M1 沒有這三個收集程式(M4),誠實標示「尚未實作」,不寫「需金鑰」
+FIXED_UNCONFIGURED = (
+    ("threatfox", 3, "abuse.ch ThreatFox IOC", "abuse.ch ThreatFox IOC feed"),
+    ("otx", 3, "AlienVault OTX Pulse", "AlienVault OTX pulses"),
+    ("greynoise", 3, "GreyNoise 掃描噪音過濾", "GreyNoise noise filter"),
+)
+UNCONFIGURED_ERROR = "尚未實作介接(M4),本輪不收集"
+
+
+class Abort(Exception):
+    """私有輸入缺失或損毀:整輪中止,不寫任何檔案(INV-50)。"""
+
+
+@dataclass
+class RoundResult:
+    latest: dict
+    run_status: dict
+    dropped: int = 0
+    warnings: list = field(default_factory=list)
+
+
+def _read_state(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist=None):
+    """跑一整輪並寫出檔案。私有輸入缺失或損毀時拋 `Abort`,此時一個檔案都不寫。"""
+    root = Path(root)
+    try:                                                                  # 第 0 步
+        confirmation_set = confirmations.load_confirmations(root / CONFIRMATIONS, now)
+        ledger = source_ledger.load_ledger(root / LEDGER_MANUAL, root / LEDGER_AUTO)
+    except (confirmations.ConfirmationError, source_ledger.LedgerError) as exc:
+        raise Abort(str(exc)) from exc
+    watchlist = watchlist or Watchlist.load()
+    run = sc.Run()                                                        # 第 1 步
+    previous, warnings = read_previous(root / LATEST)                     # 第 3 步
+
+    items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now)))   # 第 6 步
+    for src in twcert.SOURCES:
+        items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, fetch, now))
+    live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, fetch, now))
+    look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, fetch, now))
+    items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous))
+    for src in news_rss.SOURCES:
+        items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, fetch, now, watchlist))
+    for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
+        run.record_health(key, tier, zh, en, "unconfigured", error=UNCONFIGURED_ERROR)
+
+    items = prepare_items(items, previous)                                # 第 9、10 步
+    ctx = judgment.JudgmentContext(watchlist, ledger)                     # 第 11 步:只建立一次
+    book = confirmations.ConfirmationBook(confirmation_set, ctx)
+    status = {k: h.status for k, h in run.health.items()}
+    judged = [judge_chain.judge_item(item, ctx, status, book) for item in items]   # 第 12 步
+    run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
+                      items=sum(1 for i in judged if i.get("unverifiedClaim")),
+                      error="單一來源未核實宣稱自動轉入本層人工複核")
+
+    state = _read_state(root / FRESHNESS)
+    stale = sc.update_stale(state, list(run.health.values()), now)
+    latest = build_latest(run, judged, now, watchlist)                    # 第 16 步(排序在內)
+    report = write(root / LATEST, latest)                                 # 第 19 步
+    if report.dropped:
+        warnings.append(f"{report.dropped} 個項目因遮蔽失敗被丟棄")
+    write(root / FRESHNESS, state)
+    write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
+    run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
+    write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
+    return RoundResult(latest, run_status, report.dropped, warnings)
+
+
+# ── 命令列 ────────────────────────────────────────────────────────────────
+
+def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT):
+    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True)
+
+
+def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):
+    """結束碼:0 寫出完成(含有來源失敗,由 `criticalErrors` 反映);1 有項目因遮蔽失敗被丟棄;2 整輪中止(未寫任何檔案)。"""
+    argparse.ArgumentParser(description="跑一輪收集並寫出 latest.json、run-status.json(M1)").parse_args(argv)
+    now = now or datetime.now(timezone.utc)
+    try:
+        result = run_round(root, fetch, now)
+    except Abort as exc:
+        print(f"私有輸入缺失或損毀,整輪中止,未寫任何檔案:{exc}", file=stderr)
+        return 2
+    print(f"已寫出 {LATEST}:{len(result.latest['items'])} 筆", file=stdout)
+    if result.run_status["criticalErrors"]:
+        print("關鍵來源錯誤:" + "、".join(result.run_status["criticalErrors"]), file=stdout)
+    if result.dropped:
+        print(f"警告:{result.dropped} 個項目因遮蔽失敗被丟棄", file=stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
