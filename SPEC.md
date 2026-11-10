@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.7（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」） |
+| 文件版本 | 0.7.8（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -871,8 +871,8 @@
 |---|---|---|
 | 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`，且 `data/` 的檔名符合已知模式；**任何點開頭的檔案或目錄一律失敗**（含 `.nojekyll`） | 收集 job（提交前）、發布 job（發布前） |
 | 2 | **鍵名白名單**：`run-status.json` 只能有已知鍵 | 同上 |
-| 3 | **標記掃描**：以 Unicode NFKC 正規化、解 HTML 實體與 JS 跳脫後，比對 TLP 欄位與標記類鍵名（`marking`／`classification`／`distribution`／`handling`／`sensitivity`…）的 `AMBER`／`RED`／`GREEN` 與 `Internal`／`Confidential` 等分級值。折疊同形字母、URL／CSS 跳脫解碼為**可選強化** | 同上 |
-| 4 | **私有比對**：與 `docs/` 以外的私有內容（`confirmations/`、`state/`）做位元組、正規化 JSON 與子物件比對，任何重疊即失敗；確認清單改比對「非白名單欄位的值」（如 `note`、`retracted_reason`）是否出現在 `docs/` | 同上 |
+| 3 | **標記掃描**：以 Unicode NFKC 正規化、解 HTML 實體、JS 跳脫、URL 跳脫（`%XX`；`+` 不當空白）與 CSS 跳脫（`\` 加 1–6 位十六進位，或 `\` 加非十六進位字元），並折疊同形字母（西里爾、希臘、小型大寫中長得像拉丁字母者；**不**折疊數字與 leet 寫法），反覆至不再變化、最多 3 輪後，比對 TLP 欄位與標記類鍵名（`marking`／`classification`／`distribution`／`handling`／`sensitivity`…）的 `AMBER`／`RED`／`GREEN` 與 `Internal`／`Confidential` 等分級值；頁面檔比對 TLP 語境的受限顏色。JSON 內文（如新聞標題）引用 TLP 字樣屬公開內容，不在此列 | 同上 |
+| 4 | **私有比對**：與 `docs/` 以外的私有內容（`confirmations/`、`state/`）做位元組、正規化 JSON 與子物件比對，任何重疊即失敗；確認清單改比對「非白名單欄位的值」（如 `note`、`retracted_reason`）是否出現在 `docs/`：8 字以上做子字串比對、所有檔案都掃；2–7 字只比對 `docs/` JSON 的字串值或鍵名是否**整值相等**；1 字不比；比對前與檢查 3 同一套正規化。`match` 的 `id`、`company`、`group`、`cve` 之值要生效就必須等於公開資料（項目 id、CVE、監控名單、卡片上的集團），**不**做字串比對；`match` 的其他鍵照常比對，整個 `match` 物件被複製仍由子物件比對擋下 | 同上 |
 | 5 | **部署後核對**：公開站台 `latest.json` 的 `generatedAt` 等於剛部署者 | 發布 job（部署後；只警示） |
 
 - 檢查 1–4 任一失敗：收集 job 不得提交；發布 job 不得部署，站台維持上一份。
@@ -1178,7 +1178,7 @@
 |---|---|---|---|
 | AC-P01 | 暗網項目含 email、電話、`.corp` 主機名、私有 IP | 全部遮蔽，遮罩含短雜湊；兩聚合器的同一宣稱仍可交叉比對 | U |
 | AC-P02 | 既有封存／上一輪／歷史含未遮蔽個資 | 下次收集自動清理 | I |
-| AC-P03 | `docs/` 放入 `TLP:AMBER` 字樣（含全形、HTML 實體、`\u` 跳脫） | 公開守門失敗（同形字、URL／CSS 跳脫為可選強化） | U |
+| AC-P03 | `docs/` 放入 `TLP:AMBER` 字樣（含全形、HTML 實體、`\u` 跳脫、西里爾／希臘／小型大寫同形字、URL 與雙重 URL 跳脫、CSS 跳脫、多層混用） | 公開守門失敗；leet 寫法與 JSON 內文引用不擋 | U |
 | AC-P04 | `docs/` 內檔案或其子物件，與 `docs/` 以外的私有內容（`confirmations/`、`state/`）位元組相同或正規化後重疊（確認清單的白名單欄位除外） | 公開守門失敗 | U |
 | AC-P05 | `run-status.json` 含白名單外鍵名 | 失敗 | U |
 | AC-P06 | 私有庫改為 Public | 看門狗開 `repo-visibility` 單 | M |
@@ -1189,6 +1189,7 @@
 | AC-P11 | 暗網項目命中監控名單，名稱遮蔽後寫出 | 判定仍為命中（`matchedCompanies` 有值、優先序與規則代號不變）；任何落地檔案與 `docs/` 都找不到原始名稱；同輪未命中的暗網項目，其簡介原文也不出現在任何落地檔案 | I |
 | AC-P12 | 管理員對紅燈（`test` 失敗或無法回報）的 PR 做旁路合併 | 不需額外參數即可合併；`rulesets/rule-suites` 有 `result: bypass` 的紀錄；來源分支被自動刪除 | M |
 | AC-P13 | 暗網項目的簡介，一筆未命中監控名單、一筆命中 | 未命中者寫出後 `summary` 為空字串；命中者保留簡介，其中的受害者名稱與個資已遮蔽；再遮蔽結果不變 | U |
+| AC-P14 | 確認清單以正式名稱＋集團、`id` 或 `cve` 登錄並命中項目 | 主流程寫出的 `docs/` 通過公開守門；`match` 未知鍵的值出現在 `docs/` 時守門失敗 | I |
 | AC-G01 | 確認清單檔案缺失或 JSON 損毀 | 整輪中止、不寫 `latest.json`、不提交、不發布；開 `collector-failure` 單 | I |
 | AC-G02 | 列出一次部署 artifact 的全部檔案 | 只有 `docs/` 發布樹（符合 §10.1 路徑白名單）；沒有工作流程檔、原始碼、測試或私有狀態 | I |
 | AC-G03 | 公開輸出中出現確認清單 `note` 的文字 | 公開守門失敗 | U |
@@ -1201,7 +1202,7 @@
 | AC-G10 | 部署 artifact 上傳前 | 內容與守門通過的樹逐檔相同；不同則不上傳 | I |
 | AC-G11 | Pages 來源被改成非 GitHub Actions，或儲存庫被改為 Public | `ruleset-drift`／`repo-visibility` 告警 | M |
 | AC-G12 | 發布後公開站台的 `generatedAt` | 與剛發布者一致；逾 10 分鐘仍不一致只警示，不使 job 失敗 | I |
-| AC-G13 | 確認清單條目撤回，`retracted_reason` 有內容 | 卡片只顯示「已撤回」與 `retracted_at`；`docs/` 任何檔案都不含撤回原因文字（否則守門檢查 4 失敗） | U |
+| AC-G13 | 確認清單條目撤回，`retracted_reason` 有內容 | 卡片只顯示「已撤回」與 `retracted_at`；`docs/` 任何檔案都不含撤回原因文字（否則守門檢查 4 失敗）；撤回原因短於 8 字（如「誤認」）時，成為 `docs/` 某個 JSON 字串的整值仍使守門失敗 | U |
 
 ### 13.8 前端
 

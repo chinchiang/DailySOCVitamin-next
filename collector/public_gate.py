@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""公開守門最小版(SPEC §10.1 檢查 1–4、INV-40/41/42;只用標準函式庫,INV-70)。
+"""公開守門(SPEC §10.1 檢查 1–4、INV-40/41/42;只用標準函式庫,INV-70)。
 
 對 `docs/` 發布樹做四項檢查,任一失敗即以結束碼 1 結束,工作流程據此不提交、不部署:
 
@@ -9,15 +9,18 @@
   G2 鍵名白名單   data/run-status.json 的頂層只能有已知鍵
   G3 標記掃描     標記類鍵名(tlp、marking、classification、distribution、handling、sensitivity…)
                   之下出現 AMBER/RED/GREEN 或 Internal/Confidential 等分級值;程式與頁面檔出現
-                  「TLP 語境」的受限顏色。比對前做 NFKC、解 HTML 實體與 JS 跳脫
+                  「TLP 語境」的受限顏色。比對前做 NFKC、解 HTML 實體、JS／URL／CSS 跳脫並折疊
+                  同形字母(西里爾、希臘、小型大寫),反覆至不再變化(`_clean`,G4 共用)
   G4 私有比對     docs/ 的檔案或 JSON 子物件,與私有目錄(confirmations/、state/)的內容位元組相同、
                   正規化 JSON 相同或子物件重疊即失敗;確認清單的「非白名單欄位的值」(note、
-                  retracted_reason…)不得出現在 docs/ 的任何檔案(§10.4)
+                  retracted_reason…)不得出現在 docs/ 的任何檔案(§10.4):8 字以上比子字串,2–7 字只比
+                  JSON 字串值或鍵名整值相等;`match` 的 id/company/group/cve 必等於公開資料,不比(AC-P14)
 
 輸出紀律:失敗訊息只列檢查編號與路徑,絕不印出被比對的私有內容。
 
-M0 最小版的已知限制(完整強度屬 M1):
-  - 不折疊同形字母(西里爾、希臘)、不解 URL/CSS 跳脫;
+已知限制:
+  - 不折疊數字與 leet 寫法(`4MBER`);同形字母只收三類,完整 Unicode confusables 不在範圍內;
+  - 2–7 字的機密值嵌在較長字串裡(「撤回:誤認」)或出現在頁面檔時抓不到,靠 confirmations.py 不輸出這些欄位保證;
   - 子物件比對有長度下限(MIN_SUB_LEN),避免 `{"schemaVersion":1}` 這類兩邊都有的小物件誤報;
     因此小於下限的私有小物件外洩不會被抓到;
   - G2 只檢查頂層鍵名,不檢查 warnings[] 內部結構;
@@ -32,6 +35,7 @@ import json
 import re
 import sys
 import unicodedata
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -80,7 +84,29 @@ RESTRICTED_VALUE = re.compile(
 TEXT_EXT = frozenset({".html", ".htm", ".js", ".mjs", ".css", ".svg", ".xml", ".txt", ".md"})
 
 _JS_ESC = re.compile(r"\\x([0-9A-Fa-f]{2})|\\u\{([0-9A-Fa-f]{1,6})\}|\\u([0-9A-Fa-f]{4})")
+# CSS 跳脫:`\` 加 1–6 位十六進位(可帶一個空白),或 `\` 加非十六進位字元(`\T` 即 `T`)
+_CSS_ESC = re.compile(r"\\([0-9A-Fa-f]{1,6})[ \t\n]?|\\([^0-9A-Fa-f\r\n])")
+_URL_ESC = re.compile(r"(?:%[0-9A-Fa-f]{2})+")
 _TAG = re.compile(r"<[^<>]{0,500}>")
+DECODE_ROUNDS = 3     # 多層包裝(實體 → URL → CSS…)最多解幾輪
+
+# 同形字母:西里爾、希臘、小型大寫中長得像拉丁字母者(NFKC 不處理這三類)。只收字母,
+# 不收數字與 leet(`4MBER`、`R3D`):那不是同形字,折疊後誤報風險高。`HomoglyphTableTest` 鎖住這個範圍
+HOMOGLYPHS = {
+    # 西里爾
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T",
+    "Х": "X", "У": "Y", "І": "I", "Ј": "J", "Ѕ": "S", "Ԁ": "D", "Ԛ": "Q", "Ԝ": "W",
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+    "ԁ": "d", "ԛ": "q", "ԝ": "w", "һ": "h", "ӏ": "l",
+    # 希臘
+    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
+    "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X", "ο": "o", "ν": "v", "ι": "i", "κ": "k", "ρ": "p", "υ": "u",
+    # 小型大寫
+    "ᴀ": "A", "ʙ": "B", "ᴄ": "C", "ᴅ": "D", "ᴇ": "E", "ɢ": "G", "ʜ": "H", "ɪ": "I", "ᴊ": "J", "ᴋ": "K",
+    "ʟ": "L", "ᴍ": "M", "ɴ": "N", "ᴏ": "O", "ᴘ": "P", "ʀ": "R", "ᴛ": "T", "ᴜ": "U", "ᴠ": "V", "ᴡ": "W",
+    "ʏ": "Y", "ᴢ": "Z",
+}
+_HOMOGLYPH_TABLE = str.maketrans(HOMOGLYPHS)
 
 
 def _norm(s: str) -> str:
@@ -98,14 +124,23 @@ def _chr(code: str) -> str:
 
 
 def _unescape(s: str) -> str:
-    """HTML 實體(&#58;、&colon;,含雙重編碼)與 JS 跳脫(\\x41、\\u0041、\\u{41})。"""
+    """HTML 實體(&#58;、&colon;,含雙重編碼)、JS 跳脫(\\x41、\\u0041、\\u{41})、URL 跳脫(%3A;`+` 不當空白)
+    與 CSS 跳脫(\\41 、\\T)。"""
     for _ in range(2):
         s = html.unescape(s)
-    return _JS_ESC.sub(lambda m: _chr(m.group(1) or m.group(2) or m.group(3)), s)
+    s = _JS_ESC.sub(lambda m: _chr(m.group(1) or m.group(2) or m.group(3)), s)
+    s = _URL_ESC.sub(lambda m: urllib.parse.unquote(m.group(0)), s)
+    return _CSS_ESC.sub(lambda m: _chr(m.group(1)) if m.group(1) else m.group(2), s)
 
 
 def _clean(s: str) -> str:
-    return _norm(_unescape(_norm(s)))
+    """比對前的正規化(G3、G4 共用):反覆 NFKC、解跳脫、折疊同形字母,直到不再變化,最多 `DECODE_ROUNDS` 輪。"""
+    for _ in range(DECODE_ROUNDS):
+        out = _norm(_unescape(_norm(s))).translate(_HOMOGLYPH_TABLE)
+        if out == s:
+            break
+        s = out
+    return s
 
 
 def _key_tokens(key: str) -> list:
@@ -155,7 +190,8 @@ CONFIRMATION_PUBLIC_KEYS = frozenset({
 })
 MIN_SUB_LEN = 32      # JSON 子物件(正規化後)的長度下限,低於此不比對
 MIN_FILE_BYTES = 32   # 整檔位元組比對的大小下限
-MIN_SECRET_LEN = 8    # 非白名單欄位的字串值,短於此不比對(「true」「TW」之類)
+MIN_SECRET_LEN = 8    # 非白名單欄位的字串值:此長度以上做子字串比對,所有檔案都掃
+MIN_SHORT_SECRET_LEN = 2  # 介於兩者之間者只比對 docs/ JSON 字串值或鍵名「整個相等」(中文說明常短於 8 字);1 字不比
 
 
 def _canon(obj) -> str:
@@ -181,12 +217,19 @@ def _subobjects(node, skip_keys=frozenset()):
             yield from _subobjects(v, skip_keys)
 
 
+# `match` 的已知鍵:要生效就必須等於公開資料(項目 id、CVE、監控名單公司、卡片上的集團),
+# 其值出現在 docs/ 不是洩漏(AC-P14)。未知鍵不參與比對,值照樣當機密;整個物件被複製仍由子物件比對擋下
+MATCH_PUBLIC_KEYS = frozenset({"id", "company", "group", "cve"})
+
+
 def _secret_strings(node):
     """確認清單中,非白名單欄位的字串值。"""
     if isinstance(node, dict):
         for k, v in node.items():
             if k in CONFIRMATION_PUBLIC_KEYS:
                 continue
+            if k == "match" and isinstance(v, dict):
+                v = {mk: mv for mk, mv in v.items() if mk not in MATCH_PUBLIC_KEYS}
             yield from _secret_strings(v)
     elif isinstance(node, list):
         for v in node:
@@ -244,7 +287,8 @@ class _Private:
     def __init__(self, dirs):
         self.file_hashes = {}      # sha256(bytes) -> 私有檔相對路徑
         self.json_hashes = {}      # sha256(正規化 JSON,含子物件) -> 私有檔相對路徑
-        self.secrets = []          # 確認清單非白名單欄位的值(已 fold)
+        self.secrets = []          # 確認清單非白名單欄位的值(已 fold),子字串比對
+        self.short_secrets = set()  # 同上但較短者,只做整值相等比對
         for d in dirs:
             d = Path(d)
             if not d.is_dir():
@@ -273,6 +317,8 @@ class _Private:
                         f = _fold(s)
                         if len(f) >= MIN_SECRET_LEN:
                             self.secrets.append(f)
+                        elif len(f) >= MIN_SHORT_SECRET_LEN:
+                            self.short_secrets.add(f)
 
 
 def check_public_tree(docs, private_dirs=()):
@@ -329,6 +375,9 @@ def check_public_tree(docs, private_dirs=()):
                 haystacks.append(_fold("\n".join(_strings(obj))))
             if any(s in h for s in private.secrets for h in haystacks):
                 findings.append(Finding("G4", shown, "(含確認清單非白名單欄位的值)"))
+                continue
+        if is_json and private.short_secrets and {_fold(s) for s in _strings(obj)} & private.short_secrets:
+            findings.append(Finding("G4", shown, "(含確認清單非白名單欄位的值)"))
     return findings
 
 
