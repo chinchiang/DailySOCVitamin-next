@@ -180,6 +180,8 @@ class RoundResult:
     run_status: dict
     dropped: int = 0
     warnings: list = field(default_factory=list)
+    # 確認清單的警示(列號、鍵名、未命中…):只進日誌,不進公開的 run-status.json(明細屬 confirmation-review,§11)
+    private_warnings: list = field(default_factory=list)
 
 
 def _read_state(path):
@@ -234,7 +236,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
-    return RoundResult(latest, run_status, dropped, warnings)
+    return RoundResult(latest, run_status, dropped, warnings, book.warnings())
 
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
@@ -253,6 +255,8 @@ def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout,
         print(f"私有輸入缺失或損毀,整輪中止,未寫任何檔案:{exc}", file=stderr)
         return 2
     print(f"已寫出 {LATEST}:{len(result.latest['items'])} 筆", file=stdout)
+    for w in result.private_warnings:                     # AC-R06:確認清單的警示寫進日誌
+        print(f"確認清單警示:{w}", file=stderr)
     if result.run_status["criticalErrors"]:
         print("關鍵來源錯誤:" + "、".join(result.run_status["criticalErrors"]), file=stdout)
     if result.dropped:

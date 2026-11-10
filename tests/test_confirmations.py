@@ -153,7 +153,7 @@ class RowValidationTest(unittest.TestCase):
     def rejected(self, **kw):
         s = parse(row(**kw))
         self.assertEqual(s.confirmed, [], kw)
-        self.assertEqual(len(s.warnings), 1, kw)
+        self.assertEqual(len([w for w in s.warnings if "無法辨識的鍵" not in w]), 1, kw)   # 未知鍵另有警示
         self.assertNotIn(NOTE, " ".join(s.warnings))
         return s
 
@@ -240,6 +240,45 @@ class RowValidationTest(unittest.TestCase):
     def test_match_values_are_normalised_to_strings(self):
         s = parse(row(match={"id": 12345, "company": " 英業達 ", "cve": True, "junk": [1], "flag": None}))
         self.assertEqual(s.confirmed[0].match_dict, {"id": "12345", "company": "英業達"})
+
+
+class UnknownMatchKeyTest(unittest.TestCase):
+    """`match` 只有 id、company、group、cve 參與比對;其他鍵載入時警示(列鍵名、不列值),套用結果不變。"""
+
+    def unknown(self, warnings):
+        return [w for w in warnings if "無法辨識的鍵" in w]
+
+    def test_unknown_keys_are_named_in_one_warning_with_the_row_number(self):
+        s = parse(row(), row(match={"company": "英業達", "Company": "Inventec", "period": "PRIVATE-PERIOD-77"}))
+        [w] = self.unknown(s.warnings)
+        self.assertIn("確認 #1", w)
+        self.assertIn("Company", w)
+        self.assertIn("period", w)
+        self.assertNotIn("PRIVATE-PERIOD-77", w)
+        self.assertNotIn("Inventec", w)
+
+    def test_only_known_keys_give_no_warning(self):
+        s = parse(row(match={"id": "x1", "company": "英業達", "group": "qilin", "cve": "CVE-2026-0001"}))
+        self.assertEqual(self.unknown(s.warnings), [])
+
+    def test_the_row_is_still_applied_when_it_can_identify_the_victim(self):
+        s = parse(row(match={"company": "英業達", "備註": NOTE}))
+        self.assertEqual(len(s.confirmed), 1)
+        self.assertEqual(len(self.unknown(s.warnings)), 1)
+        self.assertNotIn(NOTE, " ".join(s.warnings))
+
+    def test_retraction_rows_are_warned_too(self):
+        s = parse(row(status="retracted", retracted_reason=REASON, retracted_at=AT, match={"company": "英業達", "when": "x"}))
+        self.assertEqual(len(s.retractions), 1)
+        self.assertEqual(len(self.unknown(s.warnings)), 1)
+
+    def test_long_or_unprintable_key_names_are_only_counted(self):
+        long_key = "k" * 33
+        s = parse(row(match={"company": "英業達", long_key: "v", "bad\nkey": "v"}))
+        [w] = self.unknown(s.warnings)
+        self.assertNotIn(long_key, w)
+        self.assertNotIn("bad\nkey", w)
+        self.assertIn("無法辨識的鍵:2 個過長或含控制字元的鍵。", w)
 
 
 class RetractionTest(unittest.TestCase):
