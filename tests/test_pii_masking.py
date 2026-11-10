@@ -95,11 +95,15 @@ class NoFalsePositiveTest(unittest.TestCase):
                 self.assertEqual(pii.mask_text(text), text)
 
 
+# 命中監控名單:簡介才會落地,摘要相關的遮蔽規則以命中項目驗證(未命中者見 UnmatchedSummaryTest)
+
+HIT = [{"sector": "big5", "id": "quanta", "zh": "廣達電腦", "en": "Quanta Computer", "ticker": "2382"}]
+
 class MaskItemTest(unittest.TestCase):
     def darkweb(self, **kw):
         base = {"id": "x1", "tags": ["darkweb"], "sourceKey": "ransomware_live",
                 "victimName": "Acme srv.acme.local", "title": "Acme leaked",
-                "summary": "contact a@acme.example.com tel +886 2 2345 6789"}
+                "summary": "contact a@acme.example.com tel +886 2 2345 6789", "matchedCompanies": HIT}
         base.update(kw)
         return base
 
@@ -118,7 +122,7 @@ class MaskItemTest(unittest.TestCase):
         self.assertIs(pii.mask_item(news), news)
 
     def test_darkweb_detected_by_source_key_alone(self):
-        item = {"id": "y", "sourceKey": "ransomlook", "summary": "a@b.example.com"}
+        item = {"id": "y", "sourceKey": "ransomlook", "summary": "a@b.example.com", "matchedCompanies": HIT}
         self.assertNotIn("a@b", pii.mask_item(item)["summary"])
 
 
@@ -161,7 +165,8 @@ class VictimNameInOtherFieldsTest(unittest.TestCase):
                 "title": "Acme Corp listed by StormGroup",
                 "summary": "ACME   corp, a supplier of widgets. Acmeology is unrelated.",
                 "url": "https://www.ransomware.live/id/QWNtZUBzdG9ybQ==",
-                "sources": [{"name": "RL", "url": "https://www.ransomware.live/id/QWNtZUBzdG9ybQ=="}]}
+                "sources": [{"name": "RL", "url": "https://www.ransomware.live/id/QWNtZUBzdG9ybQ=="}],
+                "matchedCompanies": HIT}
         base.update(kw)
         return base
 
@@ -199,6 +204,45 @@ class VictimNameInOtherFieldsTest(unittest.TestCase):
 
     def test_non_darkweb_news_keeps_company_name(self):
         news = {"id": "n", "tags": ["news"], "victimName": "Acme Corp", "title": "Acme Corp hit"}
+        self.assertIs(pii.mask_item(news), news)
+
+
+
+class UnmatchedSummaryTest(unittest.TestCase):
+    """AC-P13:未命中監控名單的暗網項目,簡介整段不落地;命中者保留遮蔽後的簡介(§10.3)。"""
+
+    def item(self, **kw):
+        base = {"id": "u", "tags": ["darkweb"], "sourceKey": "ransomware_live", "victimName": "David L Wade & Associates",
+                "title": "David L Wade & Associates — 遭 qilin 勒索集團公布於 leak site",
+                "summary": "David L. Wade and Associates, P.C. (dlwade.com) is an accounting firm based in Fort Wayne"}
+        base.update(kw)
+        return base
+
+    def test_unmatched_darkweb_summary_becomes_empty(self):
+        for matched in (None, []):
+            with self.subTest(matchedCompanies=matched):
+                kw = {} if matched is None else {"matchedCompanies": matched}
+                self.assertEqual(pii.mask_item(self.item(**kw))["summary"], "")
+
+    def test_matched_darkweb_summary_is_kept_with_name_and_pii_masked(self):
+        out = pii.mask_item(self.item(victimName="Quanta Computer", matchedCompanies=HIT,
+                                      summary="Quanta Computer hit; mail it@quanta.corp"))
+        mask = pii.mask_victim_name("Quanta Computer")
+        self.assertTrue(out["summary"].startswith(f"{mask} hit; mail [email 已遮蔽#"), out["summary"])
+
+    def test_title_is_still_masked_when_the_summary_is_dropped(self):
+        out = pii.mask_item(self.item())
+        self.assertEqual(out["title"], f"{pii.mask_victim_name('David L Wade & Associates')} — 遭 qilin 勒索集團公布於 leak site")
+
+    def test_dropping_is_idempotent_and_leaves_the_input_alone(self):
+        item = self.item()
+        before = dict(item)
+        once = pii.mask_item(item)
+        self.assertEqual(pii.mask_item(once), once)
+        self.assertEqual(item, before)
+
+    def test_news_summary_is_untouched(self):
+        news = {"id": "n", "tags": ["news"], "summary": "Acme hit by ransomware"}
         self.assertIs(pii.mask_item(news), news)
 
 

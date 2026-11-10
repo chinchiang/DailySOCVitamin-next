@@ -100,11 +100,51 @@ class WriteGateBehaviourTest(unittest.TestCase):
 
 
 class SingleExitTest(unittest.TestCase):
-    """除 write_gate.py 外,collector/ 內不得有任何直接寫檔的呼叫。"""
+    """整個專案(`tests/` 以外的 .py)除 write_gate.py 與下列逐條白名單外,不得有任何直接寫檔的呼叫。
 
-    WRITE_ATTRS = {"write_text", "write_bytes", "dump", "replace", "rename", "mkstemp",
+    工作流程的 shell 寫檔不在此掃描範圍(第 23 張);`getattr` 之類的動態呼叫也抓不到。"""
+
+    WRITE_ATTRS = {"write_text", "write_bytes", "dump", "replace", "rename", "mkstemp", "touch",
                    "NamedTemporaryFile", "copyfile", "copy", "copy2", "move"}
-    ALLOWED = {"write_gate.py"}
+    # (檔案, 寫法) → 理由。寫法是 violations() 去掉行號後的字串;行號會變,寫法不會
+    ALLOWED = {
+        ("collector/write_gate.py", ".mkstemp()"): "唯一寫檔出口本身:同目錄暫存檔",
+        ("collector/write_gate.py", ".replace()"): "唯一寫檔出口本身:原子取代",
+        ("publisher/pages_artifact.py", ".copyfile()"): "把守門通過的 docs/ 原樣複製到部署暫存目錄,不產生新內容",
+        ("publisher/pages_artifact.py", ".write_text()"): "部署清單(檔名與雜湊),寫在 docs/ 以外的暫存位置",
+        ("publisher/pages_artifact.py", "open(mode='a')"): "GitHub Actions 的 GITHUB_OUTPUT 步驟輸出",
+        ("tools/mutrun.py", ".copy()"): "開發工具:備份與還原 docs/data/latest.json",
+        ("tools/mutrun.py", ".replace()"): "開發工具:str.replace 套用變異字串(不是檔案操作,偵測器同名誤報)",
+        ("tools/mutrun.py", "open(mode='w')"): "開發工具:寫入變異版本並在結束時還原被變異檔",
+    }
+
+    def scanned(self):
+        for py in sorted(ROOT.rglob("*.py")):
+            rel = py.relative_to(ROOT)
+            if rel.parts[0] == "tests" or "__pycache__" in rel.parts or any(p.startswith(".") for p in rel.parts):
+                continue
+            yield rel.as_posix(), py.read_text(encoding="utf-8")
+
+    def found(self):
+        """{(檔案, 寫法): [行號…]}"""
+        out = {}
+        for rel, source in self.scanned():
+            for v in self.violations(source, rel):
+                path, rest = v.split(":", 1)
+                line, kind = rest.split(" ", 1)
+                out.setdefault((path, kind), []).append(int(line))
+        return out
+
+    def test_project_has_no_other_write_path(self):
+        extra = {f"{p}:{lines} {k}" for (p, k), lines in self.found().items() if (p, k) not in self.ALLOWED}
+        self.assertEqual(extra, set())
+
+    def test_allowlist_has_no_stale_entries(self):
+        self.assertEqual(set(self.ALLOWED) - set(self.found()), set())
+
+    def test_scan_covers_the_whole_project(self):
+        tops = {rel.split("/", 1)[0] for rel, _ in self.scanned()}
+        self.assertLessEqual({"collector", "publisher", "tools"}, tops)
 
     def violations(self, source, name):
         out = []
@@ -128,18 +168,10 @@ class SingleExitTest(unittest.TestCase):
                 out.append(f"{name}:{node.lineno} .open()")
         return out
 
-    def test_collector_has_no_other_write_path(self):
-        found = []
-        for py in sorted((ROOT / "collector").glob("*.py")):
-            if py.name in self.ALLOWED:
-                continue
-            found += self.violations(py.read_text(encoding="utf-8"), py.name)
-        self.assertEqual(found, [])
-
     def test_detector_catches_write_attempts(self):
         """偵測器本身要有效,否則上一項永遠綠燈。"""
         for src in ('open("a","w")', 'Path("a").write_text("x")', 'json.dump(o, f)',
-                    'open("a", mode="ab")', 'p.open("w")'):
+                    'open("a", mode="ab")', 'p.open("w")', 'os.open("a", os.O_WRONLY)', 'Path("a").touch()'):
             with self.subTest(src=src):
                 self.assertTrue(self.violations(src, "t.py"), src)
         self.assertEqual(self.violations('open("a")\nopen("a","r")', "t.py"), [])

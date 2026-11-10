@@ -218,6 +218,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
     book = confirmations.ConfirmationBook(confirmation_set, ctx)
     status = {k: h.status for k, h in run.health.items()}
     judged = [judge_chain.judge_item(item, ctx, status, book) for item in items]   # 第 12 步
+    judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
     run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),
                       error="單一來源未核實宣稱自動轉入本層人工複核")
@@ -226,13 +227,14 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
     stale = sc.update_stale(state, list(run.health.values()), now)
     latest = build_latest(run, judged, now, watchlist)                    # 第 16 步(排序在內)
     report = write(root / LATEST, latest)                                 # 第 19 步
-    if report.dropped:
-        warnings.append(f"{report.dropped} 個項目因遮蔽失敗被丟棄")
+    dropped = screened.dropped + report.dropped
+    if dropped:
+        warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
     write(root / FRESHNESS, state)
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
-    return RoundResult(latest, run_status, report.dropped, warnings)
+    return RoundResult(latest, run_status, dropped, warnings)
 
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
