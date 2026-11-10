@@ -4,7 +4,8 @@
 
 ## 找東西
 
-- 票:`~/localgit/DailySOCVitamin/.scratch/rebuild-m1/issues/NN-*.md`(在舊庫;依賴寫在每張票的 `Blocked by`)。
+- 票:`~/Documents/Github_local/DailySOCVitamin/.scratch/rebuild-m1/issues/NN-*.md`(在舊庫;依賴寫在每張票的 `Blocked by`)。
+- 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-m1-NN.md`,先比日期、同日再比票號 `NN`)。
 - 需要留存的草稿與報告(含 `improve-codebase-architecture` 的架構報告)放 `.scratch/`,例如 `.scratch/architecture/`。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
 - 合併後核對:`tools/verify_merge.sh <拉取請求編號>`(只讀取)。
