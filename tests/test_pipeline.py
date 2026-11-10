@@ -16,12 +16,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 
 UTC = timezone.utc
 NOW = datetime(2026, 11, 10, 4, 0, tzinfo=UTC)
+CONFIRMATIONS = pipeline.CONFIRMATIONS
+DIAGNOSTICS = pipeline.DIAGNOSTICS
 WL = Watchlist.load()
 
 
@@ -475,6 +477,51 @@ class MaskingRoundTest(unittest.TestCase):
         with self.flaky("Victim 60"):
             self.repo.run(world(**{rlive.RECENT_API_URL: live_rows(*rows)}))
         self.assertEqual(len(self.darkweb()), pipeline.DARKWEB_LIMIT)
+
+
+# ── 主流程產出 × 公開守門(票 22;§10.1 檢查 4、AC-P14、AC-G07)──────────────────
+
+class PublicGateRoundTest(unittest.TestCase):
+    """確認清單照範本登錄並命中時,主流程寫出的 docs/ 必須通過守門(否則一登錄確認就不能提交、部署)。"""
+
+    LIVE = live_rows({"victim": "Quanta Computer", "group": "ransomhub", "country": "TW", "description": "leak"})
+    BASE = {"status": "confirmed", "evidence_type": "VICTIM_STATEMENT", "evidence_urls": ["https://example.com/statement"],
+            "confirmed_at": "2026-11-09T12:00:00+08:00", "confirmed_by": "CSIRT-A1", "note": "官網公告"}
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def run_with(self, *rows):
+        path = self.repo.root / CONFIRMATIONS
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["confirmations"] = [dict(self.BASE, **r) for r in rows]
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.repo.run(world(**{rlive.RECENT_API_URL: self.LIVE}))
+        return [str(f) for f in public_gate.check_public_tree(
+            self.repo.root / "docs", [self.repo.root / "confirmations", self.repo.root / "state"])]
+
+    def card(self):
+        return next(i for i in self.repo.read("docs/data/latest.json")["items"] if "darkweb" in i["tags"])
+
+    def test_confirmations_that_hit_still_pass_the_gate(self):                           # AC-P14
+        claim = claims.claim_id("ransomhub", "Quanta Computer")
+        for match, hit in (({"company": "Quanta Computer", "group": "ransomhub"}, lambda i: "darkweb" in i["tags"]),
+                           ({"id": claim}, lambda i: "darkweb" in i["tags"]),
+                           ({"cve": "CVE-2026-0001"}, lambda i: i.get("cve") == "CVE-2026-0001")):
+            with self.subTest(match=match):
+                self.assertEqual(self.run_with({"match": match}), [])
+                confirmed = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["independentConfirmation"]]
+                self.assertEqual([hit(i) for i in confirmed], [True])            # 確實命中,守門通過才有意義
+
+    def test_a_retraction_with_a_short_reason_passes_and_the_reason_stays_private(self):  # AC-G13
+        self.assertEqual(self.run_with({"match": {"company": "Quanta Computer"}, "status": "retracted",
+                                        "retracted_reason": "誤認", "retracted_at": "2026-11-09T13:00:00+08:00"}), [])
+        self.assertEqual(self.card()["confirmationRetractions"][0]["status"], "retracted")
+
+    def test_an_unmatched_confirmation_stays_in_private_diagnostics(self):                 # AC-G07(守門面向)
+        self.assertEqual(self.run_with({"match": {"company": "某不存在公司股份有限公司"}}), [])
+        self.assertEqual(len(self.repo.read(DIAGNOSTICS)["unmatched"]), 1)
 
 
 

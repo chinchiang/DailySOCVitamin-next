@@ -1,4 +1,4 @@
-"""公開守門最小版(SPEC §10.1 檢查 1–4;INV-40/41/42)。
+"""公開守門(SPEC §10.1 檢查 1–4;INV-40/41/42;AC-P03、P04、P05、P14、AC-G03、G13)。
 
 每項檢查都有「應失敗」與「應通過」的案例。私有內容一律是測試現場組出的假資料。
 """
@@ -104,6 +104,8 @@ class G1PathTest(TreeCase):
 
 
 class G2KeyTest(TreeCase):
+    """AC-P05:run-status.json 白名單外的鍵名使守門失敗。"""
+
     def test_known_keys_pass(self):
         self.put("data/run-status.json", {k: 0 for k in gate.RUN_STATUS_KEYS})
         self.assertPasses()
@@ -124,6 +126,8 @@ class G2KeyTest(TreeCase):
 
 
 class G3MarkingTest(TreeCase):
+    """AC-P03:全形、HTML 實體、\\u 跳脫等基本寫法(進階規避見 G3EvasionTest)。"""
+
     def test_clean_values_pass(self):
         self.put("data/latest.json", {
             "tlp": "CLEAR", "marking": "TLP:CLEAR", "classification": "public",
@@ -173,7 +177,59 @@ class G3MarkingTest(TreeCase):
         self.assertPasses()
 
 
+class G3EvasionTest(TreeCase):
+    """AC-P03:同形字母(西里爾、希臘、小型大寫)、URL 跳脫、CSS 跳脫與多層混用都要抓到(§10.1 檢查 3)。"""
+
+    EVASIONS = {
+        "西里爾": "ТLР:АМВЕR", "希臘": "ΤLΡ:ΑΜΒΕR", "小型大寫": "ᴛʟᴘ:ᴀᴍʙᴇʀ",
+        "URL": "TLP%3AAMBER", "雙重 URL": "TLP%253AAMBER",
+        "CSS 十六進位": "\\54 LP:AMBER", "CSS 字元": "\\T\\L\\P:RED", "混用": "&#x54;LP%3A\\41 MBER",
+    }
+
+    def test_each_evasion_in_a_page_fails(self):
+        for name, text in self.EVASIONS.items():
+            for rel, body in (("index.html", f"<p>{text}</p>"), ("app.js", f"const s = '{text}';"),
+                              ("style.css", f".x::after {{ content: '{text}'; }}")):
+                with self.subTest(name=name, rel=rel):
+                    self.put(rel, body)
+                    self.assertFails("G3")
+                    (self.docs / rel).unlink()
+
+    def test_each_evasion_under_a_marking_key_fails(self):
+        for name, value in {"希臘值": "ΑΜΒΕR", "URL 值": "%43ONFIDENTIAL", "CSS 值": "\\52 ED",
+                            "小型大寫值": "ᴀᴍʙᴇʀ"}.items():
+            with self.subTest(name=name):
+                self.put("data/latest.json", {"items": [{"tlp": value}]})
+                self.assertFails("G3")
+        self.put("data/latest.json", {"items": [{"сlassification": "CONFIDENTIAL"}]})   # 鍵名的 с 是西里爾
+        self.assertFails("G3")
+
+    def test_leet_and_ordinary_text_are_not_folded(self):
+        self.put("index.html", "<p>TLP:4MBER R3D build 100%3A</p><p>Привет, мир. Ελληνικά.</p>")
+        self.put("app.js", "const re = /\\d+\\s\\b/; const u = encodeURIComponent('a b');")
+        self.put("data/latest.json", {"items": [{"title": "CISA 引用 ТLР:АМВЕR 的新聞標題", "tlp": "CLEAR"}]})
+        self.assertPasses()
+
+
+class HomoglyphTableTest(unittest.TestCase):
+    """對照表只能把西里爾、希臘、小型大寫中長得像拉丁字母者對成單一 ASCII 字母;數字與 leet 不得加入。"""
+
+    def test_keys_are_from_the_three_scripts_and_values_are_ascii_letters(self):
+        import unicodedata
+        bad = []
+        for k, v in gate.HOMOGLYPHS.items():
+            name = unicodedata.name(k, "")
+            if not (name.startswith(("CYRILLIC", "GREEK")) or "SMALL CAPITAL" in name) or k.isascii():
+                bad.append(f"{k!r} {name}")
+            if not (len(v) == 1 and v.isascii() and v.isalpha()):
+                bad.append(f"{k!r} -> {v!r}")
+        self.assertEqual(bad, [])
+        self.assertGreaterEqual(len(gate.HOMOGLYPHS), 60)
+
+
 class G4PrivateOverlapTest(TreeCase):
+    """AC-P04 位元組/正規化/子物件重疊;AC-G03 note;AC-G13 retracted_reason。"""
+
     CONF = {"confirmations": [{"id": "c1", "claim": "victim-a|storm", "status": "confirmed",
                                "evidence_type": "VICTIM_STATEMENT",
                                "evidence_urls": ["https://victim.example.com/statement-2026-10"],
@@ -251,6 +307,11 @@ class G4PrivateOverlapTest(TreeCase):
         self.put("data/latest.json", {"items": [{"claimStatus": "retracted", "retracted_at": "2026-10-31"}]})
         self.assertPasses()
 
+    def test_url_encoded_note_in_a_link_fails(self):
+        from urllib.parse import quote
+        self.put("data/latest.json", {"items": [{"url": "https://example.com/search?q=" + quote(NOTE)}]})
+        self.assertFails("G4")
+
     def test_small_shared_objects_do_not_false_positive(self):
         self.put("data/latest.json", {"schemaVersion": 1, "items": [], "short": "TW"})
         self.put("state/small.json", {"schemaVersion": 1, "items": []}, root=self.base)
@@ -259,6 +320,77 @@ class G4PrivateOverlapTest(TreeCase):
     def test_missing_private_dirs_are_fine(self):
         self.put("data/latest.json", {"items": []})
         self.assertEqual(gate.check_public_tree(self.docs, [self.base / "nope"]), [])
+
+
+class G4ConfirmationMatchTest(TreeCase):
+    """AC-P14:`match` 的已知鍵(id、company、group、cve)要生效就必須等於公開資料,其值出現在 docs/ 不是洩漏。"""
+
+    MATCH = {"company": "Quanta Computer", "group": "ransomhub", "id": "rlive-0123456789abcdef", "cve": "CVE-2026-12345"}
+
+    def confirm(self, match):
+        self.put("confirmed_incidents.json", {"confirmations": [
+            {"match": match, "status": "confirmed", "evidence_type": "VICTIM_STATEMENT",
+             "evidence_urls": ["https://example.com/statement"], "confirmed_at": "2026-11-09",
+             "confirmed_by": "CSIRT-A1", "note": NOTE}]}, root=self.conf)
+
+    def test_known_match_values_may_appear_in_public_data(self):
+        self.confirm(self.MATCH)
+        self.put("data/latest.json", {"items": [
+            {"id": "rlive-0123456789abcdef", "cve": "CVE-2026-12345", "group": "ransomhub",
+             "matchedCompanies": [{"id": "quanta", "en": "Quanta Computer"}]}]})
+        self.assertPasses()
+
+    def test_unknown_match_keys_are_still_private(self):
+        self.confirm({"company": "quanta", "備註": "analyst heard it from a broker channel"})
+        self.put("data/latest.json", {"items": [{"summary": "analyst heard it from a broker channel"}]})
+        self.assertFails("G4")
+
+    def test_the_whole_match_object_copied_still_fails(self):
+        self.confirm({"company": "Quanta Computer", "group": "ransomhub"})
+        self.put("data/latest.json", {"items": [{"match": {"group": "ransomhub", "company": "Quanta Computer"}}]})
+        self.assertFails("G4")
+
+
+class G4ShortSecretTest(TreeCase):
+    """2~7 字的非白名單欄位值:只比對 docs/ 的 JSON 字串值或鍵名是否「整個相等」(§10.1 檢查 4、AC-G13)。"""
+
+    def confirm(self, **row):
+        base = {"match": {"company": "quanta"}, "status": "confirmed", "evidence_type": "VICTIM_STATEMENT",
+                "evidence_urls": ["https://example.com/s"], "confirmed_at": "2026-11-09", "confirmed_by": "CSIRT-A1"}
+        self.put("confirmed_incidents.json", {"confirmations": [{**base, **row}]}, root=self.conf)
+
+    def test_a_short_note_as_a_whole_json_value_or_key_fails(self):
+        self.confirm(note="官網公告")
+        for body in ({"items": [{"summary": "官網公告"}]}, {"items": [{"官網公告": True}]}):
+            with self.subTest(body=body):
+                self.put("data/latest.json", body)
+                self.assertFails("G4")
+
+    def test_a_short_retracted_reason_as_a_whole_value_fails(self):                    # AC-G13
+        self.confirm(status="retracted", retracted_at="2026-11-10", retracted_reason="誤認")
+        self.put("data/latest.json", {"items": [{"claimStatus": "retracted", "reason": "誤認"}]})
+        self.assertFails("G4")
+
+    def test_comparison_ignores_case_width_and_spacing(self):
+        self.confirm(note="CISO ok")
+        self.put("data/latest.json", {"items": [{"x": "  ｃｉｓｏ   OK "}]})
+        self.assertFails("G4")
+
+    def test_a_short_secret_inside_longer_text_or_a_page_passes(self):
+        self.confirm(note="官網公告", retracted_reason="誤認")
+        self.put("data/latest.json", {"items": [{"title": "某公司經官網公告確認遭駭"}, {"title": "誤認為釣魚"}]})
+        self.put("index.html", "<p>官網公告</p>")
+        self.assertPasses()
+
+    def test_one_character_values_are_not_compared(self):
+        self.confirm(note="x")
+        self.put("data/latest.json", {"items": [{"tag": "x"}]})
+        self.assertPasses()
+
+    def test_the_failure_message_does_not_show_the_secret(self):
+        self.confirm(note="官網公告")
+        self.put("data/latest.json", {"items": [{"summary": "官網公告"}]})
+        self.assertNotIn("官網公告", "\n".join(str(f) for f in self.run_gate()))
 
 
 class OutputDisciplineTest(TreeCase):
