@@ -85,9 +85,11 @@ def collect(ctx, fetch, now):
         ctx.note(f"臺灣受害者補充查詢(countryvictims/TW)失敗,僅有最新清單:{exc}")
         tw_rows = []
     cutoff = now - timedelta(days=claims.RANSOM_WINDOW_DAYS)
-    entries, seen, tw_in_window = [], set(), 0
+    entries, seen, tw_in_window, listed = [], set(), 0, []
     for rec in rows:
         posted = dates.parse_date(_posted_text(rec), now=now)
+        if posted is not None:
+            listed.append(posted)
         claim = _claim_id(rec)
         if posted is not None and claim is not None:          # 沒有受害者名稱就不是宣稱
             entries.append((rec, posted))
@@ -102,6 +104,8 @@ def collect(ctx, fetch, now):
         if claim is not None and claim not in seen:           # 同一宣稱同時在兩個清單時,保留最新清單的紀錄
             seen.add(claim)
             entries.append((rec, posted))
+    # 涵蓋期只看最新清單(含窗口外者):國別端點回臺灣全期紀錄,算進來會把涵蓋期誤判得很長
+    ctx.coverage = min(listed, default=None)
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff)
     # 國別端點回臺灣全期紀錄:raw 只計窗口內者,與保留筆數同一口徑
     result.raw = len(rows) + tw_in_window

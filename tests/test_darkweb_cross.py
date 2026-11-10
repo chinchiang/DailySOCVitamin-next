@@ -1,0 +1,240 @@
+"""雙聚合器交叉(SPEC §7.3、§6.3;INV-05、INV-13;AC-S11~S13;票 18)。
+
+項目一律由兩個來源的 `build_item` 產生,與真實收集結果同形。全部用固定資料,不連外網。
+"""
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import darkweb_cross as dc, pii, ransomlook, ransomware_live as rlive  # noqa: E402
+
+UTC = timezone.utc
+POSTED = datetime(2026, 10, 30, 10, 0, tzinfo=UTC)
+COVERED = {"ransomware_live": datetime(2026, 10, 25, tzinfo=UTC), "ransomlook": datetime(2026, 10, 25, tzinfo=UTC)}
+
+
+def live(victim, group, posted=POSTED):
+    return rlive.build_item({"victim": victim, "group": group}, posted)
+
+
+def look(victim, group, posted=POSTED):
+    return ransomlook.build_item({"post_title": victim, "group_name": group}, posted)
+
+
+class SameClaimTest(unittest.TestCase):
+    def test_same_claim_spelled_differently_becomes_one_card_with_corroboration_two(self):   # AC-S11
+        out = dc.cross([live("Acme Widgets", "Storm")], [look("acme widgets", "storm")],
+                       coverage=COVERED, prior={})
+        self.assertEqual(len(out.items), 1)
+        card = out.items[0]
+        self.assertEqual(card["corroboration"], 2)
+        self.assertEqual(card["id"], live("Acme Widgets", "Storm")["id"])
+        self.assertEqual([s["name"] for s in card["sources"]], ["Ransomware.live", "RansomLook"])
+
+    def test_posts_up_to_two_days_apart_are_the_same_claim(self):
+        out = dc.cross([live("Acme Widgets", "storm", POSTED)],
+                       [look("Acme Widgets", "storm", POSTED + timedelta(days=2))], coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_posts_more_than_two_days_apart_do_not_corroborate_and_keep_one_card(self):
+        out = dc.cross([live("Acme Widgets", "storm", POSTED)],
+                       [look("Acme Widgets", "storm", POSTED - timedelta(days=2, seconds=1))],
+                       coverage=COVERED, prior={})
+        self.assertEqual([(c["sourceKey"], c["corroboration"]) for c in out.items], [("ransomware_live", 1)])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live"])
+
+    def test_ransomlook_posting_more_than_two_days_later_does_not_corroborate(self):
+        out = dc.cross([live("Acme Widgets", "storm", POSTED)],
+                       [look("Acme Widgets", "storm", POSTED + timedelta(days=2, seconds=1))],
+                       coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [1])
+
+    def test_partial_name_match_keeps_the_ransomware_live_id_and_records_the_other(self):
+        a, b = live("Acmeco", "storm"), look("Acmeco Inc", "storm")
+        self.assertNotEqual(a["id"], b["id"])
+        out = dc.cross([a], [b], coverage=COVERED, prior={})
+        self.assertEqual([(c["id"], c["corroboration"], c.get("mergedIds")) for c in out.items],
+                         [(a["id"], 2, [b["id"]])])
+
+    def test_partial_match_needs_six_characters_on_both_sides(self):
+        out = dc.cross([live("Acmec", "storm")], [look("Acmec Inc", "storm")], coverage=COVERED, prior={})
+        self.assertEqual([(c["victimName"], c["corroboration"]) for c in out.items],
+                         [("Acmec", 1), ("Acmec Inc", 1)])
+        out = dc.cross([live("Acmec Inc", "storm")], [look("Acmec", "storm")], coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [1, 1])
+
+    def test_ransomlook_name_may_be_the_shorter_one(self):
+        a, b = live("Acmeco Inc", "storm"), look("Acmeco", "storm")
+        out = dc.cross([a], [b], coverage=COVERED, prior={})
+        self.assertEqual([(c["id"], c["corroboration"], c.get("mergedIds")) for c in out.items],
+                         [(a["id"], 2, [b["id"]])])
+
+    def test_partial_match_still_needs_dates_close_together(self):
+        out = dc.cross([live("Acmeco", "storm")], [look("Acmeco Inc", "storm", POSTED + timedelta(days=3))],
+                       coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [1, 1])
+
+    def test_partial_match_with_an_unrecognisable_name_on_either_side_does_not_corroborate(self):
+        for a, b in (("******", "****** Acme"), ("****** Acme", "******")):
+            with self.subTest(live=a, look=b):
+                out = dc.cross([live(a, "storm")], [look(b, "storm")], coverage=COVERED, prior={})
+                self.assertEqual([c["corroboration"] for c in out.items], [1, 1])
+
+    def test_partial_match_still_needs_the_same_group(self):
+        out = dc.cross([live("Acmeco", "storm")], [look("Acmeco Inc", "akira")], coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [1, 1])
+
+    def test_unrecognisable_victim_names_never_corroborate_each_other(self):
+        out = dc.cross([live("**********", "storm")], [look("**********", "storm")], coverage=COVERED, prior={})
+        self.assertEqual([(c["sourceKey"], c["corroboration"]) for c in out.items], [("ransomware_live", 1)])
+
+    def test_exact_match_records_no_merged_ids(self):
+        out = dc.cross([live("Acme Widgets", "Storm")], [look("acme widgets", "storm")], coverage=COVERED, prior={})
+        self.assertNotIn("mergedIds", out.items[0])
+
+    def test_claim_seen_by_only_one_aggregator_is_kept_single_source(self):
+        out = dc.cross([live("Only Live", "akira")], [look("Only Look", "qilin")], coverage=COVERED, prior={})
+        self.assertEqual([(c["victimName"], c["sourceKey"], c["corroboration"]) for c in out.items],
+                         [("Only Live", "ransomware_live", 1), ("Only Look", "ransomlook", 1)])
+
+
+
+class NoInflationTest(unittest.TestCase):
+    """INV-13:同一宣稱被重複收錄不是獨立佐證;合併與沿用都不增加佐證數。"""
+
+    def test_ransomlook_listing_a_claim_twice_still_gives_one_card_with_corroboration_two(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [look("Acme Widgets", "storm"), look("ACME widgets", "Storm")],
+                       coverage=COVERED, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live", "RansomLook"])
+
+    def test_claim_listed_twice_by_ransomlook_alone_is_one_single_source_card(self):
+        out = dc.cross([], [look("Acme Widgets", "storm"), look("ACME widgets", "Storm")], coverage=COVERED, prior={})
+        self.assertEqual([(c["sourceKey"], c["corroboration"]) for c in out.items], [("ransomlook", 1)])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["RansomLook"])
+
+    def test_one_ransomlook_post_cannot_corroborate_two_cards(self):
+        out = dc.cross([live("Acmeco", "storm"), live("Acmeco Inc", "storm")], [look("acmeco", "storm")],
+                       coverage=COVERED, prior={})
+        self.assertEqual([(c["victimName"], c["corroboration"]) for c in out.items], [("Acmeco", 2), ("Acmeco Inc", 1)])
+
+    def test_carried_and_crossed_in_the_same_round_is_still_two(self):
+        prior = dc.prior_corroboration(LAST_ROUND + LAST_ROUND)
+        out = dc.cross([live("Acme Widgets", "storm")], [look("Acme Widgets", "storm")],
+                       coverage={"ransomware_live": None, "ransomlook": None}, prior=prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live", "RansomLook"])
+
+    def test_prior_takes_the_maximum_instead_of_adding_up(self):
+        prior = dc.prior_corroboration(LAST_ROUND + LAST_ROUND)
+        self.assertEqual([v["corroboration"] for v in prior.values()], [2])
+        self.assertEqual([s["name"] for s in next(iter(prior.values()))["sources"]], ["Ransomware.live", "RansomLook"])
+
+
+class BadRowTest(unittest.TestCase):
+    """單一聚合器的任一敗筆只影響單筆,不使整批失敗(§7.3)。"""
+
+    def test_broken_rows_are_skipped_and_counted_while_the_rest_cross_normally(self):
+        broken = [{**look("Bad Date", "storm"), "date": "not-a-date"}, {**look("No Name", "storm"), "victimName": None},
+                  {**live("Naive", "storm"), "date": "2026-10-30T10:00:00"}, "not-a-dict",
+                  {**look("Other Source", "storm"), "sourceKey": "news_bleeping"},
+                  {**live("No Sources", "storm"), "sources": None}]
+        out = dc.cross([live("Acme Widgets", "storm"), broken[2], broken[3], broken[5]],
+                       [broken[0], look("Acme Widgets", "storm"), broken[1], broken[4]],
+                       coverage={"ransomware_live": None, "ransomlook": None}, prior={})
+        self.assertEqual([(c["victimName"], c["corroboration"]) for c in out.items], [("Acme Widgets", 2)])
+        self.assertEqual(len(out.notes), 1)
+        self.assertIn("6 筆", out.notes[0])
+
+
+def landed(cards):
+    """上一輪寫進 `latest.json` 的樣子:經寫檔出口遮蔽(受害者名稱只剩遮罩)。"""
+    return [pii.mask_item(c) for c in cards]
+
+
+# 上一輪兩邊都看得到 → 佐證數 2
+LAST_ROUND = landed(dc.cross([live("Acme Widgets", "storm")], [look("Acme Widgets", "storm")],
+                             coverage=COVERED, prior={}).items)
+AFTER = POSTED + timedelta(days=3)                       # 宣稱日期之後 3 天:超過容差,已確實涵蓋
+BEFORE = POSTED - timedelta(days=3)
+
+
+class ListRotationTest(unittest.TestCase):
+    """AC-S13:宣稱日期早於某聚合器本輪清單涵蓋期時,其缺席視為未知,佐證數沿用上一輪的最大值。"""
+
+    def setUp(self):
+        self.prior = dc.prior_corroboration(LAST_ROUND)
+
+    def test_absence_from_a_list_that_no_longer_reaches_the_claim_keeps_corroboration(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": AFTER}, prior=self.prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live", "RansomLook"])
+
+    def test_absence_from_a_list_that_still_covers_the_claim_counts_as_absence(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": BEFORE}, prior=self.prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [1])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live"])
+
+    def test_list_reaching_back_less_than_the_tolerance_is_still_unknown(self):
+        reach = POSTED - timedelta(days=2) + timedelta(seconds=1)   # 涵蓋期起點 + 容差仍晚於宣稱日期
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": reach}, prior=self.prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_failed_aggregator_has_no_coverage_so_its_absence_is_unknown(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None}, prior=self.prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_works_the_other_way_round_for_claims_only_ransomlook_still_lists(self):
+        out = dc.cross([], [look("Acme Widgets", "storm")],
+                       coverage={"ransomware_live": None, "ransomlook": BEFORE}, prior=self.prior)
+        self.assertEqual([(c["sourceKey"], c["corroboration"]) for c in out.items], [("ransomlook", 2)])
+        self.assertEqual(sorted(s["name"] for s in out.items[0]["sources"]), ["RansomLook", "Ransomware.live"])
+
+    def test_without_prior_corroboration_nothing_is_carried(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None}, prior={})
+        self.assertEqual([c["corroboration"] for c in out.items], [1])
+
+
+    def test_list_reaching_exactly_the_tolerance_counts_as_covering_the_claim(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": POSTED - timedelta(days=2)}, prior=self.prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [1])
+
+    def test_last_round_partial_match_is_found_by_the_ransomlook_id(self):
+        prior = dc.prior_corroboration(landed(dc.cross([live("Acmeco", "storm")], [look("Acmeco Inc", "storm")],
+                                                       coverage=COVERED, prior={}).items))
+        out = dc.cross([], [look("Acmeco Inc", "storm")],
+                       coverage={"ransomware_live": None, "ransomlook": BEFORE}, prior=prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_last_round_record_under_a_legacy_id_is_found_by_its_claim_identity(self):
+        prior = dc.prior_corroboration([{**LAST_ROUND[0], "id": "0123456789abcdef"}])
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None}, prior=prior)
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_single_source_last_round_lends_nothing(self):
+        prior = dc.prior_corroboration(landed(dc.cross([], [look("Acme Widgets", "storm")],
+                                                       coverage=COVERED, prior={}).items))
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None}, prior=prior)
+        self.assertEqual([(c["corroboration"], [x["name"] for x in c["sources"]]) for c in out.items],
+                         [(1, ["Ransomware.live"])])
+
+    def test_last_round_records_that_are_not_leak_site_claims_are_ignored(self):
+        news = {"id": LAST_ROUND[0]["id"], "tags": ["ransom"], "corroboration": 2, "title": "LockBit claims Acme",
+                "sources": [{"name": "BleepingComputer", "url": "https://example.test/a"}]}
+        self.assertEqual(dc.prior_corroboration([news, "not-a-dict"]), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

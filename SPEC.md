@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.2（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`） |
+| 文件版本 | 0.7.3（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -537,7 +537,7 @@
 
 - `leak_claim` ＝ 監控名單命中 ∧（（含 `ransom`／`leak` 標籤 ∧ 含 `darkweb` 標籤）∨ 媒體轉述宣稱）。
 - 媒體轉述宣稱：標題含集團宣稱措辭（claims／lists／宣稱／點名…）且**無**受害者證實措辭。
-- 「同一宣稱」身分只看（正規化集團名，正規化受害者名）；兩個聚合器之間另須日期相近，受害者名稱可部分相符（**僅限同一輪記憶體內的原始名稱**；隔輪對照落地資料時只能完全相符，見 §10.3）；leak-site 卡與新聞卡之間另須落在同一時間窗，新聞認不出集團時可與窗內任一集團的宣稱視為同一宣稱。
+- 「同一宣稱」身分只看（正規化集團名，正規化受害者名）；兩個聚合器之間另須日期相近（相差不超過 `aggregatorDateToleranceDays` = 2 天），受害者名稱可部分相符（正規化後兩邊都至少 `aggregatorVictimSubstringMinLen` = 6 字時，一方為另一方的子字串；**僅限同一輪記憶體內的原始名稱**；隔輪對照落地資料時只能完全相符，見 §10.3）；部分相符時主卡沿用 Ransomware.live 的 id，另一方的 id 記入 `mergedIds`；leak-site 卡與新聞卡之間另須落在同一時間窗，新聞認不出集團時可與窗內任一集團的宣稱視為同一宣稱。
 - 集團名正規化後再產生宣稱 id（`Storm`＝`storm`、`incransom`＝`inc ransom`）；非拉丁文字受害者名稱保留比對；正規化為空者以雜湊表示且**不參與**交叉比對。
 - 正規化規則變更造成 id 遷移時，必須同步遷移上一輪、封存、歷史與別名表；遷移前的 id 不得讓整批宣稱被判 `NEW`。
 
@@ -1426,7 +1426,9 @@
     "incidentMergeDays": 7,
     "confirmationLookbackDays": 30,
     "confirmationReachDays": 14,
-    "confirmationGroupReachDays": 45
+    "confirmationGroupReachDays": 45,
+    "aggregatorDateToleranceDays": 2,
+    "aggregatorVictimSubstringMinLen": 6
   },
   "priorityRules": [
     {
