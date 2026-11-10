@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.3（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`） |
+| 文件版本 | 0.7.4（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -305,7 +305,7 @@
 
 | `key` | 備註 |
 |---|---|
-| `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B |
+| `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B；視窗 4 天（`NEWS_WINDOW_DAYS`），上限各 30 筆，`news_databreaches` 為 20 筆並固定帶 `leak` 標籤（上限在相關性與非情資過濾之後才套用，S-5） |
 | `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn` 因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
 | `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
 | `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位 |
