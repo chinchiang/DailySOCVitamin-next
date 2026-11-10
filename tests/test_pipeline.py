@@ -4,6 +4,7 @@
 """
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -394,6 +395,86 @@ class AcrossRoundsTest(unittest.TestCase):
         result = self.repo.run()
         self.assertTrue(any("上一輪 latest.json" in w for w in result.run_status["warnings"]))
         self.assertEqual(self.repo.read("docs/data/run-status.json")["warnings"], result.run_status["warnings"])
+
+
+# ── 暗網遮蔽接進主流程(票 21;§10.3、決議 N-7、INV-44)────────────────────────
+
+POSTED = "2026-11-09 08:00:00"
+VICTIM_MASK = re.compile(r"^\[受害者 已遮蔽#[0-9a-f]{6}\]$")
+
+
+def live_rows(*rows):
+    return json.dumps([{"group": "qilin", "discovered": POSTED, **r} for r in rows]).encode()
+
+
+class MaskingRoundTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def landed(self):
+        """這一輪之後儲存庫根目錄裡所有檔案的內容(含私有的 state/),不分大小寫比對用。"""
+        return "\n".join(p.read_text(encoding="utf-8") for p in sorted(self.repo.root.rglob("*")) if p.is_file()).casefold()
+
+    def darkweb(self):
+        return [i for i in self.repo.read("docs/data/latest.json")["items"] if "darkweb" in i["tags"]]
+
+    def test_a_watchlisted_claim_on_both_aggregators_lands_masked_and_still_a_hit(self):   # AC-P01、P10、P11
+        live = live_rows({"victim": "Quanta Computer Inc", "country": "TW",
+                          "description": "Quanta Computer Inc: mail it@quanta.corp, call +886 2 2345 6789, dc01.quanta.corp"})
+        look = json.dumps([{"post_title": "QUANTA  computer inc", "group_name": "Qilin", "discovered": POSTED}]).encode()
+        self.repo.run(world(**{rlive.RECENT_API_URL: live, ransomlook.RECENT_API_URL: look}))
+        [card] = self.darkweb()
+        self.assertEqual(card["corroboration"], 2)                                    # 遮蔽前在記憶體內交叉比對
+        self.assertEqual([c["id"] for c in card["matchedCompanies"]], ["quanta"])
+        self.assertEqual((card["priority"], card["priorityRule"]), ("P1", "R-COMPANY-VERIFY"))
+        self.assertRegex(card["victimName"], VICTIM_MASK)
+        for kind in ("受害者", "email", "電話", "內部主機名"):
+            self.assertIn(f"[{kind} 已遮蔽#", card["summary"])
+        landed = self.landed()
+        for raw in ("quanta computer inc", "quanta  computer inc", "it@quanta.corp", "2345 6789", "dc01.quanta.corp"):
+            self.assertNotIn(raw, landed)
+
+    def test_an_unwatched_victim_profile_never_lands(self):                               # AC-P13、AC-G09(主流程層)
+        live = live_rows({"victim": "David L Wade & Associates", "country": "US",
+                          "description": "David L. Wade and Associates, P.C. (dlwade.com) is an accounting firm based in "
+                                         "Fort Wayne; mail ceo@dlwade.com, call +1 260 555 0199, fs01.dlwade.corp"})
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        [card] = self.darkweb()
+        self.assertEqual((card["matchedCompanies"], card["summary"]), ([], ""))
+        self.assertRegex(card["victimName"], VICTIM_MASK)
+        landed = self.landed()
+        for raw in ("wade", "dlwade", "fort wayne", "accounting firm", "555 0199"):
+            self.assertNotIn(raw, landed)
+
+    def flaky(self, bad_name):
+        real = write_gate.pii.mask_item
+
+        def mask(item):
+            if item.get("victimName") == bad_name:
+                raise RuntimeError("boom")
+            return real(item)
+        return mock.patch.object(write_gate.pii, "mask_item", mask)
+
+    def test_an_item_that_cannot_be_masked_is_not_counted_anywhere(self):                 # 決定 A
+        live = live_rows({"victim": "Good Corp"}, {"victim": "Bad Corp"})
+        with self.flaky("Bad Corp"):
+            result = self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        latest = self.repo.read("docs/data/latest.json")
+        n = len(latest["items"])
+        self.assertEqual(len(self.darkweb()), 1)
+        self.assertEqual((sum(latest["prioCounts"].values()), sum(latest["confCounts"].values())), (n, n))
+        community = next(h for h in latest["health"] if h["key"] == "community")
+        self.assertEqual(community["items"], 1)
+        self.assertEqual(result.dropped, 1)
+        self.assertIn("1 個項目因遮蔽失敗被丟棄", self.repo.read("docs/data/run-status.json")["warnings"])
+
+    def test_a_dropped_item_frees_its_place_under_the_darkweb_cap(self):                 # 決定 A、§6.12
+        rows = [{"victim": f"Victim {n:02d}", "discovered": f"2026-11-09 {n % 24:02d}:{n // 24:02d}:00"} for n in range(61)]
+        rows[-1]["discovered"] = "2026-11-10 01:00:00"                                # 最新的一筆排在最前
+        with self.flaky("Victim 60"):
+            self.repo.run(world(**{rlive.RECENT_API_URL: live_rows(*rows)}))
+        self.assertEqual(len(self.darkweb()), pipeline.DARKWEB_LIMIT)
 
 
 

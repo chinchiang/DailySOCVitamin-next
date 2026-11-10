@@ -4,7 +4,8 @@
 再原子寫入。`tests/test_write_gate.py` 會掃描 `collector/`,除本檔以外不得有直接寫檔的呼叫。
 
 遮蔽失敗(拋例外)時,該項目被丟棄並計入 `WriteReport.dropped`,不會出現在任何檔案裡
-(AC-G09);呼叫端必須把 `dropped` 轉成警示,不得靜默忽略。
+(AC-G09);呼叫端必須把 `dropped` 轉成警示,不得靜默忽略。組裝計數與上限之前先用 `screen()` 剔除
+遮不了的項目,寫出的檔案才自洽(例如 `prioCounts` 不會算到被丟棄的項目)。
 """
 import json
 import os
@@ -23,18 +24,32 @@ class WriteReport:
     drop_reasons: list = field(default_factory=list)
 
 
-def _mask_items(items, report):
-    safe = []
+def _try_mask(items, report):
+    """逐項遮蔽;回傳 [(原項目, 遮蔽後項目)]。失敗者計入 `report` 並略過。"""
+    pairs = []
     for item in items:
         try:
-            safe.append(pii.mask_item(item))
+            pairs.append((item, pii.mask_item(item)))
         except Exception as exc:  # noqa: BLE001  任何失敗都必須丟棄該項目
             report.dropped += 1
             ident = item.get("id") if isinstance(item, dict) else None
             report.drop_reasons.append({"id": ident if isinstance(ident, str) else None,
                                         "error": type(exc).__name__})
-    report.written = len(safe)
-    return safe
+    report.written = len(pairs)
+    return pairs
+
+
+def _mask_items(items, report):
+    return [masked for _, masked in _try_mask(items, report)]
+
+
+def screen(items):
+    """預檢:回傳 `(遮得了的原始項目, WriteReport)`,不寫檔、也不回傳遮蔽後的內容。
+
+    呼叫端在組裝計數與上限之前先剔除遮不了的項目,寫出的檔案才會自洽;遮蔽本身仍只發生在
+    `write_public_json`(決議 N-7),判定與排序照舊使用原始內容。"""
+    report = WriteReport()
+    return [item for item, _ in _try_mask(items, report)], report
 
 
 def write_public_json(path, payload, *, items_key="items"):

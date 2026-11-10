@@ -8,6 +8,10 @@
 的名稱(NFKC、不分大小寫、空白收攏),所以兩個聚合器寫法不同的同一名稱仍得到同一遮罩。同一項目的
 標題、摘要、說明裡出現的該名稱也換成同一遮罩,否則等於沒遮。
 
+未命中監控名單(`matchedCompanies` 為空)的暗網項目,`summary` 整段換成空字串(AC-P13):簡介是受害者的
+公司介紹,名稱變體、網域、所在地與行業都認得出是誰,逐項遮蔽補不完。目標是「站上不直接顯示」,不防從
+公開聚合器以集團與日期反查(§10.3 已知限制)。
+
 **對比對的影響(呼叫端必須遵守)**:遮蔽後的名稱無法再比對監控名單(名稱、別名、網域、
 `victim_aliases`)、無法做兩聚合器的「部分相符」,也看不出是哪家公司。因此:
   1. 判定一律在記憶體內用原始名稱完成,遮蔽只能發生在寫檔出口(`write_gate`),不得在收集時就先遮;
@@ -140,6 +144,10 @@ def mask_item(item):
         out["victimName"] = mask
     if isinstance(out.get("victimNorm"), str) and isinstance(raw_name, str):
         out["victimNorm"] = mask
+    # 未命中監控名單者:簡介整段不落地(§10.3、AC-P13)。簡介是受害者的公司介紹,名稱變體、網域、
+    # 地點與行業都足以認出是誰,逐項遮蔽補不完;命中者的身分本來就由 `matchedCompanies` 公開
+    if not out.get("matchedCompanies") and isinstance(out.get("summary"), str):
+        out["summary"] = ""
     for key, phones in _FREE_TEXT:
         if isinstance(out.get(key), str):
             text = out[key]
