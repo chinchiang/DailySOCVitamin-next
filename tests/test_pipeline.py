@@ -562,6 +562,19 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("1 個項目因遮蔽失敗被丟棄", err)
 
+    def test_confirmation_warnings_go_to_stderr_but_not_to_run_status(self):              # AC-R06 的日誌
+        path = self.repo.root / CONFIRMATIONS
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["confirmations"] = [{**PublicGateRoundTest.BASE, "match": {"company": "quanta", "Company": "x"}},
+                                 {**PublicGateRoundTest.BASE, "match": {"company": "quanta"}, "evidence_urls": []}]
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        code, _, err = self.main()
+        self.assertEqual(code, 0)
+        self.assertIn("確認 #0 的 match 含無法辨識的鍵:Company", err)
+        self.assertIn("確認 #1 缺 evidence_type、有效的 evidence_urls", err)              # 既有的確認清單警示也一併印出
+        status = json.dumps(self.repo.read("docs/data/run-status.json"), ensure_ascii=False)
+        self.assertNotIn("確認 #", status)
+
     def test_real_fetch_passes_timeout_and_retry_options(self):
         with mock.patch.object(http_fetch, "fetch", return_value="resp") as f:
             self.assertEqual(pipeline.real_fetch("https://x.example/a", timeout=7), "resp")

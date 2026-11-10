@@ -110,6 +110,27 @@ def _safe_confirmed_by(value):
     return text, False
 
 
+MATCH_KEYS = frozenset({"id", "company", "group", "cve"})   # 只有這些參與比對(`ConfirmationBook._applies`)
+_SHOWN_KEY_MAX = 32
+
+
+def _unknown_match_keys_warning(i, raw):
+    """`match` 有未知鍵時的警示:列出鍵名(分析師常打錯大小寫,如 `Company`),不列值(值可能是私密文字)。
+    過長或含控制字元的鍵名只計數。沒有未知鍵回傳 None。"""
+    if not isinstance(raw, dict):
+        return None
+    unknown = [k for k in raw if k not in MATCH_KEYS]
+    if not unknown:
+        return None
+    shown = [k for k in unknown if isinstance(k, str) and len(k) <= _SHOWN_KEY_MAX and k.isprintable()]
+    hidden = len(unknown) - len(shown)
+    parts = ["、".join(shown)] if shown else []
+    if hidden:
+        parts.append(f"{hidden} 個過長或含控制字元的鍵")
+    return (f"確認 #{i} 的 match 含無法辨識的鍵:{','.join(parts)}。只有 id / company / group / cve 參與比對,"
+            f"這些條件不生效")
+
+
 def _clean_match(raw):
     match = raw if isinstance(raw, dict) else {}
     return tuple(sorted((k, str(v).strip()) for k, v in match.items()
@@ -145,6 +166,9 @@ def parse_confirmations(data, now):
         # 須為網址清單:字串會被逐字元拆開誤判為多筆證據
         urls = tuple(str(u).strip() for u in raw_urls if _URL.match(str(u).strip())) \
             if isinstance(raw_urls, list) else ()
+        unknown = _unknown_match_keys_warning(i, row.get("match"))
+        if unknown:
+            warn(unknown)
         match = _clean_match(row.get("match"))
         mdict = dict(match)
         # 須能指認受害對象:id、company 或 cve。只有 group 會讓該集團所有受害宣稱一併升為已確認,繞過上限
