@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.4（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量） |
+| 文件版本 | 0.7.5（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -255,7 +255,7 @@
 | `key` | 取得方式 | 視窗／上限 | 可靠度 | 備註 |
 |---|---|---|---|---|
 | `cisa_kev` | CISA 官方 JSON；備援為 GitHub 鏡像 `cisagov/kev-data` | 近 60 天收錄（`KEV_WINDOW_DAYS`） | A | 欄位含 `cveID`、`vendorProject`、`product`、`dateAdded`、`dueDate`、`knownRansomwareCampaignUse`、`requiredAction`；`Unknown` ≠「未被勒索使用」 |
-| `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺** |
+| `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 7 天、上限 20 筆；預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺**。`cve` 取第一個、`cvss` 取最高分、`assets` 為影響產品，其餘寫入摘要（TVN ID｜CVE｜CVSS 與向量｜問題描述｜解決方法）；feed 無日期時以公開日期（臺北時間）為項目日期；單篇公告頁失敗或超過預算時沿用 feed 欄位並記降級備註 |
 | `nvd` | NVD REST API，依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁；無金鑰間隔 6 秒、有金鑰 0.6 秒 | A | 缺漏分頁視為覆蓋率偏低 |
 | `euvd` | ENISA 歐盟漏洞資料庫 search 端點 | 21 天、每頁 100、最多 3 頁 | A | 「已遭利用」標籤 → `exploited` |
 | `cert_jpcert` | RSS（`jpcert.rdf`，英文版備援） | 8 筆／14 天 | A | |
@@ -308,7 +308,7 @@
 | `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B；視窗 4 天（`NEWS_WINDOW_DAYS`），上限各 30 筆，`news_databreaches` 為 20 筆並固定帶 `leak` 標籤（上限在相關性與非情資過濾之後才套用，S-5） |
 | `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn` 因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
 | `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
-| `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位 |
+| `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容 |
 
 新聞類通用要求（`news_relevant`）：須具資安語意才收錄；研究類與 Google News 鏡像須濾除行銷、課程、活動、獎項、徵才與站名頁。行銷字樣分兩級：一般行銷字樣在標題具威脅語意時不算行銷；網路研討會、高峰會、網站靜態頁一律排除。
 
