@@ -356,11 +356,13 @@ SPEC_PARAMS = {
     "confirmationLookbackDays": 30,
     "confirmationReachDays": 14,
     "confirmationGroupReachDays": 45,
+    "aggregatorDateToleranceDays": 2,
+    "aggregatorVictimSubstringMinLen": 6,
 }
 
 
 class ParamsTest(unittest.TestCase):
-    def test_golden_params_are_the_nine_in_appendix_e(self):
+    def test_golden_params_are_the_ones_in_appendix_e(self):
         self.assertEqual(load_golden()["params"], SPEC_PARAMS)
 
     def test_code_params_serialize_to_the_same(self):
@@ -374,6 +376,13 @@ class ParamsTest(unittest.TestCase):
         self.assertIs(cf.CONFIRMATION_LOOKBACK_DAYS, rt.PARAMS["confirmationLookbackDays"])
         self.assertIs(cf.CONFIRMATION_REACH_DAYS, rt.PARAMS["confirmationReachDays"])
         self.assertIs(cf.CONFIRMATION_GROUP_REACH_DAYS, rt.PARAMS["confirmationGroupReachDays"])
+
+    def test_aggregator_cross_tolerances_come_from_the_params(self):
+        from datetime import timedelta
+        from collector import darkweb_cross as dc
+        self.assertEqual(dc.DATE_TOLERANCE, timedelta(days=SPEC_PARAMS["aggregatorDateToleranceDays"]))
+        self.assertIs(dc.SUBSTRING_MIN_LEN, rt.PARAMS["aggregatorVictimSubstringMinLen"])
+        self.assertEqual(dc.SUBSTRING_MIN_LEN, SPEC_PARAMS["aggregatorVictimSubstringMinLen"])
 
 
 # 附錄 E `confirmation` 一節的字面值(規格是獨立來源)

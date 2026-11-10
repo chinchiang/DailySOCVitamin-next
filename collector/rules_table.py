@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-02f"
+RULES_VERSION = "2026-11-10a"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -23,8 +23,9 @@ SECTIONS = ("priorityRules", "admiralty", "assessment", "sop", "kpiClassificatio
 PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。"
               "優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。")
 
-# 規則用到的門檻(附錄 E `params` 全部 9 項)。`kpiWindowDays`、`incidentMergeDays` 屬 M2 的 §6.8、§6.9,
-# 這裡只記錄數值;確認清單的三個天數由 `collector/confirmations.py` 從這裡取值,不另寫一份。
+# 規則用到的門檻(附錄 E `params` 全部 11 項)。`kpiWindowDays`、`incidentMergeDays` 屬 M2 的 §6.8、§6.9,
+# 這裡只記錄數值;確認清單的三個天數由 `collector/confirmations.py`、雙聚合器交叉的容差由
+# `collector/darkweb_cross.py` 從這裡取值,不另寫一份。
 PARAMS = {
     "epssHigh": 0.5,
     "cvssCritical": 9.0,
@@ -35,6 +36,8 @@ PARAMS = {
     "confirmationLookbackDays": 30,
     "confirmationReachDays": 14,
     "confirmationGroupReachDays": 45,
+    "aggregatorDateToleranceDays": 2,
+    "aggregatorVictimSubstringMinLen": 6,
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):

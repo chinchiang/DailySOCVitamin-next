@@ -164,6 +164,7 @@ class SourceContext:
         self.truncated = None
         self.http = None
         self.derived = False
+        self.coverage = None        # 本輪清單最舊一筆的時間(只有勒索聚合器設定;雙聚合器交叉用,§7.3)
 
     def note(self, text):
         self.notes.append(scrub_text(str(text), self.secrets))
@@ -184,6 +185,7 @@ class Run:
         self.health = {}
         self.degraded = False
         self.skipped = []
+        self.coverage = {}          # {來源鍵: 本輪清單最舊時間或 None};只收成功的來源,不進健康列
 
     def exhausted(self):
         return self._mono() >= self.deadline
@@ -235,6 +237,8 @@ class Run:
             self.degraded = True
             ctx.note("整輪預算在此來源執行中用盡,後續來源不再執行")
         self._record(spec, status, items, ms, error=error, ctx=ctx)
+        if status == "ok":           # 失敗的來源即使設過涵蓋期也不採用:它的缺席屬未知(§7.3)
+            self.coverage[spec.key] = ctx.coverage
         return items
 
     def _record(self, spec, status, items, ms, *, error="", notes=None, ctx=None):

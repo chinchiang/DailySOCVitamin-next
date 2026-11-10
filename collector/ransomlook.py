@@ -64,11 +64,14 @@ def collect(ctx, fetch, now):
         return response
 
     rows, _ = sc.fetch_with_fallback([RECENT_API_URL], tracked_fetch, _parse_listing)
-    entries = []
+    entries, listed = [], []
     for rec in rows:
         posted = parse_discovered(rec.get("discovered"), now=now)
+        if posted is not None:
+            listed.append(posted)
         if posted is not None and claims.victim_key(_text(rec.get("post_title"))):   # 沒有受害者名稱就不是宣稱
             entries.append((rec, posted))
+    ctx.coverage = min(listed, default=None)      # 本輪清單涵蓋期(含窗口外者),雙聚合器交叉用
     cutoff = now - timedelta(days=claims.RANSOM_WINDOW_DAYS)
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff)
     result.raw = len(rows)
