@@ -10,7 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import cisa_kev as kev, http_fetch, rules_table, source_contract as sc  # noqa: E402
+from collector import cisa_kev as kev, confirmations as cf, http_fetch, judge_chain, judgment as jd  # noqa: E402
+from collector import rules_table, source_contract as sc  # noqa: E402
+from collector.source_ledger import Ledger  # noqa: E402
+from collector.watchlist import Watchlist  # noqa: E402
 from collector.ids import make_id  # noqa: E402
 
 UTC = timezone.utc
@@ -50,6 +53,15 @@ def fetcher(table):
         return v if hasattr(v, "body") else Resp(v)
     fetch.calls = calls
     return fetch
+
+
+_CTX = jd.JudgmentContext(Watchlist.load(), Ledger({}))
+_BOOK = cf.ConfirmationBook(cf.parse_confirmations({"schemaVersion": cf.SCHEMA_VERSION, "confirmations": []}, NOW), _CTX)
+
+
+def judged(item):
+    """收集來的項目走整串判定(判定只在判定層做,收集器不設優先序)。"""
+    return judge_chain.judge_item(item, _CTX, {"cisa_kev": "ok"}, _BOOK)
 
 
 def run_collect(fetch, now=NOW):
@@ -174,7 +186,7 @@ class WindowTest(unittest.TestCase):
 class RansomFlagTest(unittest.TestCase):
     def item(self, ransom, **extra):
         body = catalog(row("CVE-2026-5", day(-1), ransom, **extra))
-        return run_collect(fetcher({OFFICIAL: body}))[1][0]
+        return judged(run_collect(fetcher({OFFICIAL: body}))[1][0])
 
     def test_known_goes_to_p0_ransom_rule_ac_r01(self):
         it = self.item("Known")
@@ -189,7 +201,7 @@ class RansomFlagTest(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(self.item(value)["priorityRule"], "R-KEV")
         body = catalog({k: v for k, v in row("CVE-2026-6", day(-1)).items() if k != "knownRansomwareCampaignUse"})
-        self.assertEqual(run_collect(fetcher({OFFICIAL: body}))[1][0]["priorityRule"], "R-KEV")
+        self.assertEqual(judged(run_collect(fetcher({OFFICIAL: body}))[1][0])["priorityRule"], "R-KEV")
 
     def test_surrounding_whitespace_is_tolerated(self):
         self.assertEqual(self.item(" Known\n")["priorityRule"], "R-KEV-RANSOM")
@@ -208,8 +220,7 @@ class ItemShapeTest(unittest.TestCase):
             "tier": 1, "sourceKey": "cisa_kev",
             "sources": [{"name": "CISA KEV", "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"}],
             "tags": ["kev", "vuln"], "assets": "Ivanti Connect Secure", "cve": "CVE-2026-7",
-            "kevDueDate": "2026-11-13", "kevRequiredAction": "Apply", "kevRansom": False,
-            "priority": "P1", "priorityRule": "R-KEV"})
+            "kevDueDate": "2026-11-13", "kevRequiredAction": "Apply", "kevRansom": False})
 
     def test_unimplemented_fields_are_absent_not_faked(self):
         it = self.one()
@@ -275,7 +286,7 @@ class ItemShapeTest(unittest.TestCase):
         ids = {r["id"] for r in rules_table.PRIORITY_RULES}
         body = catalog(*[row(f"CVE-{i}", day(-1), "Known" if i % 2 else "Unknown") for i in range(10)])
         for it in run_collect(fetcher({OFFICIAL: body}))[1]:
-            self.assertIn(it["priorityRule"], ids)
+            self.assertIn(judged(it)["priorityRule"], ids)
 
 
 class RealShapeTest(unittest.TestCase):
@@ -285,12 +296,13 @@ class RealShapeTest(unittest.TestCase):
         run, items = run_collect(fetcher({OFFICIAL: REAL}), now=NOW)
         self.assertEqual(sorted(i["cve"] for i in items),
                          ["CVE-2026-111357", "CVE-2026-118527", "CVE-2026-76418", "CVE-2026-97229"])
-        self.assertEqual({i["priorityRule"] for i in items}, {"R-KEV"})
+        self.assertEqual({judged(i)["priorityRule"] for i in items}, {"R-KEV"})
         self.assertEqual((run.health["cisa_kev"].raw, run.health["cisa_kev"].status), (7, "ok"))
 
     def test_earlier_window_picks_up_known_entries_and_ignores_the_future(self):
         now = datetime(2026, 9, 30, 12, 0, tzinfo=UTC)
         run, items = run_collect(fetcher({OFFICIAL: REAL}), now=now)
+        items = [judged(i) for i in items]
         self.assertEqual(sorted((i["cve"], i["priorityRule"]) for i in items),
                          [("CVE-2026-59310", "R-KEV-RANSOM"), ("CVE-2026-63077", "R-KEV-RANSOM")])
         self.assertTrue(all(i["priority"] == "P0" for i in items))

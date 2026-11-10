@@ -12,7 +12,7 @@
 """
 from datetime import timedelta
 
-from collector import dates, rules_table, source_contract as sc
+from collector import dates, source_contract as sc
 from collector.ids import make_id
 
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
@@ -27,7 +27,7 @@ SPEC = sc.SourceSpec("cisa_kev", 1, "CISA KEV 已知遭利用漏洞", "CISA Know
 PENDING_FIELDS = (
     "mergedIds", "corroboration", "sourceTags", "sectors", "matchedCompanies",          # 第 7、17、18 張
     "cvss", "epss", "epssMeta",                                                          # 第 3 層來源(M2)
-    "admiralty", "admiraltyBasis", "confidence",                                         # 第 9 張
+    "admiralty", "admiraltyBasis", "confidence", "priority", "priorityRule",             # 判定層(judge_chain)
     "action", "owner", "sla", "assessment",                                              # 第 13 張
     "transitionStatus", "transition", "isNew",                                           # M2
     "independentConfirmation", "confirmationSources", "claimStatus", "confirmationRetractions",  # 第 8 張
@@ -52,9 +52,9 @@ def parse_catalog(body):
 
 
 def build_item(row, added):
-    """目錄條目 → 項目(規格 §5.2 中本切片已實作的欄位),再由規則表補上 `priority`/`priorityRule`。"""
+    """目錄條目 → 項目(規格 §5.2 中本切片已實作的欄位)。`priority`/`priorityRule` 由判定層(`judge_chain`)補上。"""
     cve = _text(row.get("cveID")).strip()
-    item = {
+    return {
         "id": make_id("kev", row.get("cveID")),
         "date": dates.to_iso(added),
         "dateInferred": False,
@@ -71,7 +71,6 @@ def build_item(row, added):
         "kevRequiredAction": _text(row.get("requiredAction"))[:300],
         "kevRansom": _text(row.get(RANSOM_FIELD)).strip() == "Known",
     }
-    return rules_table.apply_priority(item)
 
 
 def collect(ctx, fetch, now):

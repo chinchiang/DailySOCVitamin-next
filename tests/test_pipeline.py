@@ -1,0 +1,455 @@
+"""收集主流程組裝與 latest.json 完整契約(SPEC §5.3~5.5、§7.1;INV-30、INV-50;AC-S10 最小版;票 20)。
+
+全部用固定資料與暫存目錄,不連外網、不動 `docs/`。
+"""
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
+from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
+from collector.watchlist import Watchlist  # noqa: E402
+
+UTC = timezone.utc
+NOW = datetime(2026, 11, 10, 4, 0, tzinfo=UTC)
+WL = Watchlist.load()
+
+
+class BuildLatestContractTest(unittest.TestCase):
+    """§5.3:頂層欄位齊全;屬 M2 的欄位存在、型別正確但內容為空。"""
+
+    def test_top_level_fields_and_empty_m2_structures(self):
+        data = pipeline.build_latest(sc.Run(), [], NOW, WL)
+        self.assertEqual(list(data), [
+            "schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCatalogTotal", "kpis", "trend",
+            "prioCounts", "confCounts", "newCounts", "runsSummary", "items", "health", "nextRuns", "kpiWindowDays",
+            "watchlistMeta"])
+        self.assertEqual((data["schemaVersion"], data["timezone"], data["rulesVersion"]),
+                         (1, "Asia/Taipei", rules_table.RULES_VERSION))
+        self.assertEqual(data["generatedAt"], "2026-11-10T12:00:00+08:00")
+        kpi_keys = ["ransomLeak", "unverified"] + [g["kpiKey"] for g in WL.meta]
+        self.assertEqual(data["kpis"], dict.fromkeys(kpi_keys, 0))
+        self.assertEqual(data["trend"], {"days": [], "series": {k: [] for k in kpi_keys}})
+        self.assertEqual(data["prioCounts"], {"P0": 0, "P1": 0, "P2": 0, "P3": 0})
+        self.assertEqual(data["confCounts"], {"confirmed": 0, "credible": 0, "unverified": 0})
+        self.assertEqual(data["newCounts"], {"P0": 0, "P1": 0, "total": 0})
+        self.assertEqual((data["runsSummary"], data["items"], data["health"], data["nextRuns"]), ([], [], [], []))
+        self.assertEqual(data["kpiWindowDays"], 30)
+        self.assertEqual(data["watchlistMeta"], WL.meta)
+        self.assertEqual(data["kevCatalogTotal"], 0)
+
+
+
+def judged(n, priority="P3", days_ago=0, matched=0, taiwan=False, darkweb=False, confidence="credible"):
+    """判定後項目的最小形狀(排序與計數只看這些欄位)。"""
+    tags = (["taiwan"] if taiwan else []) + (["darkweb", "ransom", "leak"] if darkweb else [])
+    return {"id": f"id{n}", "date": (NOW - timedelta(days=days_ago)).isoformat(), "priority": priority,
+            "confidence": confidence, "tags": tags,
+            "matchedCompanies": [{"id": f"c{k}"} for k in range(matched)]}
+
+
+class BuildLatestOrderTest(unittest.TestCase):
+    """§7.1 第 16 步:先依日期新→舊,再依(優先序, −監控名單命中數, 臺灣相關優先)穩定排序。"""
+
+    def ids(self, items):
+        return [i["id"] for i in pipeline.build_latest(sc.Run(), items, NOW, WL)["items"]]
+
+    def test_priority_then_matches_then_taiwan_then_newest(self):
+        items = [judged(1, "P2", days_ago=0), judged(2, "P1", days_ago=3), judged(3, "P2", days_ago=1, matched=2),
+                 judged(4, "P2", days_ago=2, matched=1), judged(5, "P2", days_ago=5, taiwan=True),
+                 judged(6, "P2", days_ago=4, taiwan=True), judged(7, "P0", days_ago=9)]
+        self.assertEqual(self.ids(items), ["id7", "id2", "id3", "id4", "id6", "id5", "id1"])
+
+    def test_counts_by_priority_and_confidence(self):
+        data = pipeline.build_latest(sc.Run(), [judged(1, "P1", confidence="confirmed"), judged(2, "P3"),
+                                                judged(3, "P3", confidence="unverified")], NOW, WL)
+        self.assertEqual(data["prioCounts"], {"P0": 0, "P1": 1, "P2": 0, "P3": 2})
+        self.assertEqual(data["confCounts"], {"confirmed": 1, "credible": 1, "unverified": 1})
+
+    def test_darkweb_items_are_capped_at_sixty_in_sorted_order(self):          # §5.3、§6.12
+        dark = [judged(100 + i, "P3", days_ago=i % 10, darkweb=True) for i in range(65)]
+        dark[64] = judged(164, "P1", days_ago=9, darkweb=True, matched=1)     # 排序靠前:必須保留
+        other = [judged(i, "P3", days_ago=20) for i in range(5)]
+        ids = self.ids(dark + other)
+        self.assertEqual(len(ids), 65)
+        self.assertIn("id164", ids)
+        kept_dark = [i for i in ids if i.startswith("id1") and len(i) == 5]
+        self.assertEqual(len(kept_dark), 60)
+        self.assertEqual(ids[:1], ["id164"])
+        self.assertTrue(all(f"id{i}" in ids for i in range(5)))              # 非暗網不受上限影響
+
+
+
+class BuildRunStatusTest(unittest.TestCase):
+    """§5.5:`generatedAt` 等於同輪 `latest.json`;只有公開守門允許的鍵;警示公開化(移除 TLP 字樣、200 字)。"""
+
+    def run_with(self, *rows):
+        run = sc.Run()
+        for key, status, notes in rows:
+            run.record_health(key, 1, key, key, status, notes=notes)
+        return run
+
+    def test_keys_are_exactly_what_the_public_gate_allows(self):
+        status = pipeline.build_run_status(self.run_with(("cisa_kev", "ok", [])), [], "2026-11-10T12:00:00+08:00")
+        self.assertEqual(set(status), public_gate.RUN_STATUS_KEYS)
+        self.assertEqual(list(status)[:2], ["schemaVersion", "generatedAt"])
+        self.assertEqual((status["schemaVersion"], status["generatedAt"]), (1, "2026-11-10T12:00:00+08:00"))
+
+    def test_counts_and_critical_lists_come_from_the_run(self):
+        run = self.run_with(("cisa_kev", "error", []), ("twcert", "ok", []), ("threatfox", "unconfigured", []),
+                            ("news_bleeping", "error", []))
+        stale = [{"key": "twcert", "staleDays": 31, "threshold": 30}]
+        status = pipeline.build_run_status(run, stale, "g")
+        self.assertEqual((status["sourcesOk"], status["sourcesTotal"], status["sourcesUnconfigured"]), (1, 4, 1))
+        self.assertEqual((status["criticalErrors"], status["criticalStale"]), (["cisa_kev"], ["twcert"]))
+
+    def test_warnings_drop_tlp_markings_and_are_capped(self):
+        run = self.run_with(("twcert", "ok", ["來源標示 tlp:amber 的段落", "x" * 500]), ("ransomlook", "ok", ["RED 等級"]),
+                            ("ransomware_live", "ok", ["RED " * 60]))                    # 取代後變長,仍要截斷
+        warnings = pipeline.build_run_status(run, [], "g")["warnings"]
+        self.assertEqual(len(warnings), 3)
+        self.assertTrue(all(len(w) <= 200 for w in warnings))
+        self.assertEqual(len(warnings[2]), 200)
+        self.assertTrue(all("TLP" not in w.upper() and "AMBER" not in w.upper() and "RED " not in w for w in warnings))
+        self.assertTrue(warnings[0].startswith("twcert: 來源標示 [已移除] 的段落"))
+
+
+
+class ReadPreviousTest(unittest.TestCase):
+    """上一輪 `latest.json`:缺失視為第一輪;損毀或型別錯亂視為空並記警示,不中止(§5.2 型別容錯)。"""
+
+    def read(self, text=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "latest.json"
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            return pipeline.read_previous(path)
+
+    def test_missing_file_is_a_first_round(self):
+        self.assertEqual(self.read(), ([], []))
+
+    def test_corrupt_or_wrong_shape_is_empty_with_a_warning(self):
+        for text in ("{not json", "[]", '{"items": {}}', '"x"', "", "{}"):
+            with self.subTest(text=text):
+                items, warnings = self.read(text)
+                self.assertEqual(items, [])
+                self.assertEqual(len(warnings), 1)
+                self.assertIn("上一輪 latest.json", warnings[0])
+
+    def test_only_dict_items_with_a_string_id_are_kept(self):
+        good = {"id": "a", "date": "2026-11-01T00:00:00+00:00"}
+        items, warnings = self.read(json.dumps({"items": [good, "x", 3, {"id": 5}, {"date": "d"}, None]}))
+        self.assertEqual((items, warnings), ([good], []))
+
+
+class PrepareItemsTest(unittest.TestCase):
+    """§7.1 第 9、10 步:記錄 `sourceTags`;以先前已知日期回填無日期項目,以最早已知日期為準(S-6、AC-S10)。"""
+
+    def test_source_tags_are_a_copy_of_the_collected_tags(self):
+        item = {"id": "a", "date": NOW.isoformat(), "dateInferred": False, "tags": ["taiwan", "vuln"]}
+        out = pipeline.prepare_items([item], [])
+        self.assertEqual(out[0]["sourceTags"], ["taiwan", "vuln"])
+        out[0]["tags"].append("ot")
+        self.assertEqual((out[0]["sourceTags"], item["tags"]), (["taiwan", "vuln"], ["taiwan", "vuln"]))
+
+    def test_undated_item_takes_the_earliest_known_date_from_last_round(self):
+        earlier = "2026-11-03T08:00:00+00:00"
+        item = {"id": "a", "date": NOW.isoformat(), "dateInferred": True, "tags": []}
+        out = pipeline.prepare_items([item], [{"id": "a", "date": earlier, "dateInferred": True}])
+        self.assertEqual((out[0]["date"], out[0]["dateInferred"]), (earlier, True))
+
+    def test_dated_items_and_unknown_or_later_previous_dates_are_left_alone(self):
+        dated = {"id": "a", "date": NOW.isoformat(), "dateInferred": False, "tags": []}
+        undated = {"id": "b", "date": NOW.isoformat(), "dateInferred": True, "tags": []}
+        previous = [{"id": "a", "date": "2026-11-01T00:00:00+00:00"},
+                    {"id": "b", "date": "not a date"}, {"id": "c", "date": "2026-11-01T00:00:00+00:00"}]
+        out = pipeline.prepare_items([dated, undated], previous)
+        self.assertEqual([(i["date"], i["dateInferred"]) for i in out],
+                         [(NOW.isoformat(), False), (NOW.isoformat(), True)])
+        later = [{"id": "b", "date": (NOW + timedelta(hours=1)).isoformat()}]
+        self.assertEqual(pipeline.prepare_items([undated], later)[0]["date"], NOW.isoformat())
+
+
+
+# ── 一整輪(暫存目錄當儲存庫根目錄;固定資料當網路回應)─────────────────────
+
+EMPTY_RSS = b'<?xml version="1.0"?><rss version="2.0"><channel><title>t</title></channel></rss>'
+
+
+def kev_catalog(*cves):
+    rows = [{"cveID": c, "vendorProject": "Acme", "product": "Widget", "vulnerabilityName": f"{c} bug",
+             "dateAdded": "2026-11-08", "shortDescription": "desc", "requiredAction": "patch", "dueDate": "2026-11-30",
+             "knownRansomwareCampaignUse": "Unknown", "notes": "", "cwes": []} for c in cves]
+    return json.dumps({"title": "t", "catalogVersion": "v", "count": len(rows), "vulnerabilities": rows}).encode()
+
+
+def world(**overrides):
+    """每個來源一個正常但幾乎是空的回應;`overrides` 依網址覆寫(值為 bytes 或例外)。"""
+    table = {cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001"),
+             rlive.RECENT_API_URL: b"[]", rlive.TAIWAN_API_URL: b"[]", ransomlook.RECENT_API_URL: b"[]"}
+    for src in twcert.SOURCES:
+        table[src.url] = EMPTY_RSS
+    for src in news_rss.SOURCES:
+        table[src.urls[0]] = EMPTY_RSS
+    table.update(overrides)
+    return table
+
+
+def serving(table):
+    def fetch(url, **kw):
+        v = table.get(url, http_fetch.FetchError("network", "連線失敗"))
+        if isinstance(v, Exception):
+            raise v
+        return type("Resp", (), {"body": v, "status": 200})()
+    return fetch
+
+
+class Repo:
+    """暫存的儲存庫根目錄:私有輸入取自本庫現有檔案(空確認清單、空來源帳)。"""
+
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        for rel in ("confirmations/confirmed_incidents.json", "state/source-ledger-manual.json",
+                    "state/source-ledger-auto.json"):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, self.root / rel)
+        self.writes = []
+
+    def write(self, path, payload, **kw):
+        self.writes.append(Path(path).relative_to(self.root).as_posix())
+        return write_gate.write_public_json(path, payload, **kw)
+
+    def run(self, table=None, now=NOW, **kw):
+        return pipeline.run_round(self.root, serving(world() if table is None else table), now, write=self.write, **kw)
+
+    def read(self, rel):
+        return json.loads((self.root / rel).read_text(encoding="utf-8"))
+
+    def close(self):
+        self.tmp.cleanup()
+
+
+class RoundTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def test_a_round_writes_latest_then_private_state_and_run_status_last(self):            # INV-30
+        self.repo.run()
+        self.assertEqual(self.repo.writes, ["docs/data/latest.json", "state/source-freshness.json",
+                                            "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
+        latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
+        self.assertEqual(status["generatedAt"], latest["generatedAt"])
+        self.assertEqual([i["sourceKey"] for i in latest["items"]], ["cisa_kev"])
+        self.assertEqual(latest["items"][0]["priorityRule"], "R-KEV")
+        for rel in ("docs/data/latest.json", "docs/data/run-status.json"):                  # 公開 JSON 頂層
+            self.assertEqual(self.repo.read(rel)["schemaVersion"], 1)
+
+
+    def test_missing_or_corrupt_private_input_aborts_before_any_write(self):                 # INV-50
+        for rel in ("confirmations/confirmed_incidents.json", "state/source-ledger-manual.json",
+                    "state/source-ledger-auto.json"):
+            for damage in ("missing", "corrupt"):
+                with self.subTest(file=rel, damage=damage):
+                    repo = Repo()
+                    self.addCleanup(repo.close)
+                    path = repo.root / rel
+                    if damage == "missing":
+                        path.unlink()
+                    else:
+                        path.write_text("{broken", encoding="utf-8")
+                    with self.assertRaises(pipeline.Abort):
+                        repo.run()
+                    self.assertEqual(repo.writes, [])
+                    self.assertFalse((repo.root / "docs").exists())
+
+
+    def test_kev_failing_still_writes_and_the_rest_is_judged(self):                         # S-2、決定 B
+        twcert_feed = (b'<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>'
+                       b'<title>CISA \xe6\x9b\xb4\xe6\x96\xb0 Medusa \xe5\x8b\x92\xe7\xb4\xa2\xe8\xbb\x9f\xe9\xab\x94</title>'
+                       b'<link>https://www.twcert.org.tw/tw/cp-104-1-x-1.html</link>'
+                       b'<pubDate>Mon, 09 Nov 2026 08:00:00 GMT</pubDate></item></channel></rss>')
+        table = world(**{cisa_kev.KEV_URL: http_fetch.FetchError("network", "x"),
+                         twcert.SOURCES_BY_KEY["twcert_news"].url: twcert_feed})
+        result = self.repo.run(table)
+        latest = self.repo.read("docs/data/latest.json")
+        health = {h["key"]: h["status"] for h in latest["health"]}
+        self.assertEqual(health["cisa_kev"], "error")
+        self.assertEqual([i["sourceKey"] for i in latest["items"]], ["twcert_news"])
+        self.assertIn("priority", latest["items"][0])
+        self.assertEqual(result.run_status["criticalErrors"], ["cisa_kev"])
+        self.assertEqual(latest["kevCatalogTotal"], 0)
+
+    def test_kev_catalog_total_counts_the_whole_catalog_not_the_kept_items(self):
+        catalog = json.loads(kev_catalog("CVE-2026-0001", "CVE-2026-0002"))
+        catalog["vulnerabilities"][1]["dateAdded"] = "2025-01-01"                 # 60 天窗口外
+        self.repo.run(world(**{cisa_kev.KEV_URL: json.dumps(catalog).encode()}))
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual((latest["kevCatalogTotal"], len(latest["items"])), (2, 1))
+
+    def test_community_row_counts_the_unverified_claims(self):
+        live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-09 08:00:00"},
+                           {"victim": "Beta Corp", "group": "akira", "discovered": "2026-11-09 09:00:00"}]).encode()
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        rows = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
+        self.assertEqual(rows["community"]["items"], 2)
+
+    def test_dropped_items_become_a_public_warning(self):
+        with mock.patch.object(write_gate.pii, "mask_item", side_effect=RuntimeError("boom")):
+            self.repo.run()
+        self.assertIn("1 個項目因遮蔽失敗被丟棄", self.repo.read("docs/data/run-status.json")["warnings"])
+
+    def test_health_table_has_the_m1_sources_and_the_fixed_rows_only(self):                   # §7.1 第 7 步
+        latest = (self.repo.run(), self.repo.read("docs/data/latest.json"))[1]
+        rows = {h["key"]: h for h in latest["health"]}
+        self.assertEqual(list(rows), [
+            "cisa_kev", "twcert", "twcert_news", "ransomware_live", "ransomlook",
+            *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
+        self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
+        self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))
+        self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx", "greynoise")))
+        status = self.repo.read("docs/data/run-status.json")
+        self.assertEqual((status["sourcesTotal"], status["sourcesUnconfigured"]), (len(rows), 3))
+
+
+    def test_collector_prefilter_and_judgment_share_one_watchlist(self):
+        data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
+        data["groups"][0]["companies"].append({"id": "zebracorp", "zh": "斑馬公司", "en": "Zebracorp", "ticker": "9999",
+                                               "aliases_zh": [], "aliases_en": ["zebracorp"]})
+        custom = Watchlist(data)
+        title = "Zebracorp confirms cyberattack on its systems"   # 有資安語意,但只靠監控名單命中才通過相關性過濾
+        feed = ('<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>'
+                f"<title>{title}</title><link>https://news.example.test/z</link>"
+                "<pubDate>Mon, 09 Nov 2026 08:00:00 GMT</pubDate></item></channel></rss>").encode()
+        table = world(**{news_rss.SOURCES_BY_KEY["news_bleeping"].urls[0]: feed})
+        self.repo.run(table)
+        self.assertEqual([i["title"] for i in self.repo.read("docs/data/latest.json")["items"]
+                          if i["sourceKey"] == "news_bleeping"], [])            # 預設監控名單:被濾掉
+        repo = Repo()
+        self.addCleanup(repo.close)
+        repo.run(table, watchlist=custom)
+        news = [i for i in repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "news_bleeping"]
+        self.assertEqual([[c["id"] for c in i["matchedCompanies"]] for i in news], [["zebracorp"]])
+        self.assertEqual(repo.read("docs/data/latest.json")["watchlistMeta"], custom.meta)
+
+
+
+def one_item_feed(title, link, pub=None):
+    pub_tag = f"<pubDate>{pub}</pubDate>" if pub else ""
+    return ('<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>'
+            f"<title>{title}</title><link>{link}</link>{pub_tag}</item></channel></rss>").encode()
+
+
+class AcrossRoundsTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def items(self):
+        return {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}
+
+    def test_undated_item_keeps_its_first_seen_date_across_rounds(self):                  # AC-S10 最小版
+        table = world(**{twcert.SOURCES_BY_KEY["twcert_news"].url:
+                         one_item_feed("TWCERT 轉載:某勒索軟體攻擊事件", "https://www.twcert.org.tw/tw/cp-104-2-x-1.html")})
+        self.repo.run(table, now=NOW)
+        first = next(i for i in self.items().values() if i["sourceKey"] == "twcert_news")
+        self.assertEqual((first["date"], first["dateInferred"]), (NOW.isoformat(), True))
+        for later in (NOW + timedelta(days=1), NOW + timedelta(days=3)):
+            self.repo.run(table, now=later)
+            again = self.items()[first["id"]]
+            self.assertEqual((again["date"], again["dateInferred"]), (NOW.isoformat(), True))
+
+    def test_dual_aggregator_corroboration_carries_into_the_next_round(self):              # §7.3、AC-S13
+        posted = "2026-11-09 08:00:00"
+        live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": posted}]).encode()
+        look = json.dumps([{"post_title": "acme widgets", "group_name": "Storm", "discovered": posted}]).encode()
+        self.repo.run(world(**{rlive.RECENT_API_URL: live, ransomlook.RECENT_API_URL: look}))
+        claim = next(i for i in self.items().values() if i["sourceKey"] == "ransomware_live")
+        self.assertEqual(claim["corroboration"], 2)
+        self.repo.run(world(**{rlive.RECENT_API_URL: live,
+                               ransomlook.RECENT_API_URL: http_fetch.FetchError("network", "x")}), now=NOW + timedelta(hours=12))
+        self.assertEqual(self.items()[claim["id"]]["corroboration"], 2)           # RansomLook 失敗:缺席屬未知
+
+    def test_freshness_is_remembered_so_a_quiet_kev_becomes_critical_stale(self):          # S-10、S-11
+        self.repo.run(now=NOW)
+        old = json.loads(kev_catalog("CVE-2026-0009"))
+        old["vulnerabilities"][0]["dateAdded"] = "2025-01-01"                    # 目錄正常,但窗口內 0 筆
+        result = self.repo.run(world(**{cisa_kev.KEV_URL: json.dumps(old).encode()}), now=NOW + timedelta(days=2))
+        self.assertIn("cisa_kev", result.run_status["criticalStale"])           # 不讀回狀態時首次出現日會重設
+        self.assertIn("cisa_kev", self.repo.read("state/source-freshness.json")["lastKept"])
+
+    def test_corrupt_previous_latest_is_a_warning_not_an_abort(self):
+        (self.repo.root / "docs/data").mkdir(parents=True)
+        (self.repo.root / "docs/data/latest.json").write_text("{broken", encoding="utf-8")
+        result = self.repo.run()
+        self.assertTrue(any("上一輪 latest.json" in w for w in result.run_status["warnings"]))
+        self.assertEqual(self.repo.read("docs/data/run-status.json")["warnings"], result.run_status["warnings"])
+
+
+
+class MainTest(unittest.TestCase):
+    """命令列:中止 → 2(不寫檔);遮蔽丟棄項目 → 1;其餘 0(來源失敗照常寫出,由 criticalErrors 反映)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def main(self, table=None):
+        out, err = io.StringIO(), io.StringIO()
+        code = pipeline.main([], root=self.repo.root, fetch=serving(world() if table is None else table), now=NOW,
+                             stdout=out, stderr=err)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_normal_round_exits_0_and_prints_a_summary(self):
+        code, out, err = self.main()
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("已寫出 docs/data/latest.json:1 筆", out)
+        self.assertTrue((self.repo.root / "docs/data/run-status.json").exists())
+
+    def test_a_failed_source_still_exits_0_and_is_reported(self):
+        code, out, err = self.main(world(**{cisa_kev.KEV_URL: http_fetch.FetchError("network", "x")}))
+        self.assertEqual(code, 0)
+        self.assertIn("關鍵來源錯誤:cisa_kev", out)
+
+    def test_abort_exits_2_without_writing(self):
+        (self.repo.root / "state/source-ledger-auto.json").unlink()
+        code, out, err = self.main()
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("整輪中止", err)
+        self.assertFalse((self.repo.root / "docs").exists())
+
+    def test_dropped_items_exit_1(self):
+        with mock.patch.object(write_gate.pii, "mask_item", side_effect=RuntimeError("boom")):
+            code, _, err = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("1 個項目因遮蔽失敗被丟棄", err)
+
+    def test_real_fetch_passes_timeout_and_retry_options(self):
+        with mock.patch.object(http_fetch, "fetch", return_value="resp") as f:
+            self.assertEqual(pipeline.real_fetch("https://x.example/a", timeout=7), "resp")
+            self.assertEqual(pipeline.real_fetch("https://x.example/b"), "resp")
+        self.assertEqual(f.call_args_list, [
+            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True),
+            mock.call("https://x.example/b", timeout=http_fetch.DEFAULT_TIMEOUT, retries=2, browser_retry=True)])
+
+    def test_defaults_are_the_repo_root_the_real_fetch_and_the_clock(self):
+        with mock.patch.object(pipeline, "run_round", return_value=pipeline.RoundResult({"items": []},
+                                                                                       {"criticalErrors": []})) as rr:
+            self.assertEqual(pipeline.main([], stdout=io.StringIO(), stderr=io.StringIO()), 0)
+        root, fetch, now = rr.call_args.args
+        self.assertEqual((root, fetch), (pipeline.ROOT, pipeline.real_fetch))
+        self.assertLess(abs((now - datetime.now(UTC)).total_seconds()), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()
