@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.8（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則） |
+| 文件版本 | 0.7.9（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -163,7 +163,7 @@
 | 作業逾時 | 收集 job 40 分鐘；部署 job 10 分鐘 |
 | 併發 | 同一群組僅保留一個等待中的執行（`cancel-in-progress: false`）；被取代的執行不得開失敗單 |
 | 寫入 `main`（私有庫） | **不得直推**：推到 `intel/collect-<run>` 分支 → 開拉取請求（PR）→ 等該 PR 的驗證 → 通過後 squash 合併；合併須以 `--match-head-commit` 綁定已驗證的提交；最多重試 3 次（每次重定基底並重新驗證） |
-| 發布 | 見 §7.4：公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
+| 發布 | 見 §7.4：資料 PR 合併後，收集 job 以 `workflow_dispatch` 觸發發布工作流程；公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
 
 ### 3.5 單一私有庫與日後拆庫的接縫【C】
 
@@ -769,13 +769,14 @@
 2. 公開守門（§10.1 檢查 1–4）——**必須在提交之前**。
 3. 提交 `docs/data/`、`state/`；無變更則結束。
 4. 走 §3.4 的 PR 流程（`main`）。
-5. 外部存活回報（可選但強烈建議；URL 從標準輸入交給 `curl`，失敗只警示）。
+5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使收集 job 失敗（INV-54）。
 
-**發布 job（`needs: collect`；也可因 `docs/` 或發布相關檔案變動而獨立觸發）**
+**發布 job（`deploy-pages.yml`。收集 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
 
 1. 取 `main` 最新內容 → 重驗前端（`node --check`、煙霧測試）→ 公開守門（檢查 1–4）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
 2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
 3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。
+4. 外部存活回報（§11、決議 D-5）：**部署成功後**才向 healthchecks.io 回報，部署失敗或被取消不回報（AC-O10）；URL 從標準輸入交給 `curl`；ping 失敗只警示，不使 job 失敗；未設定 `HEALTHCHECK_PING_URL` 時略過並警示。
 
 部署失敗不得使資料提交失敗（INV-54）。
 
@@ -1011,7 +1012,7 @@
 | INV-46 | 發布一律取 `main` 最新內容後重驗再部署，不得沿用 collect 當下的產物 |
 | INV-47 | 金鑰不得出現在日誌、命令列、URL 或提交內容；帶認證請求不得跨來源轉送認證標頭 |
 | INV-48 | `confirmed_by` 只能是單位或代號，不得含個人姓名或聯絡方式 |
-| INV-49 | 發布 job 的權限僅限 `contents: read`、`pages: write`、`id-token: write`，不持有任何跨儲存庫憑證；收集 job 與 PR 驗證拿不到部署權 |
+| INV-49 | 發布 job 的權限僅限 `contents: read`、`pages: write`、`id-token: write`，不持有任何跨儲存庫憑證；收集 job 與 PR 驗證拿不到部署權（收集 job 的 `actions: write` 只用於以 `workflow_dispatch` 觸發 `deploy-pages.yml`；部署本身所需的 `pages: write`、`id-token: write` 仍只在發布 job） |
 | INV-50 | 確認清單或來源帳缺失、JSON 損毀或無法解析時**整輪中止（fail closed）**，不得以空輸入發布 |
 | INV-51 | 部署 artifact 的內容恰為通過守門的 `docs/` 發布樹；原始碼、測試、工作流程、私有狀態不得進入 artifact |
 | INV-52 | 確認清單進入公開輸出的欄位僅限 §10.4 白名單（撤回原因不公開） |

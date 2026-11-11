@@ -71,7 +71,7 @@ def publish(tree, out_dir, *, private_dirs=None, publisher: str = "pages-artifac
         raise PublishError(f"未知的發布器:{publisher!r}(可用:{sorted(impls)})")
     tree = Path(tree)
     if private_dirs is None:
-        private_dirs = [public_gate.ROOT / "confirmations", public_gate.ROOT / "state"]
+        private_dirs = [public_gate.ROOT / d for d in public_gate.PRIVATE_DIRS]
 
     before = hash_tree(tree)
     findings = public_gate.check_public_tree(tree, private_dirs)
