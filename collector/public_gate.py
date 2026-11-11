@@ -40,6 +40,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# docs/ 以外的私有目錄(§10.1 檢查 4 的比對對象);守門的各個呼叫端都從這裡取,新增私有目錄只改一處
+PRIVATE_DIRS = ("confirmations", "state")
 
 CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記掃描", "G4": "私有比對"}
 
@@ -384,7 +386,7 @@ def check_public_tree(docs, private_dirs=()):
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     docs = Path(args[0]) if args else ROOT / "docs"
-    private = [Path(a) for a in args[1:]] if len(args) > 1 else [ROOT / "confirmations", ROOT / "state"]
+    private = [Path(a) for a in args[1:]] if len(args) > 1 else [ROOT / d for d in PRIVATE_DIRS]
     if not docs.is_dir():
         print(f"公開守門:找不到發布樹目錄 {_safe(str(docs))}", file=sys.stderr)
         return 2
