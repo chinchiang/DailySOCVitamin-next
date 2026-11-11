@@ -476,6 +476,16 @@ class MaskingRoundTest(unittest.TestCase):
         self.assertTrue(any(i["sourceKey"] == "cisa_kev" for i in latest["items"]))
         self.assertEqual(contract_violations(latest, latest_text, self.repo.read("docs/data/run-status.json")), [])
 
+    def test_what_a_round_writes_keeps_the_site_tree_shape(self):                     # 第 24 張:PR #60 驗證失敗的回歸
+        """主流程寫出的 docs/data/ 蓋到本庫的前端程式上,必須通過 test_deploy_workflow 的站台樹檢查。"""
+        from test_deploy_workflow import SITE_PROGRAM_FILES, site_files, site_tree_violations
+        self.repo.run()
+        site = self.repo.root / "docs"
+        self.assertIn("data/run-status.json", site_files(site))                            # 前提
+        for name in SITE_PROGRAM_FILES:
+            shutil.copy(ROOT / "docs" / name, site / name)
+        self.assertEqual(site_tree_violations(site), [])
+
     def flaky(self, bad_name):
         real = write_gate.pii.mask_item
 

@@ -17,11 +17,14 @@
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(ROOT))
+from collector import public_gate  # noqa: E402
 WORKFLOW = ROOT / ".github" / "workflows" / "deploy-pages.yml"
 SITE = ROOT / "docs"
 EXPECTED_PERMISSIONS = {"contents: read", "pages: write", "id-token: write"}
@@ -314,12 +317,61 @@ class ArtifactScopeTest(unittest.TestCase):
         self.assertRegex(strip_comments(text), r"include-hidden-files")
 
 
-class SiteTreeTest(unittest.TestCase):
-    """站台目前的內容(追蹤彈,M1 第 06 張):首頁、前端程式與 latest.json;首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
+SITE_PROGRAM_FILES = ["app.js", "index.html"]
 
-    def test_site_tree_is_exactly_the_tracer_bullet(self):
-        files = sorted(p.relative_to(SITE).as_posix() for p in SITE.rglob("*") if p.is_file())
-        self.assertEqual(["app.js", "data/latest.json", "index.html"], files)
+
+def site_files(site: Path) -> list:
+    """站台樹內所有檔案的相對路徑(排序;不含目錄)。"""
+    return sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
+
+
+def site_tree_violations(site: Path) -> list:
+    """站台樹的形狀:`data/` 以外恰為前端程式檔;`data/` 底下由收集流程寫入(第 24 張起隨資料 PR 進 main),
+    每個檔案都要在公開守門的路徑白名單內,且一定有 latest.json。回傳違規說明,空清單表示通過。
+    白名單刻意直接取自 `public_gate.ALLOWED_PATHS`(與守門同一來源);白名單本身的正確性由 test_public_gate 負責。"""
+    files = site_files(site)
+    program = [f for f in files if not f.startswith("data/")]
+    problems = []
+    if program != SITE_PROGRAM_FILES:
+        problems.append(f"data/ 以外應恰為 {SITE_PROGRAM_FILES},實際 {program}")
+    problems += [f"{f} 不在公開守門的路徑白名單內" for f in files
+                 if not any(rx.fullmatch(f) for rx in public_gate.ALLOWED_PATHS)]
+    if "data/latest.json" not in files:
+        problems.append("缺 data/latest.json")
+    return problems
+
+
+class SiteTreeTest(unittest.TestCase):
+    """站台目前的內容(追蹤彈,M1 第 06 張;第 24 張起 data/ 隨收集更新):首頁、前端程式與資料檔;
+    首頁不載入任何外部資源,且不被搜尋引擎收錄。"""
+
+    def test_site_tree_has_the_expected_shape(self):
+        self.assertEqual([], site_tree_violations(SITE))
+
+    def tree(self, *files):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for f in files:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / f).write_text("{}", encoding="utf-8")
+        return root
+
+    def test_a_collected_round_with_run_status_passes(self):            # 第一次真實資料提交(PR #60)的樹形
+        self.assertEqual([], site_tree_violations(
+            self.tree("app.js", "index.html", "data/latest.json", "data/run-status.json")))
+
+    def test_detector_catches_a_broken_tree(self):
+        cases = {
+            "白名單外的資料檔": ("app.js", "index.html", "data/latest.json", "data/x.json"),
+            "白名單檔名多了後綴": ("app.js", "index.html", "data/latest.json", "data/latest.json.bak"),
+            "缺 latest.json": ("app.js", "index.html", "data/run-status.json"),
+            "多一個程式檔": ("app.js", "index.html", "extra.js", "data/latest.json"),
+            "缺首頁": ("app.js", "data/latest.json"),
+        }
+        for name, files in cases.items():
+            with self.subTest(name):
+                self.assertNotEqual([], site_tree_violations(self.tree(*files)))
 
     def test_latest_json_has_contract_fields(self):
         data = json.loads((SITE / "data" / "latest.json").read_text(encoding="utf-8"))

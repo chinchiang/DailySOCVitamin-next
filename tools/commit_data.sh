@@ -92,11 +92,11 @@ for attempt in $(seq 1 "$attempts"); do
     }
   fi
   # 兩道都要過:watch 回非 0 即失敗;watch 回 0 也只認 success(neutral、skipped、cancelled 不得當成通過)
-  final=""
-  if gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null; then
-    final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)"
-  fi
-  if [ "$final" != "success" ]; then
+  # 結論不論 watch 結果都查一次,失敗訊息才寫得出實際結論(failure、cancelled…)而不是「未知」
+  watch_code=0
+  gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null || watch_code=$?
+  final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
+  if [ "$watch_code" -ne 0 ] || [ "$final" != "success" ]; then
     echo "::error title=方法論驗證失敗::$branch 的驗證結論是 ${final:-未知},不是 success;PR $pr 留著待人工審查"
     exit 1
   fi

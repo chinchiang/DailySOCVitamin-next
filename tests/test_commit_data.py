@@ -132,14 +132,23 @@ class ValidationTest(CommitCase):
                         next(n for n, c in enumerate(log) if c.startswith("gh run watch")))
 
     def test_failed_validation_stops_and_leaves_the_pr_open(self):
-        self.rules(watch_codes=(1,))
+        self.rules(watch_codes=(1,), final="failure")
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 1, out)
+        self.assertIn("::error title=方法論驗證失敗::", out)
+        self.assertIn("驗證結論是 failure,", out)                                    # 不是「未知」(PR #60 的訊息)
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(self.calls("workflow run"), [])
+        self.assertEqual(self.calls("api -X DELETE"), [])                            # PR 與分支留著,資料不丟
+
+    def test_a_failed_watch_does_not_merge_even_if_the_conclusion_reads_success(self):   # 兩道都要過
+        self.rules(watch_codes=(1,), final="success")
         self.new_data()
         code, out = self.run_script()
         self.assertEqual(code, 1, out)
         self.assertIn("::error title=方法論驗證失敗::", out)
         self.assertEqual(self.calls("pr merge"), [])
-        self.assertEqual(self.calls("workflow run"), [])
-        self.assertEqual(self.calls("api -X DELETE"), [])                            # PR 與分支留著,資料不丟
 
     def test_a_validation_run_that_never_appears_stops_with_the_pr_open(self):
         self.rules(run_seq=("",))
@@ -205,6 +214,7 @@ class FailureDetectionTest(CommitCase):
                 code, out = self.run_script()
                 self.assertEqual(code, 1, out)
                 self.assertIn("::error title=方法論驗證失敗::", out)
+                self.assertIn(f"驗證結論是 {final},", out)
                 self.assertEqual(self.calls("pr merge"), [])
 
     def test_a_failed_commit_stops_before_pushing(self):
