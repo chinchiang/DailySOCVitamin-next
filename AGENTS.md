@@ -8,7 +8,9 @@
 - 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-m1-NN.md`,先比日期、同日再比票號 `NN`)。
 - 需要留存的草稿與報告(含 `improve-codebase-architecture` 的架構報告)放 `.scratch/`,例如 `.scratch/architecture/`。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
-- 合併後核對:`tools/verify_merge.sh <拉取請求編號>`(只讀取)。
+- 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
+- 合併後核對:`tools/verify_merge.sh <拉取請求編號>`(只讀取;部署是否觸發以合併提交與該庫 `deploy-pages.yml` 的觸發路徑判斷)。
+- 寫測試預期值前:`python3 -m collector.explain "<標題>" [--summary …] [--date …]` 印出關鍵字命中、監控名單公司、受害公司、`news_relevant`、日期換算。
 
 ## 規則表
 

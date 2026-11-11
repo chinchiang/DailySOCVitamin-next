@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# 合併拉取請求（PR）並核對(給人用 `!` 在提示列執行;合併由使用者做,見 AGENTS.md)。
+#
+# 用法: tools/merge.sh <拉取請求編號> [owner/repo]
+#   省略 repo 時用目前所在的庫;指定時,核對在「與本庫同一層、名稱等於 repo 名」的本機目錄進行
+#   (例:在新庫執行 `tools/merge.sh 152 chinchiang/DailySOCVitamin` → 到 ../DailySOCVitamin 核對)。
+#
+# 做的事:
+#   1. gh pr merge <N> -R <repo> --squash
+#   2. 每 MERGE_POLL_SECONDS 秒(預設 3)查一次 API,直到 merged=true;最多 MERGE_POLL_TRIES 次(預設 20)
+#   3. 在該庫的本機目錄執行 tools/verify_merge.sh <N>,結束碼原樣傳回
+# 不刪任何分支:verify_merge.sh 會列出待清理的本機分支,等使用者說「確認刪除」才刪。
+#
+# 結束碼: 0 合併且核對通過;1 未在時限內看到合併,或核對失敗;2 用法錯誤或找不到本機目錄;其他 合併指令失敗
+set -u
+
+n="${1:-}"
+case "$n" in
+  ''|*[!0-9]*) echo "用法: $0 <拉取請求編號> [owner/repo]" >&2; exit 2 ;;
+esac
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+verify="$here/tools/verify_merge.sh"
+if [ -n "${2:-}" ]; then
+  repo="$2"
+  case "$repo" in
+    */*) ;;
+    *) echo "repo 須為 owner/repo:$repo" >&2; exit 2 ;;
+  esac
+  dir="$(dirname "$here")/${repo#*/}"
+else
+  repo="$(cd "$here" && gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
+  dir="$here"
+fi
+[ -d "$dir" ] || { echo "找不到 $repo 的本機目錄:$dir(合併前就停下,沒有合併)" >&2; exit 2; }
+
+echo "=== 合併 $repo PR #$n(squash)"
+gh pr merge "$n" -R "$repo" --squash || { code=$?; echo "!! 合併指令失敗(結束碼 $code),不核對" >&2; exit "$code"; }
+
+tries="${MERGE_POLL_TRIES:-20}"
+interval="${MERGE_POLL_SECONDS:-3}"
+merged=""
+for _ in $(seq 1 "$tries"); do
+  merged="$(gh api "repos/$repo/pulls/$n" --jq .merged 2>/dev/null)"
+  [ "$merged" = "true" ] && break
+  sleep "$interval"
+done
+if [ "$merged" != "true" ]; then
+  echo "!! 等了 $tries 次仍尚未合併(merged=${merged:-?}),不核對;請到網頁確認" >&2
+  exit 1
+fi
+
+echo "=== 已合併;在 $dir 核對"
+cd "$dir" && bash "$verify" "$n"

@@ -1,0 +1,273 @@
+"""合併輔助腳本(tools/verify_merge.sh、tools/merge.sh)的檢查。
+
+用假的 `gh` 實際執行腳本:它依參數比對固定資料回應,並把收到的指令記下來;git 操作則在暫存目錄裡的
+真實裸庫上進行(含 `refs/pull/N/head`)。不碰 GitHub(INV-53:測試只用固定資料)。
+"""
+import json
+import os
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VERIFY = ROOT / "tools" / "verify_merge.sh"
+MERGE = ROOT / "tools" / "merge.sh"
+REPO = "o/r"
+
+# 假 gh:依序比對 GH_FIXTURE 的 [正規表示式, 輸出, 結束碼];第一個命中者生效。指令一律記進 LOG。
+# 有 "seq" 的規則每次命中回傳下一個輸出(用來模擬輪詢)。
+FAKE_GH = r'''#!/usr/bin/env python3
+import json, os, re, sys
+args = " ".join(sys.argv[1:])
+with open(os.environ["LOG"], "a", encoding="utf-8") as f:
+    f.write("gh " + args + "\n")
+rules = json.load(open(os.environ["GH_FIXTURE"], encoding="utf-8"))
+for i, rule in enumerate(rules):
+    if re.search(rule["re"], args):
+        out = rule.get("out", "")
+        if "seq" in rule:
+            state = os.environ["LOG"] + f".seq{i}"
+            n = int(open(state).read()) if os.path.exists(state) else 0
+            open(state, "w").write(str(n + 1))
+            out = rule["seq"][min(n, len(rule["seq"]) - 1)]
+        sys.stdout.write(out + ("\n" if out else ""))
+        sys.exit(rule.get("code", 0))
+sys.stderr.write("假 gh 沒有對應的固定資料:" + args + "\n")
+sys.exit(9)
+'''
+
+DEPLOY_WORKFLOW = """name: deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "publisher/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+jobs: {}
+"""
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class ScriptCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.bin = self.base / "bin"
+        self.bin.mkdir()
+        gh = self.bin / "gh"
+        gh.write_text(FAKE_GH, encoding="utf-8")
+        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+        self.log = self.base / "gh.log"
+        self.fixture = self.base / "gh.json"
+
+    def env(self, **extra):
+        env = {**os.environ, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "LOG": str(self.log),
+               "GH_FIXTURE": str(self.fixture), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
+        env.update(extra)
+        return env
+
+    def gh_rules(self, rules):
+        self.fixture.write_text(json.dumps(rules, ensure_ascii=False), encoding="utf-8")
+
+    def gh_calls(self):
+        return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
+
+
+class VerifyMergeDeployTest(ScriptCase):
+    """部署檢查:看合併提交實際觸發了幾筆部署,跟「PR 是否動到部署工作流程的觸發路徑」比對(不靠寫死的基準)。"""
+
+    PR = 5
+
+    def make_repo(self, changed):
+        """origin 裸庫:main 上有部署工作流程;PR 頭端改了 `changed`;main 再以 squash 合併該 PR。回傳(工作目錄, 合併提交)。"""
+        origin = self.base / "origin.git"
+        work = self.base / "work"
+        git(self.base, "init", "-q", "--bare", "-b", "main", str(origin))
+        git(self.base, "clone", "-q", str(origin), str(work))
+        env_dir = work / ".github" / "workflows"
+        env_dir.mkdir(parents=True)
+        if DEPLOY_WORKFLOW is not None:
+            (env_dir / "deploy-pages.yml").write_text(DEPLOY_WORKFLOW, encoding="utf-8")
+        (work / "README.md").write_text("x\n", encoding="utf-8")
+        git(work, "add", "-A")
+        git(work, "commit", "-q", "-m", "base")
+        git(work, "push", "-q", "origin", "main")
+        git(work, "switch", "-q", "-c", "feature")
+        for rel in changed:
+            p = work / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("changed\n", encoding="utf-8")
+        git(work, "add", "-A")
+        git(work, "commit", "-q", "-m", "feature")
+        git(work, "push", "-q", "origin", f"HEAD:refs/pull/{self.PR}/head")
+        git(work, "switch", "-q", "main")
+        git(work, "merge", "-q", "--squash", "feature")
+        git(work, "commit", "-q", "-m", "squash")
+        git(work, "push", "-q", "origin", "main")
+        return work, git(work, "rev-parse", "HEAD")
+
+    def run_verify(self, changed, deploy_runs, merged=True):
+        work, sha = self.make_repo(changed)
+        self.gh_rules([
+            {"re": r"^repo view", "out": REPO},
+            {"re": rf"pulls/{self.PR} --jq \.merged$", "out": "true" if merged else "false"},
+            {"re": rf"pulls/{self.PR} --jq \.merge_commit_sha", "out": sha if merged else ""},
+            {"re": rf"pulls/{self.PR} --jq \{{", "out": json.dumps({"merged": merged})},
+            {"re": rf"pulls/{self.PR}/files", "out": "\n".join(changed)},
+            {"re": rf"deploy-pages\.yml/runs\?head_sha={sha}", "out": str(deploy_runs)},
+            {"re": r"actions/runs\?per_page", "out": "最近的執行"},
+        ])
+        r = subprocess.run(["bash", str(VERIFY), str(self.PR)], cwd=work, env=self.env(), capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_not_merged_exits_1(self):
+        code, out = self.run_verify(["README.md"], 0, merged=False)
+        self.assertEqual(code, 1, out)
+
+    def test_no_deploy_path_and_no_deploy_passes(self):
+        code, out = self.run_verify(["collector/x.py", "tests/test_x.py"], 0)
+        self.assertEqual(code, 0, out)
+        self.assertIn("部署符合預期", out)
+        self.assertNotIn("基準", out)
+
+    def test_deploy_path_and_a_deploy_passes(self):
+        for changed in (["docs/data/latest.json"], ["publisher/tree.py"], [".github/workflows/deploy-pages.yml"]):
+            with self.subTest(changed=changed):
+                self.setUp()
+                code, out = self.run_verify(changed, 1)
+                self.assertEqual(code, 0, out)
+                self.assertIn("部署符合預期", out)
+
+    def test_missing_or_unexpected_deploy_fails(self):
+        for changed, runs in ((["docs/index.html"], 0), (["collector/x.py"], 1)):
+            with self.subTest(changed=changed, runs=runs):
+                self.setUp()
+                code, out = self.run_verify(changed, runs)
+                self.assertEqual(code, 1, out)
+                self.assertIn("!! 部署不符預期", out)
+
+    def test_trigger_paths_come_from_the_repos_own_workflow(self):
+        """舊庫的觸發路徑不同(如 collector/watchlist.json):腳本必須讀 origin/main 的工作流程,不得寫死。"""
+        global DEPLOY_WORKFLOW
+        saved = DEPLOY_WORKFLOW
+        DEPLOY_WORKFLOW = saved.replace('      - "publisher/**"\n', '      - "collector/watchlist.json"\n')
+        try:
+            code, out = self.run_verify(["collector/watchlist.json"], 1)
+        finally:
+            DEPLOY_WORKFLOW = saved
+        self.assertEqual(code, 0, out)
+
+
+    def with_workflow(self, text):
+        global DEPLOY_WORKFLOW
+        saved, DEPLOY_WORKFLOW = DEPLOY_WORKFLOW, text
+        self.addCleanup(lambda: globals().__setitem__("DEPLOY_WORKFLOW", saved))
+
+    def test_a_workflow_without_paths_expects_every_merge_to_deploy(self):
+        self.with_workflow("name: deploy\non:\n  push:\n    branches: [main]\njobs: {}\n")
+        code, out = self.run_verify(["collector/x.py"], 0)
+        self.assertEqual(code, 1, out)
+        self.assertIn("任何合併都應觸發部署", out)
+
+    def test_a_repo_without_a_deploy_workflow_skips_the_check(self):
+        self.with_workflow(None)
+        code, out = self.run_verify(["docs/index.html"], 0)
+        self.assertEqual(code, 0, out)
+        self.assertIn("略過部署核對", out)
+
+
+FAKE_VERIFY = """#!/usr/bin/env bash
+echo "$PWD $*" >> "$VERIFY_LOG"
+exit "${VERIFY_CODE:-0}"
+"""
+
+
+class MergeScriptTest(ScriptCase):
+    """tools/merge.sh <PR> [owner/repo]:合併 → 輪詢到 merged=true → 到該庫的本機目錄跑核對。不刪任何分支。"""
+
+    def setUp(self):
+        super().setUp()
+        ws = self.base / "ws"
+        self.here = ws / "next"                         # 放 merge.sh 的庫(模擬新庫)
+        self.sibling = ws / "r"                          # 同一層的另一個庫(模擬舊庫,庫名 o/r)
+        (self.here / "tools").mkdir(parents=True)
+        self.sibling.mkdir()
+        git(self.here, "init", "-q")
+        self.script = self.here / "tools" / "merge.sh"
+        self.script.write_text(MERGE.read_text(encoding="utf-8"), encoding="utf-8")
+        verify = self.here / "tools" / "verify_merge.sh"
+        verify.write_text(FAKE_VERIFY, encoding="utf-8")
+        self.verify_log = self.base / "verify.log"
+
+    def run_merge(self, *args, merged_seq=("true",), merge_code=0, verify_code=0):
+        self.gh_rules([
+            {"re": r"^pr merge", "code": merge_code},
+            {"re": r"^repo view", "out": "o/next"},
+            {"re": r"pulls/7 --jq \.merged", "seq": list(merged_seq)},
+        ])
+        env = self.env(VERIFY_LOG=str(self.verify_log), VERIFY_CODE=str(verify_code),
+                       MERGE_POLL_SECONDS="0", MERGE_POLL_TRIES="3")
+        r = subprocess.run(["bash", str(self.script), "7", *args], cwd=self.here, env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def verify_calls(self):
+        return self.verify_log.read_text(encoding="utf-8").splitlines() if self.verify_log.exists() else []
+
+    def test_merges_waits_and_verifies_in_the_named_repos_directory(self):
+        code, out = self.run_merge("o/r", merged_seq=("false", "false", "true"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("gh pr merge 7 -R o/r --squash", self.gh_calls())
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_without_a_repo_it_uses_the_current_one(self):
+        code, out = self.run_merge()
+        self.assertEqual(code, 0, out)
+        self.assertIn("gh pr merge 7 -R o/next --squash", self.gh_calls())
+        self.assertEqual(self.verify_calls(), [f"{self.here} 7"])
+
+    def test_a_failed_merge_stops_before_verifying(self):
+        code, out = self.run_merge("o/r", merge_code=1)
+        self.assertNotEqual(code, 0, out)
+        self.assertEqual(self.verify_calls(), [])
+
+    def test_not_merged_in_time_exits_1_without_verifying(self):
+        code, out = self.run_merge("o/r", merged_seq=("false",))
+        self.assertEqual(code, 1, out)
+        self.assertIn("尚未合併", out)
+        self.assertEqual(self.verify_calls(), [])
+
+    def test_the_verify_exit_code_is_passed_through(self):
+        code, out = self.run_merge("o/r", verify_code=1)
+        self.assertEqual(code, 1, out)
+
+    def test_bad_arguments_are_usage_errors(self):
+        for args in ([], ["x"], ["7", "not-a-repo"]):
+            with self.subTest(args=args):
+                r = subprocess.run(["bash", str(self.script), *args], cwd=self.here, env=self.env(), capture_output=True,
+                                   text=True)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertEqual(self.gh_calls(), [])
+
+    def test_a_repo_without_a_local_directory_is_refused_before_merging(self):
+        code, out = self.run_merge("o/nope")
+        self.assertEqual(code, 2, out)
+        self.assertFalse(any(c.startswith("gh pr merge") for c in self.gh_calls()))
+
+    def test_it_never_deletes_branches(self):
+        self.run_merge("o/r")
+        self.assertFalse(any("delete" in c for c in self.gh_calls()))
+        text = MERGE.read_text(encoding="utf-8")
+        self.assertNotIn("branch -D", text)
+        self.assertNotIn("--delete-branch", text)
+
+if __name__ == "__main__":
+    unittest.main()
