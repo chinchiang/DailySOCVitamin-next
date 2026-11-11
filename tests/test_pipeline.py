@@ -510,9 +510,10 @@ class PublicGateRoundTest(unittest.TestCase):
                            ({"id": claim}, lambda i: "darkweb" in i["tags"]),
                            ({"cve": "CVE-2026-0001"}, lambda i: i.get("cve") == "CVE-2026-0001")):
             with self.subTest(match=match):
-                self.assertEqual(self.run_with({"match": match}), [])
+                findings = self.run_with({"match": match})
                 confirmed = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["independentConfirmation"]]
-                self.assertEqual([hit(i) for i in confirmed], [True])            # 確實命中,守門通過才有意義
+                self.assertEqual([hit(i) for i in confirmed], [True])            # 前提:確實命中,守門通過才有意義
+                self.assertEqual(findings, [])
 
     def test_a_retraction_with_a_short_reason_passes_and_the_reason_stays_private(self):  # AC-G13
         self.assertEqual(self.run_with({"match": {"company": "Quanta Computer"}, "status": "retracted",
