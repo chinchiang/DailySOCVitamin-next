@@ -465,6 +465,17 @@ class MaskingRoundTest(unittest.TestCase):
         self.assertIn("taiwan", taiwan[0]["tags"])
         self.assertEqual(cards.index(taiwan[0]), 0)                               # 同優先序、同命中數時臺灣排第一
 
+    def test_what_a_round_writes_satisfies_the_committed_data_contract(self):         # 第 24 張:資料 PR 的驗證
+        """主流程寫出的 docs/data/ 必須通過 test_committed_data 的同一份契約,否則資料 PR 的驗證會擋下它。"""
+        from test_committed_data import contract_violations
+        live = live_rows({"victim": "Quanta Computer", "country": "TW", "description": "x"}, {"victim": "Other Co"})
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        latest_text = (self.repo.root / "docs/data/latest.json").read_text(encoding="utf-8")
+        latest = json.loads(latest_text)
+        self.assertGreaterEqual(sum("darkweb" in i["tags"] for i in latest["items"]), 2)   # 前提:暗網與 KEV 項目都有
+        self.assertTrue(any(i["sourceKey"] == "cisa_kev" for i in latest["items"]))
+        self.assertEqual(contract_violations(latest, latest_text, self.repo.read("docs/data/run-status.json")), [])
+
     def flaky(self, bad_name):
         real = write_gate.pii.mask_item
 

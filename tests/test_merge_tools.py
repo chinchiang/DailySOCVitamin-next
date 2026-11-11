@@ -17,7 +17,7 @@ MERGE = ROOT / "tools" / "merge.sh"
 REPO = "o/r"
 
 # 假 gh:依序比對 GH_FIXTURE 的 [正規表示式, 輸出, 結束碼];第一個命中者生效。指令一律記進 LOG。
-# 有 "seq" 的規則每次命中回傳下一個輸出(用來模擬輪詢)。
+# 有 "seq" 的規則每次命中回傳下一個輸出(用來模擬輪詢);有 "codes" 的規則每次命中回傳下一個結束碼。
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, sys
 args = " ".join(sys.argv[1:])
@@ -26,14 +26,17 @@ with open(os.environ["LOG"], "a", encoding="utf-8") as f:
 rules = json.load(open(os.environ["GH_FIXTURE"], encoding="utf-8"))
 for i, rule in enumerate(rules):
     if re.search(rule["re"], args):
-        out = rule.get("out", "")
-        if "seq" in rule:
+        out, code = rule.get("out", ""), rule.get("code", 0)
+        if "seq" in rule or "codes" in rule:
             state = os.environ["LOG"] + f".seq{i}"
             n = int(open(state).read()) if os.path.exists(state) else 0
             open(state, "w").write(str(n + 1))
-            out = rule["seq"][min(n, len(rule["seq"]) - 1)]
+            if "seq" in rule:
+                out = rule["seq"][min(n, len(rule["seq"]) - 1)]
+            if "codes" in rule:
+                code = rule["codes"][min(n, len(rule["codes"]) - 1)]
         sys.stdout.write(out + ("\n" if out else ""))
-        sys.exit(rule.get("code", 0))
+        sys.exit(code)
 sys.stderr.write("假 gh 沒有對應的固定資料:" + args + "\n")
 sys.exit(9)
 '''

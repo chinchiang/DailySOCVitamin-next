@@ -1,4 +1,10 @@
-"""倉庫內已提交的 docs/data/latest.json 的一致性(SPEC §5.3、AC-C04;追蹤彈快照)。"""
+"""倉庫內已提交的公開資料 `docs/data/` 的契約(SPEC §5.3~5.5、AC-C04、INV-30、§10.1 檢查 2;第 24 張)。
+
+第 24 張起,`docs/data/latest.json` 由排程收集經資料 PR 寫入,每一個資料 PR 的驗證都會對**新資料**跑本檔。
+所以這裡只檢查「不論哪一輪的真實產出都必須成立」的契約;同一份契約也對第 06 張追蹤彈的舊快照成立,
+本檔合併時不必連動重產 `docs/`(那會觸發部署)。`contract_violations()` 也由 test_pipeline 對主流程
+寫出的檔案呼叫,確保兩邊用的是同一份契約。排序與各欄位的判定細節由 test_pipeline 與判定層測試負責。
+"""
 import json
 import sys
 import unittest
@@ -7,81 +13,133 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "tests"))
 
-from collector import cisa_kev, dates, public_gate, rules_table  # noqa: E402
-import test_cisa_kev as ck  # noqa: E402
+from collector import cisa_kev, dates, pipeline, public_gate, rules_table, source_contract  # noqa: E402
+from collector.ids import make_id  # noqa: E402
 
-PRIORITY_ORDER = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+DATA = ROOT / "docs" / "data"
+PRIORITIES = ("P0", "P1", "P2", "P3")
+TOP_LEVEL = {"schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCatalogTotal", "prioCounts", "items",
+             "health"}
+ITEM_FIELDS = {"id", "date", "title", "url", "tier", "sourceKey", "sources", "tags", "priority", "priorityRule"}
+_FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 
 
-def _tracer_sort_key(item):
-    """追蹤彈的排序(優先序、日期新→舊、id);主流程的排序規則見 `pipeline.order_items`。"""
-    d = dates.parse_date(item.get("date"), now=datetime(2100, 1, 1, tzinfo=timezone.utc))
-    return (PRIORITY_ORDER.get(item.get("priority"), 9), -d.timestamp() if d else 0.0, item.get("id", ""))
+def contract_violations(latest, latest_text, run_status=None):
+    """`latest.json`(已解析的內容與原文)與可選的 `run-status.json` → 違反契約之處的清單;空清單代表通過。"""
+    v = []
+    missing = TOP_LEVEL - set(latest)
+    if missing:
+        return [f"latest.json 缺頂層欄位 {sorted(missing)}"]
+    if latest["schemaVersion"] != 1:
+        v.append("schemaVersion 必須是 1")
+    # 快照記錄的是它被產生當時的規則版本;「輸出等於程式常數」由 test_pipeline 鎖住(AC-C04)
+    if not rules_table.valid_version(latest["rulesVersion"]):
+        v.append(f"rulesVersion 格式不合法:{latest['rulesVersion']!r}")
+    if latest["timezone"] != "Asia/Taipei":
+        v.append("timezone 必須是 Asia/Taipei")
+    try:
+        generated = datetime.fromisoformat(latest["generatedAt"])
+        if generated.utcoffset() != timedelta(hours=8) or generated.microsecond:
+            v.append("generatedAt 必須是到秒、+08:00 的時間")
+    except (TypeError, ValueError):
+        return v + ["generatedAt 無法解析"]
+    items = latest["items"]
+    if not items:
+        v.append("items 不得為空")
+    rule_ids = {r["id"] for r in rules_table.PRIORITY_RULES}
+    if len({i.get("id") for i in items}) != len(items):
+        v.append("項目 id 重複")
+    for it in items:
+        ident = it.get("id")
+        if not ITEM_FIELDS <= set(it):
+            v.append(f"{ident}:缺欄位 {sorted(ITEM_FIELDS - set(it))}")
+            continue
+        if it["priority"] not in PRIORITIES or it["priorityRule"] not in rule_ids:
+            v.append(f"{ident}:未知的優先序或規則代號")
+        if dates.parse_date(it["date"], now=_FAR_FUTURE) is None:
+            v.append(f"{ident}:日期無法解析")
+        if it["sourceKey"] == "cisa_kev":
+            if it["id"] != make_id("kev", it.get("cve")):
+                v.append(f"{ident}:KEV 項目 id 與 CVE 不符")
+            if it.get("kevRansom") != (it["priorityRule"] == "R-KEV-RANSOM"):
+                v.append(f"{ident}:kevRansom 與規則代號不一致")
+            added = datetime.fromisoformat(it["date"])
+            if not generated - timedelta(days=cisa_kev.KEV_WINDOW_DAYS) <= added <= generated + timedelta(hours=1):
+                v.append(f"{ident}:KEV 項目不在 {cisa_kev.KEV_WINDOW_DAYS} 天視窗內")
+    counts = {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES}
+    if latest["prioCounts"] != counts:
+        v.append(f"prioCounts {latest['prioCounts']} 與項目實際筆數 {counts} 不符")
+    if sum(1 for i in items if "darkweb" in (i.get("tags") or [])) > pipeline.DARKWEB_LIMIT:
+        v.append(f"暗網項目超過上限 {pipeline.DARKWEB_LIMIT} 筆")
+    health = latest["health"]
+    keys = [h.get("key") for h in health]
+    if len(set(keys)) != len(keys):
+        v.append("健康列的 key 重複")
+    v += [f"健康列 {h.get('key')} 的狀態 {h.get('status')!r} 不在 {source_contract.STATUSES}"
+          for h in health if h.get("status") not in source_contract.STATUSES]
+    kev = next((h for h in health if h.get("key") == "cisa_kev"), None)
+    if kev is None:
+        v.append("健康列缺 cisa_kev")
+    elif kev["status"] == "ok" and kev["raw"] != latest["kevCatalogTotal"]:
+        v.append("kevCatalogTotal 與 cisa_kev 健康列的 raw 不符")
+    if latest["kevCatalogTotal"] < sum(1 for i in items if i.get("sourceKey") == "cisa_kev"):
+        v.append("kevCatalogTotal 小於 KEV 項目數")
+    if latest_text != json.dumps(latest, ensure_ascii=False, indent=2) + "\n":
+        v.append("latest.json 不是寫檔出口的標準格式")
+    if run_status is not None:
+        if run_status.get("generatedAt") != latest["generatedAt"]:
+            v.append("run-status.json 的 generatedAt 必須等於 latest.json(INV-30)")
+        extra = set(run_status) - public_gate.RUN_STATUS_KEYS
+        if extra:
+            v.append(f"run-status.json 有白名單外的鍵 {sorted(extra)}(§10.1 檢查 2)")
+    return v
 
 
 class CommittedDataTest(unittest.TestCase):
-    """倉庫內已提交的 docs/data/latest.json 必須自洽,日後手動產生的檔案若漂移,持續整合會擋下。
+    def test_the_committed_data_satisfies_the_contract(self):
+        text = (DATA / "latest.json").read_text(encoding="utf-8")
+        status_path = DATA / "run-status.json"
+        status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else None
+        self.assertEqual(contract_violations(json.loads(text), text, status), [])
 
-    目前提交的快照是第 06 張追蹤彈(只有 KEV)產生的;第 20 張的主流程(`collector.pipeline`)取代追蹤彈,
-    但不重產 `docs/`(會觸發部署)。第 23、24 張改由主流程產生快照時,本檔要改為主流程的契約。"""
 
-    @classmethod
-    def setUpClass(cls):
-        cls.path = ROOT / "docs" / "data" / "latest.json"
-        cls.data = json.loads(cls.path.read_text(encoding="utf-8"))
+class ContractCatchesViolationsTest(unittest.TestCase):
+    """把真實快照逐項改壞,契約都要抓到(否則上一項永遠綠燈)。"""
 
-    def test_contract_fields(self):
-        d = self.data
-        self.assertEqual(d["schemaVersion"], 1)
-        # 快照記錄的是它被產生當時的規則版本;「輸出等於程式常數」由 test_pipeline 鎖住(AC-C04),
-        # 這裡只要求格式合法,規則改版時才不必連動重產 docs/(那會觸發部署)。
-        self.assertTrue(rules_table.valid_version(d["rulesVersion"]), d["rulesVersion"])
-        self.assertEqual(d["timezone"], "Asia/Taipei")
-        self.assertRegex(d["generatedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
-        self.assertTrue(d["items"])
+    def setUp(self):
+        self.text = (DATA / "latest.json").read_text(encoding="utf-8")
+        self.good = json.loads(self.text)
 
-    def test_items_are_consistent_with_the_rule_table(self):
-        ids = {r["id"] for r in rules_table.PRIORITY_RULES}
-        for it in self.data["items"]:
-            self.assertIn(it["priorityRule"], ids)
-            bare = {k: v for k, v in it.items() if k not in ("priority", "priorityRule")}
-            self.assertEqual(rules_table.apply_priority(bare), it, it["id"])
-            self.assertEqual(it["kevRansom"], it["priorityRule"] == "R-KEV-RANSOM")
-            self.assertEqual(it["id"], ck.make_id("kev", it["cve"]))
-            self.assertEqual(it["sourceKey"], "cisa_kev")
-            for name in cisa_kev.PENDING_FIELDS:
-                if name not in ("priority", "priorityRule"):              # 追蹤彈當時由收集器直接設定
-                    self.assertNotIn(name, it)
+    def caught(self, data, expect, run_status=None):
+        text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+        found = contract_violations(data, text, run_status)
+        self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
 
-    def test_counts_order_and_health_agree(self):
-        d = self.data
-        counts = {p: sum(1 for i in d["items"] if i["priority"] == p) for p in ("P0", "P1", "P2", "P3")}
-        self.assertEqual(d["prioCounts"], counts)
-        self.assertEqual(d["items"], sorted(d["items"], key=_tracer_sort_key))
-        self.assertEqual(len({i["id"] for i in d["items"]}), len(d["items"]))
-        h = d["health"]
-        self.assertEqual([x["key"] for x in h], ["cisa_kev"])
-        self.assertEqual(h[0]["status"], "ok")
-        self.assertEqual(h[0]["items"], len(d["items"]))
-        self.assertEqual(h[0]["raw"], d["kevCatalogTotal"])
-        self.assertGreaterEqual(d["kevCatalogTotal"], len(d["items"]))
+    def fresh(self):
+        return json.loads(self.text)
 
-    def test_items_are_inside_the_sixty_day_window_of_generated_at(self):
-        generated = datetime.fromisoformat(self.data["generatedAt"])
-        for it in self.data["items"]:
-            added = datetime.fromisoformat(it["date"])
-            self.assertGreaterEqual(added, generated - timedelta(days=cisa_kev.KEV_WINDOW_DAYS), it["id"])
-            self.assertLessEqual(added, generated + timedelta(hours=1), it["id"])
+    def test_counts_ids_rules_and_cap(self):
+        d = self.fresh(); d["prioCounts"]["P1"] += 1; self.caught(d, "prioCounts")
+        d = self.fresh(); d["items"].append(dict(d["items"][0])); self.caught(d, "項目 id 重複")
+        d = self.fresh(); d["items"][0]["priorityRule"] = "R-NOPE"; self.caught(d, "未知的優先序或規則代號")
+        d = self.fresh()
+        d["items"] += [dict(d["items"][0], id=f"dw{n}", tags=["darkweb"], sourceKey="ransomlook")
+                       for n in range(pipeline.DARKWEB_LIMIT + 1)]
+        self.caught(d, "暗網項目超過上限")
 
-    def test_file_is_the_canonical_write_gate_output(self):
-        text = self.path.read_text(encoding="utf-8")
-        self.assertEqual(text, json.dumps(self.data, ensure_ascii=False, indent=2) + "\n")
+    def test_formats_and_health(self):
+        d = self.fresh(); d["generatedAt"] = "2026-11-11T00:00:00+00:00"; self.caught(d, "generatedAt 必須是")
+        d = self.fresh(); d["rulesVersion"] = "v1"; self.caught(d, "rulesVersion 格式不合法")
+        d = self.fresh(); d["health"].append(dict(d["health"][0])); self.caught(d, "健康列的 key 重複")
+        d = self.fresh(); d["health"][0]["status"] = "fine"; self.caught(d, "不在")
 
-    def test_whole_docs_tree_passes_the_public_gate(self):
-        findings = public_gate.check_public_tree(ROOT / "docs", [ROOT / "confirmations", ROOT / "state"])
-        self.assertEqual([str(f) for f in findings], [])
+    def test_canonical_text_and_run_status(self):
+        found = contract_violations(self.good, self.text.replace("\n", "\r\n"))
+        self.assertTrue(any("標準格式" in f for f in found), found)
+        status = {"generatedAt": self.good["generatedAt"]}
+        self.caught(self.fresh(), "INV-30", dict(status, generatedAt="2026-01-01T00:00:00+08:00"))
+        self.caught(self.fresh(), "白名單外的鍵", dict(status, extra=1))
 
 
 if __name__ == "__main__":
