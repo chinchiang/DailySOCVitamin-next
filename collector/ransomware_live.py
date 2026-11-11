@@ -11,7 +11,8 @@ from collector import claims, dates, source_contract as sc
 
 HOME_URL = "https://www.ransomware.live"
 RECENT_API_URL = "https://api.ransomware.live/v2/recentvictims"
-TAIWAN_API_URL = "https://api.ransomware.live/v2/countryvictims/TW"
+TAIWAN = "TW"                                                   # 臺灣的國別代碼(臺灣補收清單與補國別都用它)
+TAIWAN_API_URL = f"https://api.ransomware.live/v2/countryvictims/{TAIWAN}"
 
 SPEC = sc.SourceSpec("ransomware_live", 5, "Ransomware.live 勒索受害者監控", "Ransomware.live leak-site monitor")
 
@@ -44,6 +45,23 @@ def build_item(rec, posted):
         "victimCountry": _text(rec.get("country")).strip().upper() or None,
         "group": claims.norm_group(group),
     }
+
+
+def _blank(value):
+    """缺值:沒有、`None`、空字串或只有空白。第三方欄位型別不定,先轉字串再判斷。"""
+    return not _text(value).strip()
+
+
+def _tw_record(rec):
+    """countryvictims 端點的欄位名稱與 recentvictims 不同(2026-11-11 實測):受害者是 `post_title`、集團是
+    `group_name`。對成 recentvictims 的名稱後走同一條路;舊名稱(`victim`、`group`)仍優先接受。
+    國別缺漏時補 TW;`post_url` 是 .onion,不採用(逐筆網址照舊由名稱與集團組出)。"""
+    def first(*keys):
+        return next((rec.get(k) for k in keys if not _blank(rec.get(k))), None)
+    return {**rec,
+            "victim": first("victim", "post_title"),
+            "group": first("group", "group_name"),
+            "country": TAIWAN if _blank(rec.get("country")) else rec.get("country")}
 
 
 def _victim_list(data):
@@ -86,24 +104,35 @@ def collect(ctx, fetch, now):
         tw_rows = []
     cutoff = now - timedelta(days=claims.RANSOM_WINDOW_DAYS)
     entries, seen, tw_in_window, listed = [], set(), 0, []
+    recent_at = {}                                            # 宣稱 id → 最新清單各筆在 entries 的位置
     for rec in rows:
         posted = dates.parse_date(_posted_text(rec), now=now)
         if posted is not None:
             listed.append(posted)
         claim = _claim_id(rec)
         if posted is not None and claim is not None:          # 沒有受害者名稱就不是宣稱
+            recent_at.setdefault(claim, []).append(len(entries))
             entries.append((rec, posted))
             seen.add(claim)
+    tw_nameless = 0
     for rec in tw_rows:
-        rec = {**rec, "country": rec.get("country") or "TW"}
+        rec = _tw_record(rec)
         posted = dates.parse_date(_posted_text(rec), now=now)
         if posted is None:
             continue
         tw_in_window += posted >= cutoff
         claim = _claim_id(rec)
-        if claim is not None and claim not in seen:           # 同一宣稱同時在兩個清單時,保留最新清單的紀錄
+        tw_nameless += claim is None and posted >= cutoff
+        if claim in recent_at:                                # 同一宣稱同時在兩個清單時,保留最新清單的紀錄,
+            for n in recent_at[claim]:                        # 只在它缺國別時補 TW(已有的國別保留)
+                kept, kept_at = entries[n]
+                if _blank(kept.get("country")):
+                    entries[n] = ({**kept, "country": TAIWAN}, kept_at)
+        elif claim is not None and claim not in seen:
             seen.add(claim)
             entries.append((rec, posted))
+    if tw_nameless:                                           # 欄位名稱改變時才不會無聲無息地一筆都收不到
+        ctx.note(f"臺灣補收 {tw_nameless} 筆缺受害者名稱,已略過")
     # 涵蓋期只看最新清單(含窗口外者):國別端點回臺灣全期紀錄,算進來會把涵蓋期誤判得很長
     ctx.coverage = min(listed, default=None)
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff)

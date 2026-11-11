@@ -449,6 +449,22 @@ class MaskingRoundTest(unittest.TestCase):
         for raw in ("wade", "dlwade", "fort wayne", "accounting firm", "555 0199"):
             self.assertNotIn(raw, landed)
 
+    def test_a_taiwan_victim_from_the_country_list_is_tagged_and_beats_newer_foreign_posts_to_the_cap(self):
+        """countryvictims/TW 的欄位是 post_title/group_name(2026-11-11 實測);臺灣受害者要帶 taiwan 標籤,
+        並因排序的「臺灣相關優先」留在暗網 60 筆上限內(§7.1 第 16 步、§5.3)。"""
+        foreign = [{"victim": f"Foreign {n:02d}", "country": "US",
+                    "discovered": f"2026-11-09 {n % 24:02d}:{n // 24:02d}:00"} for n in range(pipeline.DARKWEB_LIMIT)]
+        tw = json.dumps([{"post_title": "Formosa Widgets", "group_name": "qilin", "discovered": "2026-11-01 08:00:00",
+                          "published": "2026-11-01 08:00:00", "country": "TW", "post_url": "http://abc.onion/x",
+                          "website": "example.com.tw", "description": "manufacturer"}]).encode()
+        self.repo.run(world(**{rlive.RECENT_API_URL: live_rows(*foreign), rlive.TAIWAN_API_URL: tw}))
+        cards = self.darkweb()
+        self.assertEqual(len(cards), pipeline.DARKWEB_LIMIT)
+        taiwan = [c for c in cards if c.get("victimCountry") == "TW"]
+        self.assertEqual(len(taiwan), 1)                                          # 前提:臺灣受害者真的被收進來
+        self.assertIn("taiwan", taiwan[0]["tags"])
+        self.assertEqual(cards.index(taiwan[0]), 0)                               # 同優先序、同命中數時臺灣排第一
+
     def flaky(self, bad_name):
         real = write_gate.pii.mask_item
 

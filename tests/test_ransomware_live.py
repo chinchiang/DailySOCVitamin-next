@@ -123,9 +123,11 @@ TW_API = "https://api.ransomware.live/v2/countryvictims/TW"
 
 
 def tw_victim(name="Taiwan Co", group="Storm", discovered="2026-10-25 08:00:00", **extra):
-    """countryvictims 端點的紀錄:不帶逐筆網址(`post_url` 是 .onion),也常沒有 country 欄位。"""
-    rec = {"victim": name, "group": group, "discovered": discovered, "description": "tw data",
-           "post_url": "http://abc.onion/x"}
+    """countryvictims 端點的紀錄。欄位名稱與 recentvictims 不同(2026-11-11 實測):受害者是 `post_title`、
+    集團是 `group_name`,另有 `published`、`website`;不帶逐筆網址(`post_url` 是 .onion)。值都是虛構的。"""
+    rec = {"post_title": name, "group_name": group, "discovered": discovered, "published": discovered,
+           "description": "tw data", "activity": "Manufacturing", "website": "example.com.tw",
+           "post_url": "http://abc.onion/x", "data_size": None, "ransom": None}
     rec.update(extra)
     return rec
 
@@ -144,12 +146,79 @@ class TaiwanSupplementTest(unittest.TestCase):
         self.assertEqual(added["url"], f"{HOME}/id/VGFpd2FuIENvQFN0b3Jt")         # base64("Taiwan Co@Storm");不用 .onion
         self.assertEqual(run.health["ransomware_live"].status, "ok")
 
+    def test_old_field_names_win_when_both_are_present(self):
+        rec = tw_victim("New Name", "qilin")
+        rec.update(victim="Old Name", group="akira")
+        _, items = self.collect(body(victim("Fresh")), body(rec))
+        self.assertEqual([(i["victimName"], i["group"]) for i in items][1], ("Old Name", "akira"))
+
+    def test_blank_old_field_names_fall_back_to_the_new_ones(self):
+        rec = tw_victim("Real Co", "qilin")
+        rec.update(victim="   ", group=" ")                                       # 舊名稱只有空白
+        _, items = self.collect(body(victim("Fresh")), body(rec))
+        self.assertEqual([(i["victimName"], i["group"]) for i in items], [("Fresh", "storm"), ("Real Co", "qilin")])
+
+    def test_a_blank_country_in_the_taiwan_list_becomes_tw(self):
+        _, items = self.collect(body(victim("Fresh")), body(tw_victim("Blank Co", country="   ")))
+        self.assertEqual([(i["victimName"], i["victimCountry"]) for i in items], [("Fresh", "TW"), ("Blank Co", "TW")])
+
+    def test_the_older_victim_and_group_field_names_are_still_accepted(self):
+        legacy = {"victim": "Legacy Co", "group": "Storm", "discovered": "2026-10-25 08:00:00"}
+        _, items = self.collect(body(victim("Fresh")), body(legacy))
+        self.assertEqual([(i["victimName"], i["group"], i["victimCountry"]) for i in items][1], ("Legacy Co", "storm", "TW"))
+
+    def test_taiwan_posts_skipped_for_lacking_a_victim_name_are_reported(self):
+        """窗口內、缺受害者名稱而略過的臺灣紀錄要留備註:欄位名稱改變時才不會無聲無息地一筆都收不到。"""
+        nameless = [tw_victim(post_title=""), tw_victim("x", discovered="2026-10-24 08:00:00", post_title=None),
+                    tw_victim("Old", discovered="2026-01-01 08:00:00", post_title="")]       # 窗口外的不計
+        run, items = self.collect(body(victim("Fresh")), body(tw_victim("Kept"), *nameless))
+        self.assertEqual([i["victimName"] for i in items], ["Fresh", "Kept"])
+        self.assertIn("臺灣補收 2 筆缺受害者名稱,已略過", run.health["ransomware_live"].to_dict()["degraded"])
+
+    def test_no_skip_note_when_every_taiwan_post_has_a_name(self):
+        run, items = self.collect(body(victim("Fresh")), body(tw_victim("Kept")))
+        self.assertEqual([i["victimName"] for i in items], ["Fresh", "Kept"])           # 前提:臺灣清單確實讀到了
+        self.assertNotIn("缺受害者名稱", run.health["ransomware_live"].to_dict()["degraded"] or "")
+
     def test_the_same_claim_in_both_lists_is_one_item_and_keeps_the_recent_list_record(self):
         recent = body(victim("Taiwan Co", "Storm", "2026-10-30 10:00:00", url=f"{HOME}/id/FROM-RECENT"))
         run, items = self.collect(recent, body(tw_victim("Taiwan Co", "Storm", "2026-10-30 10:00:00")))
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["url"], f"{HOME}/id/FROM-RECENT")
         self.assertEqual(run.health["ransomware_live"].items, 1)
+
+    def test_a_claim_in_both_lists_gets_tw_when_the_recent_record_has_no_country(self):
+        """同一宣稱兩份清單都有:保留最新清單的紀錄(網址、日期、簡介),只在它缺國別時補 TW。"""
+        tw = body(tw_victim("Taiwan Co", "Storm", "2026-10-29 08:00:00"))
+        for missing in ({"country": ""}, {"country": None}, {}, {"country": "   "}):
+            with self.subTest(missing=missing):
+                rec = victim("Taiwan Co", "Storm", "2026-10-30 10:00:00", url=f"{HOME}/id/FROM-RECENT", description="recent text")
+                rec.pop("country")
+                rec.update(missing)
+                _, items = self.collect(body(rec), tw)
+                [item] = items
+                self.assertEqual((item["victimCountry"], item["url"], item["date"][:10], item["summary"]),
+                                 ("TW", f"{HOME}/id/FROM-RECENT", "2026-10-30", "recent text"))
+
+    def test_every_recent_duplicate_of_a_taiwan_claim_gets_tw(self):
+        first, second = victim("Taiwan Co", "Storm", "2026-10-30 10:00:00"), victim("Taiwan Co", "Storm", "2026-10-30 09:00:00")
+        first.pop("country")
+        second.pop("country")
+        _, items = self.collect(body(first, second), body(tw_victim("Taiwan Co", "Storm")))
+        self.assertEqual([i["victimCountry"] for i in items], ["TW", "TW"])
+
+    def test_a_country_the_recent_record_already_has_is_kept_even_if_the_claim_is_in_the_taiwan_list(self):
+        tw = body(tw_victim("Taiwan Co", "Storm"))
+        for given, want in (("TW", "TW"), ("us", "US")):
+            with self.subTest(given=given):
+                _, [item] = self.collect(body(victim("Taiwan Co", "Storm", country=given)), tw)
+                self.assertEqual(item["victimCountry"], want)
+
+    def test_a_recent_record_without_country_and_not_in_the_taiwan_list_stays_without_country(self):
+        rec = victim("Elsewhere Co")
+        rec.pop("country")
+        _, items = self.collect(body(rec), body(tw_victim("Taiwan Co")))
+        self.assertEqual([(i["victimName"], i["victimCountry"]) for i in items], [("Elsewhere Co", None), ("Taiwan Co", "TW")])
 
     def test_raw_counts_only_taiwan_posts_inside_the_window(self):
         """國別端點回臺灣全期紀錄:健康列的 raw 只計窗口內者,與保留筆數同一口徑(不顯示「327 → 103」)。"""
@@ -265,12 +334,14 @@ class HostileRowTest(unittest.TestCase):
     def test_bad_rows_are_dropped_or_coerced_one_by_one_in_both_endpoints(self):
         want = ["Good Co", "12345", "No Group Co", "Dict Co", "Desc Co"]
         good = victim("Good Co", discovered="2026-10-30 10:00:00")
-        for label, recent, tw in (("recent", body(good, *self.rows()), body()), ("taiwan", body(good), body(*self.rows()))):
+        # 臺灣清單的三筆無名紀錄(""、None、"   ")要留備註;最新清單的無名紀錄照舊不出聲
+        for label, recent, tw, notes in (("recent", body(good, *self.rows()), body(), []),
+                                         ("taiwan", body(good), body(*self.rows()), ["臺灣補收 3 筆缺受害者名稱,已略過"])):
             with self.subTest(label):
                 run, items = run_collect(fetcher({RECENT_API: recent, TW_API: tw}))
                 health = run.health["ransomware_live"]
                 self.assertEqual(health.status, "ok")
-                self.assertEqual(health.notes, [])
+                self.assertEqual(health.notes, notes)
                 self.assertEqual([i["victimName"] for i in items], want)
                 self.assertTrue(all(isinstance(i["id"], str) and len(i["id"]) == 16 for i in items))
                 self.assertEqual(items[-1]["summary"], "a b")
