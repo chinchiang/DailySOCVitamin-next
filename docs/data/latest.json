@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-11T15:38:01+08:00",
+  "generatedAt": "2026-11-11T19:28:43+08:00",
   "timezone": "Asia/Taipei",
   "rulesVersion": "2026-11-10a",
   "kevCatalogTotal": 1779,
@@ -25,11 +25,11 @@
     "P0": 0,
     "P1": 70,
     "P2": 0,
-    "P3": 69
+    "P3": 67
   },
   "confCounts": {
     "confirmed": 70,
-    "credible": 11,
+    "credible": 9,
     "unverified": 58
   },
   "newCounts": {
@@ -4367,60 +4367,6 @@
       }
     },
     {
-      "id": "f9f30ed6a5228dcf",
-      "date": "2026-11-04T08:40:00+00:00",
-      "dateInferred": false,
-      "title": "歐洲超市冷凍設備遭駭，凸顯連網設備對外暴露與預設密碼風險",
-      "summary": "2026 年 10 月起，歐洲超市的冷凍及冷藏設備接連遭到網路攻擊。攻擊者遠端修改設備的溫度與除霜設定，導致大量食品報廢。事件先發生在法國，11 月初再擴及比利時、荷蘭、瑞典、愛爾蘭等國。法國、荷蘭等國的資安機關已陸續發布警示，提醒業者檢視冷凍設備遠端監控系統的連網與存取管理。\n法國約 700 家超市受駭，CERT-FR 發布警報\n第一波攻擊發生在 10 月 11 日夜間，法國數百家超市的冷藏設備遭遠端調高溫度，部分門市還傳出火災。法國財政部長 Roland Lescure 在國會表示，全國約 1 萬家超市中約 700 家受到影響，但糧食供應沒有風險。巴黎檢察署指出這是一起大規模攻擊，已交由網路犯罪單位偵辦，而法國總理 Sébastien Lecornu 也下令國家資訊系統安全局（ANSSI）調查，並與歐洲各國協調。\n法國政府電腦緊急應變中心（CERT-FR）於 10 月 12 日發布警報",
-      "url": "https://www.twcert.org.tw/tw/cp-104-11367-06bed-1.html",
-      "tier": 6,
-      "sourceKey": "twcert_news",
-      "sources": [
-        {
-          "name": "TWCERT/CC 資安新聞",
-          "url": "https://www.twcert.org.tw/tw/cp-104-11367-06bed-1.html"
-        }
-      ],
-      "tags": [
-        "taiwan"
-      ],
-      "sourceTags": [
-        "taiwan"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "C3",
-      "admiraltyBasis": {
-        "rel": "C",
-        "relZh": "一般媒體或經聚合器之二手轉載",
-        "relEn": "General media / second-hand via aggregator",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "低",
-        "twNoteZh": "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)",
-        "twNoteEn": "International news syndicated by TWCERT/CC (no Taiwan nexus in content)",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      }
-    },
-    {
       "id": "5fda2b2b00ac848e",
       "date": "2026-10-31T08:03:30.155489+00:00",
       "dateInferred": false,
@@ -8431,58 +8377,6 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       }
-    },
-    {
-      "id": "f9825b8990747da6",
-      "date": "2026-11-09T23:52:12+00:00",
-      "dateInferred": false,
-      "title": "Vanderbilt University hit in BYOD ransomware attack, data theft claimed",
-      "summary": "Vanderbilt University warns it is responding to a cyberattack claimed by the BYOD ransomware gang, which claims to have encrypted the university's databases and stolen sensitive student, employee, and research data. [...]",
-      "url": "https://www.bleepingcomputer.com/news/security/vanderbilt-university-hit-in-byod-ransomware-attack-data-theft-claimed/",
-      "tier": 6,
-      "sourceKey": "news_bleeping",
-      "sources": [
-        {
-          "name": "BleepingComputer",
-          "url": "https://www.bleepingcomputer.com/news/security/vanderbilt-university-hit-in-byod-ransomware-attack-data-theft-claimed/"
-        }
-      ],
-      "tags": [
-        "ransom"
-      ],
-      "sourceTags": [],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "B3",
-      "admiraltyBasis": {
-        "rel": "B",
-        "relZh": "編輯標準完善之資安專業媒體",
-        "relEn": "Security media with strong editorial standards",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      }
     }
   ],
   "health": [
@@ -8495,12 +8389,12 @@
       "items": 70,
       "raw": 1779,
       "truncated": null,
-      "ms": 255,
+      "ms": 353,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "twcert",
@@ -8511,7 +8405,7 @@
       "items": 0,
       "raw": 20,
       "truncated": null,
-      "ms": 945,
+      "ms": 1354,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -8524,10 +8418,10 @@
       "name_zh": "TWCERT/CC 資安新聞(轉載)",
       "name_en": "TWCERT/CC security news (syndicated)",
       "status": "ok",
-      "items": 1,
+      "items": 0,
       "raw": 20,
       "truncated": null,
-      "ms": 1116,
+      "ms": 1208,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -8543,12 +8437,12 @@
       "items": 103,
       "raw": 103,
       "truncated": null,
-      "ms": 1593,
+      "ms": 1783,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "ransomlook",
@@ -8559,12 +8453,12 @@
       "items": 200,
       "raw": 200,
       "truncated": null,
-      "ms": 1255,
+      "ms": 1447,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "news_bleeping",
@@ -8572,15 +8466,15 @@
       "name_zh": "BleepingComputer 資安新聞",
       "name_en": "BleepingComputer security news",
       "status": "ok",
-      "items": 2,
+      "items": 1,
       "raw": 15,
       "truncated": null,
-      "ms": 144,
+      "ms": 213,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "news_therecord",
@@ -8591,7 +8485,7 @@
       "items": 0,
       "raw": 5,
       "truncated": null,
-      "ms": 233,
+      "ms": 284,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -8607,12 +8501,12 @@
       "items": 1,
       "raw": 50,
       "truncated": null,
-      "ms": 253,
+      "ms": 428,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "news_securityweek",
@@ -8623,7 +8517,7 @@
       "items": 0,
       "raw": 10,
       "truncated": null,
-      "ms": 148,
+      "ms": 176,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -8639,12 +8533,12 @@
       "items": 5,
       "raw": 10,
       "truncated": null,
-      "ms": 125,
+      "ms": 166,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     },
     {
       "key": "threatfox",
@@ -8708,7 +8602,7 @@
       "error": "單一來源未核實宣稱自動轉入本層人工複核",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-11T07:38:01.742391+00:00"
+      "lastData": "2026-11-11T11:28:43.401840+00:00"
     }
   ],
   "nextRuns": [],
