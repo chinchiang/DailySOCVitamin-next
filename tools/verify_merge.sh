@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # 合併後核對(只讀取):用 GitHub API 確認拉取請求（PR）真的合併,再列出部署執行數與待清理的本機分支。
 #
-# 用法: tools/verify_merge.sh <拉取請求編號>
-# 環境變數(可選):
-#   EXPECT_DEPLOY_COUNT  部署工作流程的預期執行總數(預設 6)
-#   EXPECT_DEPLOY_LATEST 最新一筆部署執行的 id(預設 41353451511)
-#   動到 docs/**、publisher/** 或部署工作流程的票,部署數本來就會變;其餘票應與基準相同。
+# 用法: tools/verify_merge.sh <拉取請求編號>   (在要核對的那個庫的根目錄執行;新舊兩庫都適用)
 #
 # 做的事(都不改專案檔案、不改分支):
 #   1. API 取得 merged、merged_at、合併提交、PR 頭端
 #   2. git fetch origin --prune(只更新 .git 內的遠端追蹤參照),確認合併提交在 origin/main 祖先鏈上
 #   3. 比對「origin/main 的樹」與「PR 頭端合併後的樹」是否相同(暫存參照 refs/tmp/pN 用完即刪)
-#   4. 部署工作流程的執行總數與最新 id、最近 4 筆工作流程執行
+#   4. 部署:合併提交實際觸發的 deploy-pages.yml 執行數(actions/runs?head_sha=),與「PR 改動的檔案
+#      是否落在該庫 origin/main 上 deploy-pages.yml 的 push.paths」比對;觸發路徑從工作流程讀,不寫死
+#      (兩庫不同)。沒有 paths 過濾時,任何合併都應觸發。另列最近 4 筆工作流程執行
 #   5. 本機分支、本機 main 落後幾個提交、遠端分支
 #
 # 刪除分支不在這裡做:列出清單後,等使用者說「確認刪除」,再手動
@@ -25,9 +23,32 @@ case "$n" in
 esac
 
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
-expect_count="${EXPECT_DEPLOY_COUNT:-6}"
-expect_latest="${EXPECT_DEPLOY_LATEST:-41353451511}"
 fail=0
+
+# deploy-pages.yml 的 push.paths(每行一個樣式);檔案不存在回傳 NONE,沒有 paths 過濾回傳 ALL
+deploy_paths() {
+  local wf
+  wf="$(git show origin/main:.github/workflows/deploy-pages.yml 2>/dev/null)" || { echo NONE; return; }
+  printf '%s\n' "$wf" | awk '
+    /^  push:/ { inpush = 1; next }
+    inpush && /^  [^ ]/ { inpush = 0 }
+    inpush && /^    paths:/ { inpaths = 1; found = 1; next }
+    inpaths && /^      - / { sub(/^      - /, ""); gsub(/["\047]/, ""); print; next }
+    inpaths { inpaths = 0 }
+    END { if (!found) print "ALL" }'
+}
+
+# 檔案是否符合 GitHub 的 paths 樣式。bash 的 case 樣式裡 * 本來就跨目錄,所以 dir/** 直接可用
+# (本專案只用到 dir/** 與完整檔名;GitHub 的單一 * 不跨目錄,這裡較寬鬆)
+matches_any() {
+  local f="$1" pat
+  while IFS= read -r pat; do
+    [ -z "$pat" ] && continue
+    # shellcheck disable=SC2254
+    case "$f" in $pat) return 0 ;; esac
+  done <<< "$2"
+  return 1
+}
 
 echo "=== 儲存庫 $repo  PR #$n"
 gh api "repos/$repo/pulls/$n" --jq '{merged,merged_at,merge_commit_sha,head:.head.sha}' || exit 2
@@ -58,14 +79,26 @@ else
   echo "!! 取不到 refs/pull/$n/head"; fail=1
 fi
 
-echo "=== 部署執行"
-count="$(gh api "repos/$repo/actions/workflows/deploy-pages.yml/runs" --jq .total_count)"
-latest="$(gh api "repos/$repo/actions/workflows/deploy-pages.yml/runs" --jq '.workflow_runs[0].id')"
-echo "執行總數 $count(基準 $expect_count)、最新 id $latest(基準 $expect_latest)"
-if [ "$count" = "$expect_count" ] && [ "$latest" = "$expect_latest" ]; then
-  echo "與基準相同:沒有觸發部署"
+echo "=== 部署"
+paths="$(deploy_paths)"
+if [ "$paths" = "NONE" ]; then
+  echo "origin/main 沒有 .github/workflows/deploy-pages.yml,略過部署核對"
 else
-  echo "!! 與基準不同:確認這張票是否本來就動了 docs/**、publisher/** 或部署工作流程"; fail=1
+  expect=0
+  if [ "$paths" = "ALL" ]; then
+    expect=1; echo "部署工作流程沒有 paths 過濾:任何合併都應觸發部署"
+  else
+    while IFS= read -r f; do
+      [ -n "$f" ] && matches_any "$f" "$paths" && { expect=1; echo "動到部署觸發路徑:$f"; }
+    done <<< "$(gh api "repos/$repo/pulls/$n/files" --paginate --jq '.[].filename')"
+  fi
+  runs="$(gh api "repos/$repo/actions/workflows/deploy-pages.yml/runs?head_sha=$sha" --jq .total_count)"
+  echo "合併提交觸發的部署執行:${runs:-?} 筆(預期$([ "$expect" = 1 ] && echo "至少 1 筆" || echo " 0 筆"))"
+  if { [ "$expect" = 1 ] && [ "${runs:-0}" -ge 1 ] 2>/dev/null; } || { [ "$expect" = 0 ] && [ "${runs:-x}" = 0 ]; }; then
+    echo "部署符合預期"
+  else
+    echo "!! 部署不符預期"; fail=1
+  fi
 fi
 gh api "repos/$repo/actions/runs?per_page=4" \
   --jq '.workflow_runs[] | [.name,.event,.head_branch,(.conclusion // "進行中"),.created_at] | @tsv'
