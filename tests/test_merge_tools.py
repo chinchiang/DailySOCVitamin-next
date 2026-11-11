@@ -52,7 +52,9 @@ jobs: {}
 
 
 def git(cwd, *args):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    # 明確帶提交者身分:持續整合（CI）的執行環境沒有全域 git 設定
+    ident = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    return subprocess.run(["git", *ident, *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
 
 class ScriptCase(unittest.TestCase):
