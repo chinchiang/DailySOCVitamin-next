@@ -1,7 +1,8 @@
 name: Collect intel
 
-# 排程收集(SPEC §3.4、§7.4;第 23 張):測試與編譯檢查 → 收集與公開守門 → 上傳產物。
-# 第 23 張只到上傳產物為止,不提交、不部署;資料經 PR 進 main 與觸發部署屬第 24 張。
+# 排程收集(SPEC §3.4、§7.4;第 23、24 張):
+#   collect(只有 contents: read):測試與編譯檢查 → 收集與公開守門 → 上傳產物
+#   commit(只有它有寫入權限,不執行解析外部 feed 的程式):下載產物 → 公開守門 → 經 PR 進 main → 觸發部署
 # 檢查器:tests/test_collect_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   schedule:
@@ -23,7 +24,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    # 第 23 張不提交:只要讀取。第 24 張的提交步驟才加 contents / pull-requests / actions 寫入(INV-49)。
+    # 解析外部 feed 的 job 只要讀取;寫入權限只在下面的 commit job(INV-49、§10.2)。
     permissions:
       contents: read
     steps:
@@ -53,3 +54,42 @@ jobs:
             state/
           retention-days: 7
           if-no-files-found: error
+
+  commit:
+    needs: collect
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 最壞情況:3 次嘗試,每次等驗證出現最多 5 分鐘加上驗證約 1 分鐘
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      # 從乾淨的 main 開始(fetch-depth: 0 讓 rebase 對齊最新 main 不受淺層簽出影響);不保存憑證
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # 產物只有資料(JSON),本 job 不執行任何收集程式
+      - name: Download collected data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collected-data-${{ github.run_id }}
+          path: .
+      # 提交前再過一次公開守門(§10.1:必須在提交之前;main 可能在收集期間變了,私有比對要重做)
+      - name: Public gate before commit
+        run: python -m collector.public_gate
+      # 只有這一步拿得到 token;憑證經 git credential helper 由環境變數即時提供(見 tools/commit_data.sh)
+      - name: Commit data, merge via PR, trigger deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: bash tools/commit_data.sh

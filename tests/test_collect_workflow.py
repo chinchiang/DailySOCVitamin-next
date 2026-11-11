@@ -2,12 +2,15 @@
 
   - 排程恰為 `23 0 * * *` 與 `23 11 * * *`(臺北 08:23、19:23),另可手動觸發;
   - 收集 job 逾時 40 分鐘;併發群組 `cancel-in-progress: false`(只保留一個等待中的執行);只在 main 上執行;
-  - 權限只能是 contents / pull-requests / actions 的子集(第 23 張只有 contents: read),不得有 pages、id-token;
+  - collect job 的權限恰為 contents: read(SPEC §10.2:寫入權限只在提交 job);
   - 機密與 GITHUB_TOKEN / GH_TOKEN:執行收集器與測試的步驟本身不得取用(INV-53;收集步驟解析外部 feed)。
     job 層與工作流程層的 `env:` 綁定機密,由 test_workflow_hygiene 對所有工作流程擋下,本檔不重複;
   - 步驟順序:測試與編譯檢查 → 收集與公開守門(`collector.collect_job`)→ 上傳產物;
   - 上傳只在前面全部成功時執行(不得 always() / continue-on-error),內容為 docs/data/ 與 state/,保留 7 天;
   - 收集步驟不得把 stderr 丟掉(確認清單警示只寫到 stderr);`2>&1` 併進 stdout 仍保留,可以。
+  - 提交 job(第 24 張):`needs: collect`、只在 main、逾時 30 分鐘、權限恰為 contents / pull-requests / actions 寫入;
+    不得執行解析外部 feed 的程式(collector.pipeline / collect_job);token 只能出現在執行 tools/commit_data.sh 的
+    步驟本身的 env;步驟順序為 下載產物 → 公開守門 → 提交。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應通過」與「應失敗」的測試。
 """
@@ -24,8 +27,10 @@ from workflow_lint import strip_comments  # noqa: E402
 WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 
 CRONS = {"23 0 * * *", "23 11 * * *"}
-ALLOWED_PERMISSIONS = {"contents: read", "contents: write", "pull-requests: write", "actions: write"}
 STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集與公開守門"), ("upload-artifact@", "上傳產物"))
+COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
+COMMIT_ORDER = (("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"), ("tools/commit_data.sh", "提交"))
+TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|GIT_TOKEN|github\.token")
 
 
 def _job_block(body, job):
@@ -61,8 +66,8 @@ def violations(text):
         v.append("collect 必須限定 if: github.ref == 'refs/heads/main'")
     pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
     entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
-    if not entries or not entries <= ALLOWED_PERMISSIONS or {"contents: read", "contents: write"} <= entries:
-        v.append(f"collect 的權限只能是 {sorted(ALLOWED_PERMISSIONS)} 的子集(INV-49),實際 {sorted(entries)}")
+    if entries != {"contents: read"}:
+        v.append(f"collect 的權限必須恰為 contents: read(寫入權限只在 commit job,§10.2),實際 {sorted(entries)}")
     steps = _steps(block)
     for step in steps:
         runs_code = "unittest" in step or "collector." in step
@@ -85,6 +90,36 @@ def violations(text):
             v.append("上傳內容必須恰為 docs/data/ 與 state/")
         if not re.search(r"retention-days: 7\s*$", upload, re.M):
             v.append("上傳產物必須保留 7 天(retention-days: 7)")
+    return v + commit_violations(body)
+
+
+def commit_violations(body):
+    block = _job_block(body, "commit")
+    if not block:
+        return ["找不到名為 commit 的 job"]
+    v = []
+    if not re.search(r"^    needs: collect\s*$", block, re.M):
+        v.append("commit 必須 needs: collect")
+    if not re.search(r"^    if: github\.ref == (['\"])refs/heads/main\1\s*$", block, re.M):
+        v.append("commit 必須限定 if: github.ref == 'refs/heads/main'")
+    if not re.search(r"^    timeout-minutes: 30\s*$", block, re.M):
+        v.append("commit 的逾時必須是 30 分鐘")
+    pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
+    entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
+    if entries != COMMIT_PERMISSIONS:
+        v.append(f"commit 的權限必須恰為 {sorted(COMMIT_PERMISSIONS)},實際 {sorted(entries)}")
+    steps = _steps(block)
+    for step in steps:
+        if "collector.pipeline" in step or "collector.collect_job" in step:
+            v.append("commit 不得執行解析外部 feed 的程式(collector.pipeline / collect_job)")
+        if TOKEN_REF.search(step) and "tools/commit_data.sh" not in step:
+            v.append("token 只能出現在執行 tools/commit_data.sh 的步驟")
+    pos = [next((n for n, s in enumerate(steps) if key in s), -1) for key, _ in COMMIT_ORDER]
+    for (_, label), at in zip(COMMIT_ORDER, pos):
+        if at < 0:
+            v.append(f"commit 缺少步驟:{label}")
+    if all(at >= 0 for at in pos) and pos != sorted(pos):
+        v.append("commit 的步驟順序必須是 下載產物 → 公開守門 → 提交")
     return v
 
 
@@ -138,9 +173,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken("    if: github.ref == 'refs/heads/main'", "    if: true", "限定 if: github.ref")
 
     def test_permissions(self):
-        for extra in ("pages: write", "id-token: write", "issues: write", "contents: write"):
+        for extra in ("pages: write", "id-token: write", "issues: write", "contents: write", "pull-requests: write",
+                      "actions: write"):
             with self.subTest(extra=extra):
-                self.broken("      contents: read\n", f"      contents: read\n      {extra}\n", "的權限只能是")
+                self.broken("      contents: read\n", f"      contents: read\n      {extra}\n", "collect 的權限必須恰為")
 
     def test_secrets_and_tokens_in_code_running_steps(self):
         for env in ("GH_TOKEN: ${{ github.token }}", "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", "X: ${{ secrets.ANY }}"):
@@ -162,10 +198,31 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken("python -m collector.collect_job", "python -m collector.pipeline", "缺少步驟:收集與公開守門")
         self.broken("python -m unittest discover -s tests", "true", "缺少步驟:測試")
 
+    def test_commit_job_rules(self):
+        self.broken("    needs: collect", "    needs: []", "commit 必須 needs: collect")
+        self.broken("    timeout-minutes: 30", "    timeout-minutes: 60", "commit 的逾時必須是 30")
+        self.broken("      actions: write\n", "      actions: write\n      pages: write\n", "commit 的權限必須恰為")
+        self.broken("      actions: write\n", "", "commit 的權限必須恰為")
+        self.broken("        run: python -m collector.public_gate", "        run: python -m collector.collect_job",
+                    "commit 不得執行解析外部 feed 的程式")
+        self.broken("        run: python -m collector.public_gate",
+                    "        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python -m collector.public_gate",
+                    "token 只能出現在執行 tools/commit_data.sh 的步驟")
+        self.broken("        run: python -m collector.public_gate", "        run: true", "commit 缺少步驟:公開守門")
+
+    def test_commit_before_gate_is_caught(self):
+        start = self.text.index("      - name: Public gate before commit")
+        commit = self.text.index("      - name: Commit data, merge via PR, trigger deploy")
+        swapped = self.text[:start] + self.text[commit:] + self.text[start:commit]
+        if not swapped.endswith("\n"):
+            swapped += "\n"
+        self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(swapped)), violations(swapped))
+
     def test_upload_before_collection_is_caught(self):
         start = self.text.index("      - name: Collect and public gate")
         upload = self.text.index("      # 守門通過才會走到這裡")
-        swapped = self.text[:start] + self.text[upload:] + self.text[start:upload]
+        end = self.text.index("\n  commit:")                                      # collect job 到此為止
+        swapped = self.text[:start] + self.text[upload:end] + "\n" + self.text[start:upload].rstrip("\n") + self.text[end:]
         self.assertTrue(any("步驟順序必須是" in f for f in violations(swapped)), violations(swapped))
 
     def test_upload_conditions_content_and_retention(self):

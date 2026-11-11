@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.9（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致） |
+| 文件版本 | 0.7.10（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -160,10 +160,10 @@
 | 收集排程 | cron `23 0 * * *` 與 `23 11 * * *`（UTC）＝ 臺北 08:23、19:23（避開整點） |
 | 實際延遲 | 觸發延遲不受保證（晨間中位約 46 分、夜間約 8 分，偶達 1–2 小時以上）；儀表板一律以資料內 `generatedAt` 為準，不得以排程時間顯示「最後更新」 |
 | 單輪時限 | 整輪 9 分鐘（`RUN_BUDGET_SEC = 540`）；逐筆查詢型來源另有各自預算；超過即截止並標示降級 |
-| 作業逾時 | 收集 job 40 分鐘；部署 job 10 分鐘 |
+| 作業逾時 | 收集 job 40 分鐘；提交 job 30 分鐘；部署 job 10 分鐘 |
 | 併發 | 同一群組僅保留一個等待中的執行（`cancel-in-progress: false`）；被取代的執行不得開失敗單 |
 | 寫入 `main`（私有庫） | **不得直推**：推到 `intel/collect-<run>` 分支 → 開拉取請求（PR）→ 等該 PR 的驗證 → 通過後 squash 合併；合併須以 `--match-head-commit` 綁定已驗證的提交；最多重試 3 次（每次重定基底並重新驗證） |
-| 發布 | 見 §7.4：資料 PR 合併後，收集 job 以 `workflow_dispatch` 觸發發布工作流程；公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
+| 發布 | 見 §7.4：資料 PR 合併後，提交 job 以 `workflow_dispatch` 觸發發布工作流程；公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
 
 ### 3.5 單一私有庫與日後拆庫的接縫【C】
 
@@ -763,15 +763,21 @@
 
 ### 7.4 提交與發布
 
-**收集 job**
+**收集 job**（只有 `contents: read`；執行解析外部 feed 的程式）
 
 1. 測試與編譯檢查（單元測試、`py_compile`、`node --check`、煙霧測試）。測試只用固定資料，**不得使用任何機密**（INV-53）。
-2. 公開守門（§10.1 檢查 1–4）——**必須在提交之前**。
-3. 提交 `docs/data/`、`state/`；無變更則結束。
-4. 走 §3.4 的 PR 流程（`main`）。
-5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使收集 job 失敗（INV-54）。
+2. 收集與公開守門（§10.1 檢查 1–4）。
+3. 守門通過才把 `docs/data/`、`state/` 上傳為工作流程產物，交給提交 job。
 
-**發布 job（`deploy-pages.yml`。收集 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
+**提交 job**（`needs: collect`；只有它持 `contents`、`pull-requests`、`actions` 寫入；不執行解析外部 feed 的程式）
+
+1. 取 `main` 最新內容，下載本輪產物蓋上 `docs/data/`、`state/`。
+2. 公開守門（§10.1 檢查 1–4）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。
+3. 提交 `docs/data/`、`state/`；無變更則結束。
+4. 走 §3.4 的 PR 流程（`main`）；對齊最新 `main` 發生 rebase 衝突時不自動解決，重試用盡即失敗並保留分支。
+5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使提交 job 失敗（INV-54）。
+
+**發布 job（`deploy-pages.yml`。提交 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
 
 1. 取 `main` 最新內容 → 重驗前端（`node --check`、煙霧測試）→ 公開守門（檢查 1–4）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
 2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
@@ -870,13 +876,13 @@
 
 | # | 檢查 | 時機 |
 |---|---|---|
-| 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`，且 `data/` 的檔名符合已知模式；**任何點開頭的檔案或目錄一律失敗**（含 `.nojekyll`） | 收集 job（提交前）、發布 job（發布前） |
+| 1 | **路徑白名單**：`docs/` 只含 `index.html`、`style.css`、`app.js`、`assets/**`、`data/**`，且 `data/` 的檔名符合已知模式；**任何點開頭的檔案或目錄一律失敗**（含 `.nojekyll`） | 收集 job 與提交 job（提交前）、發布 job（發布前） |
 | 2 | **鍵名白名單**：`run-status.json` 只能有已知鍵 | 同上 |
 | 3 | **標記掃描**：以 Unicode NFKC 正規化、解 HTML 實體、JS 跳脫、URL 跳脫（`%XX`；`+` 不當空白）與 CSS 跳脫（`\` 加 1–6 位十六進位，或 `\` 加非十六進位字元），並折疊同形字母（西里爾、希臘、小型大寫中長得像拉丁字母者；**不**折疊數字與 leet 寫法），反覆至不再變化、最多 3 輪後，比對 TLP 欄位與標記類鍵名（`marking`／`classification`／`distribution`／`handling`／`sensitivity`…）的 `AMBER`／`RED`／`GREEN` 與 `Internal`／`Confidential` 等分級值；頁面檔比對 TLP 語境的受限顏色。JSON 內文（如新聞標題）引用 TLP 字樣屬公開內容，不在此列 | 同上 |
 | 4 | **私有比對**：與 `docs/` 以外的私有內容（`confirmations/`、`state/`）做位元組、正規化 JSON 與子物件比對，任何重疊即失敗；確認清單改比對「非白名單欄位的值」（如 `note`、`retracted_reason`）是否出現在 `docs/`：8 字以上做子字串比對、所有檔案都掃；2–7 字只比對 `docs/` JSON 的字串值或鍵名是否**整值相等**；1 字不比；比對前與檢查 3 同一套正規化。`match` 的 `id`、`company`、`group`、`cve` 之值要生效就必須等於公開資料（項目 id、CVE、監控名單、卡片上的集團），**不**做字串比對；`match` 的其他鍵照常比對，整個 `match` 物件被複製仍由子物件比對擋下 | 同上 |
 | 5 | **部署後核對**：公開站台 `latest.json` 的 `generatedAt` 等於剛部署者 | 發布 job（部署後；只警示） |
 
-- 檢查 1–4 任一失敗：收集 job 不得提交；發布 job 不得部署，站台維持上一份。
+- 檢查 1–4 任一失敗：收集 job 不上傳產物、提交 job 不得提交；發布 job 不得部署，站台維持上一份。
 - 日後拆庫時，檢查 5 會升級為「檔案清單與雜湊核對」（§3.5）。
 
 ### 10.2 儲存庫與權限
@@ -884,7 +890,7 @@
 - 儲存庫必須維持 **Private**：它含程式、確認清單與來源帳。改為 Public 等同公開全部內容與 git 歷史，因此每日檢查，非 Private 即開 `repo-visibility` 單；查詢失敗屬「無法判定」，僅留工作流程警示。
 - `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，每日與線上比對漂移。
 - 啟用 secret scanning 與 push protection、Dependabot（只管 Actions 版本）；第三方 Actions 一律以完整 commit SHA 固定。
-- Actions 預設 `permissions: {}`；收集 job 僅持 `contents`、`pull-requests`、`actions` 寫入；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的步驟拿不到它。
+- Actions 預設 `permissions: {}`；收集 job 只有 `contents: read`；提交 job 僅持 `contents`、`pull-requests`、`actions` 寫入，且不執行解析外部 feed 的程式；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的程式從頭到尾拿不到寫入權限。
 - **發布 job 的權限僅限** `contents: read`、`pages: write`、`id-token: write`，且不持有任何跨儲存庫憑證（INV-49）。
 - PR 觸發的驗證工作流程不得使用任何機密（INV-53）。
 - 確認清單與來源帳人工欄位的變更經 PR。
@@ -1012,7 +1018,7 @@
 | INV-46 | 發布一律取 `main` 最新內容後重驗再部署，不得沿用 collect 當下的產物 |
 | INV-47 | 金鑰不得出現在日誌、命令列、URL 或提交內容；帶認證請求不得跨來源轉送認證標頭 |
 | INV-48 | `confirmed_by` 只能是單位或代號，不得含個人姓名或聯絡方式 |
-| INV-49 | 發布 job 的權限僅限 `contents: read`、`pages: write`、`id-token: write`，不持有任何跨儲存庫憑證；收集 job 與 PR 驗證拿不到部署權（收集 job 的 `actions: write` 只用於以 `workflow_dispatch` 觸發 `deploy-pages.yml`；部署本身所需的 `pages: write`、`id-token: write` 仍只在發布 job） |
+| INV-49 | 發布 job 的權限僅限 `contents: read`、`pages: write`、`id-token: write`，不持有任何跨儲存庫憑證；收集 job、提交 job 與 PR 驗證拿不到部署權（提交 job 的 `actions: write` 只用於以 `workflow_dispatch` 觸發 `deploy-pages.yml`；部署本身所需的 `pages: write`、`id-token: write` 仍只在發布 job） |
 | INV-50 | 確認清單或來源帳缺失、JSON 損毀或無法解析時**整輪中止（fail closed）**，不得以空輸入發布 |
 | INV-51 | 部署 artifact 的內容恰為通過守門的 `docs/` 發布樹；原始碼、測試、工作流程、私有狀態不得進入 artifact |
 | INV-52 | 確認清單進入公開輸出的欄位僅限 §10.4 白名單（撤回原因不公開） |
@@ -1195,7 +1201,7 @@
 | AC-G02 | 列出一次部署 artifact 的全部檔案 | 只有 `docs/` 發布樹（符合 §10.1 路徑白名單）；沒有工作流程檔、原始碼、測試或私有狀態 | I |
 | AC-G03 | 公開輸出中出現確認清單 `note` 的文字 | 公開守門失敗 | U |
 | AC-G04 | 由分支發出的 PR | 驗證工作流程拿不到任何機密，也沒有部署權限，測試仍只用固定資料全數通過 | M |
-| AC-G05 | 檢查發布 job 的權限宣告與可見機密 | 權限僅 `contents: read`、`pages: write`、`id-token: write`；看不到任何跨儲存庫憑證；收集 job 與 PR 驗證沒有部署權 | I |
+| AC-G05 | 檢查發布 job 的權限宣告與可見機密 | 權限僅 `contents: read`、`pages: write`、`id-token: write`；看不到任何跨儲存庫憑證；收集 job、提交 job 與 PR 驗證沒有部署權 | I |
 | AC-G06 | 發布 job 連續失敗 | 資料提交不受影響；站台超過 18 小時未更新時 `collector-failure` 告警；恢復後下一輪部署完整樹 | I |
 | AC-G07 | 確認清單某筆一輪下來未命中任何項目 | 寫入 `state/confirmation-diagnostics.json` 並開 `confirmation-review` 單；`docs/` 任何檔案都不含該診斷內容 | I |
 | AC-G08 | 卡片的確認資訊 | 只顯示 §10.4 白名單欄位 | U |
@@ -1234,7 +1240,7 @@
 | AC-O01 | 先制簡報（或其他衍生元件）拋例外 | 主資料照寫；對應 `run_warning`；該元件檔案維持上一輪 | I |
 | AC-O02 | 歷史檔損毀 | 整輪中止，不寫 `latest.json` | I |
 | AC-O03 | `source_ledger` 欄位是非數字或非物件 | 當 0／空帳，不中止 | U |
-| AC-O04 | 收集 job 失敗 | 開 `collector-failure` 單，註明失敗步驟與保留資料的 PR | M |
+| AC-O04 | 收集 job 或提交 job 失敗 | 開 `collector-failure` 單，註明失敗步驟與保留資料的 PR 或分支 | M |
 | AC-O05 | 公開站台超過 18 小時沒有新資料 | 看門狗開單 | M |
 | AC-O06 | 排程執行被較新的排程取代 | 不開失敗單 | I |
 | AC-O07 | 恢復正常 | 對應告警單自動關閉 | M |
