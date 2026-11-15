@@ -48,3 +48,61 @@ test('isFire:P0、已獨立確認、勒索標籤三者都成立才顯示 🔥(F-
   assert.equal(app.isFire({ ...fire, tags: undefined, claimGroup: 'lockbit' }), false, '不看 claimGroup');
   for (const v of [undefined, null, 'P0', []]) assert.equal(app.isFire(v), false);
 });
+
+function memStorage(init) {
+  const m = new Map(Object.entries(init || {}));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, m };
+}
+const KEY = 'dsvnext_duty_idx';
+const ids = (r) => [r.duty.id, r.deputy.id];
+
+test('ANALYSTS:7 位值班分析師,順序照舊站', () => {
+  assert.deepEqual(app.ANALYSTS.map((a) => a.id), ['sindy', 'neon', 'vita', 'anita', 'ruby', 'yumi', 'elisa']);
+  assert.deepEqual(app.ANALYSTS.map((a) => a.name), ['SINDY', 'NEON', 'VITA', 'ANITA', 'RUBY', 'YUMI', 'ELISA']);
+});
+
+test('rotateDuty:首訪隨機起點並記下;副值班是下一位(F-13)', () => {
+  const s = memStorage();
+  assert.deepEqual(ids(app.rotateDuty(s, () => 0)), ['sindy', 'neon']);
+  assert.equal(s.m.get(KEY), '0');
+  assert.deepEqual(ids(app.rotateDuty(memStorage(), () => 0.5)), ['anita', 'ruby']);       // floor(3.5)
+  assert.deepEqual(ids(app.rotateDuty(memStorage(), () => 0.9999)), ['elisa', 'sindy']);   // 副值班繞回第一位
+});
+
+test('rotateDuty:已有紀錄時換下一位,繞回開頭;連續兩次載入主值班不同(AC-F13)', () => {
+  assert.deepEqual(ids(app.rotateDuty(memStorage({ [KEY]: '3' }), () => 0)), ['ruby', 'yumi']);
+  const s = memStorage({ [KEY]: '6' });
+  assert.deepEqual(ids(app.rotateDuty(s, () => 0.5)), ['sindy', 'neon']);
+  assert.equal(s.m.get(KEY), '0');
+  const t = memStorage();
+  const seen = [];
+  for (let i = 0; i < 8; i++) seen.push(app.rotateDuty(t, () => 0.5).duty.id);
+  for (let i = 1; i < seen.length; i++) assert.notEqual(seen[i], seen[i - 1]);
+  assert.equal(new Set(seen.slice(0, 7)).size, 7, '七次輪完每一位');
+});
+
+test('rotateDuty:紀錄格式不符或越界時視同首訪', () => {
+  for (const bad of ['x', '', '-1', '7', '99', '3.5', ' 3', '0x2', 'NaN']) {
+    const s = memStorage({ [KEY]: bad });
+    assert.deepEqual(ids(app.rotateDuty(s, () => 0)), ['sindy', 'neon'], JSON.stringify(bad));
+    assert.equal(s.m.get(KEY), '0');
+  }
+});
+
+test('rotateDuty:隨機函式回傳越界值時仍落在名單內', () => {
+  for (const r of [1, 1.5, -0.1, NaN, Infinity]) {
+    const res = app.rotateDuty(memStorage(), () => r);
+    assert.ok(app.ANALYSTS.includes(res.duty), String(r));
+    assert.equal(app.ANALYSTS[(app.ANALYSTS.indexOf(res.duty) + 1) % 7], res.deputy);
+  }
+});
+
+test('rotateDuty:沒有儲存空間或存取拋例外時仍正常(AC-F07)', () => {
+  const boom = () => { throw new Error('SecurityError'); };
+  for (const s of [null, undefined, {}, { getItem: boom, setItem: boom }, { getItem: () => '2', setItem: boom }]) {
+    const res = app.rotateDuty(s, () => 0);
+    assert.ok(app.ANALYSTS.includes(res.duty));
+  }
+  assert.deepEqual(ids(app.rotateDuty({ getItem: () => '2', setItem: boom }, () => 0)), ['anita', 'ruby']);
+  assert.deepEqual(ids(app.rotateDuty({ getItem: boom, setItem: () => {} }, () => 0)), ['sindy', 'neon']);
+});

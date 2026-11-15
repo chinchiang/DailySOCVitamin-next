@@ -76,6 +76,32 @@
       Array.isArray(item.tags) && item.tags.indexOf('ransom') >= 0;
   }
 
+  // 值班分析師(吉祥物)輪值(F-13、AC-F13):每次載入換下一位,首次造訪隨機起點,副值班是輪值序的下一位。
+  // 純屬裝飾。鍵名和舊站不同:兩站同在 chinchiang.github.io 這個 origin,共用 localStorage。
+  // 紀錄格式不符或越界時視同首訪;儲存空間不存在或存取拋例外時照常運作(AC-F07)。
+  var ANALYSTS = ['sindy', 'neon', 'vita', 'anita', 'ruby', 'yumi', 'elisa'].map(function (id) {
+    return { id: id, name: id.toUpperCase() };
+  });
+  var DUTY_KEY = 'dsvnext_duty_idx';
+
+  function readDutyIndex(storage) {
+    try {
+      var v = storage.getItem(DUTY_KEY);
+      return typeof v === 'string' && /^[0-9]$/.test(v) && +v < ANALYSTS.length ? +v : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function rotateDuty(storage, rand) {
+    var n = ANALYSTS.length;
+    var prev = readDutyIndex(storage);
+    var idx = prev === null ? Math.floor(rand() * n) : (prev + 1) % n;
+    idx = idx >= 0 ? Math.min(idx, n - 1) : 0;                 // 也擋下 NaN
+    try { storage.setItem(DUTY_KEY, String(idx)); } catch (err) { /* 沒有儲存空間也能運作 */ }
+    return { duty: ANALYSTS[idx], deputy: ANALYSTS[(idx + 1) % n] };
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -146,7 +172,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, createRenderer: createRenderer,
     renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
