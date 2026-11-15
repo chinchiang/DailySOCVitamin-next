@@ -193,7 +193,10 @@ test('renderCard:信心用顏色 class、圖示與文字三重表示;未知值�
 
 test('renderCard:Admiralty 晶片以 <details> 展開兩軸依據;沒有依據時只顯示代號', () => {
   const html = card();
-  assert.ok(html.includes('<details class="adm"><summary>Admiralty B3</summary>'));
+  // 桌面 hover:summary 的 title 帶兩軸依據(原生提示);點擊仍可展開
+  assert.ok(html.includes('<details class="adm"><summary title="來源可靠度 B:編輯標準完善之資安專業媒體\n資訊可信度 3:未經獨立證實;內容合理">Admiralty B3</summary>'));
+  const tricky = card({ admiraltyBasis: { rel: '"', relZh: '<x>', cred: '&', credZh: "'" } });
+  assert.ok(tricky.includes('title="來源可靠度 &quot;:&lt;x&gt;\n資訊可信度 &amp;:&#39;"'), 'title 經跳脫');
   // <details> 是區塊元素,放進 <p> 會讓瀏覽器提早結束段落、打亂版面
   assert.doesNotMatch(html, /<p[^>]*>(?:(?!<\/p>)[\s\S])*<details/);
   const text = textContent(html);

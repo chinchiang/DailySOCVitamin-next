@@ -146,7 +146,7 @@
     heroDesc: '七層 OSINT 來源 · P0–P3 雙軌決策 · 暗網雙聚合器監測',
     p1Notice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
     admiralty: '每張卡的 Admiralty 晶片由兩軸組成:字母 A–F 是來源可靠度,數字 1–6 是資訊可信度;' +
-      '點開晶片可看這張卡兩軸的書面依據。',
+      '滑鼠移到晶片上,或點開晶片,可看這張卡兩軸的書面依據。',
     disclaimer: '免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。'
   };
 
@@ -170,8 +170,10 @@
     function admiraltyChip(it) {
       var b = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
       if (!b) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
-      return '<details class="adm"><summary>Admiralty ' + e(it.admiralty) + '</summary>' +
-        '<p>來源可靠度 ' + e(b.rel) + ':' + e(b.relZh) + '</p><p>資訊可信度 ' + e(b.cred) + ':' + e(b.credZh) + '</p></details>';
+      var relLine = '來源可靠度 ' + e(b.rel) + ':' + e(b.relZh), credLine = '資訊可信度 ' + e(b.cred) + ':' + e(b.credZh);
+      // 桌面 hover 由 summary 的 title 顯示兩軸依據(原生提示);手機與鍵盤點擊 summary 展開(F-7)
+      return '<details class="adm"><summary title="' + relLine + '\n' + credLine + '">Admiralty ' + e(it.admiralty) + '</summary>' +
+        '<p>' + relLine + '</p><p>' + credLine + '</p></details>';
     }
 
     function sourcesLine(it) {
