@@ -459,17 +459,16 @@
     try { storage.setItem(LANG_KEY, lang); } catch (err) { /* 沒有儲存空間也能切換,只是不會記住 */ }
   }
 
-  // 把 {n}、{prio} 等佔位換成值;值由呼叫端先跳脫或為數字
+  // 把 {n}、{prio} 等佔位換成值;值由呼叫端先跳脫或為數字。範本都是固定字串,呼叫端一定給齊佔位。
   function fmt(template, vars) {
-    return template.replace(/\{(\w+)\}/g, function (m, k) { return own(vars, k) === undefined ? m : String(vars[k]); });
+    return template.replace(/\{(\w+)\}/g, function (m, k) { return String(vars[k]); });
   }
 
   // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
   function taipeiIso(value) {
-    var t = typeof value === 'string' ? Date.parse(value) : NaN;
-    if (isNaN(t)) return null;
+    var t = typeof value === 'string' ? Date.parse(value) : NaN;   // 數字會被當年份解析,只接受字串
     var d = new Date(t + 8 * 3600 * 1000);
-    return isNaN(d.getTime()) ? null : d.toISOString();
+    return isNaN(d.getTime()) ? null : d.toISOString();           // 解析不了(NaN)或加 8 小時後超出範圍
   }
 
   function taipeiDate(value) {

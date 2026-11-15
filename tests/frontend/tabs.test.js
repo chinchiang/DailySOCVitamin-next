@@ -821,6 +821,12 @@ test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回
   assert.equal(app.taipeiDateTime('2026-11-14T16:30:00.123456+00:00'), '2026-11-15 00:30', '跨日、帶微秒');
   assert.equal(app.taipeiDateTime('2026-11-15T01:00:00-05:00'), '2026-11-15 14:00', '其他時區');
   for (const bad of ['', 'garbage', null, undefined, 5e20, {}]) assert.equal(app.taipeiDateTime(bad), '—', String(bad));
+  for (const n of [2026, 123, 0]) {                               // 數字會被 Date.parse 轉成字串當年份解析
+    assert.equal(app.taipeiDateTime(n), '—', String(n));
+    assert.equal(app.renderCard({ date: n }).includes('· 日期 —'), true, `卡片日期 ${n}`);
+  }
+  // 接近上限的日期加 8 小時後無效:不得拋例外
+  assert.equal(app.taipeiDateTime('+275760-09-13T00:00:00.000Z'), '—');
 });
 
 test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;sopText 依語言取用', () => {
