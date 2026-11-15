@@ -1,12 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-15T08:46:37+08:00",
+  "generatedAt": "2026-11-15T19:27:57+08:00",
   "sourcesOk": 10,
   "sourcesTotal": 14,
   "sourcesUnconfigured": 3,
-  "criticalErrors": [
-    "ransomware_live"
-  ],
+  "criticalErrors": [],
   "criticalStale": [],
   "warnings": []
 }
