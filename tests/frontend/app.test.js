@@ -42,6 +42,9 @@ function everyStringField(value) {
   for (const k of ['name', 'url']) { const d = clone(FIX); d.items[0].sources[0][k] = value; out.push(d); }
   { const d = clone(FIX); d.items[5].confirmationRetractions[0].retractedAt = value; out.push(d); }
   { const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies[0].zh = value; out.push(d); }
+  for (const k of ['en', 'id']) {                                 // 缺 zh 時的退路欄位也會畫出
+    const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: value }]; out.push(d);
+  }
   for (const k of ['title', 'url', 'summary']) {                  // 暗網卡會畫出的欄位(victimName 不畫,遮罩名稱在 title 裡)
     const d = clone(FIX); d.items.find((i) => i.id === 'dwTw')[k] = value; out.push(d);
   }
@@ -69,6 +72,13 @@ test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都
 test('前提:暗網卡的惡意字串確實畫在暗網分頁上', () => {
   const d = clone(FIX); d.items.find((i) => i.id === 'dwTw').title = '<b>x</b>';
   assert.ok(textContent(page('dark', d)).includes('<b>x</b>'));
+});
+
+test('前提:監控名單的 en、id 退路確實畫在卡片上', () => {
+  for (const k of ['en', 'id']) {
+    const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: '<b>y</b>' }];
+    assert.ok(textContent(page('dark', d)).includes('監控名單:<b>y</b>'), k);
+  }
 });
 
 test('惡意的 twLevel 不會讓項目被當成臺灣相關', () => {
