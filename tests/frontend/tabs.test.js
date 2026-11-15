@@ -295,8 +295,8 @@ const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
 const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
 
-test('renderView:三個分頁以固定資料繪製都安全、不空殼(AC-F02)', () => {
-  for (const v of ['overview', 'p1', 'sources']) {
+test('renderView:每個分頁以固定資料繪製都安全、不空殼(AC-F02)', () => {
+  for (const v of app.VIEWS.map((x) => x.id)) {
     const html = view(v);
     assertSafeHtml(html, VIEW_OPTS);
     assert.ok(textContent(html).trim().length > 50, v);
