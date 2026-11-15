@@ -862,7 +862,7 @@
 | F-10 | 行動裝置版面（底部導覽需有完整可及名稱）、列印／PDF 可讀、尊重「減少動態效果」設定 |
 | F-11 | 存取 `localStorage` 可能丟例外（隱私模式、沙箱），不得因此使整支腳本停擺 |
 | F-12 | 「立即巡檢」只在瀏覽器端直連**允許 CORS** 的公開來源，不使用公共代理；結果不併入正式資料、KPI 或優先序 |
-| F-13 | 值班分析師（吉祥物）輪值為可選裝飾，不得影響任何資料呈現；重製時可略 |
+| F-13 | 值班分析師（吉祥物）輪值為裝飾，不得影響任何資料呈現；圖片缺漏時版面不壞 |
 | F-14 | 免責聲明常駐：leak site 宣稱不代表事實，未核實情資不應直接觸發處置動作 |
 | F-15 | 群組分頁的名稱、KPI 標籤、子產業標籤一律讀取 `watchlistMeta`，不得寫死「電子五哥」等字樣；監控群組數量不同時版面仍須正常（§5.8） |
 
@@ -1329,7 +1329,7 @@
 | 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
 | 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算須自行重寫 |
 | 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
-| 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 可略 |
+| 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 保留 |
 | 儲存 | git 內 JSON | 若需查詢或多使用者，改用資料庫與 API（本次決議為不改） |
 
 ### 15.3 開放問題與決議
@@ -1414,7 +1414,7 @@
 | §7.2 封存 | `collect.py`：`update_archive`、`_refresh_archived` | |
 | §8.1 先制簡報 | `collector/preempt.py` | M5 |
 | §8.2 每月評鑑（已移出） | `collector/evaluate.py`、`evaluation/README.md` | 不實作，見 §8.3 |
-| §9 前端 | `docs/index.html`、`docs/app.js`、`docs/style.css` | 移除 PCS 分頁與吉祥物；文字改讀 `watchlistMeta` |
+| §9 前端 | `docs/index.html`、`docs/app.js`、`docs/style.css` | 移除 PCS 分頁；吉祥物保留；文字改讀 `watchlistMeta` |
 | §10.1 公開守門 | `collector/tlp_guard.py` | 沿用其正規化與比對手法；比對範圍改為 `docs/` 對 `confirmations/`、`state/`；新增部署後核對；比對時納入 `retracted_reason` |
 | §7.4、§11 發布與告警 | `collector/alert_state.py`、`.github/workflows/*.yml` | 既有流程大致沿用；`deploy-pages.yml` 增加部署後核對；新增 `confirmation-review`、`rulesVersion` 檢查、Actions 用量提醒 |
 | 驗收 | `tests/test_*.py`、`tests/smoke_render.mjs`、`tests/fixtures/*` | `test_pcs_*`、`test_expii_*`、`tests/expii_gate.py` 不適用 |
