@@ -753,3 +753,12 @@ test('監控名單:「相關」判定與卡片顯示用同一套名稱;沒有可
   for (const it of [undefined, null, {}, { matchedCompanies: 'x' }]) assert.deepEqual(app.watchNames(it), []);
   assert.ok(!card({ matchedCompanies: items[0].matchedCompanies }).includes('class="watch"'));
 });
+
+test('renderView tw:列表含暗網卡時上方顯示 leak site 提示,沒有就不顯示(第 26 張審查決定 A)', () => {
+  const withDark = view('tw');
+  assert.ok(withDark.startsWith('<p class="notice">'));
+  assert.ok(textContent(withDark).includes('leak site 宣稱不代表事實'));
+  const noDark = view('tw', { items: FIX.items.filter((i) => ['twHigh', 'twMid'].includes(i.id)) });
+  assert.ok(!noDark.includes('class="notice"'));
+  assert.ok(!view('tw', { items: [] }).includes('class="notice"'));
+});

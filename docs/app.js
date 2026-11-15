@@ -88,7 +88,8 @@
 
   function twView(kit, data) {
     var rows = twItems(data.items);
-    return '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
+    var hasClaims = rows.some(function (it) { return Array.isArray(it.tags) && it.tags.indexOf('darkweb') >= 0; });
+    return (hasClaims ? '<p class="notice">' + STR.claimNotice + '</p>' : '') + '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
       (rows.length ? rows.map(kit.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
   }
 
