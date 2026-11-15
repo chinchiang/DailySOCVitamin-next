@@ -345,6 +345,31 @@ class RoundTest(unittest.TestCase):
         self.assertEqual([[c["id"] for c in i["matchedCompanies"]] for i in news], [["zebracorp"]])
         self.assertEqual(repo.read("docs/data/latest.json")["watchlistMeta"], custom.meta)
 
+    def test_judgment_context_is_built_exactly_once_per_round(self):                  # 第 20 張:判定脈絡只建立一次
+        from collector import judgment
+        real = judgment.JudgmentContext
+        built = []
+        def counting(*a, **kw):
+            built.append(1)
+            return real(*a, **kw)
+        with mock.patch.object(judgment, "JudgmentContext", side_effect=counting):
+            self.repo.run()
+        items = self.repo.read("docs/data/latest.json")["items"]
+        self.assertTrue(items and all("priority" in i for i in items))                   # 前提:這一輪確實判定了項目
+        self.assertEqual(len(built), 1)
+
+    def test_circular_reporting_adds_no_corroboration(self):                          # 第 18 張、INV-13:循環轉載不計佐證
+        title = "Quanta Computer hit by ransomware attack, data leaked"
+        feed = one_item_feed(title, "https://news.example.test/quanta", "Mon, 09 Nov 2026 08:00:00 GMT")
+        table = world(**{news_rss.SOURCES_BY_KEY["news_bleeping"].urls[0]: feed,
+                         news_rss.SOURCES_BY_KEY["news_therecord"].urls[0]: feed})        # 同一則報導被兩家轉載
+        self.repo.run(table)
+        same = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["title"] == title]
+        self.assertEqual(sorted(i["sourceKey"] for i in same), ["news_bleeping", "news_therecord"],
+                         "前提:兩個來源都收進了這則報導")
+        for item in same:
+            self.assertLessEqual(item.get("corroboration", 1), 1, item["id"])
+
 
 
 def one_item_feed(title, link, pub=None):
