@@ -142,6 +142,7 @@
 
   // 介面文字(第 27 張加英文時從這裡擴充)。只放固定字串,不放資料。
   var STR = {
+    heroTitle: '敵先我知，敵動我防',
     heroDesc: '七層 OSINT 來源 · P0–P3 雙軌決策 · 暗網雙聚合器監測',
     p1Notice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
     admiralty: '每張卡的 Admiralty 晶片由兩軸組成:字母 A–F 是來源可靠度,數字 1–6 是資訊可信度;' +
@@ -233,7 +234,7 @@
       var d = duty.duty, dep = duty.deputy;
       return '<section class="hero"><img class="hero-art" src="assets/' + e(d.id) + '-hero.webp" alt="' + e(d.name) +
         '" width="360" height="588" decoding="async"><div class="hero-text"><p class="kicker">AI SOC ANALYST · ' + e(d.name) +
-        '</p><h2>臺灣資安威脅情資</h2><p>' + STR.heroDesc + '</p><span class="deputy"><img src="assets/' + e(dep.id) +
+        '</p><h2>' + STR.heroTitle + '</h2><p>' + STR.heroDesc + '</p><span class="deputy"><img src="assets/' + e(dep.id) +
         '-avatar.webp" alt="" width="200" height="200" loading="lazy" decoding="async">副值班 ' + e(dep.name) + '</span></div></section>';
     }
 

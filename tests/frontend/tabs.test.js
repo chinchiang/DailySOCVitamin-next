@@ -295,6 +295,9 @@ test('renderView overview:hero 用主值班圖,副值班 avatar 為裝飾', () =
   assert.ok(html.includes('<img src="assets/neon-avatar.webp" alt="" width="200" height="200" loading="lazy" decoding="async">'));
   const text = textContent(html);
   for (const s of ['AI SOC ANALYST · SINDY', '副值班 NEON']) assert.ok(text.includes(s), s);
+  // hero 標題用口號,不重複頁首的站名
+  assert.ok(html.includes('<h2>敵先我知，敵動我防</h2>'));
+  assert.equal((text.match(/臺灣資安威脅情資/g) || []).length, 0, 'renderView 本身不含站名(站名在外框頁首)');
 });
 
 test('renderView overview:營運概況磚', () => {
