@@ -358,7 +358,7 @@
       siteTitle: 'Taiwan Cyber Threat Intelligence',
       heroTitle: 'Know first. Defend on contact.',
       heroDesc: 'Seven OSINT source tiers · P0–P3 dual-track triage · Two dark-web aggregators',
-      claimNotice: 'Note: leak-site claims are not facts; items marked "Pending verification" must not directly trigger ' +
+      claimNotice: 'Note: leak-site claims are not facts; items marked “Pending verification” must not directly trigger ' +
         'response actions before they are verified.',
       admiralty: 'Each card has an Admiralty chip with two axes: the letter A–F is source reliability and the digit 1–6 is ' +
         'information credibility. Hover over the chip or open it to see the written basis for both axes.',

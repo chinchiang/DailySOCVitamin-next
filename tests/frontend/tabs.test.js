@@ -1121,3 +1121,9 @@ test('語言切換鈕:可及名稱包含可見文字(WCAG 2.5.3,語音操控叫�
     assert.ok(m[1].includes(m[2]), `${lang}:「${m[1]}」要包含「${m[2]}」`);
   }
 });
+
+test('STR:值不含 HTML 特殊字元 < > & ",未跳脫插入文字或屬性都安全', () => {
+  for (const lang of ['zh', 'en']) {
+    for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(!/[<>&"]/.test(v), `${lang}.${k}: ${v}`);
+  }
+});
