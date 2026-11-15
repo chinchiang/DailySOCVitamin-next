@@ -46,6 +46,30 @@
     return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
   }
 
+  // P0/P1 列表的排序(第 25 張決議):P0 → P1;同級依日期新到舊;同時刻依 id。
+  // 日期先解析成時間再比(實際資料有的帶微秒、時區也可能不同);解析不了的排在同級最後。
+  // 「待驗證」不降級、也不另外前移。不改動輸入。
+  var HIGH_RISK_RANK = { P0: 0, P1: 1 };
+
+  function timeOf(item) {
+    var t = Date.parse(item.date);
+    return isNaN(t) ? -Infinity : t;
+  }
+
+  function highRisk(items) {
+    if (!Array.isArray(items)) return [];
+    return items.filter(function (it) {
+      return it && typeof it === 'object' && own(HIGH_RISK_RANK, it.priority) !== undefined;
+    }).sort(function (x, y) {
+      var r = HIGH_RISK_RANK[x.priority] - HIGH_RISK_RANK[y.priority];
+      if (r) return r;
+      var tx = timeOf(x), ty = timeOf(y);
+      if (tx !== ty) return tx < ty ? 1 : -1;
+      var ix = String(x.id), iy = String(y.id);
+      return ix < iy ? -1 : ix > iy ? 1 : 0;
+    });
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -116,7 +140,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, createRenderer: createRenderer,
     renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
