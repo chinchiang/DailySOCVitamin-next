@@ -38,12 +38,43 @@
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
-  // 本張的分頁;`tw`、`dark` 由第 26 張加入。未知或格式不符的 hash 一律回總覽。
+  // 分頁表(SPEC §9.1):每一筆自帶 render(k, data, duty),k 是 createRenderer 提供、已綁定跳脫函式的工具。
+  // 加分頁只要加一筆;第一筆是未知 hash 的預設分頁。`navAs` 表示不在導覽列出現、導覽時標示成哪個分頁。
   var VIEWS = [
-    { id: 'overview', icon: '⌂', label: '總覽' },
-    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true },
-    { id: 'sources', icon: '◎', label: '來源健康' }
+    { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
+    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
+    { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
   ];
+
+  function overviewView(k, data, duty) {
+    var prio = k.obj(data.prioCounts), conf = k.obj(data.confCounts), fresh = k.obj(data.newCounts), health = data.health;
+    var high = highRisk(data.items);
+    return k.hero(duty) +
+      '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
+      k.tile('p0', 'P0', prio.P0) + k.tile('p1', 'P1', prio.P1) + k.tile('p2', 'P2', prio.P2) + k.tile('p3', 'P3', prio.P3) +
+      k.tile('conf-confirmed', '已證實', conf.confirmed) + k.tile('conf-credible', '可能', conf.credible) +
+      k.tile('conf-unverified', '未核實', conf.unverified) + k.tile('new', '本輪新增', fresh.total) +
+      k.tile('ok', '正常', k.countStatus(health, 'ok')) + k.tile('err', '失敗', k.countStatus(health, 'error')) +
+      k.tile('unc', '未設定', k.countStatus(health, 'unconfigured')) +
+      '</ul></section><section class="latest"><h2>最新高風險</h2>' +
+      (high.length ? high.slice(0, OVERVIEW_TOP).map(k.renderCard).join('') +
+        '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
+      '</section>';
+  }
+
+  function p1View(k, data) {
+    var high = highRisk(data.items);
+    return '<p class="notice">' + STR.p1Notice + '</p>' + k.prioSection(high, 'P0') + k.prioSection(high, 'P1');
+  }
+
+  function sourcesView(k, data) {
+    var rows = k.list(data.health);
+    return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
+      '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
+      '<th>備註</th></tr></thead><tbody>' + rows.map(k.sourceRow).join('') + '</tbody></table>' :
+      '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
+      '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
+  }
   var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
 
   function viewOf(id) {
@@ -256,31 +287,10 @@
         '副值班 ' + e(deputy.name) + '</span></div></section>';
     }
 
-    function overview(data, duty) {
-      var prio = obj(data.prioCounts), conf = obj(data.confCounts), fresh = obj(data.newCounts), health = data.health;
-      var high = highRisk(data.items);
-      return hero(duty) +
-        '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
-        tile('p0', 'P0', prio.P0) + tile('p1', 'P1', prio.P1) + tile('p2', 'P2', prio.P2) + tile('p3', 'P3', prio.P3) +
-        tile('conf-confirmed', '已證實', conf.confirmed) + tile('conf-credible', '可能', conf.credible) +
-        tile('conf-unverified', '未核實', conf.unverified) + tile('new', '本輪新增', fresh.total) +
-        tile('ok', '正常', countStatus(health, 'ok')) + tile('err', '失敗', countStatus(health, 'error')) +
-        tile('unc', '未設定', countStatus(health, 'unconfigured')) +
-        '</ul></section><section class="latest"><h2>最新高風險</h2>' +
-        (high.length ? high.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
-          '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
-        '</section>';
-    }
-
     function prioSection(items, prio) {
       var rows = items.filter(function (it) { return it.priority === prio; });
       return '<section class="prio-list"><h2>' + prio + '(' + rows.length + ')</h2>' +
         (rows.length ? rows.map(renderCard).join('') : '<p class="empty">目前沒有 ' + prio + ' 情資</p>') + '</section>';
-    }
-
-    function p1View(data) {
-      var high = highRisk(data.items);
-      return '<p class="notice">' + STR.p1Notice + '</p>' + prioSection(high, 'P0') + prioSection(high, 'P1');
     }
 
     function sourceRow(h) {
@@ -294,20 +304,12 @@
         orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
     }
 
-    function sourcesView(data) {
-      var rows = list(data.health);
-      return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
-        '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
-        '<th>備註</th></tr></thead><tbody>' + rows.map(sourceRow).join('') + '</tbody></table>' :
-        '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
-        '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
-    }
+    // 分頁本體掛在 VIEWS 上;這裡提供已綁定跳脫函式的工具,未跳脫的 renderer 也就畫出未跳脫的分頁(測試有牙齒)
+    var kit = { e: e, u: u, list: list, obj: obj, orDash: orDash, renderCard: renderCard, tile: tile,
+      countStatus: countStatus, hero: hero, prioSection: prioSection, sourceRow: sourceRow };
 
     function renderView(viewId, data, duty) {
-      data = obj(data);
-      if (viewId === 'p1') return p1View(data);
-      if (viewId === 'sources') return sourcesView(data);
-      return overview(data, duty);
+      return viewOf(viewId).render(kit, obj(data), duty);
     }
 
     // ── 外框(第 25 張 S7):側欄、手機頁首、資料時間、頁尾免責聲明(F-14)──
@@ -324,7 +326,8 @@
       return '<div class="layout"><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
         '<p class="side-name">值班 ' + e(onDuty.name) +
         '</p><nav class="side-nav" aria-label="分頁導覽">' +
-        VIEWS.map(function (v) { return navItem(v, current.id, badge); }).join('') + '</nav></aside>' +
+        VIEWS.filter(function (v) { return !v.navAs; }).map(function (v) { return navItem(v, current.navAs || current.id, badge); })
+          .join('') + '</nav></aside>' +
         '<div class="content"><header class="mobile-head">' + mascotImg(onDuty, 'avatar', {}) +
         '<span class="mpt-icon" aria-hidden="true">' + current.icon +
         '</span><span class="mpt-name">' + current.label + '</span></header>' +
@@ -348,7 +351,7 @@
         function () { return '<p class="empty">資料載入失敗</p>'; });
     }
 
-    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell };
+    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell, kit: kit };
   }
 
   var renderer = createRenderer(esc, safeUrl);
@@ -407,7 +410,7 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, VIEWS: VIEWS, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };

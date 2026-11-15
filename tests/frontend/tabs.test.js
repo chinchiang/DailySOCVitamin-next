@@ -579,3 +579,13 @@ test('app.js 在瀏覽器載入時(沒有 module)掛到全域並自動啟動', a
   assert.equal(typeof win.DailySOC.renderShell, 'function');
   assert.match(win.el.innerHTML, /<div class="layout">/);
 });
+
+// ── 第 26 張 T0:分頁自帶 render,renderView 只負責交給它 ─────────────────────────
+test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
+  for (const v of app.VIEWS) {
+    assert.equal(typeof v.render, 'function', v.id);
+    assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
+  }
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'sources']);
+  assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
+});
