@@ -44,30 +44,30 @@
     { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
     { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
     { id: 'tw', icon: '台', label: '臺灣專區', render: twView },
-    { id: 'dark', icon: 'DW', label: '暗網', render: function (k, data) { return darkView(k, data, false); } },
-    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: function (k, data) { return darkView(k, data, true); } },
+    { id: 'dark', icon: 'DW', label: '暗網', render: function (kit, data) { return darkView(kit, data, false); } },
+    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
     { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
   ];
 
 
-  function overviewView(k, data, duty) {
-    var prio = k.obj(data.prioCounts), conf = k.obj(data.confCounts), fresh = k.obj(data.newCounts), health = data.health;
+  function overviewView(kit, data, duty) {
+    var prio = kit.obj(data.prioCounts), conf = kit.obj(data.confCounts), fresh = kit.obj(data.newCounts), health = data.health;
     var high = highRisk(data.items);
-    return k.hero(duty) +
+    return kit.hero(duty) +
       '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
-      k.tile('p0', 'P0', prio.P0) + k.tile('p1', 'P1', prio.P1) + k.tile('p2', 'P2', prio.P2) + k.tile('p3', 'P3', prio.P3) +
-      k.tile('conf-confirmed', '已證實', conf.confirmed) + k.tile('conf-credible', '可能', conf.credible) +
-      k.tile('conf-unverified', '未核實', conf.unverified) + k.tile('new', '本輪新增', fresh.total) +
-      k.tile('ok', '正常', k.countStatus(health, 'ok')) + k.tile('err', '失敗', k.countStatus(health, 'error')) +
-      k.tile('unc', '未設定', k.countStatus(health, 'unconfigured')) +
-      '</ul></section>' + zoneTiles(k, data) + '<section class="latest"><h2>最新高風險</h2>' +
-      (high.length ? high.slice(0, OVERVIEW_TOP).map(k.renderCard).join('') +
+      kit.tile('p0', 'P0', prio.P0) + kit.tile('p1', 'P1', prio.P1) + kit.tile('p2', 'P2', prio.P2) + kit.tile('p3', 'P3', prio.P3) +
+      kit.tile('conf-confirmed', '已證實', conf.confirmed) + kit.tile('conf-credible', '可能', conf.credible) +
+      kit.tile('conf-unverified', '未核實', conf.unverified) + kit.tile('new', '本輪新增', fresh.total) +
+      kit.tile('ok', '正常', kit.countStatus(health, 'ok')) + kit.tile('err', '失敗', kit.countStatus(health, 'error')) +
+      kit.tile('unc', '未設定', kit.countStatus(health, 'unconfigured')) +
+      '</ul></section>' + zoneTiles(kit, data) + '<section class="latest"><h2>最新高風險</h2>' +
+      (high.length ? high.slice(0, OVERVIEW_TOP).map(kit.renderCard).join('') +
         '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
       '</section>';
   }
 
   // 分區磚(第 26 張決議 7):臺灣專區筆數、暗網「相關/全部」筆數,點了切到該分頁
-  function zoneTiles(k, data) {
+  function zoneTiles(kit, data) {
     var zone = function (href, label, value) {
       return '<li class="tile zone"><a href="' + href + '"><span>' + label + '</span> <strong>' + value + '</strong></a></li>';
     };
@@ -77,19 +77,19 @@
       '</ul></section>';
   }
 
-  function p1View(k, data) {
+  function p1View(kit, data) {
     var high = highRisk(data.items);
-    return '<p class="notice">' + STR.claimNotice + '</p>' + k.prioSection(high, 'P0') + k.prioSection(high, 'P1');
+    return '<p class="notice">' + STR.claimNotice + '</p>' + kit.prioSection(high, 'P0') + kit.prioSection(high, 'P1');
   }
 
   function twItems(items) {
     return sortItems(items).filter(isTaiwan);
   }
 
-  function twView(k, data) {
+  function twView(kit, data) {
     var rows = twItems(data.items);
     return '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
-      (rows.length ? rows.map(k.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
+      (rows.length ? rows.map(kit.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
   }
 
   // 暗網分頁(§6.12):預設只列臺灣或監控名單相關,#dark-all 列全部;以連結切換,可分享、重新整理也保留
@@ -98,20 +98,20 @@
       label + '</a>';
   }
 
-  function darkView(k, data, all) {
+  function darkView(kit, data, all) {
     var related = darkItems(data.items, false), every = darkItems(data.items, true), rows = all ? every : related;
     var empty = !every.length ? '<p class="empty">目前沒有暗網情資</p>' :
       '<p class="empty">目前沒有臺灣或監控名單相關的暗網情資。<a href="#dark-all">看全部 ' + every.length + ' 筆</a></p>';
     return '<p class="notice">' + STR.claimNotice + '</p><nav class="scope" aria-label="暗網範圍">' +
       scopeLink('#dark', '臺灣或監控名單相關(' + related.length + ')', !all) + scopeLink('#dark-all', '全部(' + every.length + ')', all) +
-      '</nav><section class="dark-list">' + (rows.length ? rows.map(k.renderCard).join('') : empty) + '</section>';
+      '</nav><section class="dark-list">' + (rows.length ? rows.map(kit.renderCard).join('') : empty) + '</section>';
   }
 
-  function sourcesView(k, data) {
-    var rows = k.list(data.health);
+  function sourcesView(kit, data) {
+    var rows = kit.list(data.health);
     return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
       '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
-      '<th>備註</th></tr></thead><tbody>' + rows.map(k.sourceRow).join('') + '</tbody></table>' :
+      '<th>備註</th></tr></thead><tbody>' + rows.map(kit.sourceRow).join('') + '</tbody></table>' :
       '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
       '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
   }
