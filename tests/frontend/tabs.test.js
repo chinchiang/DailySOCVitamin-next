@@ -811,3 +811,11 @@ test('readLang/saveLang:預設中文;只認 zh/en;存取拋例外時不中斷(F-
   app.saveLang(bad, 'fr');
   assert.equal(bad.m.has('dsvnext_lang'), false, '不合法的語言不寫入');
 });
+
+test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回傳 —(F-6)', () => {
+  assert.equal(app.taipeiDateTime('2026-11-15T00:46:37+00:00'), '2026-11-15 08:46');
+  assert.equal(app.taipeiDateTime('2026-11-15T08:46:37+08:00'), '2026-11-15 08:46');
+  assert.equal(app.taipeiDateTime('2026-11-14T16:30:00.123456+00:00'), '2026-11-15 00:30', '跨日、帶微秒');
+  assert.equal(app.taipeiDateTime('2026-11-15T01:00:00-05:00'), '2026-11-15 14:00', '其他時區');
+  for (const bad of ['', 'garbage', null, undefined, 5e20, {}]) assert.equal(app.taipeiDateTime(bad), '—', String(bad));
+});

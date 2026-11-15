@@ -358,9 +358,22 @@
   }
 
   // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
+  function taipeiIso(value) {
+    var t = typeof value === 'string' ? Date.parse(value) : NaN;
+    if (isNaN(t)) return null;
+    var d = new Date(t + 8 * 3600 * 1000);
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  }
+
   function taipeiDate(value) {
-    var t = Date.parse(value);
-    return isNaN(t) ? '—' : new Date(t + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    var iso = taipeiIso(value);
+    return iso ? iso.slice(0, 10) : '—';
+  }
+
+  // 頁首資料時間(F-6):臺北時間到分鐘
+  function taipeiDateTime(value) {
+    var iso = taipeiIso(value);
+    return iso ? iso.slice(0, 10) + ' ' + iso.slice(11, 16) : '—';
   }
 
   // 繪製器:e、u 是跳脫函式(測試會換成不跳脫的版本,證明測試有牙齒)。每種語言各組一份,
@@ -613,7 +626,7 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };
