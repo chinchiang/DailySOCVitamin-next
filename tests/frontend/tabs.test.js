@@ -665,3 +665,31 @@ test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛
   assert.ok(empty.includes('目前沒有臺灣相關情資'));
   assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
 });
+
+test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
+  const rel = view('dark');
+  assertSafeHtml(rel, VIEW_OPTS);
+  assert.deepEqual(cardIds(rel), ['dwTw', 'dwHit']);
+  const all = view('dark-all');
+  assertSafeHtml(all, VIEW_OPTS);
+  assert.deepEqual(cardIds(all), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  assert.ok(rel.includes('<nav class="scope" aria-label="暗網範圍"><a class="scope-item active" href="#dark" aria-current="true">臺灣或監控名單相關(2)</a><a class="scope-item" href="#dark-all">全部(5)</a></nav>'));
+  assert.ok(all.includes('<a class="scope-item" href="#dark">臺灣或監控名單相關(2)</a><a class="scope-item active" href="#dark-all" aria-current="true">全部(5)</a>'));
+  for (const html of [rel, all]) assert.ok(textContent(html).includes('leak site 宣稱不代表事實'));
+  assert.ok(textContent(all).includes('[受害者 已遮蔽#ee33ff] — 遭 play 勒索集團公布於 leak site'), '遮罩原樣顯示');
+  assert.ok(rel.includes('監控名單:鴻海'));
+});
+
+test('renderView dark:沒有相關項目時顯示空狀態並附「看全部 N 筆」;完全沒有暗網項目時不附連結', () => {
+  const onlyPlain = { items: FIX.items.filter((i) => ['dwPlain', 'conflict'].includes(i.id)) };
+  const html = view('dark', onlyPlain);
+  assert.deepEqual(cardIds(html), []);
+  assert.ok(html.includes('<p class="empty">目前沒有臺灣或監控名單相關的暗網情資。<a href="#dark-all">看全部 2 筆</a></p>'));
+  for (const d of [{ items: [] }, {}]) {
+    for (const v of ['dark', 'dark-all']) {
+      const h = view(v, d);
+      assert.ok(h.includes('<p class="empty">目前沒有暗網情資</p>'), v);
+      assert.ok(!h.includes('看全部'), v);
+    }
+  }
+});

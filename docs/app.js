@@ -44,12 +44,11 @@
     { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
     { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
     { id: 'tw', icon: '台', label: '臺灣專區', render: twView },
-    { id: 'dark', icon: 'DW', label: '暗網', render: pendingView },
-    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: pendingView },
+    { id: 'dark', icon: 'DW', label: '暗網', render: function (k, data) { return darkView(k, data, false); } },
+    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: function (k, data) { return darkView(k, data, true); } },
     { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
   ];
 
-  function pendingView() { return '<p class="empty">建置中</p>'; }      // 第 26 張 T6/T7 換成實際內容
 
   function overviewView(k, data, duty) {
     var prio = k.obj(data.prioCounts), conf = k.obj(data.confCounts), fresh = k.obj(data.newCounts), health = data.health;
@@ -69,7 +68,7 @@
 
   function p1View(k, data) {
     var high = highRisk(data.items);
-    return '<p class="notice">' + STR.p1Notice + '</p>' + k.prioSection(high, 'P0') + k.prioSection(high, 'P1');
+    return '<p class="notice">' + STR.claimNotice + '</p>' + k.prioSection(high, 'P0') + k.prioSection(high, 'P1');
   }
 
   function twItems(items) {
@@ -80,6 +79,21 @@
     var rows = twItems(data.items);
     return '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
       (rows.length ? rows.map(k.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
+  }
+
+  // 暗網分頁(§6.12):預設只列臺灣或監控名單相關,#dark-all 列全部;以連結切換,可分享、重新整理也保留
+  function scopeLink(href, label, on) {
+    return '<a class="scope-item' + (on ? ' active' : '') + '" href="' + href + '"' + (on ? ' aria-current="true"' : '') + '>' +
+      label + '</a>';
+  }
+
+  function darkView(k, data, all) {
+    var related = darkItems(data.items, false), every = darkItems(data.items, true), rows = all ? every : related;
+    var empty = !every.length ? '<p class="empty">目前沒有暗網情資</p>' :
+      '<p class="empty">目前沒有臺灣或監控名單相關的暗網情資。<a href="#dark-all">看全部 ' + every.length + ' 筆</a></p>';
+    return '<p class="notice">' + STR.claimNotice + '</p><nav class="scope" aria-label="暗網範圍">' +
+      scopeLink('#dark', '臺灣或監控名單相關(' + related.length + ')', !all) + scopeLink('#dark-all', '全部(' + every.length + ')', all) +
+      '</nav><section class="dark-list">' + (rows.length ? rows.map(k.renderCard).join('') : empty) + '</section>';
   }
 
   function sourcesView(k, data) {
@@ -219,7 +233,7 @@
   var STR = {
     heroTitle: '敵先我知，敵動我防',
     heroDesc: '七層 OSINT 來源 · P0–P3 雙軌決策 · 暗網雙聚合器監測',
-    p1Notice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
+    claimNotice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
     admiralty: '每張卡的 Admiralty 晶片由兩軸組成:字母 A–F 是來源可靠度,數字 1–6 是資訊可信度;' +
       '滑鼠移到晶片上,或點開晶片,可看這張卡兩軸的書面依據。',
     disclaimer: '免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。'

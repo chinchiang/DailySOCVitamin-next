@@ -124,6 +124,12 @@ main h2 { font-size: 17px; margin: 20px 0 10px; }
 .tile.conf-unverified { --accent: var(--conf-unverified); } .tile.new { --accent: #67e8f9; }
 .tile.ok { --accent: var(--ok); } .tile.err { --accent: var(--err); } .tile.unc { --accent: var(--unc); }
 .more { display: inline-block; margin-top: 8px; font-weight: 700; }
+.scope { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.scope-item {
+  font-size: 13px; font-weight: 700; color: var(--ink-2); text-decoration: none; padding: 5px 12px;
+  border: 1.5px solid var(--border); border-radius: 999px;
+}
+.scope-item.active { color: #fff; border-color: #8b5cf6; background: rgba(139, 92, 246, .25); }
 .empty { color: var(--ink-3); padding: 14px; border: 1px dashed var(--border); border-radius: 12px; }
 .notice { color: #ffd9e8; background: rgba(255,91,216,.08); border: 1px solid rgba(255,91,216,.35); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
 
