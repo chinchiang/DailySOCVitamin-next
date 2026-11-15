@@ -641,3 +641,15 @@ test('darkItems:只取暗網項目;預設只留監控名單命中或臺灣相關
   }
   assert.deepEqual(app.darkItems([dw('t', { tags: 'darkweb' })], true), [], 'tags 不是陣列');
 });
+
+test('renderCard:命中監控名單時顯示一行公司名(zh,缺則 en、id);暗網受害者名稱照遮罩原樣(第 26 張決議 6)', () => {
+  const hit = card({ matchedCompanies: [{ id: 'tsmc', zh: '台積電', en: 'TSMC' }, { id: 'hh', en: 'Foxconn' }, { id: 'onlyid' }, null, 'x', { zh: '' }] });
+  assert.ok(hit.includes('<p class="watch">監控名單:台積電、Foxconn、onlyid</p>'));
+  for (const m of [undefined, [], 'x', [null, {}]]) assert.ok(!card({ matchedCompanies: m }).includes('class="watch"'), JSON.stringify(m));
+  const evil = card({ matchedCompanies: [{ zh: '<img src=x onerror=alert(1)>' }] });
+  assert.deepEqual(findProblems(evil, CARD_OPTS), []);
+  assert.ok(textContent(evil).includes('<img src=x onerror=alert(1)>'));
+  // 暗網卡:受害者名稱是遮罩字串,原樣顯示,不嘗試還原
+  const masked = card({ title: '[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site', victimName: '[受害者 已遮蔽#227510]', tags: ['darkweb'] });
+  assert.ok(textContent(masked).includes('[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site'));
+});

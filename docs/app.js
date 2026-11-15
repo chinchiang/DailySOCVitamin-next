@@ -265,6 +265,14 @@
       return parts.length ? '<p class="action">' + parts.join(' · ') + '</p>' : '';
     }
 
+    // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
+    function watchLine(it) {
+      var names = list(it.matchedCompanies).map(function (c) {
+        return c && typeof c === 'object' ? c.zh || c.en || c.id : '';
+      }).filter(function (n) { return n; });
+      return names.length ? '<p class="watch">監控名單:' + names.map(e).join('、') + '</p>' : '';
+    }
+
     function retractionLine(it) {
       var r = list(it.confirmationRetractions);
       if (!r.length) return '';
@@ -284,7 +292,7 @@
         ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
         '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
         '</span>' + conf.label + '</span> ' + admiraltyChip(it) + ' · 日期 ' + e(taipeiDate(it.date)) + '</div>' +
-        '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+        watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
         '</article>';
     }
 

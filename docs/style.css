@@ -164,6 +164,7 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 .sources, .action { font-size: 13px; margin: 4px 0; color: var(--ink-2); }
 .action strong { font-family: var(--font-mono); color: var(--ink); }
 .retracted { font-size: 13px; margin: 4px 0; color: #ffb8d4; }
+.watch { font-size: 13px; margin: 4px 0; color: #67e8f9; font-weight: 700; }
 
 /* ── 來源健康表 ── */
 .health table { border-collapse: collapse; width: 100%; font-size: 13px; }
