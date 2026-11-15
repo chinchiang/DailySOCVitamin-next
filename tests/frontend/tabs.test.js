@@ -290,8 +290,8 @@ test('renderCard:未跳脫的版本會讓同一組斷言失敗(測試有牙齒)'
 
 // ── S6 分頁內容 ────────────────────────────────────────────────────────────
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
-const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'role', 'tabindex'] };
-const VIEW_OPTS_L6 = VIEW_OPTS;
+const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex'] };
+const ERR_OPTS = { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'role'] };   // 只有錯誤橫幅用 role=alert
 const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
 const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
@@ -553,7 +553,7 @@ test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍
 
 test('renderError:保留外框與頁尾免責聲明;頁首有 role=alert 橫幅與重試鍵;訊息經跳脫;不顯示需要資料的區塊', () => {
   const html = app.renderError('<script>alert(1)</script>', 'p1', DUTY);
-  assertSafeHtml(html, VIEW_OPTS_L6);
+  assertSafeHtml(html, ERR_OPTS);
   assert.ok(isError(html));
   assert.ok(html.startsWith('<div class="layout">'));
   assert.match(html, /href="#p1" aria-current="page"/);
@@ -885,7 +885,7 @@ test('英文版:每個分頁、外框與錯誤畫面以 ASCII 資料繪製時,�
   assert.ok(!CJK.test(JSON.stringify(data).replace(/"twLevel":"[^"]*"/g, '')), '前提:資料已無中文');
   for (const v of app.VIEWS.map((x) => x.id)) {
     const full = app.renderShell(v, data, DUTY, 'en');
-    assertSafeHtml(full, VIEW_OPTS_L6);
+    assertSafeHtml(full, VIEW_OPTS);
     const html = full.replace(/<button type="button" class="lang-toggle"[^>]*>[^<]*<\/button>/, '');   // 切換鈕刻意顯示「中文」
     const hit = textContent(html).match(new RegExp(CJK.source + '+', 'g'));
     assert.equal(hit, null, `${v}: ${hit}`);
