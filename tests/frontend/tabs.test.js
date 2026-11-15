@@ -290,7 +290,8 @@ test('renderCard:未跳脫的版本會讓同一組斷言失敗(測試有牙齒)'
 
 // ── S6 分頁內容 ────────────────────────────────────────────────────────────
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
-const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding'] };
+const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'role', 'tabindex'] };
+const VIEW_OPTS_L6 = VIEW_OPTS;
 const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
 const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
@@ -399,7 +400,9 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
 });
 
 test('renderShell:P0/P1 徽章顯示 P0+P1 筆數,0 筆時不顯示', () => {
-  assert.ok(shell('overview').includes('<span class="nav-badge" aria-label="7 筆 P0/P1">7</span>'));
+  const p1link = shell('overview').match(/<a class="nav-item" href="#p1"[^>]*>[\s\S]*?<\/a>/)[0];
+  assert.match(p1link, /aria-label="P0\/P1 情資,7 筆"/, '完整可及名稱含筆數(AC-F12)');
+  assert.ok(p1link.includes('<span class="nav-badge" aria-hidden="true">7</span>'));
   assert.ok(!shell('overview', { items: [FIX.items[7]] }).includes('nav-badge'));
   assert.equal((shell('sources').match(/class="nav-badge"/g) || []).length, 1, '只有 P0/P1 分頁有徽章');
 });
@@ -415,7 +418,7 @@ test('renderShell:頁首顯示資料時間與規則版本;頁尾常駐免責聲�
   for (const v of ['overview', 'p1', 'sources']) {
     const html = shell(v);
     const text = textContent(html);
-    assert.ok(text.includes('資料時間(臺北):2026-11-14T10:23:00+08:00'), v);
+    assert.ok(text.includes('資料時間 2026-11-14 10:23(臺北)'), v);
     assert.ok(text.includes('規則版本 2026-11-14'), v);
     assert.match(html, /<footer class="disclaimer"><p>免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。<\/p><\/footer>/);
   }
@@ -425,20 +428,20 @@ test('renderShell:未知分頁當總覽', () => {
   for (const v of ['nope', '', undefined, 'constructor']) {
     const html = app.renderShell(v, FIX, DUTY);
     assert.match(html, /href="#overview" aria-current="page"/, String(v));
-    assert.ok(html.includes('<main id="view">' + app.renderView('overview', FIX, DUTY) + '</main>'));
+    assert.ok(html.includes('<main id="view" tabindex="-1">' + app.renderView('overview', FIX, DUTY) + '</main>'));
   }
 });
 
 test('renderShell:主內容放在 <main id="view">,內容即 renderView 的結果', () => {
   for (const v of ['overview', 'p1', 'sources']) {
-    assert.ok(shell(v).includes('<main id="view">' + app.renderView(v, FIX, DUTY) + '</main>'), v);
+    assert.ok(shell(v).includes('<main id="view" tabindex="-1">' + app.renderView(v, FIX, DUTY) + '</main>'), v);
   }
 });
 
 test('renderShell:資料形狀異常不丟例外;未跳脫的版本會失敗', () => {
   for (const d of [null, {}, { items: 'x', generatedAt: 5 }]) assertSafeHtml(app.renderShell('p1', d, DUTY), VIEW_OPTS);
   const bad = hostile.find((h) => /<script/i.test(h.value)).value;
-  assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, generatedAt: bad }, DUTY), VIEW_OPTS), []);
+  assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, rulesVersion: bad }, DUTY), VIEW_OPTS), []);
 });
 
 // ── S8 載入流程:hash 路由、重試、圖片失敗隱藏、輪值 ──────────────────────────
@@ -518,7 +521,7 @@ test('start:吉祥物圖片載入失敗時隱藏(含已失敗的快取圖),資�
 });
 
 const MSG = '無法載入資料,請稍後重試。';
-const isError = (html) => html.includes('<div class="error-banner" role="alert">') && html.includes('<main id="view"><p class="empty">資料載入失敗</p></main>');
+const isError = (html) => html.includes('<div class="error-banner" role="alert">') && html.includes('<main id="view" tabindex="-1"><p class="empty">資料載入失敗</p></main>');
 
 test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍可用;重試成功後正常繪製(AC-F03)', async () => {
   const bad = [
@@ -550,13 +553,13 @@ test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍
 
 test('renderError:保留外框與頁尾免責聲明;頁首有 role=alert 橫幅與重試鍵;訊息經跳脫;不顯示需要資料的區塊', () => {
   const html = app.renderError('<script>alert(1)</script>', 'p1', DUTY);
-  assertSafeHtml(html, { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'type', 'role'] });
+  assertSafeHtml(html, VIEW_OPTS_L6);
   assert.ok(isError(html));
   assert.ok(html.startsWith('<div class="layout">'));
   assert.match(html, /href="#p1" aria-current="page"/);
   assert.ok(html.includes('<button type="button" class="retry">重試</button>'));
   assert.ok(textContent(html).includes('<script>alert(1)</script>'));
-  assert.match(html, /<header class="top"><h1>臺灣資安威脅情資<\/h1><div class="error-banner"/);
+  assert.match(html, /<header class="top"><h1>臺灣資安威脅情資<\/h1><button type="button" class="lang-toggle"[^>]*>EN<\/button><div class="error-banner"/);
   assert.match(html, /<footer class="disclaimer">/);
   assert.match(html, /<header class="mobile-head">/);
   assert.ok(!html.includes('nav-badge'), '沒有資料時不顯示徽章');
@@ -698,11 +701,11 @@ test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#da
   const html = shell('dark-all');
   assertSafeHtml(html, VIEW_OPTS);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
-  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page">/);
+  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page"/);
   assert.ok(!html.includes('href="#dark-all" aria-current="page"'));
   assert.ok(!/class="nav-item[^"]*" href="#dark-all"/.test(html), '#dark-all 不在導覽列');
   assert.match(html, /<span class="mpt-icon" aria-hidden="true">DW<\/span><span class="mpt-name">暗網<\/span>/);
-  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page">/);
+  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page"/);
   assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
 });
 
@@ -875,13 +878,14 @@ test('英文版:每個分頁、外框與錯誤畫面以 ASCII 資料繪製時,�
   const data = asciiData(FIX);
   assert.ok(!CJK.test(JSON.stringify(data).replace(/"twLevel":"[^"]*"/g, '')), '前提:資料已無中文');
   for (const v of app.VIEWS.map((x) => x.id)) {
-    const html = app.renderShell(v, data, DUTY, 'en');
-    assertSafeHtml(html, VIEW_OPTS);
+    const full = app.renderShell(v, data, DUTY, 'en');
+    assertSafeHtml(full, VIEW_OPTS_L6);
+    const html = full.replace(/<button type="button" class="lang-toggle"[^>]*>[^<]*<\/button>/, '');   // 切換鈕刻意顯示「中文」
     const hit = textContent(html).match(new RegExp(CJK.source + '+', 'g'));
     assert.equal(hit, null, `${v}: ${hit}`);
     assert.ok(!CJK.test(html.replace(/>[^<]*</g, '><')), `${v}:屬性裡也不能有中文`);
   }
-  const err = app.renderError('Could not load', 'dark', DUTY, 'en');
+  const err = app.renderError('Could not load', 'dark', DUTY, 'en').replace(/<button type="button" class="lang-toggle"[^>]*>[^<]*<\/button>/, '');
   assert.ok(!CJK.test(err), '錯誤畫面');
 });
 
@@ -892,4 +896,39 @@ test('英文版:健康表來源名稱用 name_en(缺則 name_zh、key),備註照
   for (const sub of ['Source A', '乙來源', 'k3', '連線失敗']) assert.ok(text.includes(sub), sub);
   assert.ok(!text.includes('甲來源'));
   assert.ok(textContent(app.renderView('sources', d, DUTY)).includes('甲來源'), '中文版照舊用 name_zh');
+});
+
+// ── L6:外框的語言切換鈕、跳到主內容、導覽可及名稱、臺北時間 ──────────────────────
+test('renderShell:語言切換鈕顯示另一種語言,並帶 lang 與 aria-label', () => {
+  const zh = shell('p1');
+  assert.ok(zh.includes('<button type="button" class="lang-toggle" lang="en" aria-label="Switch to English">EN</button>'));
+  const en = app.renderShell('p1', FIX, DUTY, 'en');
+  assert.ok(en.includes('<button type="button" class="lang-toggle" lang="zh-Hant-TW" aria-label="切換為中文">中文</button>'));
+  assert.ok(app.renderError('x', 'p1', DUTY, 'en').includes('class="lang-toggle"'), '錯誤畫面也能切換');
+});
+
+test('renderShell:最前面有「跳到主內容」連結,主內容可被聚焦', () => {
+  for (const [lang, label] of [['zh', '跳到主內容'], ['en', 'Skip to main content']]) {
+    const html = app.renderShell('tw', FIX, DUTY, lang);
+    assert.ok(html.startsWith(`<div class="layout"><a class="skip" href="#view">${label}</a>`), lang);
+    assert.ok(html.includes('<main id="view" tabindex="-1">'), lang);
+  }
+});
+
+test('renderShell:導覽列每項都有完整可及名稱(含筆數)與短名稱;中英文皆然(AC-F12)', () => {
+  const navOf = (html) => [...html.matchAll(/<a class="nav-item[^"]*" href="#([a-z0-9-]+)"[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<span class="nav-short" aria-hidden="true">([^<]+)<\/span>/g)]
+    .map((m) => [m[1], m[2], m[3]]);
+  assert.deepEqual(navOf(shell('overview')), [['overview', '總覽', '總覽'], ['p1', 'P0/P1 情資,7 筆', 'P0/P1'],
+    ['tw', '臺灣專區', '臺灣'], ['dark', '暗網', '暗網'], ['sources', '來源健康', '來源']]);
+  assert.deepEqual(navOf(app.renderShell('overview', FIX, DUTY, 'en')), [['overview', 'Overview', 'Overview'],
+    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['dark', 'Dark web', 'Dark web'], ['sources', 'Source health', 'Sources']]);
+  assert.match(shell('overview', { items: [] }), /href="#p1" aria-label="P0\/P1 情資"/, '0 筆時名稱不帶筆數');
+});
+
+test('renderShell:頁首資料時間以臺北時間到分鐘顯示;無法解析時顯示 —(F-6)', () => {
+  const t = (lang, d) => textContent(app.renderShell('overview', d, DUTY, lang));
+  assert.ok(t('zh', { generatedAt: '2026-11-15T00:46:37+00:00' }).includes('資料時間 2026-11-15 08:46(臺北)'));
+  assert.ok(t('en', { generatedAt: '2026-11-15T00:46:37+00:00' }).includes('Data as of 2026-11-15 08:46 (Taipei, UTC+8)'));
+  assert.ok(t('zh', { generatedAt: 'garbage' }).includes('資料時間 —(臺北)'));
+  assert.ok(!t('zh', { generatedAt: 'garbage' }).includes('garbage'));
 });

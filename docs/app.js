@@ -41,12 +41,12 @@
   // 分頁表(SPEC §9.1):每一筆自帶 render(kit, data, duty),kit 是 createRenderer 提供、已綁定跳脫函式與當前語言字串表(kit.s)的工具。
   // 加分頁只要加一筆;第一筆是未知 hash 的預設分頁。`navAs` 表示不在導覽列出現、導覽時標示成哪個分頁。
   var VIEWS = [
-    { id: 'overview', icon: '⌂', labelKey: 'viewOverview', render: overviewView },
-    { id: 'p1', icon: '!', labelKey: 'viewP1', badge: true, render: p1View },
-    { id: 'tw', iconKey: 'iconTw', labelKey: 'viewTw', render: twView },
-    { id: 'dark', icon: 'DW', labelKey: 'viewDark', render: function (kit, data) { return darkView(kit, data, false); } },
-    { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
-    { id: 'sources', icon: '◎', labelKey: 'viewSources', render: sourcesView }
+    { id: 'overview', icon: '⌂', labelKey: 'viewOverview', shortKey: 'shortOverview', render: overviewView },
+    { id: 'p1', icon: '!', labelKey: 'viewP1', short: 'P0/P1', badge: true, render: p1View },
+    { id: 'tw', iconKey: 'iconTw', labelKey: 'viewTw', shortKey: 'shortTw', render: twView },
+    { id: 'dark', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', render: function (kit, data) { return darkView(kit, data, false); } },
+    { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
+    { id: 'sources', icon: '◎', labelKey: 'viewSources', shortKey: 'shortSources', render: sourcesView }
   ];
 
 
@@ -286,8 +286,15 @@
       navLabel: '分頁導覽',
       onDuty: '值班 ',
       deputy: '副值班 ',
-      badgeLabel: '{n} 筆 P0/P1',
-      dataTime: '資料時間(臺北):',
+      navNameCount: '{label},{n} 筆',
+      shortOverview: '總覽',
+      shortTw: '臺灣',
+      shortDark: '暗網',
+      shortSources: '來源',
+      skip: '跳到主內容',
+      langName: '中文',
+      langSwitchTo: '切換為中文',
+      dataTime: '資料時間 {t}(臺北)',
       rulesVersion: '規則版本 ',
       kevTotal: ' · KEV 目錄共 {n} 筆',
       retry: '重試',
@@ -365,8 +372,15 @@
       navLabel: 'Tab navigation',
       onDuty: 'On duty ',
       deputy: 'Deputy ',
-      badgeLabel: '{n} P0/P1 items',
-      dataTime: 'Data as of (Taipei): ',
+      navNameCount: '{label}, {n} items',
+      shortOverview: 'Overview',
+      shortTw: 'Taiwan',
+      shortDark: 'Dark web',
+      shortSources: 'Sources',
+      skip: 'Skip to main content',
+      langName: 'EN',
+      langSwitchTo: 'Switch to English',
+      dataTime: 'Data as of {t} (Taipei, UTC+8)',
       rulesVersion: 'Rules version ',
       kevTotal: ' · KEV catalog: {n} entries',
       retry: 'Retry',
@@ -610,18 +624,27 @@
       function viewLabel(v) { return s[v.labelKey]; }
       function viewIcon(v) { return v.iconKey ? s[v.iconKey] : v.icon; }
 
+      // 導覽項目(AC-F12):aria-label 是完整名稱(P0/P1 另含筆數);畫面上桌面顯示完整名稱、手機底部導覽顯示短名稱
       function navItem(v, current, badge) {
-        var on = v.id === current;
+        var on = v.id === current, count = v.badge && badge ? badge : 0;
+        var name = count ? fmt(s.navNameCount, { label: viewLabel(v), n: count }) : viewLabel(v);
         return '<a class="nav-item' + (on ? ' active' : '') + '" href="#' + v.id + '"' + (on ? ' aria-current="page"' : '') +
-          '><span class="nav-icon" aria-hidden="true">' + viewIcon(v) + '</span><span class="nav-label">' + viewLabel(v) + '</span>' +
-          (v.badge && badge ? '<span class="nav-badge" aria-label="' + fmt(s.badgeLabel, { n: badge }) + '">' + badge + '</span>' : '') +
-          '</a>';
+          ' aria-label="' + name + '"><span class="nav-icon" aria-hidden="true">' + viewIcon(v) + '</span><span class="nav-label">' +
+          viewLabel(v) + '</span><span class="nav-short" aria-hidden="true">' + (v.shortKey ? s[v.shortKey] : v.short) + '</span>' +
+          (count ? '<span class="nav-badge" aria-hidden="true">' + count + '</span>' : '') + '</a>';
+      }
+
+      // 語言切換鈕顯示另一種語言(讓看不懂目前語言的人也找得到)
+      function langToggle() {
+        var other = lang === 'en' ? 'zh' : 'en';
+        return '<button type="button" class="lang-toggle" lang="' + (other === 'zh' ? 'zh-Hant-TW' : 'en') + '" aria-label="' +
+          STR[other].langSwitchTo + '">' + STR[other].langName + '</button>';
       }
 
       // 外框:側欄、手機頁首、頁首(topInner)、主內容(mainInner)、頁尾免責聲明。資料載入失敗時也保留(AC-F03、F-14)。
       function frame(viewId, duty, badge, topInner, mainInner) {
         var current = viewOf(viewId), onDuty = duty.duty;
-        return '<div class="layout"><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
+        return '<div class="layout"><a class="skip" href="#view">' + s.skip + '</a><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
           '<p class="side-name">' + s.onDuty + e(onDuty.name) +
           '</p><nav class="side-nav" aria-label="' + s.navLabel + '">' +
           VIEWS.filter(function (v) { return !v.navAs; }).map(function (v) { return navItem(v, current.navAs || current.id, badge); })
@@ -629,15 +652,15 @@
           '<div class="content"><header class="mobile-head">' + mascotImg(onDuty, 'avatar', {}) +
           '<span class="mpt-icon" aria-hidden="true">' + viewIcon(current) +
           '</span><span class="mpt-name">' + viewLabel(current) + '</span></header>' +
-          '<header class="top"><h1>' + s.siteTitle + '</h1>' + topInner + '</header>' +
-          '<main id="view">' + mainInner(current.id) + '</main>' +
+          '<header class="top"><h1>' + s.siteTitle + '</h1>' + langToggle() + topInner + '</header>' +
+          '<main id="view" tabindex="-1">' + mainInner(current.id) + '</main>' +
           '<footer class="disclaimer"><p>' + s.disclaimer + '</p></footer></div></div>';
       }
 
       function renderShell(viewId, data, duty) {
         data = obj(data);
         return frame(viewId, duty, highRisk(data.items).length,
-          '<p class="generated">' + s.dataTime + e(data.generatedAt) + '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
+          '<p class="generated">' + fmt(s.dataTime, { t: e(taipeiDateTime(data.generatedAt)) }) + '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
           fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>',
           function (id) { return renderView(id, data, duty); });
       }
