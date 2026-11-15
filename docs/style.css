@@ -123,6 +123,11 @@ main h2 { font-size: 17px; margin: 20px 0 10px; }
 .tile.conf-confirmed { --accent: var(--conf-confirmed); } .tile.conf-credible { --accent: var(--conf-credible); }
 .tile.conf-unverified { --accent: var(--conf-unverified); } .tile.new { --accent: #67e8f9; }
 .tile.ok { --accent: var(--ok); } .tile.err { --accent: var(--err); } .tile.unc { --accent: var(--unc); }
+.zone-tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.tile.zone { --accent: #8b5cf6; padding: 0; }
+.tile.zone a { display: flex; flex-direction: column; padding: 10px 12px; color: inherit; text-decoration: none; }
+.tile.zone a:hover { background: rgba(139, 92, 246, .12); border-radius: 12px; }
+.tile.zone strong { font-size: 22px; }
 .more { display: inline-block; margin-top: 8px; font-weight: 700; }
 .scope { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .scope-item {

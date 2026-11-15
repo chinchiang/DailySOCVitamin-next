@@ -60,10 +60,21 @@
       k.tile('conf-unverified', '未核實', conf.unverified) + k.tile('new', '本輪新增', fresh.total) +
       k.tile('ok', '正常', k.countStatus(health, 'ok')) + k.tile('err', '失敗', k.countStatus(health, 'error')) +
       k.tile('unc', '未設定', k.countStatus(health, 'unconfigured')) +
-      '</ul></section><section class="latest"><h2>最新高風險</h2>' +
+      '</ul></section>' + zoneTiles(k, data) + '<section class="latest"><h2>最新高風險</h2>' +
       (high.length ? high.slice(0, OVERVIEW_TOP).map(k.renderCard).join('') +
         '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
       '</section>';
+  }
+
+  // 分區磚(第 26 張決議 7):臺灣專區筆數、暗網「相關/全部」筆數,點了切到該分頁
+  function zoneTiles(k, data) {
+    var zone = function (href, label, value) {
+      return '<li class="tile zone"><a href="' + href + '"><span>' + label + '</span> <strong>' + value + '</strong></a></li>';
+    };
+    return '<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
+      zone('#tw', '臺灣專區', twItems(data.items).length) +
+      zone('#dark', '暗網', '相關 ' + darkItems(data.items, false).length + '/全部 ' + darkItems(data.items, true).length) +
+      '</ul></section>';
   }
 
   function p1View(k, data) {

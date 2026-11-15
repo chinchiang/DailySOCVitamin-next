@@ -705,3 +705,19 @@ test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#da
   assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page">/);
   assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
 });
+
+test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 26 張 T9)', () => {
+  const html = view('overview');
+  assert.ok(html.includes('<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
+    '<li class="tile zone"><a href="#tw"><span>臺灣專區</span> <strong>4</strong></a></li>' +
+    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
+  const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
+  const live = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'data', 'latest.json'), 'utf8'));
+  const tw = live.items.filter(app.isTaiwan).length;
+  const all = app.darkItems(live.items, true).length;
+  const rel = app.darkItems(live.items, false).length;
+  assert.ok(view('overview', live).includes(`<strong>${tw}</strong></a></li>`));
+  assert.ok(view('overview', live).includes(`<strong>相關 ${rel}/全部 ${all}</strong>`));
+  assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
+});
