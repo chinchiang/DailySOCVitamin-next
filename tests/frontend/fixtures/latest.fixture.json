@@ -290,6 +290,282 @@
    "independentConfirmation": false,
    "unverifiedClaim": false,
    "confirmationRetractions": []
+  },
+  {
+   "id": "twHigh",
+   "date": "2026-11-13T00:00:00+00:00",
+   "title": "標題 twHigh",
+   "summary": "摘要 twHigh",
+   "url": "https://example.com/twHigh",
+   "priority": "P2",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "matchedCompanies": [
+    {
+     "id": "tsmc",
+     "zh": "台積電",
+     "en": "TSMC",
+     "sector": "semiconductor"
+    }
+   ],
+   "assessment": {
+    "twLevel": "高"
+   }
+  },
+  {
+   "id": "twMid",
+   "date": "2026-11-13T00:00:00+00:00",
+   "title": "標題 twMid",
+   "summary": "摘要 twMid",
+   "url": "https://example.com/twMid",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "matchedCompanies": [],
+   "assessment": {
+    "twLevel": "中"
+   }
+  },
+  {
+   "id": "twLow",
+   "date": "2026-11-14T00:00:00+00:00",
+   "title": "標題 twLow",
+   "summary": "摘要 twLow",
+   "url": "https://example.com/twLow",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "matchedCompanies": [],
+   "assessment": {
+    "twLevel": "低"
+   },
+   "sourceKey": "twcert_news"
+  },
+  {
+   "id": "conflict",
+   "date": "2026-11-12T00:00:00+00:00",
+   "title": "[受害者 已遮蔽#c0ffee] — 遭 akira 勒索集團公布於 leak site",
+   "summary": "",
+   "url": "https://example.com/conflict",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "D5",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "darkweb",
+    "ransom"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": true,
+   "confirmationRetractions": [],
+   "matchedCompanies": [],
+   "assessment": {
+    "twLevel": "無"
+   },
+   "victimName": "[受害者 已遮蔽#c0ffee]"
+  },
+  {
+   "id": "dwHit",
+   "date": "2026-11-11T00:00:00+00:00",
+   "title": "[受害者 已遮蔽#aa11bb] — 遭 lockbit5 勒索集團公布於 leak site",
+   "summary": "摘要 dwHit",
+   "url": "https://example.com/dwHit",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "darkweb",
+    "ransom"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": true,
+   "confirmationRetractions": [],
+   "matchedCompanies": [
+    {
+     "id": "foxconn",
+     "zh": "鴻海",
+     "en": "Foxconn",
+     "sector": "big5"
+    }
+   ],
+   "assessment": {
+    "twLevel": "高"
+   },
+   "victimName": "[受害者 已遮蔽#aa11bb]",
+   "corroboration": 2
+  },
+  {
+   "id": "dwTw",
+   "date": "2026-11-12T00:00:00+00:00",
+   "title": "[受害者 已遮蔽#cc22dd] — 遭 qilin 勒索集團公布於 leak site",
+   "summary": "摘要 dwTw",
+   "url": "https://example.com/dwTw",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "darkweb",
+    "ransom"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": true,
+   "confirmationRetractions": [],
+   "matchedCompanies": [],
+   "assessment": {
+    "twLevel": "中"
+   },
+   "victimName": "[受害者 已遮蔽#cc22dd]"
+  },
+  {
+   "id": "dwPlain",
+   "date": "2026-11-13T00:00:00+00:00",
+   "title": "[受害者 已遮蔽#ee33ff] — 遭 play 勒索集團公布於 leak site",
+   "summary": "",
+   "url": "https://example.com/dwPlain",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "darkweb",
+    "ransom"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": true,
+   "confirmationRetractions": [],
+   "matchedCompanies": [],
+   "assessment": {
+    "twLevel": "無"
+   },
+   "victimName": "[受害者 已遮蔽#ee33ff]"
   }
  ],
  "health": [

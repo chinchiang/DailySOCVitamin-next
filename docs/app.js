@@ -43,7 +43,7 @@
   var VIEWS = [
     { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
     { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
-    { id: 'tw', icon: '台', label: '臺灣專區', render: pendingView },
+    { id: 'tw', icon: '台', label: '臺灣專區', render: twView },
     { id: 'dark', icon: 'DW', label: '暗網', render: pendingView },
     { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: pendingView },
     { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
@@ -70,6 +70,16 @@
   function p1View(k, data) {
     var high = highRisk(data.items);
     return '<p class="notice">' + STR.p1Notice + '</p>' + k.prioSection(high, 'P0') + k.prioSection(high, 'P1');
+  }
+
+  function twItems(items) {
+    return sortItems(items).filter(isTaiwan);
+  }
+
+  function twView(k, data) {
+    var rows = twItems(data.items);
+    return '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
+      (rows.length ? rows.map(k.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
   }
 
   function sourcesView(k, data) {

@@ -653,3 +653,15 @@ test('renderCard:命中監控名單時顯示一行公司名(zh,缺則 en、id);�
   const masked = card({ title: '[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site', victimName: '[受害者 已遮蔽#227510]', tags: ['darkweb'] });
   assert.ok(textContent(masked).includes('[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site'));
 });
+
+test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛盾與「低」不在其中;空狀態(第 26 張 T6)', () => {
+  const html = view('tw');
+  assertSafeHtml(html, VIEW_OPTS);
+  assert.deepEqual(cardIds(html), ['twHigh', 'twMid', 'dwTw', 'dwHit']);
+  assert.ok(textContent(html).includes('臺灣相關(4)'));
+  for (const id of ['twLow', 'conflict', 'dwPlain', 'fire0']) assert.ok(!html.includes(`data-id="${id}"`), id);
+  assert.ok(html.includes('監控名單:台積電'));
+  const empty = textContent(view('tw', { items: FIX.items.filter((i) => !app.isTaiwan(i)) }));
+  assert.ok(empty.includes('目前沒有臺灣相關情資'));
+  assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
+});
