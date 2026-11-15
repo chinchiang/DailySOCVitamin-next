@@ -400,3 +400,128 @@ test('renderShell:資料形狀異常不丟例外;未跳脫的版本會失敗', (
   const bad = hostile.find((h) => /<script/i.test(h.value)).value;
   assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, generatedAt: bad }, DUTY), VIEW_OPTS), []);
 });
+
+// ── S8 載入流程:hash 路由、重試、圖片失敗隱藏、輪值 ──────────────────────────
+function fakeImg({ complete = false, naturalWidth = 0 } = {}) {
+  const ls = {};
+  return { complete, naturalWidth, hidden: false, ls, addEventListener: (t, f) => { ls[t] = f; } };
+}
+function fakeWin(fetchImpl, { hash = '', storage, imgs = () => [], localStorageThrows = false } = {}) {
+  const winLs = {};
+  const retry = { ls: {}, addEventListener(t, f) { this.ls[t] = f; } };
+  const el = { innerHTML: '', querySelectorAll: (sel) => (sel === 'img' ? imgs() : []), querySelector: (sel) => (sel === '.retry' ? retry : null) };
+  const win = {
+    el, retry, winLs, fetches: 0, scrolled: 0,
+    location: { hash },
+    document: { getElementById: (id) => (id === 'app' ? el : null) },
+    fetch: (...a) => { win.fetches += 1; win.lastFetch = a; return fetchImpl(...a); },
+    addEventListener: (t, f) => { winLs[t] = f; },
+    scrollTo: () => { win.scrolled += 1; },
+  };
+  Object.defineProperty(win, 'localStorage', { get() { if (localStorageThrows) throw new Error('SecurityError'); return storage; } });
+  return win;
+}
+const ok = (d) => () => Promise.resolve({ ok: true, json: () => Promise.resolve(d) });
+const tick = () => new Promise((r) => setImmediate(r));
+const bustOf = (html) => (html.match(/assets\/([a-z]+)-bust\.webp/) || [])[1];
+
+test('start:成功時依 hash 繪製外框,只請求站內 data/latest.json', async () => {
+  const win = fakeWin(ok(FIX), { hash: '#sources', storage: memStorage() });
+  app.start(win);
+  await tick();
+  assert.deepEqual(win.lastFetch, ['data/latest.json', { cache: 'no-store' }]);
+  assert.match(win.el.innerHTML, /href="#sources" aria-current="page"/);
+  assert.ok(win.el.innerHTML.includes(app.renderView('sources', FIX, DUTY)));
+});
+
+test('start:hashchange 只重繪、不重抓資料、不換值班,並捲回頂端', async () => {
+  const win = fakeWin(ok(FIX), { storage: memStorage() });
+  app.start(win);
+  await tick();
+  const duty = bustOf(win.el.innerHTML);
+  assert.match(win.el.innerHTML, /href="#overview" aria-current="page"/);
+  win.location.hash = '#p1';
+  win.winLs.hashchange();
+  assert.match(win.el.innerHTML, /href="#p1" aria-current="page"/);
+  assert.equal(win.fetches, 1);
+  assert.equal(bustOf(win.el.innerHTML), duty);
+  assert.equal(win.scrolled, 1);
+});
+
+test('start:連續兩次載入主值班不同(AC-F13);localStorage 存取拋例外仍正常(AC-F07)', async () => {
+  const s = memStorage();
+  const a = fakeWin(ok(FIX), { storage: s });
+  const b = fakeWin(ok(FIX), { storage: s });
+  app.start(a); app.start(b);
+  await tick();
+  assert.ok(bustOf(a.el.innerHTML) && bustOf(b.el.innerHTML));
+  assert.notEqual(bustOf(a.el.innerHTML), bustOf(b.el.innerHTML));
+  const t = fakeWin(ok(FIX), { localStorageThrows: true });
+  app.start(t);
+  await tick();
+  assert.ok(bustOf(t.el.innerHTML));
+});
+
+test('start:吉祥物圖片載入失敗時隱藏(含已失敗的快取圖),資料照常顯示(AC-F13)', async () => {
+  const live = fakeImg();
+  const already = fakeImg({ complete: true, naturalWidth: 0 });
+  const fine = fakeImg({ complete: true, naturalWidth: 420 });
+  const win = fakeWin(ok(FIX), { storage: memStorage(), imgs: () => [live, already, fine] });
+  app.start(win);
+  await tick();
+  assert.equal(already.hidden, true);
+  assert.equal(fine.hidden, false);
+  assert.equal(live.hidden, false);
+  live.ls.error();
+  assert.equal(live.hidden, true);
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+});
+
+test('start:載入失敗顯示錯誤橫幅與重試鍵;重試成功後正常繪製(AC-F03)', async () => {
+  const bad = [
+    () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) }),
+    () => Promise.reject(new Error('<script>alert(1)</script>')),
+    () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('bad')) }),
+  ];
+  for (const impl of bad) {
+    let first = true;
+    const win = fakeWin((...a) => (first ? (first = false, impl(...a)) : ok(FIX)()), { hash: '#p1', storage: memStorage() });
+    app.start(win);
+    await tick();
+    assert.equal(win.el.innerHTML, app.renderError('無法載入資料,請稍後重試。'));
+    assert.ok(!win.el.innerHTML.includes('script'), '例外訊息不進 DOM');
+    win.winLs.hashchange();                                      // 沒有資料時切分頁不繪製空殼
+    assert.equal(win.el.innerHTML, app.renderError('無法載入資料,請稍後重試。'));
+    win.retry.ls.click();
+    await tick();
+    assert.equal(win.fetches, 2);
+    assert.match(win.el.innerHTML, /href="#p1" aria-current="page"/);
+  }
+});
+
+test('renderError:橫幅有 role=alert 與重試鍵,訊息經跳脫,主內容只說載入失敗', () => {
+  const html = app.renderError('<script>alert(1)</script>');
+  assertSafeHtml(html, { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'type', 'role'] });
+  assert.ok(html.includes('<div class="error-banner" role="alert">'));
+  assert.ok(html.includes('<button type="button" class="retry">重試</button>'));
+  assert.ok(textContent(html).includes('<script>alert(1)</script>'));
+  assert.ok(html.includes('<main id="view"><p class="empty">資料載入失敗</p></main>'));
+});
+
+test('start:沒有 document、fetch 或 #app 時什麼都不做', async () => {
+  for (const w of [undefined, {}, { document: {} }, { document: { getElementById: () => null }, fetch: () => { throw new Error('不該呼叫'); } }]) app.start(w);
+  const noFetch = fakeWin(ok(FIX));
+  delete noFetch.fetch;
+  app.start(noFetch);
+  assert.equal(noFetch.el.innerHTML, '');
+});
+
+test('app.js 在瀏覽器載入時(沒有 module)掛到全域並自動啟動', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+  const win = fakeWin(ok(FIX), { storage: memStorage() });
+  win.self = win;
+  new Function('self', 'module', src).call(win, win, undefined);
+  await tick();
+  assert.equal(typeof win.DailySOC.renderShell, 'function');
+  assert.match(win.el.innerHTML, /<div class="layout">/);
+});

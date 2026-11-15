@@ -212,52 +212,9 @@
         '</article>';
     }
 
-    function counts(prio) {
-      var p = prio && typeof prio === 'object' ? prio : {};
-      return '<section class="counts"><ul>' + ['P0', 'P1', 'P2', 'P3'].map(function (k) {
-        return '<li class="' + PRIORITY_CLASS[k] + '">' + k + ' <strong>' + e(p[k] == null ? 0 : p[k]) + '</strong></li>';
-      }).join('') + '</ul></section>';
-    }
-
-    function healthRow(h) {
-      h = h && typeof h === 'object' ? h : {};
-      var cls = own(STATUS_CLASS, h.status) || 'unk';
-      var text = own(STATUS_TEXT, h.status);
-      var note = [h.error, h.degraded].filter(function (x) { return x; }).join(' ; ');
-      return '<tr><td>' + e(h.name_zh || h.key) + '</td><td class="status ' + cls + '">' + e(text || h.status) +
-        '</td><td>' + e(h.items) + '</td><td>' + e(h.raw) + '</td><td>' + e(h.ms) + '</td><td>' + e(note) + '</td></tr>';
-    }
-
-    function health(rows) {
-      return '<section class="health"><h2>來源健康</h2><table><thead><tr><th>來源</th><th>狀態</th><th>保留</th>' +
-        '<th>原始</th><th>毫秒</th><th>備註</th></tr></thead><tbody>' + list(rows).map(healthRow).join('') +
-        '</tbody></table></section>';
-    }
-
-    function card(it) {
-      it = it && typeof it === 'object' ? it : {};
-      var cls = own(PRIORITY_CLASS, it.priority) || 'p9';
-      var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」
-      return '<article class="card ' + cls + '" data-id="' + e(it.id) + '">' +
-        '<h3><span class="prio">' + e(it.priority) + '</span> <a href="' + u(it.url) +
-        '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
-        '<p class="meta">日期 ' + e(String(it.date == null ? '' : it.date).slice(0, 10)) + ' · 資產 ' + e(it.assets) +
-        ' · 規則 ' + e(it.priorityRule) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + e(it.kevDueDate || '—') + '</p>' +
-        '<p class="summary">' + e(it.summary) + '</p>' +
-        '<p class="action">要求行動:' + e(it.kevRequiredAction) + '</p></article>';
-    }
-
-    function renderApp(data) {
-      data = data && typeof data === 'object' ? data : {};
-      return '<header><h1>臺灣資安威脅情資</h1><p class="generated">資料時間(臺北):' + e(data.generatedAt) +
-        '</p><p class="meta">規則版本 ' + e(data.rulesVersion) + ' · 結構版本 ' + e(data.schemaVersion) +
-        ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p></header><main>' + counts(data.prioCounts) +
-        health(data.health) + '<section class="cards"><h2>項目(' + e(list(data.items).length) + ')</h2>' +
-        list(data.items).map(card).join('') + '</section></main>';
-    }
-
     function renderError(message) {
-      return '<main><p class="error">' + e(message) + '</p></main>';
+      return '<div class="error-banner" role="alert"><p>' + e(message) + '</p><button type="button" class="retry">重試</button>' +
+        '</div><main id="view"><p class="empty">資料載入失敗</p></main>';
     }
 
     // ── 分頁內容(第 25 張 S6)──
@@ -359,29 +316,67 @@
         '<footer class="disclaimer"><p>' + STR.disclaimer + '</p></footer></div></div>';
     }
 
-    return { renderApp: renderApp, renderError: renderError, renderCard: renderCard, renderView: renderView,
-      renderShell: renderShell };
+    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell };
   }
 
   var renderer = createRenderer(esc, safeUrl);
 
+  // 圖片(吉祥物)載入失敗時隱藏,版面不壞(F-13、AC-F13)。已經失敗的快取圖不會再觸發 error,所以先檢查一次。
+  function hideBrokenImages(root) {
+    var imgs = root.querySelectorAll ? root.querySelectorAll('img') : [];
+    Array.prototype.forEach.call(imgs, function (img) {
+      var hide = function () { img.hidden = true; };
+      if (img.complete && img.naturalWidth === 0) hide();
+      else img.addEventListener('error', hide);
+    });
+  }
+
+  function safeStorage(win) {
+    try { return win.localStorage; } catch (err) { return null; }   // Safari 封鎖時連讀取屬性都會拋例外
+  }
+
+  // 載入流程:輪值每次載入只算一次;hash 切換只重繪,不重抓資料、不換值班;
+  // 載入失敗顯示錯誤橫幅與重試鍵,沒有資料時切分頁不繪製空殼(AC-F03)。
   function start(win) {
     if (!win || !win.document || typeof win.fetch !== 'function') return;
     var target = win.document.getElementById('app');
     if (!target) return;
-    win.fetch('data/latest.json', { cache: 'no-store' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) { target.innerHTML = renderer.renderApp(data); })
-      .catch(function () { target.innerHTML = renderer.renderError('無法載入資料,請稍後重試。'); });
+    var duty = rotateDuty(safeStorage(win), Math.random);
+    var data = null;
+
+    function render() {
+      target.innerHTML = renderer.renderShell(route(win.location && win.location.hash), data, duty);
+      hideBrokenImages(target);
+    }
+
+    function load() {
+      win.fetch('data/latest.json', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (d) { data = d; render(); })
+        .catch(function () {
+          target.innerHTML = renderer.renderError('無法載入資料,請稍後重試。');
+          var retry = target.querySelector && target.querySelector('.retry');
+          if (retry) retry.addEventListener('click', load);
+        });
+    }
+
+    if (typeof win.addEventListener === 'function') {
+      win.addEventListener('hashchange', function () {
+        if (!data) return;
+        render();
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
+      });
+    }
+    load();
   }
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderApp: renderer.renderApp, renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
-      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer']
+      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };
 });
