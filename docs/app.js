@@ -43,8 +43,13 @@
   var VIEWS = [
     { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
     { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
+    { id: 'tw', icon: '台', label: '臺灣專區', render: pendingView },
+    { id: 'dark', icon: 'DW', label: '暗網', render: pendingView },
+    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: pendingView },
     { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
   ];
+
+  function pendingView() { return '<p class="empty">建置中</p>'; }      // 第 26 張 T6/T7 換成實際內容
 
   function overviewView(k, data, duty) {
     var prio = k.obj(data.prioCounts), conf = k.obj(data.confCounts), fresh = k.obj(data.newCounts), health = data.health;

@@ -9,8 +9,10 @@ test('route:已知分頁原樣回傳,其他一律回總覽', () => {
   assert.equal(app.route('#overview'), 'overview');
   assert.equal(app.route('#p1'), 'p1');
   assert.equal(app.route('#sources'), 'sources');
-  // `#tw`、`#dark` 屬第 26 張;加入後這兩個預期值要跟著改
-  for (const h of ['', '#', '#tw', '#dark', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
+  assert.equal(app.route('#tw'), 'tw');
+  assert.equal(app.route('#dark'), 'dark');
+  assert.equal(app.route('#dark-all'), 'dark-all');
+  for (const h of ['', '#', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
     assert.equal(app.route(h), 'overview', JSON.stringify(h));
   }
 });
@@ -391,7 +393,7 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
   const html = shell('p1');
   assertSafeHtml(html, VIEW_OPTS);
   const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
-  assert.deepEqual(links, [['overview', false], ['p1', true], ['sources', false]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['dark', false], ['sources', false]]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /href="#p1" aria-current="page"/);
 });
@@ -586,6 +588,6 @@ test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
     assert.equal(typeof v.render, 'function', v.id);
     assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
   }
-  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'sources']);
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'dark', 'sources']);
   assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
 });
