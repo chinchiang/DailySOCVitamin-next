@@ -609,3 +609,14 @@ test('sortItems:P0→P3,未知優先序排最後;同級依日期新到舊、再�
   for (const v of [undefined, null, {}, 'x']) assert.deepEqual(app.sortItems(v), []);
   assert.deepEqual(app.sortItems([null, 5, 'a', { id: 'k', priority: 'P2' }]).map((i) => i.id), ['k']);
 });
+
+test('isTaiwan:assessment.twLevel 為「高」或「中」才算臺灣相關(第 26 張決議 1)', () => {
+  assert.equal(app.isTaiwan({ assessment: { twLevel: '高' } }), true);
+  assert.equal(app.isTaiwan({ assessment: { twLevel: '中' } }), true);
+  for (const lv of ['低', '無', '', 'high', ' 高', null, undefined, 3, ['高']]) {
+    assert.equal(app.isTaiwan({ assessment: { twLevel: lv } }), false, JSON.stringify(lv));
+  }
+  for (const it of [undefined, null, {}, { assessment: null }, { assessment: '高' }, { twLevel: '高' }, 'x']) {
+    assert.equal(app.isTaiwan(it), false, JSON.stringify(it));
+  }
+});
