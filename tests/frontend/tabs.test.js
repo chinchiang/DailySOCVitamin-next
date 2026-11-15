@@ -224,7 +224,8 @@ test('renderCard:處置代號、SOP 說明、Owner 與 SLA', () => {
   for (const s of ['T-05', app.SOP_TEXT['T-05'], 'CSIRT', '24h']) assert.ok(text.includes(s), s);
   const unknown = textContent(card({ action: 'T-99' }));
   assert.ok(unknown.includes('T-99'));
-  assert.ok(!textContent(card({ action: null, owner: null, sla: null })).includes('處置'));
+  assert.ok(!card({ action: null, owner: null, sla: '' }).includes('class="action"'), '全部缺值時不留空段落');
+  assert.ok(text.includes(app.SOP_TEXT['T-05'] + ' · Owner CSIRT · SLA 24h'), '三段以 · 分隔');
   // 只顯示有值的部分,不留「Owner  · SLA 」這種空殼(AC-F02)
   const only = textContent(card({ action: 'T-05', owner: null, sla: '' }));
   assert.ok(only.includes('T-05') && !only.includes('Owner') && !only.includes('SLA'));
@@ -260,6 +261,7 @@ test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使�
   assert.ok(!textContent(card()).includes('勒索使用'), '非 KEV 卡不顯示 KEV 欄位');
   const bare = textContent(card({ tags: ['kev'] }));
   assert.ok(bare.includes('資產 —') && bare.includes('要求行動:—'), '缺值顯示 —');
+  assert.ok(textContent(card({ tags: ['kev'], assets: '', kevRequiredAction: '' })).includes('資產 —'), '空字串也算缺值');
 });
 
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];

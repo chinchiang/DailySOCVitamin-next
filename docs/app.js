@@ -381,7 +381,7 @@
       var view = route(win.location && win.location.hash);
       target.innerHTML = failed ? renderer.renderError('無法載入資料,請稍後重試。', view, duty) : renderer.renderShell(view, data, duty);
       hideBrokenImages(target);
-      var retry = failed && target.querySelector('.retry');
+      var retry = target.querySelector('.retry');              // 只有錯誤畫面有重試鍵
       if (retry) retry.addEventListener('click', load);
     }
 
