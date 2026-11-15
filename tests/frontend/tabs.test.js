@@ -1095,3 +1095,21 @@ test('CSS:列印時健康表不捲動(不印出捲軸)、衍生狀態用深色',
   assert.match(ruleOf(b, '.health'), /overflow:\s*visible/);
   assert.match(ruleOf(b, '.status.der'), /color:\s*#[0-5]/);
 });
+
+// ── 第 27 張審查 ────────────────────────────────────────────────────────────────
+test('start:切換語言後焦點回到切換鈕,使用者展開的 Admiralty 晶片維持展開', async () => {
+  const win = fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() });
+  let chips = [];
+  let html = '';
+  Object.defineProperty(win.el, 'innerHTML', {                    // 重繪時產生一組新的、全部收合的晶片
+    get: () => html,
+    set: (v) => { html = v; chips = [{ open: false }, { open: false }, { open: false }]; },
+  });
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? chips : []);
+  app.start(win);
+  await tick();
+  chips[1].open = true;                                          // 使用者點開第二張卡的晶片
+  click(win, '.lang-toggle');
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+  assert.equal(win.parts['.lang-toggle'].focused, 1, '焦點回到切換鈕');
+});

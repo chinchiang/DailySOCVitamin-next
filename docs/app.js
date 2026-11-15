@@ -737,12 +737,17 @@
     }
 
     // 切換語言:記住設定(拋例外就只是不記住)、hash 不動(分頁與暗網範圍保留)、捲動位置還原、不重抓資料
+    // 重繪後還原使用者展開過的 Admiralty 晶片(同一分頁、同一份資料,卡片順序不變),並把焦點放回切換鈕
     function toggleLang() {
       var y = win.scrollY || 0;
+      var opened = Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; });
       lang = lang === 'en' ? 'zh' : 'en';
       saveLang(storage, lang);
       applyLang();
       render();
+      Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
+      var toggle = target.querySelector('.lang-toggle');
+      if (toggle && typeof toggle.focus === 'function') toggle.focus();
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
     }
 
