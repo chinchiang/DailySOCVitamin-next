@@ -379,7 +379,7 @@
       shortSources: 'Sources',
       skip: 'Skip to main content',
       langName: 'EN',
-      langSwitchTo: 'Switch to English',
+      langSwitchTo: 'EN, switch to English',
       dataTime: 'Data as of {t} (Taipei, UTC+8)',
       rulesVersion: 'Rules version ',
       kevTotal: ' · KEV catalog: {n} entries',

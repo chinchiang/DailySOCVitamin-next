@@ -907,7 +907,7 @@ test('英文版:健康表來源名稱用 name_en(缺則 name_zh、key),備註照
 // ── L6:外框的語言切換鈕、跳到主內容、導覽可及名稱、臺北時間 ──────────────────────
 test('renderShell:語言切換鈕顯示另一種語言,並帶 lang 與 aria-label', () => {
   const zh = shell('p1');
-  assert.ok(zh.includes('<button type="button" class="lang-toggle" lang="en" aria-label="Switch to English">EN</button>'));
+  assert.ok(zh.includes('<button type="button" class="lang-toggle" lang="en" aria-label="EN, switch to English">EN</button>'));
   const en = app.renderShell('p1', FIX, DUTY, 'en');
   assert.ok(en.includes('<button type="button" class="lang-toggle" lang="zh-Hant-TW" aria-label="切換為中文">中文</button>'));
   assert.ok(app.renderError('x', 'p1', DUTY, 'en').includes('class="lang-toggle"'), '錯誤畫面也能切換');
@@ -1112,4 +1112,12 @@ test('start:切換語言後焦點回到切換鈕,使用者展開的 Admiralty �
   click(win, '.lang-toggle');
   assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
   assert.equal(win.parts['.lang-toggle'].focused, 1, '焦點回到切換鈕');
+});
+
+test('語言切換鈕:可及名稱包含可見文字(WCAG 2.5.3,語音操控叫得到)', () => {
+  for (const lang of ['zh', 'en']) {
+    const m = app.renderShell('p1', FIX, DUTY, lang).match(/<button type="button" class="lang-toggle"[^>]*aria-label="([^"]+)">([^<]+)<\/button>/);
+    assert.ok(m, lang);
+    assert.ok(m[1].includes(m[2]), `${lang}:「${m[1]}」要包含「${m[2]}」`);
+  }
 });
