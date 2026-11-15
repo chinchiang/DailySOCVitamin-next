@@ -830,3 +830,28 @@ test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;s
   assert.equal(app.sopText('T-01', 'fr'), app.SOP_TEXT['T-01'], '不認得的語言用中文');
   for (const c of ['T-99', 'constructor', undefined]) assert.equal(app.sopText(c, 'en'), '');
 });
+
+test('renderCard(it, en):Admiralty 用 relEn/credEn、監控名單用 en、SOP 用英文;來源原文與 owner/sla 照舊(第 27 張 L4)', () => {
+  const it = cardItem({
+    admiraltyBasis: { rel: 'B', relZh: '資安媒體', relEn: 'Security media', cred: 3, credZh: '未經獨立證實', credEn: 'Not independently confirmed' },
+    matchedCompanies: [{ id: 'tsmc', zh: '台積電', en: 'TSMC' }, { id: 'onlyzh', zh: '鴻海' }, { id: 'onlyid' }],
+    title: 'TSMC 員工個資外洩', summary: '原文摘要', owner: 'CSIRT(人工複核)', sla: '本週',
+  });
+  const en = app.renderCard(it, 'en');
+  assertSafeHtml(en, CARD_OPTS);
+  const text = textContent(en);
+  for (const sub of ['Security media', 'Not independently confirmed', 'TSMC、鴻海、onlyid'.replace(/、/g, app.STR.en.listSep),
+    app.SOP_TEXT_EN['T-05'], 'TSMC 員工個資外洩', '原文摘要', 'CSIRT(人工複核)', '本週']) assert.ok(text.includes(sub), sub);
+  for (const zh of ['資安媒體', '未經獨立證實', '台積電', app.SOP_TEXT['T-05']]) assert.ok(!text.includes(zh), `英文版不該有 ${zh}`);
+  const zh = textContent(app.renderCard(it));
+  for (const sub of ['資安媒體', '台積電', app.SOP_TEXT['T-05']]) assert.ok(zh.includes(sub), sub);
+  // 缺英文欄位時退回中文
+  const fallback = textContent(app.renderCard(cardItem({ admiraltyBasis: { rel: 'B', relZh: '只有中文', cred: 3, credZh: '中文依據' } }), 'en'));
+  assert.ok(fallback.includes('只有中文') && fallback.includes('中文依據'));
+});
+
+test('watchNames(item, lang):en 時取 en→zh→id,zh 時取 zh→en→id', () => {
+  const it = { matchedCompanies: [{ id: 'a', zh: '甲', en: 'A' }, { id: 'b', zh: '乙' }, { id: 'c', en: 'C' }, { id: 'd' }] };
+  assert.deepEqual(app.watchNames(it, 'en'), ['A', '乙', 'C', 'd']);
+  assert.deepEqual(app.watchNames(it), ['甲', '乙', 'C', 'd']);
+});

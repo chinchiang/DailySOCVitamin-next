@@ -169,11 +169,12 @@
     return level === '高' || level === '中';                    // 嚴格比對,陣列等不會被轉成字串而誤判 // i18n:資料值
   }
 
-  // 監控名單命中的公司名(zh,缺則 en、id)。「相關」判定與卡片顯示共用,兩邊不會不一致。
-  function watchNames(item) {
+  // 監控名單命中的公司名(中文版 zh→en→id,英文版 en→zh→id)。「相關」判定與卡片顯示共用,兩邊不會不一致。
+  function watchNames(item, lang) {
     var m = item && item.matchedCompanies;
     return (Array.isArray(m) ? m : []).map(function (c) {
-      return c && (c.zh || c.en || c.id);                      // 非物件讀不到這些欄位,下一步濾掉
+      if (!c) return '';                                       // 非物件讀不到這些欄位,下一步濾掉
+      return lang === 'en' ? c.en || c.zh || c.id : c.zh || c.en || c.id;
     }).filter(function (n) { return n; });
   }
 
@@ -433,7 +434,9 @@
       function admiraltyChip(it) {
         var basis = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
         if (!basis) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
-        var relLine = s.admRel + e(basis.rel) + ':' + e(basis.relZh), credLine = s.admCred + e(basis.cred) + ':' + e(basis.credZh);
+        var en = lang === 'en';                                 // 英文版用 relEn/credEn,缺則退回中文
+        var relLine = s.admRel + e(basis.rel) + ':' + e(en && basis.relEn || basis.relZh);
+        var credLine = s.admCred + e(basis.cred) + ':' + e(en && basis.credEn || basis.credZh);
         // 桌面 hover 由 summary 的 title 顯示兩軸依據(原生提示);手機與鍵盤點擊 summary 展開(F-7)
         return '<details class="adm"><summary title="' + relLine + '\n' + credLine + '">Admiralty ' + e(it.admiralty) + '</summary>' +
           '<p>' + relLine + '</p><p>' + credLine + '</p></details>';
@@ -452,7 +455,7 @@
       function actionLine(it) {
         var parts = [];
         if (it.action) {
-          var sop = sopText(it.action);
+          var sop = sopText(it.action, lang);
           parts.push(s.actionLbl + '<strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : ''));
         }
         if (it.owner) parts.push('Owner ' + e(it.owner));
@@ -462,7 +465,7 @@
 
       // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
       function watchLine(it) {
-        var names = watchNames(it);
+        var names = watchNames(it, lang);
         return names.length ? '<p class="watch">' + s.watchLbl + names.map(e).join(s.listSep) + '</p>' : '';
       }
 
