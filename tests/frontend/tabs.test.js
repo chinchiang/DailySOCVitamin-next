@@ -1147,3 +1147,9 @@ test('fmt:每個呼叫端給的佔位與中英文範本的佔位完全一致;有
   const used = new Set(calls.map((c) => c[0]));
   for (const [k, v] of Object.entries(app.STR.zh)) if (holes(v).length) assert.ok(used.has(k), `${k} 有佔位卻沒有經 fmt`);
 });
+
+test('CSS:信心線型 已證實實線、可能點線、未核實虛線,關掉顏色仍可分辨(第 25 張驗收、F-7)', () => {
+  const style = (cls) => (ruleOf(CSS, `.conf.conf-${cls}`).match(/border-style:\s*(\w+)/) || [])[1];
+  assert.deepEqual(['confirmed', 'credible', 'unverified'].map(style), ['solid', 'dotted', 'dashed']);
+  assert.equal(new Set(['confirmed', 'credible', 'unverified'].map(style)).size, 3, '三種線型互不相同');
+});
