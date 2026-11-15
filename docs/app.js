@@ -173,8 +173,7 @@
   function watchNames(item, lang) {
     var m = item && item.matchedCompanies;
     return (Array.isArray(m) ? m : []).map(function (c) {
-      if (!c) return '';                                       // 非物件讀不到這些欄位,下一步濾掉
-      return lang === 'en' ? c.en || c.zh || c.id : c.zh || c.en || c.id;
+      return c ? pickByLang(lang, c.en, c.zh, c.id) : '';           // 非物件讀不到這些欄位,下一步濾掉
     }).filter(function (n) { return n; });
   }
 
@@ -459,6 +458,15 @@
     try { storage.setItem(LANG_KEY, lang); } catch (err) { /* 沒有儲存空間也能切換,只是不會記住 */ }
   }
 
+  // 依語言取資料欄位:英文版 en→zh,中文版 zh→en,兩者都缺時用 fallback
+  function pickByLang(lang, enVal, zhVal, fallback) {
+    return (lang === 'en' ? enVal || zhVal : zhVal || enVal) || fallback;
+  }
+
+  function htmlLang(lang) {
+    return lang === 'en' ? 'en' : 'zh-Hant-TW';
+  }
+
   // 把 {n}、{prio} 等佔位換成值;值由呼叫端先跳脫或為數字。範本都是固定字串,呼叫端一定給齊佔位。
   function fmt(template, vars) {
     return template.replace(/\{(\w+)\}/g, function (m, k) { return String(vars[k]); });
@@ -525,9 +533,8 @@
       function admiraltyChip(it) {
         var basis = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
         if (!basis) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
-        var en = lang === 'en';                                 // 英文版用 relEn/credEn,缺則退回中文
-        var relLine = s.admRel + e(basis.rel) + ':' + e(en && basis.relEn || basis.relZh);
-        var credLine = s.admCred + e(basis.cred) + ':' + e(en && basis.credEn || basis.credZh);
+        var relLine = s.admRel + e(basis.rel) + ':' + e(pickByLang(lang, basis.relEn, basis.relZh));
+        var credLine = s.admCred + e(basis.cred) + ':' + e(pickByLang(lang, basis.credEn, basis.credZh));
         // 桌面 hover 由 summary 的 title 顯示兩軸依據(原生提示);手機與鍵盤點擊 summary 展開(F-7)
         return '<details class="adm"><summary title="' + relLine + '\n' + credLine + '">Admiralty ' + e(it.admiralty) + '</summary>' +
           '<p>' + relLine + '</p><p>' + credLine + '</p></details>';
@@ -605,7 +612,7 @@
         var notes = [h.error, h.degraded].filter(function (x) { return x; }).map(e);
         if (num(h.truncated) > 0) notes.push(fmt(s.truncated, { n: e(h.truncated) }));
         if (num(h.staleDays) > 0) notes.push(fmt(s.stale, { n: e(h.staleDays) }));
-        var name = lang === 'en' ? h.name_en || h.name_zh || h.key : h.name_zh || h.key;   // 備註照資料原文(F-6)
+        var name = pickByLang(lang, h.name_en, h.name_zh, h.key);   // 備註照資料原文(F-6)
         return '<tr><td>' + orDash(name) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
           (statusKey ? s[statusKey] : orDash(h.status)) + '</td><td>' + orDash(h.items) + '</td><td>' + orDash(h.raw) + '</td><td>' +
           orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
@@ -636,7 +643,7 @@
       // 語言切換鈕顯示另一種語言(讓看不懂目前語言的人也找得到)
       function langToggle() {
         var other = lang === 'en' ? 'zh' : 'en';
-        return '<button type="button" class="lang-toggle" lang="' + (other === 'zh' ? 'zh-Hant-TW' : 'en') + '" aria-label="' +
+        return '<button type="button" class="lang-toggle" lang="' + htmlLang(other) + '" aria-label="' +
           STR[other].langSwitchTo + '">' + STR[other].langName + '</button>';
       }
 
@@ -718,7 +725,7 @@
     // <html lang> 跟著介面語言,讀屏軟體才會用對的語音
     function applyLang() {
       var root = win.document.documentElement;
-      if (root) root.lang = lang === 'en' ? 'en' : 'zh-Hant-TW';
+      if (root) root.lang = htmlLang(lang);
     }
 
     function on(sel, handler) {
@@ -768,13 +775,6 @@
         .catch(function () { failed = true; render(); });
     }
 
-    if (typeof win.addEventListener === 'function') {
-      win.addEventListener('hashchange', function () {
-        if (!data && !failed) return;                             // 還在載入:等結果再畫
-        render();
-        if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
-      });
-    }
     // 列印(AC-F11):Admiralty 依據收在 <details> 裡,列印前全部展開,列印後只關回原本關著的
     var openedForPrint = [];
     function beforePrint() {
@@ -787,6 +787,11 @@
     }
 
     if (typeof win.addEventListener === 'function') {
+      win.addEventListener('hashchange', function () {
+        if (!data && !failed) return;                             // 還在載入:等結果再畫
+        render();
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
+      });
       win.addEventListener('beforeprint', beforePrint);
       win.addEventListener('afterprint', afterPrint);
     }
