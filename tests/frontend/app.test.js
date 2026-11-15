@@ -72,8 +72,8 @@ test('class 只來自固定對照表,資料不能注入 class', () => {
     d.items[0].confidence = p; d.health[0].status = p;
     const card = app.renderCard({ ...d.items[0], priority: p });
     assert.match(card, /<article class="card p9 conf-unknown"/, p);
-    const src = page('sources', d);
-    assert.match(src, /class="status unk"/, p);
+    const src = page('sources', { ...d, health: [d.health[0]] });             // 只留這一列,不被其他未知狀態的列掩蓋
+    assert.equal((src.match(/class="status [a-z]+"/g) || []).join(), 'class="status unk"', p);
     assert.deepEqual(findProblems(card, OPTS), [], p);
     assert.deepEqual(findProblems(src, OPTS), [], p);
     assert.deepEqual(findProblems(page('p1', d), OPTS), [], p);

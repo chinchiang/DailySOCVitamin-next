@@ -198,6 +198,7 @@ test('renderCard:Admiralty 晶片以 <details> 展開兩軸依據;沒有依據�
   assert.doesNotMatch(html, /<p[^>]*>(?:(?!<\/p>)[\s\S])*<details/);
   const text = textContent(html);
   for (const s of ['來源可靠度 B', '編輯標準完善之資安專業媒體', '資訊可信度 3', '未經獨立證實;內容合理']) assert.ok(text.includes(s), s);
+  for (const basis of ['x', 5, true]) assert.ok(!card({ admiraltyBasis: basis }).includes('<details'), String(basis));
   const bare = card({ admiraltyBasis: null });
   assert.ok(!bare.includes('<details'));
   assert.ok(bare.includes('<span class="adm">Admiralty B3</span>'));
@@ -210,7 +211,7 @@ test('renderCard:來源連結、來源數與佐證數(有才顯示)', () => {
   assert.ok(text.includes('DataBreaches.net'));
   assert.ok(text.includes('佐證 2'));
   assert.match(card(), /href="https:\/\/www\.ransomlook\.io\/recent"/);
-  for (const c of [undefined, 0, '2', 1.5, -1]) assert.ok(!textContent(card({ corroboration: c })).includes('佐證'), String(c));
+  for (const c of [undefined, 0, '2', 1.5, -1, Infinity, true]) assert.ok(!textContent(card({ corroboration: c })).includes('佐證'), String(c));
   assert.ok(textContent(card({ sources: 'x' })).includes('來源 0'));
   assert.match(card({ sources: [{ name: 'Evil', url: 'javascript:alert(1)' }] }), /href="#"/);
 });
@@ -299,6 +300,9 @@ test('renderView overview:hero 用主值班圖,副值班 avatar 為裝飾', () =
 test('renderView overview:營運概況磚', () => {
   const text = textContent(view('overview'));
   for (const s of ['P0 2', 'P1 5', 'P3 1', '已證實 2', '可能 4', '未核實 2', '本輪新增 3', '正常 3', '失敗 1', '未設定 1']) assert.ok(text.includes(s), s);
+  const mix = textContent(view('overview', { health: ['ok', 'unconfigured', 'unconfigured', 'derived', 'error', 'error', 'error', null]
+    .map((status) => (status ? { key: status, status } : null)) }));
+  for (const s of ['正常 1', '失敗 3', '未設定 2']) assert.ok(mix.includes(s), s);
   const empty = textContent(view('overview', { items: [], health: [] }));
   for (const s of ['P0 0', '已證實 0', '本輪新增 0', '正常 0']) assert.ok(empty.includes(s), s);
 });
@@ -333,6 +337,11 @@ test('renderView sources:健康表如實顯示各狀態、截斷、過期與衍�
     assert.equal((html.match(new RegExp(`class="status ${cls}"`, 'g')) || []).length, n, cls);
   }
   assert.ok(text.includes('Admiralty'));
+  // 沒有截斷、沒有過期的列不出現這兩種標示
+  const plain = textContent(view('sources', { health: [{ key: 'k', status: 'ok', truncated: null, staleDays: null }] }));
+  assert.ok(!plain.includes('截斷') && !plain.includes('天無新資料'));
+  const zero = textContent(view('sources', { health: [{ key: 'k', status: 'ok', truncated: 0, staleDays: 0 }] }));
+  assert.ok(!zero.includes('截斷') && !zero.includes('天無新資料'));
   const empty = textContent(view('sources', { health: [] }));
   assert.ok(empty.includes('本輪沒有來源健康資料'));
 });
@@ -370,6 +379,7 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
 test('renderShell:P0/P1 徽章顯示 P0+P1 筆數,0 筆時不顯示', () => {
   assert.ok(shell('overview').includes('<span class="nav-badge" aria-label="7 筆 P0/P1">7</span>'));
   assert.ok(!shell('overview', { items: [FIX.items[7]] }).includes('nav-badge'));
+  assert.equal((shell('sources').match(/class="nav-badge"/g) || []).length, 1, '只有 P0/P1 分頁有徽章');
 });
 
 test('renderShell:側欄 bust 與手機頁首 avatar 用主值班;頁首有分頁名稱', () => {
@@ -386,6 +396,14 @@ test('renderShell:頁首顯示資料時間與規則版本;頁尾常駐免責聲�
     assert.ok(text.includes('資料時間(臺北):2026-11-14T10:23:00+08:00'), v);
     assert.ok(text.includes('規則版本 2026-11-14'), v);
     assert.match(html, /<footer class="disclaimer"><p>免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。<\/p><\/footer>/);
+  }
+});
+
+test('renderShell:未知分頁當總覽', () => {
+  for (const v of ['nope', '', undefined, 'constructor']) {
+    const html = app.renderShell(v, FIX, DUTY);
+    assert.match(html, /href="#overview" aria-current="page"/, String(v));
+    assert.ok(html.includes('<main id="view">' + app.renderView('overview', FIX, DUTY) + '</main>'));
   }
 });
 

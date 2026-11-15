@@ -176,7 +176,7 @@
     function sourcesLine(it) {
       var src = list(it.sources).filter(function (x) { return x && typeof x === 'object'; });
       var corr = it.corroboration;
-      var corrText = typeof corr === 'number' && corr >= 1 && Math.floor(corr) === corr ? ' · 佐證 ' + e(corr) : '';
+      var corrText = Number.isInteger(corr) && corr >= 1 ? ' · 佐證 ' + e(corr) : '';
       return '<p class="sources">來源 ' + src.length + ':' + src.map(function (x) {
         return '<a href="' + u(x.url) + '" target="_blank" rel="noopener noreferrer">' + e(x.name) + '</a>';
       }).join('、') + corrText + '</p>';
@@ -218,17 +218,15 @@
     }
 
     // ── 分頁內容(第 25 張 S6)──
-    function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
-    function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+    function num(v) { return typeof v === 'number' ? v : 0; }            // JSON 不會產生 NaN/Infinity
+    function obj(v) { return v && typeof v === 'object' ? v : {}; }
 
     function tile(cls, label, value) {
       return '<li class="tile ' + cls + '"><span>' + label + '</span> <strong>' + e(num(value)) + '</strong></li>';
     }
 
-    function healthCounts(rows) {
-      var c = { ok: 0, error: 0, unconfigured: 0 };
-      list(rows).forEach(function (h) { if (h && own(c, h.status) !== undefined) c[h.status] += 1; });
-      return c;
+    function countStatus(rows, status) {
+      return list(rows).filter(function (h) { return h && h.status === status; }).length;
     }
 
     function hero(duty) {
@@ -240,14 +238,15 @@
     }
 
     function overview(data, duty) {
-      var p = obj(data.prioCounts), c = obj(data.confCounts), n = obj(data.newCounts), h = healthCounts(data.health);
+      var p = obj(data.prioCounts), c = obj(data.confCounts), n = obj(data.newCounts), rows = data.health;
       var hr = highRisk(data.items);
       return hero(duty) +
         '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
         tile('p0', 'P0', p.P0) + tile('p1', 'P1', p.P1) + tile('p2', 'P2', p.P2) + tile('p3', 'P3', p.P3) +
         tile('conf-confirmed', '已證實', c.confirmed) + tile('conf-credible', '可能', c.credible) +
         tile('conf-unverified', '未核實', c.unverified) + tile('new', '本輪新增', n.total) +
-        tile('ok', '正常', h.ok) + tile('err', '失敗', h.error) + tile('unc', '未設定', h.unconfigured) +
+        tile('ok', '正常', countStatus(rows, 'ok')) + tile('err', '失敗', countStatus(rows, 'error')) +
+        tile('unc', '未設定', countStatus(rows, 'unconfigured')) +
         '</ul></section><section class="latest"><h2>最新高風險</h2>' +
         (hr.length ? hr.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
           '<a class="more" href="#p1">看全部 ' + hr.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
@@ -273,7 +272,7 @@
       if (num(h.staleDays) > 0) notes.push('已 ' + e(h.staleDays) + ' 天無新資料');
       return '<tr><td>' + e(h.name_zh || h.key) + '</td><td>' + e(h.tier) + '</td><td class="status ' + cls + '">' +
         e(own(STATUS_TEXT, h.status) || h.status) + '</td><td>' + e(h.items) + '</td><td>' + e(h.raw) + '</td><td>' +
-        e(h.ms) + '</td><td>' + (h.lastData ? e(taipeiDate(h.lastData)) : '—') + '</td><td>' + notes.join(' ; ') + '</td></tr>';
+        e(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + notes.join(' ; ') + '</td></tr>';
     }
 
     function sourcesView(data) {
@@ -323,8 +322,7 @@
 
   // 圖片(吉祥物)載入失敗時隱藏,版面不壞(F-13、AC-F13)。已經失敗的快取圖不會再觸發 error,所以先檢查一次。
   function hideBrokenImages(root) {
-    var imgs = root.querySelectorAll ? root.querySelectorAll('img') : [];
-    Array.prototype.forEach.call(imgs, function (img) {
+    Array.prototype.forEach.call(root.querySelectorAll('img'), function (img) {
       var hide = function () { img.hidden = true; };
       if (img.complete && img.naturalWidth === 0) hide();
       else img.addEventListener('error', hide);
