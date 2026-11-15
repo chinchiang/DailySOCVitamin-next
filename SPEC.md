@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.10（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限） |
+| 文件版本 | 0.7.11（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -862,7 +862,7 @@
 | F-10 | 行動裝置版面（底部導覽需有完整可及名稱）、列印／PDF 可讀、尊重「減少動態效果」設定 |
 | F-11 | 存取 `localStorage` 可能丟例外（隱私模式、沙箱），不得因此使整支腳本停擺 |
 | F-12 | 「立即巡檢」只在瀏覽器端直連**允許 CORS** 的公開來源，不使用公共代理；結果不併入正式資料、KPI 或優先序 |
-| F-13 | 值班分析師（吉祥物）輪值為裝飾，不得影響任何資料呈現；圖片缺漏時版面不壞 |
+| F-13 | 必須提供值班分析師（吉祥物）輪值，純屬裝飾：7 位，每次載入換下一位，首次造訪隨機起點，進度記在 `localStorage`，無可用儲存時仍須正常運作；副值班為輪值序的下一位。不得影響任何資料呈現；圖片缺漏時版面仍須正常 |
 | F-14 | 免責聲明常駐：leak site 宣稱不代表事實，未核實情資不應直接觸發處置動作 |
 | F-15 | 群組分頁的名稱、KPI 標籤、子產業標籤一律讀取 `watchlistMeta`，不得寫死「電子五哥」等字樣；監控群組數量不同時版面仍須正常（§5.8） |
 
@@ -1225,6 +1225,7 @@
 | AC-F08 | `run-status.json` 的 `generatedAt` 與 `latest.json` 不同 | 不採用 | E |
 | AC-F11 | 列印預覽 | 內容可讀 | M |
 | AC-F12 | 手機寬度 | 底部導覽可用，每個按鈕有完整可及名稱 | M |
+| AC-F13 | 連續載入兩次；吉祥物圖片載入失敗 | 兩次的主值班不同；圖片隱藏，版面與資料呈現不受影響 | E |
 
 ### 13.9 衍生產出（M5）
 
@@ -1329,7 +1330,7 @@
 | 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
 | 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算須自行重寫 |
 | 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
-| 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 保留 |
+| 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 已決議保留（見 F-13） |
 | 儲存 | git 內 JSON | 若需查詢或多使用者，改用資料庫與 API（本次決議為不改） |
 
 ### 15.3 開放問題與決議
@@ -1414,7 +1415,7 @@
 | §7.2 封存 | `collect.py`：`update_archive`、`_refresh_archived` | |
 | §8.1 先制簡報 | `collector/preempt.py` | M5 |
 | §8.2 每月評鑑（已移出） | `collector/evaluate.py`、`evaluation/README.md` | 不實作，見 §8.3 |
-| §9 前端 | `docs/index.html`、`docs/app.js`、`docs/style.css` | 移除 PCS 分頁；吉祥物保留；文字改讀 `watchlistMeta` |
+| §9 前端 | `docs/index.html`、`docs/app.js`、`docs/style.css`、`docs/assets/*.webp` | 移除 PCS 分頁；保留吉祥物輪值（F-13）；文字改讀 `watchlistMeta` |
 | §10.1 公開守門 | `collector/tlp_guard.py` | 沿用其正規化與比對手法；比對範圍改為 `docs/` 對 `confirmations/`、`state/`；新增部署後核對；比對時納入 `retracted_reason` |
 | §7.4、§11 發布與告警 | `collector/alert_state.py`、`.github/workflows/*.yml` | 既有流程大致沿用；`deploy-pages.yml` 增加部署後核對；新增 `confirmation-review`、`rulesVersion` 檢查、Actions 用量提醒 |
 | 驗收 | `tests/test_*.py`、`tests/smoke_render.mjs`、`tests/fixtures/*` | `test_pcs_*`、`test_expii_*`、`tests/expii_gate.py` 不適用 |
