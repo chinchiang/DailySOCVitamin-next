@@ -42,10 +42,9 @@ function everyStringField(value) {
   for (const k of ['name', 'url']) { const d = clone(FIX); d.items[0].sources[0][k] = value; out.push(d); }
   { const d = clone(FIX); d.items[5].confirmationRetractions[0].retractedAt = value; out.push(d); }
   { const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies[0].zh = value; out.push(d); }
-  for (const k of ['title', 'victimName', 'url', 'summary']) {
+  for (const k of ['title', 'url', 'summary']) {                  // 暗網卡會畫出的欄位(victimName 不畫,遮罩名稱在 title 裡)
     const d = clone(FIX); d.items.find((i) => i.id === 'dwTw')[k] = value; out.push(d);
   }
-  { const d = clone(FIX); d.items.find((i) => i.id === 'twMid').assessment.twLevel = value; out.push(d); }
   for (const k of ['key', 'name_zh', 'status', 'tier', 'items', 'raw', 'ms', 'error', 'degraded', 'truncated', 'staleDays', 'lastData']) {
     const d = clone(FIX); d.health[0][k] = value; d.health[0].name_zh = k === 'name_zh' ? value : ''; out.push(d);
   }
@@ -64,6 +63,18 @@ test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都
     for (const data of everyStringField(h.value)) {
       for (const v of VIEWS) assert.deepEqual(findProblems(page(v, data), OPTS), [], `${v} 值 ${JSON.stringify(h.value)}`);
     }
+  }
+});
+
+test('前提:暗網卡的惡意字串確實畫在暗網分頁上', () => {
+  const d = clone(FIX); d.items.find((i) => i.id === 'dwTw').title = '<b>x</b>';
+  assert.ok(textContent(page('dark', d)).includes('<b>x</b>'));
+});
+
+test('惡意的 twLevel 不會讓項目被當成臺灣相關', () => {
+  for (const h of hostile) {
+    const d = clone(FIX); d.items.find((i) => i.id === 'twMid').assessment.twLevel = h.value;
+    assert.ok(!page('tw', d).includes('data-id="twMid"'), JSON.stringify(h.value));
   }
 });
 
