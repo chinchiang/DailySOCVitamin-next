@@ -76,9 +76,22 @@ h1, h2, h3 { margin: 0; }
   border-radius: 999px; padding: 1px 8px; box-shadow: 0 0 10px rgba(255,45,85,.6);
 }
 .content { flex: 1; min-width: 0; }
+.nav-short { display: none; }                        /* 手機底部導覽才顯示短名稱 */
+.skip {
+  position: absolute; left: 12px; top: -48px; z-index: 100; padding: 8px 14px; border-radius: 8px;
+  background: var(--violet); color: #fff; font-weight: 700; text-decoration: none;
+}
+.skip:focus { top: 8px; }
+a:focus-visible, summary:focus-visible, button:focus-visible, main:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+main:focus { outline: none; }                         /* 跳到主內容時不畫大框;鍵盤 Tab 仍有 focus-visible */
+.lang-toggle {
+  position: absolute; top: 18px; right: 22px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; cursor: pointer;
+}
+.lang-toggle:hover { border-color: var(--violet); }
 .mobile-head { display: none; }
-.top { padding: 18px 22px 0; }
-.top h1 { font-size: 22px; }
+.top { position: relative; padding: 18px 22px 0; }
+.top h1 { font-size: 22px; padding-right: 90px; }      /* 右上角留給語言切換鈕 */
 .generated, .meta { color: var(--ink-2); font-size: 13px; margin: 2px 0; }
 main { padding: 14px 22px 32px; }
 main h2 { font-size: 17px; margin: 20px 0 10px; }
@@ -203,17 +216,24 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 
 /* ── ≤900px:黏性頁首 + 橫向分頁列(底部導覽留給第 27 張)── */
 @media (max-width: 900px) {
-  .layout { display: flex; flex-direction: column; }
-  .content { order: 2; width: 100%; }
+  /* 側欄 → 固定在底部的導覽列(AC-F12):5 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
+  .layout { display: block; padding-top: 52px; }
+  .content { width: 100%; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .side {
-    order: 1; position: sticky; top: 52px; z-index: 50; width: 100%; max-height: none; margin: 0; padding: 6px 8px;
-    flex: 0 0 auto; border-radius: 0; border-width: 0 0 1px; background: rgba(7, 11, 18, .97); backdrop-filter: blur(12px);
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; width: 100%; max-height: none; margin: 0;
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)); border-radius: 0; border-width: 1px 0 0;
+    background: rgba(7, 11, 18, .97); backdrop-filter: blur(12px);
   }
   .side-bust, .side-name { display: none; }
-  .side-nav { flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-  .side-nav::-webkit-scrollbar { display: none; }
-  .nav-item { flex: 0 0 auto; padding: 6px 10px; gap: 6px; font-size: 13px; }
-  .nav-icon { flex: 0 0 24px; height: 24px; font-size: 11px; }
+  .side-nav { flex-direction: row; gap: 2px; }
+  .nav-item {
+    position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 5px 2px; border-radius: 10px; font-size: 11px; text-align: center;
+  }
+  .nav-icon { flex: 0 0 auto; width: 26px; height: 26px; font-size: 11px; }
+  .nav-label { display: none; }
+  .nav-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-badge { position: absolute; top: 0; right: 4px; margin: 0; padding: 0 5px; font-size: 9.5px; }
   .mobile-head {
     display: flex; align-items: center; gap: 10px; position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 52px;
     padding: 0 12px; background: rgba(7, 11, 18, .97); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px);
@@ -221,10 +241,40 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   .mobile-head img { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(var(--violet-rgb),.55); }
   .mpt-icon { font-weight: 800; color: #a5b4fc; }
   .mpt-name { font-weight: 700; }
-  .layout { padding-top: 52px; }
   .top, main, .disclaimer { padding-left: 14px; padding-right: 14px; }
+  .lang-toggle { right: 14px; }
   .hero { min-height: 170px; }
   .hero-text { max-width: 70%; }
   .hero h2 { font-size: 22px; }
   .health table { min-width: 720px; }               /* 8 欄:窄螢幕橫向捲動,不把狀態擠成直排 */
+}
+
+/* 減少動態效果(F-10):目前沒有動畫,這條是防護,之後加了動畫也會被尊重 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* 列印與 PDF(AC-F11):淺色、隱藏導覽與裝飾、Admiralty 依據由 app.js 在列印前展開 */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff; --surface: #fff; --surface-2: #f3f5f9; --border: #c5ccd8; --grid: #d5dbe5;
+    --ink: #000; --ink-2: #222; --ink-3: #444;
+    --p0: #c1121f; --p1: #b45309; --p2: #8a6d00; --p3: #1d4ed8;
+    --conf-confirmed: #047857; --conf-credible: #8a6d00; --conf-unverified: #a21caf;
+    --ok: #047857; --err: #c1121f; --unc: #8a6d00;
+  }
+  html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
+  .side, .mobile-head, .lang-toggle, .retry, .scope, .skip, .hero-art, .deputy img, .more { display: none !important; }
+  .layout { display: block; max-width: none; padding: 0; }
+  .content { padding: 0; }
+  .hero, .tile, .card, .notice, .empty { background: #fff !important; box-shadow: none !important; }
+  .hero h2, .side-name { color: #000; -webkit-text-fill-color: #000; background: none; }
+  .hero-text { max-width: none; }
+  .card { break-inside: avoid; page-break-inside: avoid; }
+  .card h3 a { color: #000; }
+  a { color: #000; }
 }

@@ -1025,3 +1025,53 @@ test('start:列印前展開所有 Admiralty 晶片,列印後只關回原本關�
   win.ls.afterprint();                                          // 重複觸發不出錯、不亂關
   assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
 });
+
+// ── L9:CSS 結構(列印、減少動態效果、手機底部導覽、鍵盤焦點)──────────────────────
+const CSS = fs.readFileSync(path.join(ROOT, 'docs', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+function cssBlock(css, head) {
+  const i = css.indexOf(head);
+  if (i < 0) return '';
+  let depth = 0;
+  for (let j = css.indexOf('{', i); j < css.length; j++) {
+    if (css[j] === '{') depth++;
+    if (css[j] === '}' && --depth === 0) return css.slice(i, j + 1);
+  }
+  return '';
+}
+const ruleOf = (block, sel) => (block.match(new RegExp(`(^|[},\\s])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[,{][^}]*}`, 'm')) || [''])[0];
+
+test('CSS:尊重「減少動態效果」,關掉動畫、轉場與平滑捲動(F-10)', () => {
+  const b = cssBlock(CSS, '@media (prefers-reduced-motion: reduce)');
+  assert.ok(b, '缺 prefers-reduced-motion 區塊');
+  for (const decl of ['animation-duration', 'transition-duration', 'scroll-behavior: auto']) assert.ok(b.includes(decl), decl);
+});
+
+test('CSS:列印改淺色、隱藏導覽與裝飾、卡片不在中間斷頁(AC-F11)', () => {
+  const b = cssBlock(CSS, '@media print');
+  assert.ok(b, '缺 @media print 區塊');
+  assert.match(b, /color-scheme:\s*light/);
+  const hidden = b.match(/([^{}]+)\{[^}]*display:\s*none[^}]*\}/g) || [];
+  const sels = hidden.join(' ');
+  for (const sel of ['.side', '.mobile-head', '.lang-toggle', '.retry', '.scope', '.skip', '.hero-art', '.deputy img']) {
+    assert.ok(sels.includes(sel), `列印要隱藏 ${sel}`);
+  }
+  assert.match(b, /\.card[^{]*\{[^}]*break-inside:\s*avoid/);
+});
+
+test('CSS:≤900px 導覽固定在底部、顯示短名稱、內容預留 safe-area(AC-F12)', () => {
+  const b = cssBlock(CSS, '@media (max-width: 900px)');
+  assert.ok(b);
+  const side = ruleOf(b, '.side');
+  assert.match(side, /position:\s*fixed/);
+  assert.match(side, /bottom:\s*0/);
+  assert.match(ruleOf(b, '.nav-label'), /display:\s*none/);
+  assert.match(ruleOf(b, '.nav-short'), /display:\s*(block|inline|inline-block)/);
+  assert.match(b, /padding-bottom:\s*calc\([^)]*env\(safe-area-inset-bottom\)/);
+  assert.match(ruleOf(CSS, '.nav-short'), /display:\s*none/, '桌面不顯示短名稱');
+});
+
+test('CSS:連結、summary、按鈕都有 :focus-visible 外框;跳到主內容平時隱藏、聚焦時出現', () => {
+  for (const sel of ['a:focus-visible', 'summary:focus-visible', 'button:focus-visible']) assert.ok(CSS.includes(sel), sel);
+  assert.match(ruleOf(CSS, '.skip'), /position:\s*absolute/);
+  assert.ok(/\.skip:focus[^{]*\{[^}]*(left|top|transform)/.test(CSS), '聚焦時移到可見位置');
+});
