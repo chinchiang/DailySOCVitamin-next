@@ -543,7 +543,7 @@
       function sourcesLine(it) {
         var src = list(it.sources).filter(function (x) { return x && typeof x === 'object'; });
         var corr = it.corroboration;
-        var corrText = Number.isInteger(corr) && corr >= 2 ? s.corroboration + e(corr) : '';   // 單一來源的 1 不顯示
+        var corrText = Number.isInteger(corr) && corr >= 2 ? s.corroboration + e(corr) : '';   // 單一來源的 1 不顯示;2 與 admiralty.py 的佐證門檻(corroboration >= 2)同值
         if (!src.length) return '';
         return '<p class="sources">' + fmt(s.sourcesLbl, { n: src.length }) + src.map(function (x) {
           return '<a href="' + u(x.url) + '" target="_blank" rel="noopener noreferrer">' + e(x.name) + '</a>';
