@@ -710,17 +710,48 @@
     if (!win || !win.document || typeof win.fetch !== 'function') return;
     var target = win.document.getElementById('app');
     if (!target) return;
-    var duty = rotateDuty(safeStorage(win), Math.random);
+    var storage = safeStorage(win);
+    var duty = rotateDuty(storage, Math.random);
+    var lang = readLang(storage);
     var data = null;
-
     var failed = false;
+
+    // <html lang> 跟著介面語言,讀屏軟體才會用對的語音
+    function applyLang() {
+      var root = win.document.documentElement;
+      if (root) root.lang = lang === 'en' ? 'en' : 'zh-Hant-TW';
+    }
+
+    function on(sel, handler) {
+      var node = target.querySelector(sel);
+      if (node) node.addEventListener('click', handler);
+    }
 
     function render() {
       var view = route(win.location && win.location.hash);
-      target.innerHTML = failed ? renderer.renderError(STR.zh.loadError, view, duty) : renderer.renderShell(view, data, duty);
+      target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang) :
+        renderer.renderShell(view, data, duty, lang);
       hideBrokenImages(target);
-      var retry = target.querySelector('.retry');              // 只有錯誤畫面有重試鍵
-      if (retry) retry.addEventListener('click', load);
+      on('.retry', load);                                       // 只有錯誤畫面有重試鍵
+      on('.lang-toggle', toggleLang);
+      on('.skip', skipToMain);
+    }
+
+    // 切換語言:記住設定(拋例外就只是不記住)、hash 不動(分頁與暗網範圍保留)、捲動位置還原、不重抓資料
+    function toggleLang() {
+      var y = win.scrollY || 0;
+      lang = lang === 'en' ? 'zh' : 'en';
+      saveLang(storage, lang);
+      applyLang();
+      render();
+      if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
+    }
+
+    // 跳到主內容:用一般的 href="#view" 會觸發 hashchange 被當成未知分頁,所以攔下來改成移動焦點
+    function skipToMain(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      var main = target.querySelector('#view');
+      if (main && typeof main.focus === 'function') main.focus();
     }
 
     function load() {
@@ -740,6 +771,7 @@
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
     }
+    applyLang();
     load();
   }
 

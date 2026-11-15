@@ -932,3 +932,81 @@ test('renderShell:頁首資料時間以臺北時間到分鐘顯示;無法解析�
   assert.ok(t('zh', { generatedAt: 'garbage' }).includes('資料時間 —(臺北)'));
   assert.ok(!t('zh', { generatedAt: 'garbage' }).includes('garbage'));
 });
+
+// ── L7:語言切換與跳到主內容的整合 ─────────────────────────────────────────────────
+function fakeWinL7(fetchImpl, { hash = '', storage, localStorageThrows = false, scrollY = 0 } = {}) {
+  const ls = {};
+  const mk = () => ({ ls: {}, addEventListener(t, f) { this.ls[t] = f; }, focused: 0, focus() { this.focused += 1; } });
+  const parts = { '.retry': mk(), '.lang-toggle': mk(), '.skip': mk(), '#view': mk() };
+  const el = { innerHTML: '', querySelectorAll: () => [], querySelector: (sel) => parts[sel] || null };
+  const win = {
+    el, parts, ls, fetches: 0, scrollY, scrolls: [],
+    location: { hash },
+    document: { getElementById: (id) => (id === 'app' ? el : null), documentElement: { lang: 'zh-Hant-TW' } },
+    fetch: (...a) => { win.fetches += 1; return fetchImpl(...a); },
+    addEventListener: (t, f) => { ls[t] = f; },
+    scrollTo: (x, y) => { win.scrolls.push([x, y]); },
+  };
+  Object.defineProperty(win, 'localStorage', { get() { if (localStorageThrows) throw new Error('SecurityError'); return storage; } });
+  return win;
+}
+const click = (w, sel) => { const ev = { prevented: 0, preventDefault() { this.prevented += 1; } }; w.parts[sel].ls.click(ev); return ev; };
+
+test('start:依記住的語言繪製並設定 <html lang>;切換後寫入設定、保留分頁與暗網範圍、還原捲動位置', async () => {
+  const s = memStorage({ dsvnext_lang: 'en' });
+  const win = fakeWinL7(ok(FIX), { hash: '#dark-all', storage: s, scrollY: 480 });
+  app.start(win);
+  await tick();
+  assert.equal(win.document.documentElement.lang, 'en');
+  assert.ok(win.el.innerHTML.includes('Dark-web scope'));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  click(win, '.lang-toggle');
+  assert.equal(s.m.get('dsvnext_lang'), 'zh');
+  assert.equal(win.document.documentElement.lang, 'zh-Hant-TW');
+  assert.ok(win.el.innerHTML.includes('暗網範圍'));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit'], '暗網範圍仍是全部');
+  assert.equal(win.location.hash, '#dark-all');
+  assert.deepEqual(win.scrolls.at(-1), [0, 480], '捲動位置還原');
+  assert.equal(win.fetches, 1, '切換語言不重抓資料');
+  win.location.hash = '#tw';
+  win.ls.hashchange();
+  assert.ok(win.el.innerHTML.includes('臺灣相關('), '之後切分頁維持新語言');
+  click(win, '.lang-toggle');
+  assert.ok(win.el.innerHTML.includes('Taiwan-related ('), '可以再切回來');
+});
+
+test('start:localStorage 拋例外時預設中文,仍可切換語言(只是不記住)', async () => {
+  const win = fakeWinL7(ok(FIX), { localStorageThrows: true });
+  app.start(win);
+  await tick();
+  assert.equal(win.document.documentElement.lang, 'zh-Hant-TW');
+  click(win, '.lang-toggle');
+  assert.equal(win.document.documentElement.lang, 'en');
+  assert.ok(win.el.innerHTML.includes('Operations'));
+});
+
+test('start:錯誤畫面也能切換語言,重試鍵仍有效', async () => {
+  let first = true;
+  const win = fakeWinL7(() => (first ? (first = false, Promise.reject(new Error('x'))) : ok(FIX)()), { storage: memStorage() });
+  app.start(win);
+  await tick();
+  assert.ok(win.el.innerHTML.includes(app.STR.zh.loadError));
+  click(win, '.lang-toggle');
+  assert.ok(win.el.innerHTML.includes(app.STR.en.loadError));
+  assert.ok(win.el.innerHTML.includes(app.STR.en.retry));
+  win.parts['.retry'].ls.click();
+  await tick();
+  assert.ok(win.el.innerHTML.includes('Operations'), '重試成功後以目前語言繪製');
+});
+
+test('start:「跳到主內容」把焦點移到 <main>,不改 hash、不重繪', async () => {
+  const win = fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() });
+  app.start(win);
+  await tick();
+  const before = win.el.innerHTML;
+  const ev = click(win, '.skip');
+  assert.equal(ev.prevented, 1, '阻止預設的 hash 跳轉');
+  assert.equal(win.parts['#view'].focused, 1);
+  assert.equal(win.location.hash, '#p1');
+  assert.equal(win.el.innerHTML, before);
+});
