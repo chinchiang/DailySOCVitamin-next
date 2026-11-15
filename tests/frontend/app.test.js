@@ -10,7 +10,7 @@ const app = require('../../docs/app.js');
 const hostile = require('./fixtures/hostile.js');
 
 const OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding'] };
-const VIEWS = ['overview', 'p1', 'sources'];
+const VIEWS = app.VIEWS.map((v) => v.id);                       // 新分頁自動納入整頁安全測試
 const DUTY = { duty: app.ANALYSTS[2], deputy: app.ANALYSTS[3] };
 const LIVE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'data', 'latest.json'), 'utf8'));
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
@@ -18,7 +18,7 @@ const UNSAFE = app.createRenderer((v) => String(v == null ? '' : v), (v) => Stri
 const page = (view, data) => app.renderShell(view, data, DUTY);
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
-test('已提交的 docs/data/latest.json:三個分頁都安全;P0/P1 頁含每筆 P0/P1,來源頁含每個來源', () => {
+test('已提交的 docs/data/latest.json:每個分頁都安全;P0/P1 頁含每筆 P0/P1,來源頁含每個來源', () => {
   for (const v of VIEWS) assertSafeHtml(page(v, LIVE), OPTS);
   const p1 = page('p1', LIVE);
   const high = LIVE.items.filter((i) => i.priority === 'P0' || i.priority === 'P1');
@@ -41,6 +41,13 @@ function everyStringField(value) {
   for (const k of ['rel', 'relZh', 'cred', 'credZh']) { const d = clone(FIX); d.items[0].admiraltyBasis[k] = value; out.push(d); }
   for (const k of ['name', 'url']) { const d = clone(FIX); d.items[0].sources[0][k] = value; out.push(d); }
   { const d = clone(FIX); d.items[5].confirmationRetractions[0].retractedAt = value; out.push(d); }
+  { const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies[0].zh = value; out.push(d); }
+  for (const k of ['en', 'id']) {                                 // 缺 zh 時的退路欄位也會畫出
+    const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: value }]; out.push(d);
+  }
+  for (const k of ['title', 'url', 'summary']) {                  // 暗網卡會畫出的欄位(victimName 不畫,遮罩名稱在 title 裡)
+    const d = clone(FIX); d.items.find((i) => i.id === 'dwTw')[k] = value; out.push(d);
+  }
   for (const k of ['key', 'name_zh', 'status', 'tier', 'items', 'raw', 'ms', 'error', 'degraded', 'truncated', 'staleDays', 'lastData']) {
     const d = clone(FIX); d.health[0][k] = value; d.health[0].name_zh = k === 'name_zh' ? value : ''; out.push(d);
   }
@@ -50,11 +57,34 @@ function everyStringField(value) {
   return out;
 }
 
-test('跳脫:每個惡意字串放進每個資料欄位,三個分頁的輸出都安全', () => {
+test('VIEWS:整頁安全測試涵蓋所有分頁(前提)', () => {
+  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'dark', 'dark-all', 'sources']);
+});
+
+test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都安全', () => {
   for (const h of hostile) {
     for (const data of everyStringField(h.value)) {
       for (const v of VIEWS) assert.deepEqual(findProblems(page(v, data), OPTS), [], `${v} 值 ${JSON.stringify(h.value)}`);
     }
+  }
+});
+
+test('前提:暗網卡的惡意字串確實畫在暗網分頁上', () => {
+  const d = clone(FIX); d.items.find((i) => i.id === 'dwTw').title = '<b>x</b>';
+  assert.ok(textContent(page('dark', d)).includes('<b>x</b>'));
+});
+
+test('前提:監控名單的 en、id 退路確實畫在卡片上', () => {
+  for (const k of ['en', 'id']) {
+    const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: '<b>y</b>' }];
+    assert.ok(textContent(page('dark', d)).includes('監控名單:<b>y</b>'), k);
+  }
+});
+
+test('惡意的 twLevel 不會讓項目被當成臺灣相關', () => {
+  for (const h of hostile) {
+    const d = clone(FIX); d.items.find((i) => i.id === 'twMid').assessment.twLevel = h.value;
+    assert.ok(!page('tw', d).includes('data-id="twMid"'), JSON.stringify(h.value));
   }
 });
 

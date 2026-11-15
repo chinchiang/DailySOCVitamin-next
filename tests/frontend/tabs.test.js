@@ -9,8 +9,10 @@ test('route:已知分頁原樣回傳,其他一律回總覽', () => {
   assert.equal(app.route('#overview'), 'overview');
   assert.equal(app.route('#p1'), 'p1');
   assert.equal(app.route('#sources'), 'sources');
-  // `#tw`、`#dark` 屬第 26 張;加入後這兩個預期值要跟著改
-  for (const h of ['', '#', '#tw', '#dark', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
+  assert.equal(app.route('#tw'), 'tw');
+  assert.equal(app.route('#dark'), 'dark');
+  assert.equal(app.route('#dark-all'), 'dark-all');
+  for (const h of ['', '#', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
     assert.equal(app.route(h), 'overview', JSON.stringify(h));
   }
 });
@@ -293,8 +295,8 @@ const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
 const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
 
-test('renderView:三個分頁以固定資料繪製都安全、不空殼(AC-F02)', () => {
-  for (const v of ['overview', 'p1', 'sources']) {
+test('renderView:每個分頁以固定資料繪製都安全、不空殼(AC-F02)', () => {
+  for (const v of app.VIEWS.map((x) => x.id)) {
     const html = view(v);
     assertSafeHtml(html, VIEW_OPTS);
     assert.ok(textContent(html).trim().length > 50, v);
@@ -391,7 +393,7 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
   const html = shell('p1');
   assertSafeHtml(html, VIEW_OPTS);
   const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
-  assert.deepEqual(links, [['overview', false], ['p1', true], ['sources', false]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['dark', false], ['sources', false]]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /href="#p1" aria-current="page"/);
 });
@@ -578,4 +580,185 @@ test('app.js 在瀏覽器載入時(沒有 module)掛到全域並自動啟動', a
   await tick();
   assert.equal(typeof win.DailySOC.renderShell, 'function');
   assert.match(win.el.innerHTML, /<div class="layout">/);
+});
+
+// ── 第 26 張 T0:分頁自帶 render,renderView 只負責交給它 ─────────────────────────
+test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
+  for (const v of app.VIEWS) {
+    assert.equal(typeof v.render, 'function', v.id);
+    assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
+  }
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'dark', 'sources']);
+  assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
+});
+
+test('sortItems:P0→P3,未知優先序排最後;同級依日期新到舊、再依 id;不改動輸入', () => {
+  const items = [
+    { id: 'p3', priority: 'P3', date: '2026-11-14T00:00:00Z' },
+    { id: 'x', priority: 'P9', date: '2026-11-15T00:00:00Z' },
+    { id: 'p2', priority: 'P2', date: '2026-11-01T00:00:00Z' },
+    { id: 'p1b', priority: 'P1', date: '2026-11-10T00:00:00Z' },
+    { id: 'p1a', priority: 'P1', date: '2026-11-10T00:00:00Z' },
+    { id: 'p1new', priority: 'P1', date: '2026-11-12T00:00:00Z' },
+    { id: 'p0', priority: 'P0', date: '2026-01-01T00:00:00Z' },
+    { id: 'proto', priority: 'constructor', date: '2026-11-16T00:00:00Z' },
+  ];
+  const before = JSON.stringify(items);
+  assert.deepEqual(app.sortItems(items).map((i) => i.id), ['p0', 'p1new', 'p1a', 'p1b', 'p2', 'p3', 'proto', 'x']);
+  assert.equal(JSON.stringify(items), before);
+  for (const v of [undefined, null, {}, 'x']) assert.deepEqual(app.sortItems(v), []);
+  assert.deepEqual(app.sortItems([null, 5, 'a', { id: 'k', priority: 'P2' }]).map((i) => i.id), ['k']);
+});
+
+test('isTaiwan:assessment.twLevel 為「高」或「中」才算臺灣相關(第 26 張決議 1)', () => {
+  assert.equal(app.isTaiwan({ assessment: { twLevel: '高' } }), true);
+  assert.equal(app.isTaiwan({ assessment: { twLevel: '中' } }), true);
+  for (const lv of ['低', '無', '', 'high', ' 高', null, undefined, 3, ['高']]) {
+    assert.equal(app.isTaiwan({ assessment: { twLevel: lv } }), false, JSON.stringify(lv));
+  }
+  for (const it of [undefined, null, {}, { assessment: null }, { assessment: '高' }, { twLevel: '高' }, 'x']) {
+    assert.equal(app.isTaiwan(it), false, JSON.stringify(it));
+  }
+});
+
+test('darkItems:只取暗網項目;預設只留監控名單命中或臺灣相關,all 時全部;皆經排序(第 26 張決議 2)', () => {
+  const dw = (id, over) => ({ id, priority: 'P3', date: '2026-11-10T00:00:00Z', tags: ['darkweb', 'ransom'], matchedCompanies: [], assessment: { twLevel: '無' }, ...over });
+  const items = [
+    dw('plain'),
+    dw('hit', { matchedCompanies: [{ id: 'tsmc', zh: '台積電' }], date: '2026-11-09T00:00:00Z' }),
+    dw('tw', { assessment: { twLevel: '中' }, priority: 'P1' }),
+    dw('low', { assessment: { twLevel: '低' } }),
+    dw('emptyhit', { matchedCompanies: 'x' }),
+    { id: 'news', priority: 'P1', tags: ['leak'], matchedCompanies: [{ zh: '鴻海' }], assessment: { twLevel: '高' } },
+    { id: 'notags', priority: 'P0', matchedCompanies: [{ zh: '鴻海' }] },
+    null,
+  ];
+  assert.deepEqual(app.darkItems(items, false).map((i) => i.id), ['tw', 'hit']);
+  assert.deepEqual(app.darkItems(items, true).map((i) => i.id), ['tw', 'emptyhit', 'low', 'plain', 'hit']);
+  for (const v of [undefined, null, 'x', {}]) {
+    assert.deepEqual(app.darkItems(v, false), []);
+    assert.deepEqual(app.darkItems(v, true), []);
+  }
+  assert.deepEqual(app.darkItems([dw('t', { tags: 'darkweb' })], true), [], 'tags 不是陣列');
+});
+
+test('renderCard:命中監控名單時顯示一行公司名(zh,缺則 en、id);暗網受害者名稱照遮罩原樣(第 26 張決議 6)', () => {
+  const hit = card({ matchedCompanies: [{ id: 'tsmc', zh: '台積電', en: 'TSMC' }, { id: 'hh', en: 'Foxconn' }, { id: 'onlyid' }, null, 'x', { zh: '' }] });
+  assert.ok(hit.includes('<p class="watch">監控名單:台積電、Foxconn、onlyid</p>'));
+  for (const m of [undefined, [], 'x', [null, {}]]) assert.ok(!card({ matchedCompanies: m }).includes('class="watch"'), JSON.stringify(m));
+  const evil = card({ matchedCompanies: [{ zh: '<img src=x onerror=alert(1)>' }] });
+  assert.deepEqual(findProblems(evil, CARD_OPTS), []);
+  assert.ok(textContent(evil).includes('<img src=x onerror=alert(1)>'));
+  // 暗網卡:受害者名稱是遮罩字串,原樣顯示,不嘗試還原
+  const masked = card({ title: '[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site', victimName: '[受害者 已遮蔽#227510]', tags: ['darkweb'] });
+  assert.ok(textContent(masked).includes('[受害者 已遮蔽#227510] — 遭 lockbit5 勒索集團公布於 leak site'));
+});
+
+test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛盾與「低」不在其中;空狀態(第 26 張 T6)', () => {
+  const html = view('tw');
+  assertSafeHtml(html, VIEW_OPTS);
+  assert.deepEqual(cardIds(html), ['twHigh', 'twMid', 'dwTw', 'dwHit']);
+  assert.ok(textContent(html).includes('臺灣相關(4)'));
+  for (const id of ['twLow', 'conflict', 'dwPlain', 'fire0']) assert.ok(!html.includes(`data-id="${id}"`), id);
+  assert.ok(html.includes('監控名單:台積電'));
+  const empty = textContent(view('tw', { items: FIX.items.filter((i) => ['twLow', 'conflict', 'dwPlain', 'fire0'].includes(i.id)) }));
+  assert.ok(empty.includes('目前沒有臺灣相關情資'));
+  assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
+});
+
+test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
+  const rel = view('dark');
+  assertSafeHtml(rel, VIEW_OPTS);
+  assert.deepEqual(cardIds(rel), ['dwTw', 'dwHit']);
+  const all = view('dark-all');
+  assertSafeHtml(all, VIEW_OPTS);
+  assert.deepEqual(cardIds(all), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  assert.ok(rel.includes('<nav class="scope" aria-label="暗網範圍"><a class="scope-item active" href="#dark" aria-current="true">臺灣或監控名單相關(2)</a><a class="scope-item" href="#dark-all">全部(5)</a></nav>'));
+  assert.ok(all.includes('<a class="scope-item" href="#dark">臺灣或監控名單相關(2)</a><a class="scope-item active" href="#dark-all" aria-current="true">全部(5)</a>'));
+  for (const html of [rel, all]) assert.ok(textContent(html).includes('leak site 宣稱不代表事實'));
+  assert.ok(textContent(all).includes('[受害者 已遮蔽#ee33ff] — 遭 play 勒索集團公布於 leak site'), '遮罩原樣顯示');
+  assert.ok(rel.includes('監控名單:鴻海'));
+});
+
+test('renderView dark:沒有相關項目時顯示空狀態並附「看全部 N 筆」;完全沒有暗網項目時不附連結', () => {
+  const onlyPlain = { items: FIX.items.filter((i) => ['dwPlain', 'conflict'].includes(i.id)) };
+  const html = view('dark', onlyPlain);
+  assert.deepEqual(cardIds(html), []);
+  assert.ok(html.includes('<p class="empty">目前沒有臺灣或監控名單相關的暗網情資。<a href="#dark-all">看全部 2 筆</a></p>'));
+  for (const d of [{ items: [] }, {}]) {
+    for (const v of ['dark', 'dark-all']) {
+      const h = view(v, d);
+      assert.ok(h.includes('<p class="empty">目前沒有暗網情資</p>'), v);
+      assert.ok(!h.includes('看全部'), v);
+    }
+  }
+});
+
+test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#dark-all 不出現在導覽列(第 26 張 T8)', () => {
+  const html = shell('dark-all');
+  assertSafeHtml(html, VIEW_OPTS);
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page">/);
+  assert.ok(!html.includes('href="#dark-all" aria-current="page"'));
+  assert.ok(!/class="nav-item[^"]*" href="#dark-all"/.test(html), '#dark-all 不在導覽列');
+  assert.match(html, /<span class="mpt-icon" aria-hidden="true">DW<\/span><span class="mpt-name">暗網<\/span>/);
+  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page">/);
+  assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
+});
+
+test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 26 張 T9)', () => {
+  const html = view('overview');
+  assert.ok(html.includes('<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
+    '<li class="tile zone"><a href="#tw"><span>臺灣專區</span> <strong>4</strong></a></li>' +
+    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
+  const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
+  assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
+});
+
+test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班(第 26 張 T10)', async () => {
+  const win = fakeWin(ok(FIX), { hash: '#dark', storage: memStorage() });
+  app.start(win);
+  await tick();
+  const duty = bustOf(win.el.innerHTML);
+  assert.deepEqual(cardIds(win.el.innerHTML), ['dwTw', 'dwHit']);
+  win.location.hash = '#dark-all';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  assert.match(win.el.innerHTML, /href="#dark" aria-current="page"/);
+  win.location.hash = '#tw';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['twHigh', 'twMid', 'dwTw', 'dwHit']);
+  assert.equal(win.fetches, 1);
+  assert.equal(bustOf(win.el.innerHTML), duty);
+});
+
+test('未跳脫的版本:臺灣、暗網、暗網全部三頁的惡意字串都會被抓到(kit 注入的反向證明)', () => {
+  const bad = hostile.find((h) => /<script/i.test(h.value)).value;
+  const d = clone26(FIX);
+  for (const id of ['twMid', 'dwTw', 'dwPlain']) d.items.find((i) => i.id === id).title = bad;
+  for (const v of ['tw', 'dark', 'dark-all']) {
+    assert.notDeepEqual(findProblems(UNSAFE.renderView(v, d, DUTY), VIEW_OPTS), [], v);
+    assert.deepEqual(findProblems(app.renderView(v, d, DUTY), VIEW_OPTS), [], `${v}(安全版)`);
+  }
+});
+function clone26(v) { return JSON.parse(JSON.stringify(v)); }
+
+test('監控名單:「相關」判定與卡片顯示用同一套名稱;沒有可顯示名稱的元素不算命中', () => {
+  const dw = (id, m) => ({ id, priority: 'P3', tags: ['darkweb'], matchedCompanies: m, assessment: { twLevel: '無' } });
+  const items = [dw('junk', [null, {}, 'x', { zh: '' }]), dw('real', [null, { en: 'Foxconn' }])];
+  assert.deepEqual(app.darkItems(items, false).map((i) => i.id), ['real']);
+  assert.deepEqual(app.watchNames(items[1]), ['Foxconn']);
+  assert.deepEqual(app.watchNames(items[0]), []);
+  for (const it of [undefined, null, {}, { matchedCompanies: 'x' }]) assert.deepEqual(app.watchNames(it), []);
+  assert.ok(!card({ matchedCompanies: items[0].matchedCompanies }).includes('class="watch"'));
+});
+
+test('renderView tw:列表含暗網卡時上方顯示 leak site 提示,沒有就不顯示(第 26 張審查決定 A)', () => {
+  const withDark = view('tw');
+  assert.ok(withDark.startsWith('<p class="notice">'));
+  assert.ok(textContent(withDark).includes('leak site 宣稱不代表事實'));
+  const noDark = view('tw', { items: FIX.items.filter((i) => ['twHigh', 'twMid'].includes(i.id)) });
+  assert.ok(!noDark.includes('class="notice"'));
+  assert.ok(!view('tw', { items: [] }).includes('class="notice"'));
 });

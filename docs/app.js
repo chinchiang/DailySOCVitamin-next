@@ -38,12 +38,84 @@
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
-  // 本張的分頁;`tw`、`dark` 由第 26 張加入。未知或格式不符的 hash 一律回總覽。
+  // 分頁表(SPEC §9.1):每一筆自帶 render(k, data, duty),k 是 createRenderer 提供、已綁定跳脫函式的工具。
+  // 加分頁只要加一筆;第一筆是未知 hash 的預設分頁。`navAs` 表示不在導覽列出現、導覽時標示成哪個分頁。
   var VIEWS = [
-    { id: 'overview', icon: '⌂', label: '總覽' },
-    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true },
-    { id: 'sources', icon: '◎', label: '來源健康' }
+    { id: 'overview', icon: '⌂', label: '總覽', render: overviewView },
+    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true, render: p1View },
+    { id: 'tw', icon: '台', label: '臺灣專區', render: twView },
+    { id: 'dark', icon: 'DW', label: '暗網', render: function (kit, data) { return darkView(kit, data, false); } },
+    { id: 'dark-all', icon: 'DW', label: '暗網', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
+    { id: 'sources', icon: '◎', label: '來源健康', render: sourcesView }
   ];
+
+
+  function overviewView(kit, data, duty) {
+    var prio = kit.obj(data.prioCounts), conf = kit.obj(data.confCounts), fresh = kit.obj(data.newCounts), health = data.health;
+    var high = highRisk(data.items);
+    return kit.hero(duty) +
+      '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
+      kit.tile('p0', 'P0', prio.P0) + kit.tile('p1', 'P1', prio.P1) + kit.tile('p2', 'P2', prio.P2) + kit.tile('p3', 'P3', prio.P3) +
+      kit.tile('conf-confirmed', '已證實', conf.confirmed) + kit.tile('conf-credible', '可能', conf.credible) +
+      kit.tile('conf-unverified', '未核實', conf.unverified) + kit.tile('new', '本輪新增', fresh.total) +
+      kit.tile('ok', '正常', kit.countStatus(health, 'ok')) + kit.tile('err', '失敗', kit.countStatus(health, 'error')) +
+      kit.tile('unc', '未設定', kit.countStatus(health, 'unconfigured')) +
+      '</ul></section>' + zoneTiles(kit, data) + '<section class="latest"><h2>最新高風險</h2>' +
+      (high.length ? high.slice(0, OVERVIEW_TOP).map(kit.renderCard).join('') +
+        '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
+      '</section>';
+  }
+
+  // 分區磚(第 26 張決議 7):臺灣專區筆數、暗網「相關/全部」筆數,點了切到該分頁
+  function zoneTiles(kit, data) {
+    var zone = function (href, label, value) {
+      return '<li class="tile zone"><a href="' + href + '"><span>' + label + '</span> <strong>' + value + '</strong></a></li>';
+    };
+    return '<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
+      zone('#tw', '臺灣專區', twItems(data.items).length) +
+      zone('#dark', '暗網', '相關 ' + darkItems(data.items, false).length + '/全部 ' + darkItems(data.items, true).length) +
+      '</ul></section>';
+  }
+
+  function p1View(kit, data) {
+    var high = highRisk(data.items);
+    return '<p class="notice">' + STR.claimNotice + '</p>' + kit.prioSection(high, 'P0') + kit.prioSection(high, 'P1');
+  }
+
+  function twItems(items) {
+    return sortItems(items).filter(isTaiwan);
+  }
+
+  function twView(kit, data) {
+    var rows = twItems(data.items);
+    var hasClaims = rows.some(isDarkweb);                       // 含暗網宣稱時也要 leak site 提示
+    return (hasClaims ? '<p class="notice">' + STR.claimNotice + '</p>' : '') + '<section class="tw-list"><h2>臺灣相關(' + rows.length + ')</h2>' +
+      (rows.length ? rows.map(kit.renderCard).join('') : '<p class="empty">目前沒有臺灣相關情資</p>') + '</section>';
+  }
+
+  // 暗網分頁(§6.12):預設只列臺灣或監控名單相關,#dark-all 列全部;以連結切換,可分享、重新整理也保留
+  function scopeLink(href, label, on) {
+    return '<a class="scope-item' + (on ? ' active' : '') + '" href="' + href + '"' + (on ? ' aria-current="true"' : '') + '>' +
+      label + '</a>';
+  }
+
+  function darkView(kit, data, all) {
+    var related = darkItems(data.items, false), every = darkItems(data.items, true), rows = all ? every : related;
+    var empty = !every.length ? '<p class="empty">目前沒有暗網情資</p>' :
+      '<p class="empty">目前沒有臺灣或監控名單相關的暗網情資。<a href="#dark-all">看全部 ' + every.length + ' 筆</a></p>';
+    return '<p class="notice">' + STR.claimNotice + '</p><nav class="scope" aria-label="暗網範圍">' +
+      scopeLink('#dark', '臺灣或監控名單相關(' + related.length + ')', !all) + scopeLink('#dark-all', '全部(' + every.length + ')', all) +
+      '</nav><section class="dark-list">' + (rows.length ? rows.map(kit.renderCard).join('') : empty) + '</section>';
+  }
+
+  function sourcesView(kit, data) {
+    var rows = kit.list(data.health);
+    return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
+      '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
+      '<th>備註</th></tr></thead><tbody>' + rows.map(kit.sourceRow).join('') + '</tbody></table>' :
+      '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
+      '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
+  }
   var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
 
   function viewOf(id) {
@@ -55,27 +127,60 @@
     return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
   }
 
-  // P0/P1 列表的排序(第 25 張決議):P0 → P1;同級依日期新到舊;同時刻依 id。
   // 日期先解析成時間再比(實際資料有的帶微秒、時區也可能不同);解析不了的排在同級最後。
-  // 「待驗證」不降級、也不另外前移。不改動輸入。
-  var HIGH_RISK_RANK = { P0: 0, P1: 1 };
+  var PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+
+  function rankOf(item) {
+    var r = own(PRIORITY_RANK, item.priority);
+    return r === undefined ? 4 : r;                            // 未知優先序排最後
+  }
 
   function timeOf(item) {
     var t = Date.parse(item.date);
     return isNaN(t) ? -Infinity : t;
   }
 
-  function highRisk(items) {
+  // 清單排序(第 25、26 張決議):P0 → P3;同級依日期新到舊;同時刻依 id。略過非物件,不改動輸入。
+  function sortItems(items) {
     if (!Array.isArray(items)) return [];
-    return items.filter(function (it) {
-      return it && typeof it === 'object' && own(HIGH_RISK_RANK, it.priority) !== undefined;
-    }).sort(function (x, y) {
-      var r = HIGH_RISK_RANK[x.priority] - HIGH_RISK_RANK[y.priority];
+    return items.filter(function (it) { return it && typeof it === 'object'; }).sort(function (x, y) {
+      var r = rankOf(x) - rankOf(y);
       if (r) return r;
       var tx = timeOf(x), ty = timeOf(y);
       if (tx !== ty) return tx < ty ? 1 : -1;
       var ix = String(x.id), iy = String(y.id);
       return ix < iy ? -1 : ix > iy ? 1 : 0;
+    });
+  }
+
+  // P0/P1 清單;「待驗證」不降級、也不另外前移。
+  function highRisk(items) {
+    return sortItems(items).filter(function (it) { return rankOf(it) <= 1; });
+  }
+
+  // 臺灣相關(第 26 張決議 1):依後端算好的 assessment.twLevel(SPEC §6.7),「高」或「中」才算。
+  // 「低」是 twcert_news 轉載或只有產業別(AC-R21);國別矛盾的項目 twLevel 為「無」,自然排除。
+  function isTaiwan(item) {
+    var level = item && item.assessment && item.assessment.twLevel;
+    return level === '高' || level === '中';                    // 嚴格比對:陣列、數字等不會被轉成字串而誤判
+  }
+
+  // 監控名單命中的公司名(zh,缺則 en、id)。「相關」判定與卡片顯示共用,兩邊不會不一致。
+  function watchNames(item) {
+    var m = item && item.matchedCompanies;
+    return (Array.isArray(m) ? m : []).map(function (c) {
+      return c && (c.zh || c.en || c.id);                      // 非物件讀不到這些欄位,下一步濾掉
+    }).filter(function (n) { return n; });
+  }
+
+  function isDarkweb(item) {
+    return Array.isArray(item.tags) && item.tags.indexOf('darkweb') >= 0;
+  }
+
+  // 暗網分頁(§6.12、第 26 張決議 2):只取 darkweb 項目;預設只留監控名單命中或臺灣相關,all 時全部。
+  function darkItems(items, all) {
+    return sortItems(items).filter(function (it) {
+      return isDarkweb(it) && (all || watchNames(it).length > 0 || isTaiwan(it));
     });
   }
 
@@ -146,7 +251,7 @@
   var STR = {
     heroTitle: '敵先我知，敵動我防',
     heroDesc: '七層 OSINT 來源 · P0–P3 雙軌決策 · 暗網雙聚合器監測',
-    p1Notice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
+    claimNotice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
     admiralty: '每張卡的 Admiralty 晶片由兩軸組成:字母 A–F 是來源可靠度,數字 1–6 是資訊可信度;' +
       '滑鼠移到晶片上,或點開晶片,可看這張卡兩軸的書面依據。',
     disclaimer: '免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。'
@@ -202,6 +307,12 @@
       return parts.length ? '<p class="action">' + parts.join(' · ') + '</p>' : '';
     }
 
+    // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
+    function watchLine(it) {
+      var names = watchNames(it);
+      return names.length ? '<p class="watch">監控名單:' + names.map(e).join('、') + '</p>' : '';
+    }
+
     function retractionLine(it) {
       var r = list(it.confirmationRetractions);
       if (!r.length) return '';
@@ -221,7 +332,7 @@
         ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
         '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
         '</span>' + conf.label + '</span> ' + admiraltyChip(it) + ' · 日期 ' + e(taipeiDate(it.date)) + '</div>' +
-        '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+        watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
         '</article>';
     }
 
@@ -256,31 +367,10 @@
         '副值班 ' + e(deputy.name) + '</span></div></section>';
     }
 
-    function overview(data, duty) {
-      var prio = obj(data.prioCounts), conf = obj(data.confCounts), fresh = obj(data.newCounts), health = data.health;
-      var high = highRisk(data.items);
-      return hero(duty) +
-        '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
-        tile('p0', 'P0', prio.P0) + tile('p1', 'P1', prio.P1) + tile('p2', 'P2', prio.P2) + tile('p3', 'P3', prio.P3) +
-        tile('conf-confirmed', '已證實', conf.confirmed) + tile('conf-credible', '可能', conf.credible) +
-        tile('conf-unverified', '未核實', conf.unverified) + tile('new', '本輪新增', fresh.total) +
-        tile('ok', '正常', countStatus(health, 'ok')) + tile('err', '失敗', countStatus(health, 'error')) +
-        tile('unc', '未設定', countStatus(health, 'unconfigured')) +
-        '</ul></section><section class="latest"><h2>最新高風險</h2>' +
-        (high.length ? high.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
-          '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
-        '</section>';
-    }
-
     function prioSection(items, prio) {
       var rows = items.filter(function (it) { return it.priority === prio; });
       return '<section class="prio-list"><h2>' + prio + '(' + rows.length + ')</h2>' +
         (rows.length ? rows.map(renderCard).join('') : '<p class="empty">目前沒有 ' + prio + ' 情資</p>') + '</section>';
-    }
-
-    function p1View(data) {
-      var high = highRisk(data.items);
-      return '<p class="notice">' + STR.p1Notice + '</p>' + prioSection(high, 'P0') + prioSection(high, 'P1');
     }
 
     function sourceRow(h) {
@@ -294,20 +384,12 @@
         orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
     }
 
-    function sourcesView(data) {
-      var rows = list(data.health);
-      return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
-        '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
-        '<th>備註</th></tr></thead><tbody>' + rows.map(sourceRow).join('') + '</tbody></table>' :
-        '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
-        '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
-    }
+    // 分頁本體掛在 VIEWS 上;這裡提供已綁定跳脫函式的工具,未跳脫的 renderer 也就畫出未跳脫的分頁(測試有牙齒)
+    var kit = { e: e, u: u, list: list, obj: obj, orDash: orDash, renderCard: renderCard, tile: tile,
+      countStatus: countStatus, hero: hero, prioSection: prioSection, sourceRow: sourceRow };
 
     function renderView(viewId, data, duty) {
-      data = obj(data);
-      if (viewId === 'p1') return p1View(data);
-      if (viewId === 'sources') return sourcesView(data);
-      return overview(data, duty);
+      return viewOf(viewId).render(kit, obj(data), duty);
     }
 
     // ── 外框(第 25 張 S7):側欄、手機頁首、資料時間、頁尾免責聲明(F-14)──
@@ -324,7 +406,8 @@
       return '<div class="layout"><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
         '<p class="side-name">值班 ' + e(onDuty.name) +
         '</p><nav class="side-nav" aria-label="分頁導覽">' +
-        VIEWS.map(function (v) { return navItem(v, current.id, badge); }).join('') + '</nav></aside>' +
+        VIEWS.filter(function (v) { return !v.navAs; }).map(function (v) { return navItem(v, current.navAs || current.id, badge); })
+          .join('') + '</nav></aside>' +
         '<div class="content"><header class="mobile-head">' + mascotImg(onDuty, 'avatar', {}) +
         '<span class="mpt-icon" aria-hidden="true">' + current.icon +
         '</span><span class="mpt-name">' + current.label + '</span></header>' +
@@ -348,7 +431,7 @@
         function () { return '<p class="empty">資料載入失敗</p>'; });
     }
 
-    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell };
+    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell, kit: kit };
   }
 
   var renderer = createRenderer(esc, safeUrl);
@@ -406,8 +489,8 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, VIEWS: VIEWS, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };
