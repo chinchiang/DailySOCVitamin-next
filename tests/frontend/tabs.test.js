@@ -1010,3 +1010,18 @@ test('start:「跳到主內容」把焦點移到 <main>,不改 hash、不重繪'
   assert.equal(win.location.hash, '#p1');
   assert.equal(win.el.innerHTML, before);
 });
+
+test('start:列印前展開所有 Admiralty 晶片,列印後只關回原本關著的(AC-F11)', async () => {
+  const chips = [{ open: false }, { open: true }, { open: false }];
+  const win = fakeWinL7(ok(FIX), { storage: memStorage() });
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? chips : []);
+  app.start(win);
+  await tick();
+  assert.equal(typeof win.ls.beforeprint, 'function');
+  win.ls.beforeprint();
+  assert.deepEqual(chips.map((c) => c.open), [true, true, true]);
+  win.ls.afterprint();
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+  win.ls.afterprint();                                          // 重複觸發不出錯、不亂關
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+});

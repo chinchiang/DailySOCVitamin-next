@@ -771,6 +771,21 @@
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
     }
+    // 列印(AC-F11):Admiralty 依據收在 <details> 裡,列印前全部展開,列印後只關回原本關著的
+    var openedForPrint = [];
+    function beforePrint() {
+      openedForPrint = Array.prototype.filter.call(target.querySelectorAll('details.adm'), function (d) { return !d.open; });
+      openedForPrint.forEach(function (d) { d.open = true; });
+    }
+    function afterPrint() {
+      openedForPrint.forEach(function (d) { d.open = false; });
+      openedForPrint = [];
+    }
+
+    if (typeof win.addEventListener === 'function') {
+      win.addEventListener('beforeprint', beforePrint);
+      win.addEventListener('afterprint', afterPrint);
+    }
     applyLang();
     load();
   }
