@@ -272,3 +272,85 @@ test('renderCard:未跳脫的版本會讓同一組斷言失敗(測試有牙齒)'
   assert.notDeepEqual(findProblems(UNSAFE.renderCard(cardItem({ title: bad })), CARD_OPTS), []);
   assert.notDeepEqual(findProblems(UNSAFE.renderCard(cardItem({ url: 'javascript:alert(1)' })), CARD_OPTS), []);
 });
+
+// ── S6 分頁內容 ────────────────────────────────────────────────────────────
+const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
+const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding'] };
+const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
+const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
+const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
+
+test('renderView:三個分頁以固定資料繪製都安全、不空殼(AC-F02)', () => {
+  for (const v of ['overview', 'p1', 'sources']) {
+    const html = view(v);
+    assertSafeHtml(html, VIEW_OPTS);
+    assert.ok(textContent(html).trim().length > 50, v);
+  }
+});
+
+test('renderView overview:hero 用主值班圖,副值班 avatar 為裝飾', () => {
+  const html = view('overview');
+  assert.ok(html.includes('<img class="hero-art" src="assets/sindy-hero.webp" alt="SINDY" width="360" height="588" decoding="async">'));
+  assert.ok(html.includes('<img src="assets/neon-avatar.webp" alt="" width="200" height="200" loading="lazy" decoding="async">'));
+  const text = textContent(html);
+  for (const s of ['AI SOC ANALYST · SINDY', '副值班 NEON']) assert.ok(text.includes(s), s);
+});
+
+test('renderView overview:營運概況磚', () => {
+  const text = textContent(view('overview'));
+  for (const s of ['P0 2', 'P1 5', 'P3 1', '已證實 2', '可能 4', '未核實 2', '本輪新增 3', '正常 3', '失敗 1', '未設定 1']) assert.ok(text.includes(s), s);
+  const empty = textContent(view('overview', { items: [], health: [] }));
+  for (const s of ['P0 0', '已證實 0', '本輪新增 0', '正常 0']) assert.ok(empty.includes(s), s);
+});
+
+test('renderView overview:最新高風險取排序後前 5 筆,並連到 #p1', () => {
+  const html = view('overview');
+  assert.deepEqual(cardIds(html), ['fire0', 'pend0', 'p1new', 'p1a', 'p1b']);
+  assert.match(html, /<a class="more" href="#p1">看全部 7 筆<\/a>/);
+  const none = view('overview', { items: [FIX.items[7]] });
+  assert.deepEqual(cardIds(none), []);
+  assert.ok(textContent(none).includes('目前沒有 P0 或 P1 情資'));
+  assert.ok(!none.includes('class="more"'));
+});
+
+test('renderView p1:P0、P1 分區,各自排序;沒有 P0 時顯示空狀態;列表上方有免責提示', () => {
+  const html = view('p1');
+  assert.deepEqual(cardIds(html), ['fire0', 'pend0', 'p1new', 'p1a', 'p1b', 'retr1', 'p1old']);
+  const text = textContent(html);
+  assert.ok(text.includes('P0(2)') && text.includes('P1(5)'));
+  assert.ok(text.includes('leak site 宣稱不代表事實'));
+  const noP0 = textContent(view('p1', { items: FIX.items.filter((i) => i.priority !== 'P0') }));
+  assert.ok(noP0.includes('目前沒有 P0 情資'));
+  assert.ok(textContent(view('p1', { items: [] })).includes('目前沒有 P1 情資'));
+});
+
+test('renderView sources:健康表如實顯示各狀態、截斷、過期與衍生列', () => {
+  const html = view('sources');
+  const text = textContent(html);
+  for (const s of ['來源 ok_src', '正常', '失敗', 'AllUrlsFailed: 連線失敗', '未設定', '尚未實作介接(M4)', '衍生',
+    '截斷 300 筆', '已 4 天無新資料', 'mystery', '2026-11-14']) assert.ok(text.includes(s), s);
+  for (const [cls, n] of [['ok', 3], ['err', 1], ['unc', 1], ['der', 1], ['unk', 1]]) {
+    assert.equal((html.match(new RegExp(`class="status ${cls}"`, 'g')) || []).length, n, cls);
+  }
+  assert.ok(text.includes('Admiralty'));
+  const empty = textContent(view('sources', { health: [] }));
+  assert.ok(empty.includes('本輪沒有來源健康資料'));
+});
+
+test('renderView:未知分頁當總覽;資料形狀異常不丟例外', () => {
+  assert.equal(app.renderView('nope', FIX, DUTY), view('overview'));
+  for (const d of [null, {}, { items: 'x', health: 5, prioCounts: 'x', confCounts: null, newCounts: [] }]) {
+    for (const v of ['overview', 'p1', 'sources']) assertSafeHtml(app.renderView(v, d, DUTY), VIEW_OPTS);
+  }
+});
+
+test('renderView:已提交的 docs/data/latest.json 三個分頁都能繪製且安全', () => {
+  const live = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'data', 'latest.json'), 'utf8'));
+  for (const v of ['overview', 'p1', 'sources']) assertSafeHtml(app.renderView(v, live, DUTY), VIEW_OPTS);
+});
+
+test('renderView:未跳脫的版本會讓同一組斷言失敗', () => {
+  const bad = hostile.find((h) => /<script/i.test(h.value)).value;
+  const d = { ...FIX, health: [{ ...FIX.health[0], name_zh: bad }] };
+  assert.notDeepEqual(findProblems(UNSAFE.renderView('sources', d, DUTY), VIEW_OPTS), []);
+});
