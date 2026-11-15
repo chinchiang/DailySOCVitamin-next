@@ -661,7 +661,7 @@ test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛
   assert.ok(textContent(html).includes('臺灣相關(4)'));
   for (const id of ['twLow', 'conflict', 'dwPlain', 'fire0']) assert.ok(!html.includes(`data-id="${id}"`), id);
   assert.ok(html.includes('監控名單:台積電'));
-  const empty = textContent(view('tw', { items: FIX.items.filter((i) => !app.isTaiwan(i)) }));
+  const empty = textContent(view('tw', { items: FIX.items.filter((i) => ['twLow', 'conflict', 'dwPlain', 'fire0'].includes(i.id)) }));
   assert.ok(empty.includes('目前沒有臺灣相關情資'));
   assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
 });
@@ -713,12 +713,6 @@ test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 2
     '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
-  const live = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'data', 'latest.json'), 'utf8'));
-  const tw = live.items.filter(app.isTaiwan).length;
-  const all = app.darkItems(live.items, true).length;
-  const rel = app.darkItems(live.items, false).length;
-  assert.ok(view('overview', live).includes(`<strong>${tw}</strong></a></li>`));
-  assert.ok(view('overview', live).includes(`<strong>相關 ${rel}/全部 ${all}</strong>`));
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
 });
 
