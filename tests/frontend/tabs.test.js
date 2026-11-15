@@ -855,3 +855,41 @@ test('watchNames(item, lang):en 時取 en→zh→id,zh 時取 zh→en→id', () 
   assert.deepEqual(app.watchNames(it, 'en'), ['A', '乙', 'C', 'd']);
   assert.deepEqual(app.watchNames(it), ['甲', '乙', 'C', 'd']);
 });
+
+// ── L5:英文版沒有漏翻 ──────────────────────────────────────────────────────────
+const CJK = /[　-〿一-鿿＀-￯]/;
+// 資料裡的中文字串換成 ASCII,只留判定用的資料值(twLevel);這樣英文版畫面出現中文就一定是介面漏翻
+function asciiData(v, key) {
+  if (typeof v === 'string') return key === 'twLevel' || !CJK.test(v) ? v : `x-${key}`;
+  if (Array.isArray(v)) return v.map((x) => asciiData(x, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asciiData(x, k)]));
+  return v;
+}
+
+test('STR.en:沒有任何中文字元;STR.zh 每個值都有中文(避免漏翻成英文佔位)', () => {
+  for (const [k, v] of Object.entries(app.STR.en)) assert.ok(!CJK.test(v), `en.${k}: ${v}`);
+  for (const [k, v] of Object.entries(app.STR.zh)) assert.ok(CJK.test(v), `zh.${k}: ${v}`);
+});
+
+test('英文版:每個分頁、外框與錯誤畫面以 ASCII 資料繪製時,整頁沒有中文(F-6)', () => {
+  const data = asciiData(FIX);
+  assert.ok(!CJK.test(JSON.stringify(data).replace(/"twLevel":"[^"]*"/g, '')), '前提:資料已無中文');
+  for (const v of app.VIEWS.map((x) => x.id)) {
+    const html = app.renderShell(v, data, DUTY, 'en');
+    assertSafeHtml(html, VIEW_OPTS);
+    const hit = textContent(html).match(new RegExp(CJK.source + '+', 'g'));
+    assert.equal(hit, null, `${v}: ${hit}`);
+    assert.ok(!CJK.test(html.replace(/>[^<]*</g, '><')), `${v}:屬性裡也不能有中文`);
+  }
+  const err = app.renderError('Could not load', 'dark', DUTY, 'en');
+  assert.ok(!CJK.test(err), '錯誤畫面');
+});
+
+test('英文版:健康表來源名稱用 name_en(缺則 name_zh、key),備註照資料原文(F-6:備註僅中文)', () => {
+  const d = { health: [{ key: 'k1', name_zh: '甲來源', name_en: 'Source A', status: 'error', error: '連線失敗' },
+    { key: 'k2', name_zh: '乙來源', status: 'ok' }, { key: 'k3', status: 'ok' }] };
+  const text = textContent(app.renderView('sources', d, DUTY, 'en'));
+  for (const sub of ['Source A', '乙來源', 'k3', '連線失敗']) assert.ok(text.includes(sub), sub);
+  assert.ok(!text.includes('甲來源'));
+  assert.ok(textContent(app.renderView('sources', d, DUTY)).includes('甲來源'), '中文版照舊用 name_zh');
+});

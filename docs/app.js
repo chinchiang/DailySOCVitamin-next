@@ -346,9 +346,87 @@
       pending: '待驗證',
       fireLabel: '已獨立確認的勒索事件',
       dateLbl: ' · 日期 '
+    },
+    en: {
+      siteTitle: 'Taiwan Cyber Threat Intelligence',
+      heroTitle: 'Know first. Defend on contact.',
+      heroDesc: 'Seven OSINT source tiers · P0–P3 dual-track triage · Two dark-web aggregators',
+      claimNotice: 'Note: leak-site claims are not facts; items marked "Pending verification" must not directly trigger ' +
+        'response actions before they are verified.',
+      admiralty: 'Each card has an Admiralty chip with two axes: the letter A–F is source reliability and the digit 1–6 is ' +
+        'information credibility. Hover over the chip or open it to see the written basis for both axes.',
+      disclaimer: 'Disclaimer: leak-site claims are not facts; unverified intelligence must not directly trigger response actions.',
+      viewOverview: 'Overview',
+      viewP1: 'P0/P1 intel',
+      viewTw: 'Taiwan',
+      viewDark: 'Dark web',
+      viewSources: 'Source health',
+      iconTw: 'TW',
+      navLabel: 'Tab navigation',
+      onDuty: 'On duty ',
+      deputy: 'Deputy ',
+      badgeLabel: '{n} P0/P1 items',
+      dataTime: 'Data as of (Taipei): ',
+      rulesVersion: 'Rules version ',
+      kevTotal: ' · KEV catalog: {n} entries',
+      retry: 'Retry',
+      loadFailed: 'Data failed to load',
+      loadError: 'Could not load data. Please try again later.',
+      opsTitle: 'Operations',
+      confConfirmed: 'Confirmed',
+      confCredible: 'Probable',
+      confUnverified: 'Unverified',
+      confUnknown: 'Confidence unknown',
+      newThisRound: 'New this run',
+      statusOk: 'OK',
+      statusError: 'Error',
+      statusUnconfigured: 'Not configured',
+      statusDerived: 'Derived',
+      latestTitle: 'Latest high-risk',
+      moreAll: 'View all {n}',
+      emptyHigh: 'No P0 or P1 intel right now',
+      emptyPrio: 'No {prio} intel right now',
+      zonesTitle: 'Zones',
+      zoneDarkValue: 'Relevant {rel} / All {all}',
+      twTitle: 'Taiwan-related ({n})',
+      emptyTw: 'No Taiwan-related intel right now',
+      darkScopeLabel: 'Dark-web scope',
+      darkScopeRelated: 'Taiwan / watchlist ({n})',
+      darkScopeAll: 'All ({n})',
+      emptyDarkNone: 'No dark-web intel right now',
+      emptyDarkRelated: 'No Taiwan- or watchlist-related dark-web intel right now. ',
+      healthTitle: 'Source health',
+      thSource: 'Source',
+      thTier: 'Tier',
+      thStatus: 'Status',
+      thItems: 'Kept',
+      thRaw: 'Raw',
+      thMs: 'ms',
+      thLast: 'Last new data',
+      thNotes: 'Notes',
+      emptyHealth: 'No source health data this run',
+      admiraltyTitle: 'Admiralty rating',
+      truncated: 'Truncated {n}',
+      stale: 'No new data for {n} days',
+      kevRansomKnown: 'Known ransomware use',
+      unknown: 'Unknown',
+      kevAssets: 'Asset ',
+      kevRansom: ' · Ransomware use: ',
+      kevDue: ' · Due ',
+      kevAction: 'Required action: ',
+      admRel: 'Source reliability ',
+      admCred: 'Information credibility ',
+      corroboration: ' · Corroboration ',
+      sourcesLbl: 'Sources {n}: ',
+      listSep: ', ',
+      actionLbl: 'Action ',
+      watchLbl: 'Watchlist: ',
+      retractedLbl: 'Confirmation retracted ({dates})',
+      pending: 'Pending verification',
+      fireLabel: 'Independently confirmed ransomware incident',
+      dateLbl: ' · Date '
     }
   };
-  STR.en = Object.assign({}, STR.zh);                          // 第 27 張 L5 前的佔位:換成英文後刪除這行
 
   // 語言設定(F-6、F-11):存在 localStorage;鍵名和舊站不同(兩站同 origin)。不合法或存取拋例外時一律中文。
   var LANG_KEY = 'dsvnext_lang';
@@ -514,7 +592,8 @@
         var notes = [h.error, h.degraded].filter(function (x) { return x; }).map(e);
         if (num(h.truncated) > 0) notes.push(fmt(s.truncated, { n: e(h.truncated) }));
         if (num(h.staleDays) > 0) notes.push(fmt(s.stale, { n: e(h.staleDays) }));
-        return '<tr><td>' + orDash(h.name_zh || h.key) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
+        var name = lang === 'en' ? h.name_en || h.name_zh || h.key : h.name_zh || h.key;   // 備註照資料原文(F-6)
+        return '<tr><td>' + orDash(name) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
           (statusKey ? s[statusKey] : orDash(h.status)) + '</td><td>' + orDash(h.items) + '</td><td>' + orDash(h.raw) + '</td><td>' +
           orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
       }
