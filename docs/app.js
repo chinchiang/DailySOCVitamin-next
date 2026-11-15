@@ -38,79 +38,377 @@
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
+  // 本張的分頁;`tw`、`dark` 由第 26 張加入。未知或格式不符的 hash 一律回總覽。
+  var VIEWS = [
+    { id: 'overview', icon: '⌂', label: '總覽' },
+    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true },
+    { id: 'sources', icon: '◎', label: '來源健康' }
+  ];
+  var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
+
+  function viewOf(id) {
+    return VIEWS[Math.max(0, VIEW_IDS.indexOf(id))];
+  }
+
+  function route(hash) {
+    var id = typeof hash === 'string' && hash.charAt(0) === '#' ? hash.slice(1) : '';
+    return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
+  }
+
+  // P0/P1 列表的排序(第 25 張決議):P0 → P1;同級依日期新到舊;同時刻依 id。
+  // 日期先解析成時間再比(實際資料有的帶微秒、時區也可能不同);解析不了的排在同級最後。
+  // 「待驗證」不降級、也不另外前移。不改動輸入。
+  var HIGH_RISK_RANK = { P0: 0, P1: 1 };
+
+  function timeOf(item) {
+    var t = Date.parse(item.date);
+    return isNaN(t) ? -Infinity : t;
+  }
+
+  function highRisk(items) {
+    if (!Array.isArray(items)) return [];
+    return items.filter(function (it) {
+      return it && typeof it === 'object' && own(HIGH_RISK_RANK, it.priority) !== undefined;
+    }).sort(function (x, y) {
+      var r = HIGH_RISK_RANK[x.priority] - HIGH_RISK_RANK[y.priority];
+      if (r) return r;
+      var tx = timeOf(x), ty = timeOf(y);
+      if (tx !== ty) return tx < ty ? 1 : -1;
+      var ix = String(x.id), iy = String(y.id);
+      return ix < iy ? -1 : ix > iy ? 1 : 0;
+    });
+  }
+
+  // 🔥 只用於已獨立確認的 P0 勒索事件(F-8)。「勒索事件」看 `ransom` 標籤,不看 `claimGroup`(第 25 張決議)。
+  function isFire(item) {
+    return !!item && item.priority === 'P0' && item.independentConfirmation === true &&
+      Array.isArray(item.tags) && item.tags.indexOf('ransom') >= 0;
+  }
+
+  // 值班分析師(吉祥物)輪值(F-13、AC-F13):每次載入換下一位,首次造訪隨機起點,副值班是輪值序的下一位。
+  // 純屬裝飾。鍵名和舊站不同:兩站同在 chinchiang.github.io 這個 origin,共用 localStorage。
+  // 紀錄格式不符或越界時視同首訪;儲存空間不存在或存取拋例外時照常運作(AC-F07)。
+  var ANALYSTS = ['sindy', 'neon', 'vita', 'anita', 'ruby', 'yumi', 'elisa'].map(function (id) {
+    return { id: id, name: id.toUpperCase() };
+  });
+  var DUTY_KEY = 'dsvnext_duty_idx';
+  // 三種吉祥物圖的 [寬, 高];tests/test_deploy_workflow.py 逐檔核對 docs/assets/ 的實際尺寸
+  var MASCOT_SIZE = { avatar: [200, 200], bust: [420, 369], hero: [360, 588] };
+
+  function readDutyIndex(storage) {
+    try {
+      var v = storage.getItem(DUTY_KEY);           // Storage 只回傳字串或 null;regex 會擋掉 null
+      return /^[0-9]$/.test(v) && +v < ANALYSTS.length ? +v : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function rotateDuty(storage, rand) {
+    var n = ANALYSTS.length;
+    var prev = readDutyIndex(storage);
+    var idx = prev === null ? Math.floor(rand() * n) : (prev + 1) % n;
+    idx = idx >= 0 ? Math.min(idx, n - 1) : 0;                 // 也擋下 NaN
+    try { storage.setItem(DUTY_KEY, String(idx)); } catch (err) { /* 沒有儲存空間也能運作 */ }
+    return { duty: ANALYSTS[idx], deputy: ANALYSTS[(idx + 1) % n] };
+  }
+
+  // SOP 處置代號的說明文字(第 25 張決議 Q6)。單一來源是 SPEC.md 附錄 F 的「中文」欄,
+  // tests/frontend/tabs.test.js 逐字核對;改附錄 F 時這張表要跟著改。Owner 與 SLA 由資料帶來,不在這裡。
+  var SOP_TEXT = {
+    'T-01': '緊急變更：24h 內修補或隔離對外邊界設備，不排入一般補丁週期',
+    'T-02': 'OT 補償控制：zones/conduits 檢視、NDR 規則更新、遠端存取管制；補丁依 OT 維護窗',
+    'T-03': '帳號防護：強制重設密碼＋撤銷全部 session/token，調查感染來源',
+    'T-04': '三通道預先封鎖（Email/Proxy/DNS）＋啟動 takedown',
+    'T-05': '第三方 IR：檢視互聯通道與跨組織帳號，啟動供應鏈應變',
+    'T-05-VERIFY': '公司具名早期訊號：保存證據、聯繫內部窗口、2h 內尋找受害者聲明或獨立佐證；驗證前不得宣告遭入侵',
+    'T-06': '高信心 C2 自動封鎖（FW/DNS），15 分鐘級（文字中的「15 分鐘級」是日後接上自動化後的目標，目前 SLA 為 24h）',
+    'T-07': '暴露面收斂：關閉服務或完成風險核可',
+    'T-08': '移交 PSIRT，依 CRA Art.14 通報時限辦理',
+    HUNT: 'Threat Hunting / Detection Queue 人工判讀'
+  };
+
+  function sopText(code) {
+    return own(SOP_TEXT, code) || '';
+  }
+
+  // 信心三重表示(F-7):顏色(class)、圖示、文字;線型由 CSS 依 class 決定。class 只取自這張表。
+  var CONFIDENCE = {
+    confirmed: { cls: 'confirmed', icon: '✔', label: '已證實' },
+    credible: { cls: 'credible', icon: '◐', label: '可能' },
+    unverified: { cls: 'unverified', icon: '?', label: '未核實' }
+  };
+  var CONFIDENCE_UNKNOWN = { cls: 'unknown', icon: '·', label: '信心未知' };
+
+  var OVERVIEW_TOP = 5;
+
+  // 介面文字(第 27 張加英文時從這裡擴充)。只放固定字串,不放資料。
+  var STR = {
+    heroTitle: '敵先我知，敵動我防',
+    heroDesc: '七層 OSINT 來源 · P0–P3 雙軌決策 · 暗網雙聚合器監測',
+    p1Notice: '提醒:leak site 宣稱不代表事實;標「待驗證」的項目在核實前不應直接觸發處置動作。',
+    admiralty: '每張卡的 Admiralty 晶片由兩軸組成:字母 A–F 是來源可靠度,數字 1–6 是資訊可信度;' +
+      '滑鼠移到晶片上,或點開晶片,可看這張卡兩軸的書面依據。',
+    disclaimer: '免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。'
+  };
+
+  // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
+  function taipeiDate(value) {
+    var t = Date.parse(value);
+    return isNaN(t) ? '—' : new Date(t + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
-    function counts(prio) {
-      var p = prio && typeof prio === 'object' ? prio : {};
-      return '<section class="counts"><ul>' + ['P0', 'P1', 'P2', 'P3'].map(function (k) {
-        return '<li class="' + PRIORITY_CLASS[k] + '">' + k + ' <strong>' + e(p[k] == null ? 0 : p[k]) + '</strong></li>';
-      }).join('') + '</ul></section>';
+    // 缺值(null、undefined、空字串)顯示 —,不留空殼(AC-F02);0 照樣顯示
+    function orDash(v) { return v == null || v === '' ? '—' : e(v); }
+
+    // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
+    function kevMeta(it) {
+      if (list(it.tags).indexOf('kev') < 0) return '';
+      var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」(AC-R02)
+      return '<p class="meta">資產 ' + orDash(it.assets) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + orDash(it.kevDueDate) + '</p>' +
+        '<p class="action">要求行動:' + orDash(it.kevRequiredAction) + '</p>';
     }
 
-    function healthRow(h) {
-      h = h && typeof h === 'object' ? h : {};
-      var cls = own(STATUS_CLASS, h.status) || 'unk';
-      var text = own(STATUS_TEXT, h.status);
-      var note = [h.error, h.degraded].filter(function (x) { return x; }).join(' ; ');
-      return '<tr><td>' + e(h.name_zh || h.key) + '</td><td class="status ' + cls + '">' + e(text || h.status) +
-        '</td><td>' + e(h.items) + '</td><td>' + e(h.raw) + '</td><td>' + e(h.ms) + '</td><td>' + e(note) + '</td></tr>';
+    function admiraltyChip(it) {
+      var basis = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
+      if (!basis) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
+      var relLine = '來源可靠度 ' + e(basis.rel) + ':' + e(basis.relZh), credLine = '資訊可信度 ' + e(basis.cred) + ':' + e(basis.credZh);
+      // 桌面 hover 由 summary 的 title 顯示兩軸依據(原生提示);手機與鍵盤點擊 summary 展開(F-7)
+      return '<details class="adm"><summary title="' + relLine + '\n' + credLine + '">Admiralty ' + e(it.admiralty) + '</summary>' +
+        '<p>' + relLine + '</p><p>' + credLine + '</p></details>';
     }
 
-    function health(rows) {
-      return '<section class="health"><h2>來源健康</h2><table><thead><tr><th>來源</th><th>狀態</th><th>保留</th>' +
-        '<th>原始</th><th>毫秒</th><th>備註</th></tr></thead><tbody>' + list(rows).map(healthRow).join('') +
-        '</tbody></table></section>';
+    function sourcesLine(it) {
+      var src = list(it.sources).filter(function (x) { return x && typeof x === 'object'; });
+      var corr = it.corroboration;
+      var corrText = Number.isInteger(corr) && corr >= 1 ? ' · 佐證 ' + e(corr) : '';
+      if (!src.length) return '';
+      return '<p class="sources">來源 ' + src.length + ':' + src.map(function (x) {
+        return '<a href="' + u(x.url) + '" target="_blank" rel="noopener noreferrer">' + e(x.name) + '</a>';
+      }).join('、') + corrText + '</p>';
     }
 
-    function card(it) {
+    function actionLine(it) {
+      var parts = [];
+      if (it.action) {
+        var sop = sopText(it.action);
+        parts.push('處置 <strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : ''));
+      }
+      if (it.owner) parts.push('Owner ' + e(it.owner));
+      if (it.sla) parts.push('SLA ' + e(it.sla));
+      return parts.length ? '<p class="action">' + parts.join(' · ') + '</p>' : '';
+    }
+
+    function retractionLine(it) {
+      var r = list(it.confirmationRetractions);
+      if (!r.length) return '';
+      return '<p class="retracted">確認已撤回(' + r.map(function (x) {
+        return e(taipeiDate(x && x.retractedAt));
+      }).join('、') + ')</p>';
+    }
+
+    function renderCard(it) {
       it = it && typeof it === 'object' ? it : {};
-      var cls = own(PRIORITY_CLASS, it.priority) || 'p9';
-      var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」
-      return '<article class="card ' + cls + '" data-id="' + e(it.id) + '">' +
-        '<h3><span class="prio">' + e(it.priority) + '</span> <a href="' + u(it.url) +
-        '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
-        '<p class="meta">日期 ' + e(String(it.date == null ? '' : it.date).slice(0, 10)) + ' · 資產 ' + e(it.assets) +
-        ' · 規則 ' + e(it.priorityRule) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + e(it.kevDueDate || '—') + '</p>' +
-        '<p class="summary">' + e(it.summary) + '</p>' +
-        '<p class="action">要求行動:' + e(it.kevRequiredAction) + '</p></article>';
+      var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
+      var pending = it.unverifiedClaim === true;
+      var badge = pending ? ' <span class="pending">待驗證</span>' :
+        isFire(it) ? ' <span class="fire" aria-label="已獨立確認的勒索事件">🔥</span>' : '';
+      return '<article class="card ' + (own(PRIORITY_CLASS, it.priority) || 'p9') + ' conf-' + conf.cls + '" data-id="' + e(it.id) + '">' +
+        '<h3><span class="prio">' + e(it.priority) + '</span> <span class="rule">' + e(it.priorityRule) + '</span>' + badge +
+        ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
+        '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
+        '</span>' + conf.label + '</span> ' + admiraltyChip(it) + ' · 日期 ' + e(taipeiDate(it.date)) + '</div>' +
+        '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+        '</article>';
     }
 
-    function renderApp(data) {
-      data = data && typeof data === 'object' ? data : {};
-      return '<header><h1>臺灣資安威脅情資</h1><p class="generated">資料時間(臺北):' + e(data.generatedAt) +
-        '</p><p class="meta">規則版本 ' + e(data.rulesVersion) + ' · 結構版本 ' + e(data.schemaVersion) +
-        ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p></header><main>' + counts(data.prioCounts) +
-        health(data.health) + '<section class="cards"><h2>項目(' + e(list(data.items).length) + ')</h2>' +
-        list(data.items).map(card).join('') + '</section></main>';
+    // ── 分頁內容(第 25 張 S6)──
+    function num(v) { return typeof v === 'number' ? v : 0; }            // JSON 不會產生 NaN/Infinity
+    function obj(v) { return v && typeof v === 'object' ? v : {}; }
+
+    // 計數缺漏顯示 —,不把「沒有資料」說成 0(AC-F02)
+    function tile(cls, label, value) {
+      return '<li class="tile ' + cls + '"><span>' + label + '</span> <strong>' + (typeof value === 'number' ? e(value) : '—') +
+        '</strong></li>';
     }
 
-    function renderError(message) {
-      return '<main><p class="error">' + e(message) + '</p></main>';
+    function countStatus(rows, status) {
+      if (!Array.isArray(rows)) return null;                   // 沒有健康表:顯示 —
+      return rows.filter(function (h) { return h && h.status === status; }).length;
     }
 
-    return { renderApp: renderApp, renderError: renderError };
+    // 吉祥物圖:路徑取自固定名單(ANALYSTS),寬高取自 MASCOT_SIZE,版面不會因載入而跳動(F-13)
+    function mascotImg(analyst, kind, opt) {
+      var size = MASCOT_SIZE[kind];
+      return '<img' + (opt.cls ? ' class="' + opt.cls + '"' : '') + ' src="assets/' + e(analyst.id) + '-' + kind + '.webp" alt="' +
+        (opt.decorative ? '' : e(analyst.name)) + '" width="' + size[0] + '" height="' + size[1] + '"' +
+        (opt.lazy ? ' loading="lazy"' : '') + ' decoding="async">';
+    }
+
+    function hero(duty) {
+      var onDuty = duty.duty, deputy = duty.deputy;
+      return '<section class="hero">' + mascotImg(onDuty, 'hero', { cls: 'hero-art' }) +
+        '<div class="hero-text"><p class="kicker">AI SOC ANALYST · ' + e(onDuty.name) + '</p><h2>' + STR.heroTitle + '</h2><p>' +
+        STR.heroDesc + '</p><span class="deputy">' + mascotImg(deputy, 'avatar', { decorative: true, lazy: true }) +
+        '副值班 ' + e(deputy.name) + '</span></div></section>';
+    }
+
+    function overview(data, duty) {
+      var prio = obj(data.prioCounts), conf = obj(data.confCounts), fresh = obj(data.newCounts), health = data.health;
+      var high = highRisk(data.items);
+      return hero(duty) +
+        '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
+        tile('p0', 'P0', prio.P0) + tile('p1', 'P1', prio.P1) + tile('p2', 'P2', prio.P2) + tile('p3', 'P3', prio.P3) +
+        tile('conf-confirmed', '已證實', conf.confirmed) + tile('conf-credible', '可能', conf.credible) +
+        tile('conf-unverified', '未核實', conf.unverified) + tile('new', '本輪新增', fresh.total) +
+        tile('ok', '正常', countStatus(health, 'ok')) + tile('err', '失敗', countStatus(health, 'error')) +
+        tile('unc', '未設定', countStatus(health, 'unconfigured')) +
+        '</ul></section><section class="latest"><h2>最新高風險</h2>' +
+        (high.length ? high.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
+          '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
+        '</section>';
+    }
+
+    function prioSection(items, prio) {
+      var rows = items.filter(function (it) { return it.priority === prio; });
+      return '<section class="prio-list"><h2>' + prio + '(' + rows.length + ')</h2>' +
+        (rows.length ? rows.map(renderCard).join('') : '<p class="empty">目前沒有 ' + prio + ' 情資</p>') + '</section>';
+    }
+
+    function p1View(data) {
+      var high = highRisk(data.items);
+      return '<p class="notice">' + STR.p1Notice + '</p>' + prioSection(high, 'P0') + prioSection(high, 'P1');
+    }
+
+    function sourceRow(h) {
+      h = obj(h);
+      var cls = own(STATUS_CLASS, h.status) || 'unk';
+      var notes = [h.error, h.degraded].filter(function (x) { return x; }).map(e);
+      if (num(h.truncated) > 0) notes.push('截斷 ' + e(h.truncated) + ' 筆');
+      if (num(h.staleDays) > 0) notes.push('已 ' + e(h.staleDays) + ' 天無新資料');
+      return '<tr><td>' + orDash(h.name_zh || h.key) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
+        orDash(own(STATUS_TEXT, h.status) || h.status) + '</td><td>' + orDash(h.items) + '</td><td>' + orDash(h.raw) + '</td><td>' +
+        orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
+    }
+
+    function sourcesView(data) {
+      var rows = list(data.health);
+      return '<section class="health"><h2>來源健康</h2>' + (rows.length ?
+        '<table><thead><tr><th>來源</th><th>層級</th><th>狀態</th><th>保留</th><th>原始</th><th>毫秒</th><th>最後新資料</th>' +
+        '<th>備註</th></tr></thead><tbody>' + rows.map(sourceRow).join('') + '</tbody></table>' :
+        '<p class="empty">本輪沒有來源健康資料</p>') + '</section>' +
+        '<section class="admiralty"><h2>Admiralty 評等</h2><p>' + STR.admiralty + '</p></section>';
+    }
+
+    function renderView(viewId, data, duty) {
+      data = obj(data);
+      if (viewId === 'p1') return p1View(data);
+      if (viewId === 'sources') return sourcesView(data);
+      return overview(data, duty);
+    }
+
+    // ── 外框(第 25 張 S7):側欄、手機頁首、資料時間、頁尾免責聲明(F-14)──
+    function navItem(v, current, badge) {
+      var on = v.id === current;
+      return '<a class="nav-item' + (on ? ' active' : '') + '" href="#' + v.id + '"' + (on ? ' aria-current="page"' : '') +
+        '><span class="nav-icon" aria-hidden="true">' + v.icon + '</span><span class="nav-label">' + v.label + '</span>' +
+        (v.badge && badge ? '<span class="nav-badge" aria-label="' + badge + ' 筆 P0/P1">' + badge + '</span>' : '') + '</a>';
+    }
+
+    // 外框:側欄、手機頁首、頁首(topInner)、主內容(mainInner)、頁尾免責聲明。資料載入失敗時也保留(AC-F03、F-14)。
+    function frame(viewId, duty, badge, topInner, mainInner) {
+      var current = viewOf(viewId), onDuty = duty.duty;
+      return '<div class="layout"><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
+        '<p class="side-name">值班 ' + e(onDuty.name) +
+        '</p><nav class="side-nav" aria-label="分頁導覽">' +
+        VIEWS.map(function (v) { return navItem(v, current.id, badge); }).join('') + '</nav></aside>' +
+        '<div class="content"><header class="mobile-head">' + mascotImg(onDuty, 'avatar', {}) +
+        '<span class="mpt-icon" aria-hidden="true">' + current.icon +
+        '</span><span class="mpt-name">' + current.label + '</span></header>' +
+        '<header class="top"><h1>臺灣資安威脅情資</h1>' + topInner + '</header>' +
+        '<main id="view">' + mainInner(current.id) + '</main>' +
+        '<footer class="disclaimer"><p>' + STR.disclaimer + '</p></footer></div></div>';
+    }
+
+    function renderShell(viewId, data, duty) {
+      data = obj(data);
+      return frame(viewId, duty, highRisk(data.items).length,
+        '<p class="generated">資料時間(臺北):' + e(data.generatedAt) + '</p><p class="meta">規則版本 ' + e(data.rulesVersion) +
+        ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p>',
+        function (id) { return renderView(id, data, duty); });
+    }
+
+    // 載入失敗:頁首顯示錯誤與重試鍵,主內容只說載入失敗,不繪製需要資料的區塊(AC-F03)
+    function renderError(message, viewId, duty) {
+      return frame(viewId, duty, 0,
+        '<div class="error-banner" role="alert"><p>' + e(message) + '</p><button type="button" class="retry">重試</button></div>',
+        function () { return '<p class="empty">資料載入失敗</p>'; });
+    }
+
+    return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell };
   }
 
   var renderer = createRenderer(esc, safeUrl);
 
+  // 圖片(吉祥物)載入失敗時隱藏,版面不壞(F-13、AC-F13)。已經失敗的快取圖不會再觸發 error,所以先檢查一次。
+  function hideBrokenImages(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('img'), function (img) {
+      var hide = function () { img.hidden = true; };
+      if (img.complete && img.naturalWidth === 0) hide();
+      else img.addEventListener('error', hide);
+    });
+  }
+
+  function safeStorage(win) {
+    try { return win.localStorage; } catch (err) { return null; }   // Safari 封鎖時連讀取屬性都會拋例外
+  }
+
+  // 載入流程:輪值每次載入只算一次;hash 切換只重繪,不重抓資料、不換值班;
+  // 載入失敗顯示錯誤橫幅與重試鍵,沒有資料時切分頁不繪製空殼(AC-F03)。
   function start(win) {
     if (!win || !win.document || typeof win.fetch !== 'function') return;
     var target = win.document.getElementById('app');
     if (!target) return;
-    win.fetch('data/latest.json', { cache: 'no-store' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) { target.innerHTML = renderer.renderApp(data); })
-      .catch(function () { target.innerHTML = renderer.renderError('無法載入資料,請稍後重試。'); });
+    var duty = rotateDuty(safeStorage(win), Math.random);
+    var data = null;
+
+    var failed = false;
+
+    function render() {
+      var view = route(win.location && win.location.hash);
+      target.innerHTML = failed ? renderer.renderError('無法載入資料,請稍後重試。', view, duty) : renderer.renderShell(view, data, duty);
+      hideBrokenImages(target);
+      var retry = target.querySelector('.retry');              // 只有錯誤畫面有重試鍵
+      if (retry) retry.addEventListener('click', load);
+    }
+
+    function load() {
+      win.fetch('data/latest.json', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (d) { data = d; failed = false; render(); })
+        .catch(function () { failed = true; render(); });
+    }
+
+    if (typeof win.addEventListener === 'function') {
+      win.addEventListener('hashchange', function () {
+        if (!data && !failed) return;                             // 還在載入:等結果再畫
+        render();
+        if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
+      });
+    }
+    load();
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, createRenderer: createRenderer,
-    renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
-      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
+      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };
 });

@@ -1,0 +1,409 @@
+{
+ "schemaVersion": 1,
+ "generatedAt": "2026-11-14T10:23:00+08:00",
+ "timezone": "Asia/Taipei",
+ "rulesVersion": "2026-11-14",
+ "kevCatalogTotal": 1781,
+ "prioCounts": {
+  "P0": 2,
+  "P1": 5,
+  "P2": 0,
+  "P3": 1
+ },
+ "confCounts": {
+  "confirmed": 2,
+  "credible": 4,
+  "unverified": 2
+ },
+ "newCounts": {
+  "P0": 1,
+  "P1": 2,
+  "total": 3
+ },
+ "items": [
+  {
+   "id": "fire0",
+   "date": "2026-11-14T02:00:00+00:00",
+   "title": "標題 fire0",
+   "summary": "摘要 fire0",
+   "url": "https://example.com/fire0",
+   "priority": "P0",
+   "priorityRule": "R-TEST",
+   "confidence": "confirmed",
+   "admiralty": "A1",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "ransom",
+    "leak"
+   ],
+   "independentConfirmation": true,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "corroboration": 2
+  },
+  {
+   "id": "pend0",
+   "date": "2026-11-14T01:00:00+00:00",
+   "title": "標題 pend0",
+   "summary": "摘要 pend0",
+   "url": "https://example.com/pend0",
+   "priority": "P0",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "ransom",
+    "darkweb"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": true,
+   "confirmationRetractions": []
+  },
+  {
+   "id": "p1b",
+   "date": "2026-11-13T00:00:00+00:00",
+   "title": "標題 p1b",
+   "summary": "摘要 p1b",
+   "url": "https://example.com/p1b",
+   "priority": "P1",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": []
+  },
+  {
+   "id": "p1a",
+   "date": "2026-11-13T00:00:00+00:00",
+   "title": "標題 p1a",
+   "summary": "摘要 p1a",
+   "url": "https://example.com/p1a",
+   "priority": "P1",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": []
+  },
+  {
+   "id": "p1new",
+   "date": "2026-11-13T05:06:07.123456+00:00",
+   "title": "標題 p1new",
+   "summary": "摘要 p1new",
+   "url": "https://example.com/p1new",
+   "priority": "P1",
+   "priorityRule": "R-TEST",
+   "confidence": "confirmed",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-01",
+   "owner": "SOC → IT 基礎架構",
+   "sla": "24h",
+   "tags": [
+    "kev",
+    "vuln"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "assets": "Acme VPN",
+   "kevRansom": true,
+   "kevDueDate": "2026-12-01",
+   "kevRequiredAction": "依原廠指示修補"
+  },
+  {
+   "id": "retr1",
+   "date": "2026-11-12T00:00:00+00:00",
+   "title": "標題 retr1",
+   "summary": "摘要 retr1",
+   "url": "https://example.com/retr1",
+   "priority": "P1",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [
+    {
+     "status": "retracted",
+     "retractedAt": "2026-11-12T20:00:00+00:00",
+     "auditIncomplete": false
+    }
+   ]
+  },
+  {
+   "id": "p1old",
+   "date": "2026-11-01T00:00:00+00:00",
+   "title": "標題 p1old",
+   "summary": "摘要 p1old",
+   "url": "https://example.com/p1old",
+   "priority": "P1",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": []
+  },
+  {
+   "id": "p3x",
+   "date": "2026-11-14T00:00:00+00:00",
+   "title": "標題 p3x",
+   "summary": "摘要 p3x",
+   "url": "https://example.com/p3x",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "unverified",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源甲",
+     "url": "https://example.com/src"
+    }
+   ],
+   "action": "HUNT",
+   "owner": "SOC L2(Detection Queue)",
+   "sla": "本週",
+   "tags": [
+    "leak"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": []
+  }
+ ],
+ "health": [
+  {
+   "key": "ok_src",
+   "tier": 1,
+   "name_zh": "來源 ok_src",
+   "name_en": "ok_src",
+   "status": "ok",
+   "items": 1,
+   "raw": 10,
+   "truncated": null,
+   "ms": 120,
+   "http": 200,
+   "error": "",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": "2026-11-14T00:00:00+00:00"
+  },
+  {
+   "key": "trunc_src",
+   "tier": 1,
+   "name_zh": "來源 trunc_src",
+   "name_en": "trunc_src",
+   "status": "ok",
+   "items": 200,
+   "raw": 500,
+   "truncated": 300,
+   "ms": 120,
+   "http": 200,
+   "error": "",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": "2026-11-14T00:00:00+00:00"
+  },
+  {
+   "key": "stale_src",
+   "tier": 1,
+   "name_zh": "來源 stale_src",
+   "name_en": "stale_src",
+   "status": "ok",
+   "items": 0,
+   "raw": 10,
+   "truncated": null,
+   "ms": 120,
+   "http": 200,
+   "error": "",
+   "degraded": "",
+   "staleDays": 4,
+   "lastData": "2026-11-10T00:00:00+00:00"
+  },
+  {
+   "key": "err_src",
+   "tier": 1,
+   "name_zh": "來源 err_src",
+   "name_en": "err_src",
+   "status": "error",
+   "items": 0,
+   "raw": null,
+   "truncated": null,
+   "ms": 120,
+   "http": null,
+   "error": "AllUrlsFailed: 連線失敗",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": "2026-11-14T00:00:00+00:00"
+  },
+  {
+   "key": "unc_src",
+   "tier": 1,
+   "name_zh": "來源 unc_src",
+   "name_en": "unc_src",
+   "status": "unconfigured",
+   "items": 0,
+   "raw": null,
+   "truncated": null,
+   "ms": 0,
+   "http": null,
+   "error": "尚未實作介接(M4)",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": null
+  },
+  {
+   "key": "community",
+   "tier": 7,
+   "name_zh": "來源 community",
+   "name_en": "community",
+   "status": "derived",
+   "items": 3,
+   "raw": null,
+   "truncated": null,
+   "ms": 0,
+   "http": null,
+   "error": "單一來源未核實宣稱自動轉入本層人工複核",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": "2026-11-14T00:00:00+00:00"
+  },
+  {
+   "key": "weird_src",
+   "tier": 1,
+   "name_zh": "來源 weird_src",
+   "name_en": "weird_src",
+   "status": "mystery",
+   "items": 1,
+   "raw": 10,
+   "truncated": null,
+   "ms": 120,
+   "http": 200,
+   "error": "",
+   "degraded": "",
+   "staleDays": null,
+   "lastData": "2026-11-14T00:00:00+00:00"
+  }
+ ]
+}
