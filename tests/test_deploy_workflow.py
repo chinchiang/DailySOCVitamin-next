@@ -395,9 +395,11 @@ class SiteTreeTest(unittest.TestCase):
             "多一個程式檔": (*prog, "extra.js", "data/latest.json"),
             "缺首頁": (*(f for f in prog if f != "index.html"), "data/latest.json"),
             "缺樣式表": (*(f for f in prog if f != "style.css"), "data/latest.json"),
-            "少一張吉祥物圖": (*prog[1:], "data/latest.json"),
+            "少一張吉祥物圖": (*(f for f in prog if f != SITE_ASSETS[0]), "data/latest.json"),
             "多一張不在名單的圖": (*prog, "assets/extra-hero.webp", "data/latest.json"),
         }
+        self.assertTrue(SITE_ASSETS[0].startswith("assets/"))                             # 前提:拿掉的確實是一張圖
+        self.assertIn("app.js", cases["少一張吉祥物圖"])                                    # 前提:程式檔都還在
         for name, files in cases.items():
             with self.subTest(name):
                 self.assertNotEqual([], site_tree_violations(self.tree(*files)))
