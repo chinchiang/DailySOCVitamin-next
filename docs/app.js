@@ -38,6 +38,14 @@
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
   }
 
+  // 本張的分頁;`tw`、`dark` 由第 26 張加入。未知或格式不符的 hash 一律回總覽。
+  var VIEW_IDS = ['overview', 'p1', 'sources'];
+
+  function route(hash) {
+    var id = typeof hash === 'string' && hash.charAt(0) === '#' ? hash.slice(1) : '';
+    return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -108,7 +116,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, createRenderer: createRenderer,
     renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
