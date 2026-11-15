@@ -121,8 +121,76 @@
     return own(SOP_TEXT, code) || '';
   }
 
+  // 信心三重表示(F-7):顏色(class)、圖示、文字;線型由 CSS 依 class 決定。class 只取自這張表。
+  var CONFIDENCE = {
+    confirmed: { cls: 'confirmed', icon: '✔', label: '已證實' },
+    credible: { cls: 'credible', icon: '◐', label: '可能' },
+    unverified: { cls: 'unverified', icon: '?', label: '未核實' }
+  };
+  var CONFIDENCE_UNKNOWN = { cls: 'unknown', icon: '·', label: '信心未知' };
+
+  // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
+  function taipeiDate(value) {
+    var t = Date.parse(value);
+    return isNaN(t) ? '—' : new Date(t + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
+
+    // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
+    function kevMeta(it) {
+      if (list(it.tags).indexOf('kev') < 0) return '';
+      var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」(AC-R02)
+      return '<p class="meta">資產 ' + e(it.assets) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + e(it.kevDueDate || '—') + '</p>' +
+        '<p class="action">要求行動:' + e(it.kevRequiredAction) + '</p>';
+    }
+
+    function admiraltyChip(it) {
+      var b = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
+      if (!b) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
+      return '<details class="adm"><summary>Admiralty ' + e(it.admiralty) + '</summary>' +
+        '<p>來源可靠度 ' + e(b.rel) + ':' + e(b.relZh) + '</p><p>資訊可信度 ' + e(b.cred) + ':' + e(b.credZh) + '</p></details>';
+    }
+
+    function sourcesLine(it) {
+      var src = list(it.sources).filter(function (x) { return x && typeof x === 'object'; });
+      var corr = it.corroboration;
+      var corrText = typeof corr === 'number' && corr >= 1 && Math.floor(corr) === corr ? ' · 佐證 ' + e(corr) : '';
+      return '<p class="sources">來源 ' + src.length + ':' + src.map(function (x) {
+        return '<a href="' + u(x.url) + '" target="_blank" rel="noopener noreferrer">' + e(x.name) + '</a>';
+      }).join('、') + corrText + '</p>';
+    }
+
+    function actionLine(it) {
+      if (!it.action && !it.owner && !it.sla) return '';
+      var sop = sopText(it.action);
+      return '<p class="action">處置 <strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : '') +
+        ' · Owner ' + e(it.owner) + ' · SLA ' + e(it.sla) + '</p>';
+    }
+
+    function retractionLine(it) {
+      var r = list(it.confirmationRetractions);
+      if (!r.length) return '';
+      return '<p class="retracted">確認已撤回(' + r.map(function (x) {
+        return e(taipeiDate(x && x.retractedAt));
+      }).join('、') + ')</p>';
+    }
+
+    function renderCard(it) {
+      it = it && typeof it === 'object' ? it : {};
+      var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
+      var pending = it.unverifiedClaim === true;
+      var badge = pending ? ' <span class="pending">待驗證</span>' :
+        isFire(it) ? ' <span class="fire" aria-label="已獨立確認的勒索事件">🔥</span>' : '';
+      return '<article class="card ' + (own(PRIORITY_CLASS, it.priority) || 'p9') + ' conf-' + conf.cls + '" data-id="' + e(it.id) + '">' +
+        '<h3><span class="prio">' + e(it.priority) + '</span> <span class="rule">' + e(it.priorityRule) + '</span>' + badge +
+        ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
+        '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
+        '</span>' + conf.label + '</span> ' + admiraltyChip(it) + ' · 日期 ' + e(taipeiDate(it.date)) + '</div>' +
+        '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+        '</article>';
+    }
 
     function counts(prio) {
       var p = prio && typeof prio === 'object' ? prio : {};
@@ -172,7 +240,7 @@
       return '<main><p class="error">' + e(message) + '</p></main>';
     }
 
-    return { renderApp: renderApp, renderError: renderError };
+    return { renderApp: renderApp, renderError: renderError, renderCard: renderCard };
   }
 
   var renderer = createRenderer(esc, safeUrl);
@@ -192,8 +260,8 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
+    renderApp: renderer.renderApp, renderCard: renderer.renderCard, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
-      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
+      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div']
   };
 });
