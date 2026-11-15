@@ -164,14 +164,18 @@
     return level === '高' || level === '中';                    // 嚴格比對:陣列、數字等不會被轉成字串而誤判
   }
 
-  function hasWatchlistHit(item) {
-    return Array.isArray(item.matchedCompanies) && item.matchedCompanies.length > 0;
+  // 監控名單命中的公司名(zh,缺則 en、id)。「相關」判定與卡片顯示共用,兩邊不會不一致。
+  function watchNames(item) {
+    var m = item && item.matchedCompanies;
+    return (Array.isArray(m) ? m : []).map(function (c) {
+      return c && (c.zh || c.en || c.id);                      // 非物件讀不到這些欄位,下一步濾掉
+    }).filter(function (n) { return n; });
   }
 
   // 暗網分頁(§6.12、第 26 張決議 2):只取 darkweb 項目;預設只留監控名單命中或臺灣相關,all 時全部。
   function darkItems(items, all) {
     return sortItems(items).filter(function (it) {
-      return Array.isArray(it.tags) && it.tags.indexOf('darkweb') >= 0 && (all || hasWatchlistHit(it) || isTaiwan(it));
+      return Array.isArray(it.tags) && it.tags.indexOf('darkweb') >= 0 && (all || watchNames(it).length > 0 || isTaiwan(it));
     });
   }
 
@@ -300,9 +304,7 @@
 
     // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
     function watchLine(it) {
-      var names = list(it.matchedCompanies).map(function (c) {
-        return c && (c.zh || c.en || c.id);                    // 非物件讀不到這些欄位,下一步濾掉
-      }).filter(function (n) { return n; });
+      var names = watchNames(it);
       return names.length ? '<p class="watch">監控名單:' + names.map(e).join('、') + '</p>' : '';
     }
 
@@ -482,7 +484,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, VIEWS: VIEWS, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']

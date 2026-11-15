@@ -743,3 +743,13 @@ test('未跳脫的版本:臺灣、暗網、暗網全部三頁的惡意字串都�
   }
 });
 function clone26(v) { return JSON.parse(JSON.stringify(v)); }
+
+test('監控名單:「相關」判定與卡片顯示用同一套名稱;沒有可顯示名稱的元素不算命中', () => {
+  const dw = (id, m) => ({ id, priority: 'P3', tags: ['darkweb'], matchedCompanies: m, assessment: { twLevel: '無' } });
+  const items = [dw('junk', [null, {}, 'x', { zh: '' }]), dw('real', [null, { en: 'Foxconn' }])];
+  assert.deepEqual(app.darkItems(items, false).map((i) => i.id), ['real']);
+  assert.deepEqual(app.watchNames(items[1]), ['Foxconn']);
+  assert.deepEqual(app.watchNames(items[0]), []);
+  for (const it of [undefined, null, {}, { matchedCompanies: 'x' }]) assert.deepEqual(app.watchNames(it), []);
+  assert.ok(!card({ matchedCompanies: items[0].matchedCompanies }).includes('class="watch"'));
+});
