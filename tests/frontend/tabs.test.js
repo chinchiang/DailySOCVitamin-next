@@ -721,3 +721,20 @@ test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 2
   assert.ok(view('overview', live).includes(`<strong>相關 ${rel}/全部 ${all}</strong>`));
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
 });
+
+test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班(第 26 張 T10)', async () => {
+  const win = fakeWin(ok(FIX), { hash: '#dark', storage: memStorage() });
+  app.start(win);
+  await tick();
+  const duty = bustOf(win.el.innerHTML);
+  assert.deepEqual(cardIds(win.el.innerHTML), ['dwTw', 'dwHit']);
+  win.location.hash = '#dark-all';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  assert.match(win.el.innerHTML, /href="#dark" aria-current="page"/);
+  win.location.hash = '#tw';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['twHigh', 'twMid', 'dwTw', 'dwHit']);
+  assert.equal(win.fetches, 1);
+  assert.equal(bustOf(win.el.innerHTML), duty);
+});
