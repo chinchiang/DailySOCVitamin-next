@@ -131,6 +131,17 @@
     return !!a && typeof a === 'object' && typeof a.twLevel === 'string' && own(TW_LEVELS, a.twLevel) === true;   // 陣列當鍵會被轉成字串
   }
 
+  function hasWatchlistHit(item) {
+    return Array.isArray(item.matchedCompanies) && item.matchedCompanies.length > 0;
+  }
+
+  // 暗網分頁(§6.12、第 26 張決議 2):只取 darkweb 項目;預設只留監控名單命中或臺灣相關,all 時全部。
+  function darkItems(items, all) {
+    return sortItems(items).filter(function (it) {
+      return Array.isArray(it.tags) && it.tags.indexOf('darkweb') >= 0 && (all || hasWatchlistHit(it) || isTaiwan(it));
+    });
+  }
+
   // 🔥 只用於已獨立確認的 P0 勒索事件(F-8)。「勒索事件」看 `ransom` 標籤,不看 `claimGroup`(第 25 張決議)。
   function isFire(item) {
     return !!item && item.priority === 'P0' && item.independentConfirmation === true &&
@@ -430,7 +441,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, VIEWS: VIEWS, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']

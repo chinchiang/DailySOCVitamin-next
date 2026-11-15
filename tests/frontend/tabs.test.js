@@ -620,3 +620,24 @@ test('isTaiwan:assessment.twLevel 為「高」或「中」才算臺灣相關(第
     assert.equal(app.isTaiwan(it), false, JSON.stringify(it));
   }
 });
+
+test('darkItems:只取暗網項目;預設只留監控名單命中或臺灣相關,all 時全部;皆經排序(第 26 張決議 2)', () => {
+  const dw = (id, over) => ({ id, priority: 'P3', date: '2026-11-10T00:00:00Z', tags: ['darkweb', 'ransom'], matchedCompanies: [], assessment: { twLevel: '無' }, ...over });
+  const items = [
+    dw('plain'),
+    dw('hit', { matchedCompanies: [{ id: 'tsmc', zh: '台積電' }], date: '2026-11-09T00:00:00Z' }),
+    dw('tw', { assessment: { twLevel: '中' }, priority: 'P1' }),
+    dw('low', { assessment: { twLevel: '低' } }),
+    dw('emptyhit', { matchedCompanies: 'x' }),
+    { id: 'news', priority: 'P1', tags: ['leak'], matchedCompanies: [{ zh: '鴻海' }], assessment: { twLevel: '高' } },
+    { id: 'notags', priority: 'P0', matchedCompanies: [{ zh: '鴻海' }] },
+    null,
+  ];
+  assert.deepEqual(app.darkItems(items, false).map((i) => i.id), ['tw', 'hit']);
+  assert.deepEqual(app.darkItems(items, true).map((i) => i.id), ['tw', 'emptyhit', 'low', 'plain', 'hit']);
+  for (const v of [undefined, null, 'x', {}]) {
+    assert.deepEqual(app.darkItems(v, false), []);
+    assert.deepEqual(app.darkItems(v, true), []);
+  }
+  assert.deepEqual(app.darkItems([dw('t', { tags: 'darkweb' })], true), [], 'tags 不是陣列');
+});
