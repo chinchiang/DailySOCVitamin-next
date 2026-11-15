@@ -70,6 +70,12 @@
     });
   }
 
+  // 🔥 只用於已獨立確認的 P0 勒索事件(F-8)。「勒索事件」看 `ransom` 標籤,不看 `claimGroup`(第 25 張決議)。
+  function isFire(item) {
+    return !!item && item.priority === 'P0' && item.independentConfirmation === true &&
+      Array.isArray(item.tags) && item.tags.indexOf('ransom') >= 0;
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -140,7 +146,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, createRenderer: createRenderer,
     renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']

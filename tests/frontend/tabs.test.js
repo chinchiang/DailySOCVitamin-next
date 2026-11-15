@@ -36,3 +36,15 @@ test('highRisk:輸入異常時回傳空陣列,略過非物件', () => {
   for (const v of [undefined, null, {}, 'x', 3]) assert.deepEqual(app.highRisk(v), []);
   assert.deepEqual(app.highRisk([null, 'P0', 5, { id: 'k', priority: 'P0', date: '2026-11-01' }]).map((i) => i.id), ['k']);
 });
+
+test('isFire:P0、已獨立確認、勒索標籤三者都成立才顯示 🔥(F-8)', () => {
+  const fire = { priority: 'P0', independentConfirmation: true, tags: ['leak', 'ransom'] };
+  assert.equal(app.isFire(fire), true);
+  assert.equal(app.isFire({ ...fire, priority: 'P1' }), false, 'P1 不用 🔥');
+  assert.equal(app.isFire({ ...fire, independentConfirmation: false }), false, '未獨立確認');
+  assert.equal(app.isFire({ ...fire, independentConfirmation: 'true' }), false, '只認布林 true');
+  assert.equal(app.isFire({ ...fire, tags: ['leak'] }), false, '不是勒索事件');
+  assert.equal(app.isFire({ ...fire, tags: 'ransom' }), false, 'tags 不是陣列');
+  assert.equal(app.isFire({ ...fire, tags: undefined, claimGroup: 'lockbit' }), false, '不看 claimGroup');
+  for (const v of [undefined, null, 'P0', []]) assert.equal(app.isFire(v), false);
+});
