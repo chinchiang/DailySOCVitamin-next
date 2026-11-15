@@ -116,7 +116,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..');
 
-function appendixF() {
+function appendixF(col = 2) {
   const spec = fs.readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8');
   const start = spec.indexOf('\n## 附錄 F');
   assert.ok(start >= 0, 'SPEC.md 找不到附錄 F');
@@ -126,7 +126,7 @@ function appendixF() {
     const m = line.match(/^\| `([^`]+)` \|/);
     if (!m) continue;
     const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-    rows[m[1]] = cells[2];                                   // 欄位:代號|狀態|中文|English|Owner|SLA
+    rows[m[1]] = cells[col];                                 // 欄位:代號|狀態|中文|English|Owner|SLA
   }
   return rows;
 }
@@ -290,7 +290,8 @@ test('renderCard:未跳脫的版本會讓同一組斷言失敗(測試有牙齒)'
 
 // ── S6 分頁內容 ────────────────────────────────────────────────────────────
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
-const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding'] };
+const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex'] };
+const ERR_OPTS = { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'role'] };   // 只有錯誤橫幅用 role=alert
 const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
 const cardIds = (html) => [...html.matchAll(/<article class="card [^"]*" data-id="([^"]*)">/g)].map((m) => m[1]);
@@ -399,7 +400,9 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
 });
 
 test('renderShell:P0/P1 徽章顯示 P0+P1 筆數,0 筆時不顯示', () => {
-  assert.ok(shell('overview').includes('<span class="nav-badge" aria-label="7 筆 P0/P1">7</span>'));
+  const p1link = shell('overview').match(/<a class="nav-item" href="#p1"[^>]*>[\s\S]*?<\/a>/)[0];
+  assert.match(p1link, /aria-label="P0\/P1 情資,7 筆"/, '完整可及名稱含筆數(AC-F12)');
+  assert.ok(p1link.includes('<span class="nav-badge" aria-hidden="true">7</span>'));
   assert.ok(!shell('overview', { items: [FIX.items[7]] }).includes('nav-badge'));
   assert.equal((shell('sources').match(/class="nav-badge"/g) || []).length, 1, '只有 P0/P1 分頁有徽章');
 });
@@ -415,7 +418,7 @@ test('renderShell:頁首顯示資料時間與規則版本;頁尾常駐免責聲�
   for (const v of ['overview', 'p1', 'sources']) {
     const html = shell(v);
     const text = textContent(html);
-    assert.ok(text.includes('資料時間(臺北):2026-11-14T10:23:00+08:00'), v);
+    assert.ok(text.includes('資料時間 2026-11-14 10:23(臺北)'), v);
     assert.ok(text.includes('規則版本 2026-11-14'), v);
     assert.match(html, /<footer class="disclaimer"><p>免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。<\/p><\/footer>/);
   }
@@ -425,20 +428,20 @@ test('renderShell:未知分頁當總覽', () => {
   for (const v of ['nope', '', undefined, 'constructor']) {
     const html = app.renderShell(v, FIX, DUTY);
     assert.match(html, /href="#overview" aria-current="page"/, String(v));
-    assert.ok(html.includes('<main id="view">' + app.renderView('overview', FIX, DUTY) + '</main>'));
+    assert.ok(html.includes('<main id="view" tabindex="-1">' + app.renderView('overview', FIX, DUTY) + '</main>'));
   }
 });
 
 test('renderShell:主內容放在 <main id="view">,內容即 renderView 的結果', () => {
   for (const v of ['overview', 'p1', 'sources']) {
-    assert.ok(shell(v).includes('<main id="view">' + app.renderView(v, FIX, DUTY) + '</main>'), v);
+    assert.ok(shell(v).includes('<main id="view" tabindex="-1">' + app.renderView(v, FIX, DUTY) + '</main>'), v);
   }
 });
 
 test('renderShell:資料形狀異常不丟例外;未跳脫的版本會失敗', () => {
   for (const d of [null, {}, { items: 'x', generatedAt: 5 }]) assertSafeHtml(app.renderShell('p1', d, DUTY), VIEW_OPTS);
   const bad = hostile.find((h) => /<script/i.test(h.value)).value;
-  assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, generatedAt: bad }, DUTY), VIEW_OPTS), []);
+  assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, rulesVersion: bad }, DUTY), VIEW_OPTS), []);
 });
 
 // ── S8 載入流程:hash 路由、重試、圖片失敗隱藏、輪值 ──────────────────────────
@@ -518,7 +521,7 @@ test('start:吉祥物圖片載入失敗時隱藏(含已失敗的快取圖),資�
 });
 
 const MSG = '無法載入資料,請稍後重試。';
-const isError = (html) => html.includes('<div class="error-banner" role="alert">') && html.includes('<main id="view"><p class="empty">資料載入失敗</p></main>');
+const isError = (html) => html.includes('<div class="error-banner" role="alert">') && html.includes('<main id="view" tabindex="-1"><p class="empty">資料載入失敗</p></main>');
 
 test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍可用;重試成功後正常繪製(AC-F03)', async () => {
   const bad = [
@@ -550,13 +553,13 @@ test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍
 
 test('renderError:保留外框與頁尾免責聲明;頁首有 role=alert 橫幅與重試鍵;訊息經跳脫;不顯示需要資料的區塊', () => {
   const html = app.renderError('<script>alert(1)</script>', 'p1', DUTY);
-  assertSafeHtml(html, { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'type', 'role'] });
+  assertSafeHtml(html, ERR_OPTS);
   assert.ok(isError(html));
   assert.ok(html.startsWith('<div class="layout">'));
   assert.match(html, /href="#p1" aria-current="page"/);
   assert.ok(html.includes('<button type="button" class="retry">重試</button>'));
   assert.ok(textContent(html).includes('<script>alert(1)</script>'));
-  assert.match(html, /<header class="top"><h1>臺灣資安威脅情資<\/h1><div class="error-banner"/);
+  assert.match(html, /<header class="top"><h1>臺灣資安威脅情資<\/h1><button type="button" class="lang-toggle"[^>]*>EN<\/button><div class="error-banner"/);
   assert.match(html, /<footer class="disclaimer">/);
   assert.match(html, /<header class="mobile-head">/);
   assert.ok(!html.includes('nav-badge'), '沒有資料時不顯示徽章');
@@ -698,11 +701,11 @@ test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#da
   const html = shell('dark-all');
   assertSafeHtml(html, VIEW_OPTS);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
-  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page">/);
+  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page"/);
   assert.ok(!html.includes('href="#dark-all" aria-current="page"'));
   assert.ok(!/class="nav-item[^"]*" href="#dark-all"/.test(html), '#dark-all 不在導覽列');
   assert.match(html, /<span class="mpt-icon" aria-hidden="true">DW<\/span><span class="mpt-name">暗網<\/span>/);
-  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page">/);
+  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page"/);
   assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
 });
 
@@ -761,4 +764,386 @@ test('renderView tw:列表含暗網卡時上方顯示 leak site 提示,沒有就
   const noDark = view('tw', { items: FIX.items.filter((i) => ['twHigh', 'twMid'].includes(i.id)) });
   assert.ok(!noDark.includes('class="notice"'));
   assert.ok(!view('tw', { items: [] }).includes('class="notice"'));
+});
+
+// ── 第 27 張 L0:介面文字全部經字串表 ───────────────────────────────────────────
+// 第 27 張 L0 搬完時共 78 個鍵;遠低於這個數表示有人把字串搬回程式裡
+const MIN_STR_KEYS = 70;
+test('STR:中英字串表的鍵完全相同、值都是非空字串', () => {
+  assert.deepEqual(Object.keys(app.STR.en).sort(), Object.keys(app.STR.zh).sort());
+  assert.ok(Object.keys(app.STR.zh).length >= MIN_STR_KEYS, '字串表太少,可能沒搬完');
+  for (const lang of ['zh', 'en']) {
+    for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(typeof v === 'string' && v.trim(), `${lang}.${k}`);
+  }
+});
+
+// 扣掉 STR、SOP 兩個表與註解後,字串字面值裡不得有中文(資料值例外須在行尾標 `// i18n:資料值`)
+function uiLiteralsWithCjk(src) {
+  const cut = (s, startMark) => {
+    const i = s.indexOf(startMark);
+    if (i < 0) return s;
+    const j = s.indexOf('\n  };\n', i);
+    return s.slice(0, i) + s.slice(j + 5);
+  };
+  let s = cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {');
+  s = s.replace(/\/\*[\s\S]*?\*\//g, '');
+  return s.split('\n').filter((l) => !/\/\/ i18n:資料值/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
+    .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [])   // 由左到右取最先出現的字面值
+    .filter((lit) => /[　-〿一-鿿＀-￯]/.test(lit));
+}
+
+test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串表)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {'), '前提:找得到兩個表');
+  assert.deepEqual(uiLiteralsWithCjk(src), []);
+  assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到單引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk('  x("中文");\n'), ['"中文"'], '前提:雙引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk('  x(`中文`);\n'), ['`中文`'], '前提:樣板字面值');
+  assert.deepEqual(uiLiteralsWithCjk("  x('<a class=\"b\">');\n"), [], '前提:單引號字面值裡的雙引號不被誤判');
+});
+
+test('readLang/saveLang:預設中文;只認 zh/en;存取拋例外時不中斷(F-11、AC-F07)', () => {
+  const s = memStorage();
+  assert.equal(app.readLang(s), 'zh');
+  app.saveLang(s, 'en');
+  assert.equal(s.m.get('dsvnext_lang'), 'en');
+  assert.equal(app.readLang(s), 'en');
+  app.saveLang(s, 'zh');
+  assert.equal(app.readLang(s), 'zh');
+  for (const bad of ['EN', 'fr', '', 'zh-TW', 'constructor', ' en']) assert.equal(app.readLang(memStorage({ dsvnext_lang: bad })), 'zh', bad);
+  const boom = () => { throw new Error('SecurityError'); };
+  for (const st of [null, undefined, {}, { getItem: boom, setItem: boom }]) {
+    assert.equal(app.readLang(st), 'zh');
+    app.saveLang(st, 'en');                                    // 不拋例外
+  }
+  const bad = memStorage();
+  app.saveLang(bad, 'fr');
+  assert.equal(bad.m.has('dsvnext_lang'), false, '不合法的語言不寫入');
+});
+
+test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回傳 —(F-6)', () => {
+  assert.equal(app.taipeiDateTime('2026-11-15T00:46:37+00:00'), '2026-11-15 08:46');
+  assert.equal(app.taipeiDateTime('2026-11-15T08:46:37+08:00'), '2026-11-15 08:46');
+  assert.equal(app.taipeiDateTime('2026-11-14T16:30:00.123456+00:00'), '2026-11-15 00:30', '跨日、帶微秒');
+  assert.equal(app.taipeiDateTime('2026-11-15T01:00:00-05:00'), '2026-11-15 14:00', '其他時區');
+  for (const bad of ['', 'garbage', null, undefined, 5e20, {}]) assert.equal(app.taipeiDateTime(bad), '—', String(bad));
+  for (const n of [2026, 123, 0]) {                               // 數字會被 Date.parse 轉成字串當年份解析
+    assert.equal(app.taipeiDateTime(n), '—', String(n));
+    assert.equal(app.renderCard({ date: n }).includes('· 日期 —'), true, `卡片日期 ${n}`);
+  }
+  // 接近上限的日期加 8 小時後無效:不得拋例外
+  assert.equal(app.taipeiDateTime('+275760-09-13T00:00:00.000Z'), '—');
+});
+
+test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;sopText 依語言取用', () => {
+  const f = appendixF(3);
+  assert.ok(Object.keys(f).length >= 10);
+  assert.deepEqual(Object.keys(app.SOP_TEXT_EN).sort(), Object.keys(f).sort());
+  for (const [code, text] of Object.entries(f)) assert.equal(app.SOP_TEXT_EN[code], text, code);
+  assert.equal(app.sopText('T-01', 'en'), f['T-01']);
+  assert.equal(app.sopText('T-01'), app.SOP_TEXT['T-01'], '預設中文');
+  assert.equal(app.sopText('T-01', 'fr'), app.SOP_TEXT['T-01'], '不認得的語言用中文');
+  for (const c of ['T-99', 'constructor', undefined]) assert.equal(app.sopText(c, 'en'), '');
+});
+
+test('renderCard(it, en):Admiralty 用 relEn/credEn、監控名單用 en、SOP 用英文;來源原文與 owner/sla 照舊(第 27 張 L4)', () => {
+  const it = cardItem({
+    admiraltyBasis: { rel: 'B', relZh: '資安媒體', relEn: 'Security media', cred: 3, credZh: '未經獨立證實', credEn: 'Not independently confirmed' },
+    matchedCompanies: [{ id: 'tsmc', zh: '台積電', en: 'TSMC' }, { id: 'onlyzh', zh: '鴻海' }, { id: 'onlyid' }],
+    title: 'TSMC 員工個資外洩', summary: '原文摘要', owner: 'CSIRT(人工複核)', sla: '本週',
+  });
+  const en = app.renderCard(it, 'en');
+  assertSafeHtml(en, CARD_OPTS);
+  const text = textContent(en);
+  for (const sub of ['Security media', 'Not independently confirmed', 'TSMC, 鴻海, onlyid',
+    appendixF(3)['T-05'], 'TSMC 員工個資外洩', '原文摘要', 'CSIRT(人工複核)', '本週']) assert.ok(text.includes(sub), sub);
+  for (const zh of ['資安媒體', '未經獨立證實', '台積電', appendixF()['T-05']]) assert.ok(!text.includes(zh), `英文版不該有 ${zh}`);
+  const zh = textContent(app.renderCard(it));
+  for (const sub of ['資安媒體', '台積電', appendixF()['T-05']]) assert.ok(zh.includes(sub), sub);
+  // 缺英文欄位時退回中文
+  const fallback = textContent(app.renderCard(cardItem({ admiraltyBasis: { rel: 'B', relZh: '只有中文', cred: 3, credZh: '中文依據' } }), 'en'));
+  assert.ok(fallback.includes('只有中文') && fallback.includes('中文依據'));
+});
+
+test('watchNames(item, lang):en 時取 en→zh→id,zh 時取 zh→en→id', () => {
+  const it = { matchedCompanies: [{ id: 'a', zh: '甲', en: 'A' }, { id: 'b', zh: '乙' }, { id: 'c', en: 'C' }, { id: 'd' }] };
+  assert.deepEqual(app.watchNames(it, 'en'), ['A', '乙', 'C', 'd']);
+  assert.deepEqual(app.watchNames(it), ['甲', '乙', 'C', 'd']);
+});
+
+// ── L5:英文版沒有漏翻 ──────────────────────────────────────────────────────────
+const CJK = /[　-〿一-鿿＀-￯]/;
+// 資料裡的中文字串換成 ASCII,只留判定用的資料值(twLevel);這樣英文版畫面出現中文就一定是介面漏翻
+function asciiData(v, key) {
+  if (typeof v === 'string') return key === 'twLevel' || !CJK.test(v) ? v : `x-${key}`;
+  if (Array.isArray(v)) return v.map((x) => asciiData(x, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asciiData(x, k)]));
+  return v;
+}
+
+test('STR.en:沒有任何中文字元;STR.zh 每個值都有中文(避免漏翻成英文佔位)', () => {
+  for (const [k, v] of Object.entries(app.STR.en)) assert.ok(!CJK.test(v), `en.${k}: ${v}`);
+  for (const [k, v] of Object.entries(app.STR.zh)) assert.ok(CJK.test(v), `zh.${k}: ${v}`);
+});
+
+test('英文版:每個分頁、外框與錯誤畫面以 ASCII 資料繪製時,整頁沒有中文(F-6)', () => {
+  const data = asciiData(FIX);
+  assert.ok(!CJK.test(JSON.stringify(data).replace(/"twLevel":"[^"]*"/g, '')), '前提:資料已無中文');
+  for (const v of app.VIEWS.map((x) => x.id)) {
+    const full = app.renderShell(v, data, DUTY, 'en');
+    assertSafeHtml(full, VIEW_OPTS);
+    const html = full.replace(/<button type="button" class="lang-toggle"[^>]*>[^<]*<\/button>/, '');   // 切換鈕刻意顯示「中文」
+    const hit = textContent(html).match(new RegExp(CJK.source + '+', 'g'));
+    assert.equal(hit, null, `${v}: ${hit}`);
+    assert.ok(!CJK.test(html.replace(/>[^<]*</g, '><')), `${v}:屬性裡也不能有中文`);
+  }
+  const err = app.renderError('Could not load', 'dark', DUTY, 'en').replace(/<button type="button" class="lang-toggle"[^>]*>[^<]*<\/button>/, '');
+  assert.ok(!CJK.test(err), '錯誤畫面');
+});
+
+test('英文版:健康表來源名稱用 name_en(缺則 name_zh、key),備註照資料原文(F-6:備註僅中文)', () => {
+  const d = { health: [{ key: 'k1', name_zh: '甲來源', name_en: 'Source A', status: 'error', error: '連線失敗' },
+    { key: 'k2', name_zh: '乙來源', status: 'ok' }, { key: 'k3', status: 'ok' }] };
+  const text = textContent(app.renderView('sources', d, DUTY, 'en'));
+  for (const sub of ['Source A', '乙來源', 'k3', '連線失敗']) assert.ok(text.includes(sub), sub);
+  assert.ok(!text.includes('甲來源'));
+  assert.ok(textContent(app.renderView('sources', d, DUTY)).includes('甲來源'), '中文版照舊用 name_zh');
+});
+
+// ── L6:外框的語言切換鈕、跳到主內容、導覽可及名稱、臺北時間 ──────────────────────
+test('renderShell:語言切換鈕顯示另一種語言,並帶 lang 與 aria-label', () => {
+  const zh = shell('p1');
+  assert.ok(zh.includes('<button type="button" class="lang-toggle" lang="en" aria-label="EN, switch to English">EN</button>'));
+  const en = app.renderShell('p1', FIX, DUTY, 'en');
+  assert.ok(en.includes('<button type="button" class="lang-toggle" lang="zh-Hant-TW" aria-label="切換為中文">中文</button>'));
+  assert.ok(app.renderError('x', 'p1', DUTY, 'en').includes('class="lang-toggle"'), '錯誤畫面也能切換');
+});
+
+test('renderShell:最前面有「跳到主內容」連結,主內容可被聚焦', () => {
+  for (const [lang, label] of [['zh', '跳到主內容'], ['en', 'Skip to main content']]) {
+    const html = app.renderShell('tw', FIX, DUTY, lang);
+    assert.ok(html.startsWith(`<div class="layout"><a class="skip" href="#view">${label}</a>`), lang);
+    assert.ok(html.includes('<main id="view" tabindex="-1">'), lang);
+  }
+});
+
+test('renderShell:導覽列每項都有完整可及名稱(含筆數)與短名稱;中英文皆然(AC-F12)', () => {
+  const navOf = (html) => [...html.matchAll(/<a class="nav-item[^"]*" href="#([a-z0-9-]+)"[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<span class="nav-short" aria-hidden="true">([^<]+)<\/span>/g)]
+    .map((m) => [m[1], m[2], m[3]]);
+  assert.deepEqual(navOf(shell('overview')), [['overview', '總覽', '總覽'], ['p1', 'P0/P1 情資,7 筆', 'P0/P1'],
+    ['tw', '臺灣專區', '臺灣'], ['dark', '暗網', '暗網'], ['sources', '來源健康', '來源']]);
+  assert.deepEqual(navOf(app.renderShell('overview', FIX, DUTY, 'en')), [['overview', 'Overview', 'Overview'],
+    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['dark', 'Dark web', 'Dark web'], ['sources', 'Source health', 'Sources']]);
+  assert.match(shell('overview', { items: [] }), /href="#p1" aria-label="P0\/P1 情資"/, '0 筆時名稱不帶筆數');
+});
+
+test('renderShell:頁首資料時間以臺北時間到分鐘顯示;無法解析時顯示 —(F-6)', () => {
+  const t = (lang, d) => textContent(app.renderShell('overview', d, DUTY, lang));
+  assert.ok(t('zh', { generatedAt: '2026-11-15T00:46:37+00:00' }).includes('資料時間 2026-11-15 08:46(臺北)'));
+  assert.ok(t('en', { generatedAt: '2026-11-15T00:46:37+00:00' }).includes('Data as of 2026-11-15 08:46 (Taipei, UTC+8)'));
+  assert.ok(t('zh', { generatedAt: 'garbage' }).includes('資料時間 —(臺北)'));
+  assert.ok(!t('zh', { generatedAt: 'garbage' }).includes('garbage'));
+});
+
+// ── L7:語言切換與跳到主內容的整合 ─────────────────────────────────────────────────
+function fakeWinL7(fetchImpl, { hash = '', storage, localStorageThrows = false, scrollY = 0 } = {}) {
+  const ls = {};
+  const mk = () => ({ ls: {}, addEventListener(t, f) { this.ls[t] = f; }, focused: 0, focus() { this.focused += 1; } });
+  const parts = { '.retry': mk(), '.lang-toggle': mk(), '.skip': mk(), '#view': mk() };
+  const el = { innerHTML: '', querySelectorAll: () => [], querySelector: (sel) => parts[sel] || null };
+  const win = {
+    el, parts, ls, fetches: 0, scrollY, scrolls: [],
+    location: { hash },
+    document: { getElementById: (id) => (id === 'app' ? el : null), documentElement: { lang: 'zh-Hant-TW' } },
+    fetch: (...a) => { win.fetches += 1; return fetchImpl(...a); },
+    addEventListener: (t, f) => { ls[t] = f; },
+    scrollTo: (x, y) => { win.scrolls.push([x, y]); },
+  };
+  Object.defineProperty(win, 'localStorage', { get() { if (localStorageThrows) throw new Error('SecurityError'); return storage; } });
+  return win;
+}
+const click = (w, sel) => { const ev = { prevented: 0, preventDefault() { this.prevented += 1; } }; w.parts[sel].ls.click(ev); return ev; };
+
+test('start:依記住的語言繪製並設定 <html lang>;切換後寫入設定、保留分頁與暗網範圍、還原捲動位置', async () => {
+  const s = memStorage({ dsvnext_lang: 'en' });
+  const win = fakeWinL7(ok(FIX), { hash: '#dark-all', storage: s, scrollY: 480 });
+  app.start(win);
+  await tick();
+  assert.equal(win.document.documentElement.lang, 'en');
+  assert.ok(win.el.innerHTML.includes('Dark-web scope'));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit']);
+  click(win, '.lang-toggle');
+  assert.equal(s.m.get('dsvnext_lang'), 'zh');
+  assert.equal(win.document.documentElement.lang, 'zh-Hant-TW');
+  assert.ok(win.el.innerHTML.includes('暗網範圍'));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['pend0', 'dwPlain', 'conflict', 'dwTw', 'dwHit'], '暗網範圍仍是全部');
+  assert.equal(win.location.hash, '#dark-all');
+  assert.deepEqual(win.scrolls.at(-1), [0, 480], '捲動位置還原');
+  assert.equal(win.fetches, 1, '切換語言不重抓資料');
+  win.location.hash = '#tw';
+  win.ls.hashchange();
+  assert.ok(win.el.innerHTML.includes('臺灣相關('), '之後切分頁維持新語言');
+  click(win, '.lang-toggle');
+  assert.ok(win.el.innerHTML.includes('Taiwan-related ('), '可以再切回來');
+});
+
+test('start:localStorage 拋例外時預設中文,仍可切換語言(只是不記住)', async () => {
+  const win = fakeWinL7(ok(FIX), { localStorageThrows: true });
+  app.start(win);
+  await tick();
+  assert.equal(win.document.documentElement.lang, 'zh-Hant-TW');
+  click(win, '.lang-toggle');
+  assert.equal(win.document.documentElement.lang, 'en');
+  assert.ok(win.el.innerHTML.includes('Operations'));
+});
+
+test('start:錯誤畫面也能切換語言,重試鍵仍有效', async () => {
+  let first = true;
+  const win = fakeWinL7(() => (first ? (first = false, Promise.reject(new Error('x'))) : ok(FIX)()), { storage: memStorage() });
+  app.start(win);
+  await tick();
+  assert.ok(win.el.innerHTML.includes('無法載入資料,請稍後重試。'));
+  click(win, '.lang-toggle');
+  assert.ok(win.el.innerHTML.includes('Could not load data. Please try again later.'));
+  assert.ok(win.el.innerHTML.includes('>Retry</button>'));
+  win.parts['.retry'].ls.click();
+  await tick();
+  assert.ok(win.el.innerHTML.includes('Operations'), '重試成功後以目前語言繪製');
+});
+
+test('start:「跳到主內容」把焦點移到 <main>,不改 hash、不重繪', async () => {
+  const win = fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() });
+  app.start(win);
+  await tick();
+  const before = win.el.innerHTML;
+  const ev = click(win, '.skip');
+  assert.equal(ev.prevented, 1, '阻止預設的 hash 跳轉');
+  assert.equal(win.parts['#view'].focused, 1);
+  assert.equal(win.location.hash, '#p1');
+  assert.equal(win.el.innerHTML, before);
+});
+
+test('start:列印前展開所有 Admiralty 晶片,列印後只關回原本關著的(AC-F11)', async () => {
+  const chips = [{ open: false }, { open: true }, { open: false }];
+  const win = fakeWinL7(ok(FIX), { storage: memStorage() });
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? chips : []);
+  app.start(win);
+  await tick();
+  assert.equal(typeof win.ls.beforeprint, 'function');
+  win.ls.beforeprint();
+  assert.deepEqual(chips.map((c) => c.open), [true, true, true]);
+  win.ls.afterprint();
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+  win.ls.afterprint();                                          // 重複觸發不出錯、不亂關
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+});
+
+// ── L9:CSS 結構(列印、減少動態效果、手機底部導覽、鍵盤焦點)──────────────────────
+const CSS = fs.readFileSync(path.join(ROOT, 'docs', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+function cssBlock(css, head) {
+  const i = css.indexOf(head);
+  if (i < 0) return '';
+  let depth = 0;
+  for (let j = css.indexOf('{', i); j < css.length; j++) {
+    if (css[j] === '{') depth++;
+    if (css[j] === '}' && --depth === 0) return css.slice(i, j + 1);
+  }
+  return '';
+}
+const ruleOf = (block, sel) => (block.match(new RegExp(`(^|[},\\s])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*[,{][^}]*}`, 'm')) || [''])[0];
+
+test('CSS:尊重「減少動態效果」,關掉動畫、轉場與平滑捲動(F-10)', () => {
+  const b = cssBlock(CSS, '@media (prefers-reduced-motion: reduce)');
+  assert.ok(b, '缺 prefers-reduced-motion 區塊');
+  for (const decl of ['animation-duration', 'transition-duration', 'scroll-behavior: auto']) assert.ok(b.includes(decl), decl);
+});
+
+test('CSS:列印改淺色、隱藏導覽與裝飾、卡片不在中間斷頁(AC-F11)', () => {
+  const b = cssBlock(CSS, '@media print');
+  assert.ok(b, '缺 @media print 區塊');
+  assert.match(b, /color-scheme:\s*light/);
+  const hidden = b.match(/([^{}]+)\{[^}]*display:\s*none[^}]*\}/g) || [];
+  const sels = hidden.join(' ');
+  for (const sel of ['.side', '.mobile-head', '.lang-toggle', '.retry', '.scope', '.skip', '.hero-art', '.deputy img']) {
+    assert.ok(sels.includes(sel), `列印要隱藏 ${sel}`);
+  }
+  assert.match(b, /\.card[^{]*\{[^}]*break-inside:\s*avoid/);
+});
+
+test('CSS:≤900px 導覽固定在底部、顯示短名稱、內容預留 safe-area(AC-F12)', () => {
+  const b = cssBlock(CSS, '@media (max-width: 900px)');
+  assert.ok(b);
+  const side = ruleOf(b, '.side');
+  assert.match(side, /position:\s*fixed/);
+  assert.match(side, /bottom:\s*0/);
+  assert.match(ruleOf(b, '.nav-label'), /display:\s*none/);
+  assert.match(ruleOf(b, '.nav-short'), /display:\s*(block|inline|inline-block)/);
+  assert.match(b, /padding-bottom:\s*calc\([^)]*env\(safe-area-inset-bottom\)/);
+  assert.match(ruleOf(CSS, '.nav-short'), /display:\s*none/, '桌面不顯示短名稱');
+});
+
+test('CSS:連結、summary、按鈕都有 :focus-visible 外框;跳到主內容平時隱藏、聚焦時出現', () => {
+  for (const sel of ['a:focus-visible', 'summary:focus-visible', 'button:focus-visible']) assert.ok(CSS.includes(sel), sel);
+  assert.match(ruleOf(CSS, '.skip'), /position:\s*absolute/);
+  assert.ok(/\.skip:focus[^{]*\{[^}]*(left|top|transform)/.test(CSS), '聚焦時移到可見位置');
+});
+
+test('CSS:列印時為深色背景設計的淺色文字改成深色,印在白紙上看得見(AC-F11)', () => {
+  const b = cssBlock(CSS, '@media print');
+  const darkRule = (b.match(/([^{}]+)\{[^}]*color:\s*#000\s*!important[^}]*\}/g) || []).join(' ');
+  for (const sel of ['.notice', '.adm summary', 'span.adm', '.watch', '.retracted', '.kicker', '.pending', '.rule', '.generated', '.meta']) {
+    assert.ok(darkRule.includes(sel), `列印要把 ${sel} 改深色`);
+  }
+});
+
+test('CSS:列印時健康表不捲動(不印出捲軸)、衍生狀態用深色', () => {
+  const b = cssBlock(CSS, '@media print');
+  assert.match(ruleOf(b, '.health'), /overflow:\s*visible/);
+  assert.match(ruleOf(b, '.status.der'), /color:\s*#[0-5]/);
+});
+
+// ── 第 27 張審查 ────────────────────────────────────────────────────────────────
+test('start:切換語言後焦點回到切換鈕,使用者展開的 Admiralty 晶片維持展開', async () => {
+  const win = fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() });
+  let chips = [];
+  let html = '';
+  Object.defineProperty(win.el, 'innerHTML', {                    // 重繪時產生一組新的、全部收合的晶片
+    get: () => html,
+    set: (v) => { html = v; chips = [{ open: false }, { open: false }, { open: false }]; },
+  });
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? chips : []);
+  app.start(win);
+  await tick();
+  chips[1].open = true;                                          // 使用者點開第二張卡的晶片
+  click(win, '.lang-toggle');
+  assert.deepEqual(chips.map((c) => c.open), [false, true, false]);
+  assert.equal(win.parts['.lang-toggle'].focused, 1, '焦點回到切換鈕');
+});
+
+test('語言切換鈕:可及名稱包含可見文字(WCAG 2.5.3,語音操控叫得到)', () => {
+  for (const lang of ['zh', 'en']) {
+    const m = app.renderShell('p1', FIX, DUTY, lang).match(/<button type="button" class="lang-toggle"[^>]*aria-label="([^"]+)">([^<]+)<\/button>/);
+    assert.ok(m, lang);
+    assert.ok(m[1].includes(m[2]), `${lang}:「${m[1]}」要包含「${m[2]}」`);
+  }
+});
+
+test('STR:值不含 HTML 特殊字元 < > & ",未跳脫插入文字或屬性都安全', () => {
+  for (const lang of ['zh', 'en']) {
+    for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(!/[<>&"]/.test(v), `${lang}.${k}: ${v}`);
+  }
+});
+
+test('fmt:每個呼叫端給的佔位與中英文範本的佔位完全一致;有佔位的範本一定經 fmt 使用', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+  // 只取「鍵名:」,參數值裡的逗號、巢狀大括號不影響
+  const calls = [...src.matchAll(/fmt\(s\.(\w+), \{([^}]*)/g)]
+    .map((m) => [m[1], [...m[2].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map((k) => k[1]).sort()]);
+  assert.ok(calls.length >= 10, '前提:找得到 fmt 呼叫');
+  const holes = (t) => [...new Set([...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+  for (const [key, given] of calls) {
+    for (const lang of ['zh', 'en']) assert.deepEqual(holes(app.STR[lang][key]), given, `${lang}.${key}`);
+  }
+  const used = new Set(calls.map((c) => c[0]));
+  for (const [k, v] of Object.entries(app.STR.zh)) if (holes(v).length) assert.ok(used.has(k), `${k} 有佔位卻沒有經 fmt`);
 });

@@ -9,7 +9,7 @@ const { textContent, findProblems, assertSafeHtml } = require('./harness.js');
 const app = require('../../docs/app.js');
 const hostile = require('./fixtures/hostile.js');
 
-const OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding'] };
+const OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex'] };
 const VIEWS = app.VIEWS.map((v) => v.id);                       // 新分頁自動納入整頁安全測試
 const DUTY = { duty: app.ANALYSTS[2], deputy: app.ANALYSTS[3] };
 const LIVE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'data', 'latest.json'), 'utf8'));
@@ -26,7 +26,9 @@ test('已提交的 docs/data/latest.json:每個分頁都安全;P0/P1 頁含每�
   for (const it of high) assert.ok(p1.includes(`data-id="${it.id}"`), it.id);
   const src = textContent(page('sources', LIVE));
   for (const h of LIVE.health) assert.ok(src.includes(h.name_zh), h.key);
-  assert.ok(textContent(page('overview', LIVE)).includes(LIVE.generatedAt));
+  assert.ok(LIVE.generatedAt.endsWith('+08:00'), '前提:收集流程以臺北時間寫出');
+  const hhmm = LIVE.generatedAt.slice(0, 10) + ' ' + LIVE.generatedAt.slice(11, 16);   // 已是臺北時間,直接取字面值
+  assert.ok(textContent(page('overview', LIVE)).includes(hhmm));
 });
 
 // 每個字串欄位各換成同一個值的資料集;卡片欄位放在 P0/P1 項目上,三個分頁都會畫到它
@@ -188,6 +190,6 @@ test('未跳脫的版本會讓同一組斷言失敗(AC-F01)', () => {
   d.health[0].error = '<img src=x onerror=alert(1)>';
   assert.ok(findProblems(UNSAFE.renderShell('sources', d, DUTY), OPTS).length > 0);
   const d2 = clone(FIX);
-  d2.generatedAt = '<script>alert(1)</script>';
+  d2.rulesVersion = '<script>alert(1)</script>';                // generatedAt 會先換算成臺北時間,換算不了就是 —
   assert.ok(findProblems(UNSAFE.renderShell('overview', d2, DUTY), OPTS).length > 0);
 });
