@@ -762,3 +762,33 @@ test('renderView tw:列表含暗網卡時上方顯示 leak site 提示,沒有就
   assert.ok(!noDark.includes('class="notice"'));
   assert.ok(!view('tw', { items: [] }).includes('class="notice"'));
 });
+
+// ── 第 27 張 L0:介面文字全部經字串表 ───────────────────────────────────────────
+test('STR:中英字串表的鍵完全相同、值都是非空字串', () => {
+  assert.deepEqual(Object.keys(app.STR.en).sort(), Object.keys(app.STR.zh).sort());
+  assert.ok(Object.keys(app.STR.zh).length >= 60, '字串表太少,可能沒搬完');
+  for (const lang of ['zh', 'en']) {
+    for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(typeof v === 'string' && v.trim(), `${lang}.${k}`);
+  }
+});
+
+// 扣掉 STR、SOP 兩個表與註解後,字串字面值裡不得有中文(資料值例外須在行尾標 `// i18n:資料值`)
+function uiLiteralsWithCjk(src) {
+  const cut = (s, startMark) => {
+    const i = s.indexOf(startMark);
+    if (i < 0) return s;
+    const j = s.indexOf('\n  };\n', i);
+    return s.slice(0, i) + s.slice(j + 5);
+  };
+  let s = cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {');
+  s = s.replace(/\/\*[\s\S]*?\*\//g, '');
+  return s.split('\n').filter((l) => !/\/\/ i18n:資料值/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
+    .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'/g) || []).filter((lit) => /[　-〿一-鿿＀-￯]/.test(lit));
+}
+
+test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串表)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {'), '前提:找得到兩個表');
+  assert.deepEqual(uiLiteralsWithCjk(src), []);
+  assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到中文字面值');
+});
