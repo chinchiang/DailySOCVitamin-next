@@ -693,3 +693,15 @@ test('renderView dark:沒有相關項目時顯示空狀態並附「看全部 N �
     }
   }
 });
+
+test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#dark-all 不出現在導覽列(第 26 張 T8)', () => {
+  const html = shell('dark-all');
+  assertSafeHtml(html, VIEW_OPTS);
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(html, /<a class="nav-item active" href="#dark" aria-current="page">/);
+  assert.ok(!html.includes('href="#dark-all" aria-current="page"'));
+  assert.ok(!/class="nav-item[^"]*" href="#dark-all"/.test(html), '#dark-all 不在導覽列');
+  assert.match(html, /<span class="mpt-icon" aria-hidden="true">DW<\/span><span class="mpt-name">暗網<\/span>/);
+  assert.match(shell('tw'), /<a class="nav-item active" href="#tw" aria-current="page">/);
+  assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
+});
