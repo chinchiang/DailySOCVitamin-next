@@ -108,3 +108,42 @@ test('rotateDuty:沒有儲存空間或存取拋例外時仍正常(AC-F07)', () =
   assert.deepEqual(ids(app.rotateDuty({ getItem: () => '2', setItem: boom }, () => 0)), ['anita', 'ruby']);
   assert.deepEqual(ids(app.rotateDuty({ getItem: boom, setItem: () => {} }, () => 0)), ['sindy', 'neon']);
 });
+
+// 附錄 F 是 SOP 說明文字的單一來源;前端對照表必須和它逐字相同(第 25 張決議 Q6)。
+const fs = require('node:fs');
+const path = require('node:path');
+const ROOT = path.join(__dirname, '..', '..');
+
+function appendixF() {
+  const spec = fs.readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8');
+  const start = spec.indexOf('\n## 附錄 F');
+  assert.ok(start >= 0, 'SPEC.md 找不到附錄 F');
+  const next = spec.indexOf('\n## ', start + 1);
+  const rows = {};
+  for (const line of spec.slice(start, next < 0 ? undefined : next).split('\n')) {
+    const m = line.match(/^\| `([^`]+)` \|/);
+    if (!m) continue;
+    const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+    rows[m[1]] = cells[2];                                   // 欄位:代號|狀態|中文|English|Owner|SLA
+  }
+  return rows;
+}
+
+test('SOP_TEXT:代號與中文說明和附錄 F 逐字相同', () => {
+  const f = appendixF();
+  assert.ok(Object.keys(f).length >= 10, '附錄 F 解析結果太少,表格格式可能變了');
+  assert.deepEqual(Object.keys(app.SOP_TEXT).sort(), Object.keys(f).sort());
+  for (const [code, text] of Object.entries(f)) assert.equal(app.SOP_TEXT[code], text, code);
+});
+
+test('SOP_TEXT:黃金檔會指派的每個代號都有說明', () => {
+  const golden = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'golden', 'rules-table.json'), 'utf8'));
+  const codes = new Set(golden.sop.map((r) => r.code));
+  assert.ok(codes.size >= 8);
+  for (const c of codes) assert.ok(app.sopText(c), c);
+});
+
+test('sopText:未知代號或原型鏈上的鍵回傳空字串', () => {
+  assert.equal(app.sopText('T-01'), app.SOP_TEXT['T-01']);
+  for (const c of ['T-99', '', 'constructor', '__proto__', 'toString', undefined, null]) assert.equal(app.sopText(c), '', String(c));
+});

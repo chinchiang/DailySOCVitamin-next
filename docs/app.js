@@ -102,6 +102,25 @@
     return { duty: ANALYSTS[idx], deputy: ANALYSTS[(idx + 1) % n] };
   }
 
+  // SOP 處置代號的說明文字(第 25 張決議 Q6)。單一來源是 SPEC.md 附錄 F 的「中文」欄,
+  // tests/frontend/tabs.test.js 逐字核對;改附錄 F 時這張表要跟著改。Owner 與 SLA 由資料帶來,不在這裡。
+  var SOP_TEXT = {
+    'T-01': '緊急變更：24h 內修補或隔離對外邊界設備，不排入一般補丁週期',
+    'T-02': 'OT 補償控制：zones/conduits 檢視、NDR 規則更新、遠端存取管制；補丁依 OT 維護窗',
+    'T-03': '帳號防護：強制重設密碼＋撤銷全部 session/token，調查感染來源',
+    'T-04': '三通道預先封鎖（Email/Proxy/DNS）＋啟動 takedown',
+    'T-05': '第三方 IR：檢視互聯通道與跨組織帳號，啟動供應鏈應變',
+    'T-05-VERIFY': '公司具名早期訊號：保存證據、聯繫內部窗口、2h 內尋找受害者聲明或獨立佐證；驗證前不得宣告遭入侵',
+    'T-06': '高信心 C2 自動封鎖（FW/DNS），15 分鐘級（文字中的「15 分鐘級」是日後接上自動化後的目標，目前 SLA 為 24h）',
+    'T-07': '暴露面收斂：關閉服務或完成風險核可',
+    'T-08': '移交 PSIRT，依 CRA Art.14 通報時限辦理',
+    HUNT: 'Threat Hunting / Detection Queue 人工判讀'
+  };
+
+  function sopText(code) {
+    return own(SOP_TEXT, code) || '';
+  }
+
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
@@ -172,7 +191,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
     renderApp: renderer.renderApp, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span']
