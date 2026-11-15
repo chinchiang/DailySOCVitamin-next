@@ -792,3 +792,22 @@ test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串
   assert.deepEqual(uiLiteralsWithCjk(src), []);
   assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到中文字面值');
 });
+
+test('readLang/saveLang:預設中文;只認 zh/en;存取拋例外時不中斷(F-11、AC-F07)', () => {
+  const s = memStorage();
+  assert.equal(app.readLang(s), 'zh');
+  app.saveLang(s, 'en');
+  assert.equal(s.m.get('dsvnext_lang'), 'en');
+  assert.equal(app.readLang(s), 'en');
+  app.saveLang(s, 'zh');
+  assert.equal(app.readLang(s), 'zh');
+  for (const bad of ['EN', 'fr', '', 'zh-TW', 'constructor', ' en']) assert.equal(app.readLang(memStorage({ dsvnext_lang: bad })), 'zh', bad);
+  const boom = () => { throw new Error('SecurityError'); };
+  for (const st of [null, undefined, {}, { getItem: boom, setItem: boom }]) {
+    assert.equal(app.readLang(st), 'zh');
+    app.saveLang(st, 'en');                                    // 不拋例外
+  }
+  const bad = memStorage();
+  app.saveLang(bad, 'fr');
+  assert.equal(bad.m.has('dsvnext_lang'), false, '不合法的語言不寫入');
+});

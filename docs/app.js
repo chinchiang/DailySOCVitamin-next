@@ -335,6 +335,23 @@
   };
   STR.en = Object.assign({}, STR.zh);                          // 第 27 張 L5 前的佔位:換成英文後刪除這行
 
+  // 語言設定(F-6、F-11):存在 localStorage;鍵名和舊站不同(兩站同 origin)。不合法或存取拋例外時一律中文。
+  var LANG_KEY = 'dsvnext_lang';
+
+  function readLang(storage) {
+    try {
+      var v = storage.getItem(LANG_KEY);
+      return v === 'en' ? 'en' : 'zh';
+    } catch (err) {
+      return 'zh';
+    }
+  }
+
+  function saveLang(storage, lang) {
+    if (lang !== 'zh' && lang !== 'en') return;
+    try { storage.setItem(LANG_KEY, lang); } catch (err) { /* 沒有儲存空間也能切換,只是不會記住 */ }
+  }
+
   // 把 {n}、{prio} 等佔位換成值;值由呼叫端先跳脫或為數字
   function fmt(template, vars) {
     return template.replace(/\{(\w+)\}/g, function (m, k) { return own(vars, k) === undefined ? m : String(vars[k]); });
@@ -596,7 +613,7 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };
