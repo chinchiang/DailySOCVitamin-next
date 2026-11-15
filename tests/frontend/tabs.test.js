@@ -354,3 +354,49 @@ test('renderView:未跳脫的版本會讓同一組斷言失敗', () => {
   const d = { ...FIX, health: [{ ...FIX.health[0], name_zh: bad }] };
   assert.notDeepEqual(findProblems(UNSAFE.renderView('sources', d, DUTY), VIEW_OPTS), []);
 });
+
+// ── S7 外框:側欄、手機頁首、頁首資料時間、頁尾免責聲明 ────────────────────────
+const shell = (v, data) => app.renderShell(v, data === undefined ? FIX : data, DUTY);
+
+test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current', () => {
+  const html = shell('p1');
+  assertSafeHtml(html, VIEW_OPTS);
+  const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['sources', false]]);
+  assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+  assert.match(html, /href="#p1" aria-current="page"/);
+});
+
+test('renderShell:P0/P1 徽章顯示 P0+P1 筆數,0 筆時不顯示', () => {
+  assert.ok(shell('overview').includes('<span class="nav-badge" aria-label="7 筆 P0/P1">7</span>'));
+  assert.ok(!shell('overview', { items: [FIX.items[7]] }).includes('nav-badge'));
+});
+
+test('renderShell:側欄 bust 與手機頁首 avatar 用主值班;頁首有分頁名稱', () => {
+  const html = shell('sources');
+  assert.ok(html.includes('<img class="side-bust" src="assets/sindy-bust.webp" alt="SINDY" width="420" height="369" loading="lazy" decoding="async">'));
+  assert.ok(html.includes('<header class="mobile-head"><img src="assets/sindy-avatar.webp" alt="SINDY" width="200" height="200" decoding="async">'));
+  assert.ok(textContent(html.match(/<header class="mobile-head">[\s\S]*?<\/header>/)[0]).includes('來源健康'));
+});
+
+test('renderShell:頁首顯示資料時間與規則版本;頁尾常駐免責聲明(F-14)', () => {
+  for (const v of ['overview', 'p1', 'sources']) {
+    const html = shell(v);
+    const text = textContent(html);
+    assert.ok(text.includes('資料時間(臺北):2026-11-14T10:23:00+08:00'), v);
+    assert.ok(text.includes('規則版本 2026-11-14'), v);
+    assert.match(html, /<footer class="disclaimer"><p>免責聲明:leak site 宣稱不代表事實,未核實情資不應直接觸發處置動作。<\/p><\/footer>/);
+  }
+});
+
+test('renderShell:主內容放在 <main id="view">,內容即 renderView 的結果', () => {
+  for (const v of ['overview', 'p1', 'sources']) {
+    assert.ok(shell(v).includes('<main id="view">' + app.renderView(v, FIX, DUTY) + '</main>'), v);
+  }
+});
+
+test('renderShell:資料形狀異常不丟例外;未跳脫的版本會失敗', () => {
+  for (const d of [null, {}, { items: 'x', generatedAt: 5 }]) assertSafeHtml(app.renderShell('p1', d, DUTY), VIEW_OPTS);
+  const bad = hostile.find((h) => /<script/i.test(h.value)).value;
+  assert.notDeepEqual(findProblems(UNSAFE.renderShell('overview', { ...FIX, generatedAt: bad }, DUTY), VIEW_OPTS), []);
+});

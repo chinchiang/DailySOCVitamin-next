@@ -39,7 +39,16 @@
   }
 
   // 本張的分頁;`tw`、`dark` 由第 26 張加入。未知或格式不符的 hash 一律回總覽。
-  var VIEW_IDS = ['overview', 'p1', 'sources'];
+  var VIEWS = [
+    { id: 'overview', icon: '⌂', label: '總覽' },
+    { id: 'p1', icon: '!', label: 'P0/P1 情資', badge: true },
+    { id: 'sources', icon: '◎', label: '來源健康' }
+  ];
+  var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
+
+  function viewOf(id) {
+    return VIEWS[Math.max(0, VIEW_IDS.indexOf(id))];
+  }
 
   function route(hash) {
     var id = typeof hash === 'string' && hash.charAt(0) === '#' ? hash.slice(1) : '';
@@ -326,7 +335,32 @@
       return overview(data, duty);
     }
 
-    return { renderApp: renderApp, renderError: renderError, renderCard: renderCard, renderView: renderView };
+    // ── 外框(第 25 張 S7):側欄、手機頁首、資料時間、頁尾免責聲明(F-14)──
+    function navItem(v, current, badge) {
+      var on = v.id === current;
+      return '<a class="nav-item' + (on ? ' active' : '') + '" href="#' + v.id + '"' + (on ? ' aria-current="page"' : '') +
+        '><span class="nav-icon" aria-hidden="true">' + v.icon + '</span><span class="nav-label">' + v.label + '</span>' +
+        (v.badge && badge ? '<span class="nav-badge" aria-label="' + badge + ' 筆 P0/P1">' + badge + '</span>' : '') + '</a>';
+    }
+
+    function renderShell(viewId, data, duty) {
+      data = obj(data);
+      var current = viewOf(viewId), d = duty.duty, badge = highRisk(data.items).length;
+      return '<div class="layout"><aside class="side"><img class="side-bust" src="assets/' + e(d.id) + '-bust.webp" alt="' +
+        e(d.name) + '" width="420" height="369" loading="lazy" decoding="async"><p class="side-name">值班 ' + e(d.name) +
+        '</p><nav class="side-nav" aria-label="分頁導覽">' +
+        VIEWS.map(function (v) { return navItem(v, current.id, badge); }).join('') + '</nav></aside>' +
+        '<div class="content"><header class="mobile-head"><img src="assets/' + e(d.id) + '-avatar.webp" alt="' + e(d.name) +
+        '" width="200" height="200" decoding="async"><span class="mpt-icon" aria-hidden="true">' + current.icon +
+        '</span><span class="mpt-name">' + current.label + '</span></header>' +
+        '<header class="top"><h1>臺灣資安威脅情資</h1><p class="generated">資料時間(臺北):' + e(data.generatedAt) +
+        '</p><p class="meta">規則版本 ' + e(data.rulesVersion) + ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p></header>' +
+        '<main id="view">' + renderView(current.id, data, duty) + '</main>' +
+        '<footer class="disclaimer"><p>' + STR.disclaimer + '</p></footer></div></div>';
+    }
+
+    return { renderApp: renderApp, renderError: renderError, renderCard: renderCard, renderView: renderView,
+      renderShell: renderShell };
   }
 
   var renderer = createRenderer(esc, safeUrl);
@@ -346,8 +380,8 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
-    renderApp: renderer.renderApp, renderCard: renderer.renderCard, renderView: renderer.renderView, renderError: renderer.renderError, start: start,
+    renderApp: renderer.renderApp, renderCard: renderer.renderCard, renderView: renderer.renderView, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
-      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img']
+      'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer']
   };
 });
