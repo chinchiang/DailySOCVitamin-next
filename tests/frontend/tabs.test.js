@@ -732,3 +732,14 @@ test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班
   assert.equal(win.fetches, 1);
   assert.equal(bustOf(win.el.innerHTML), duty);
 });
+
+test('未跳脫的版本:臺灣、暗網、暗網全部三頁的惡意字串都會被抓到(kit 注入的反向證明)', () => {
+  const bad = hostile.find((h) => /<script/i.test(h.value)).value;
+  const d = clone26(FIX);
+  for (const id of ['twMid', 'dwTw', 'dwPlain']) d.items.find((i) => i.id === id).title = bad;
+  for (const v of ['tw', 'dark', 'dark-all']) {
+    assert.notDeepEqual(findProblems(UNSAFE.renderView(v, d, DUTY), VIEW_OPTS), [], v);
+    assert.deepEqual(findProblems(app.renderView(v, d, DUTY), VIEW_OPTS), [], `${v}(安全版)`);
+  }
+});
+function clone26(v) { return JSON.parse(JSON.stringify(v)); }
