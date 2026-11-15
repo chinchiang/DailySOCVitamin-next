@@ -1075,3 +1075,17 @@ test('CSS:連結、summary、按鈕都有 :focus-visible 外框;跳到主內容�
   assert.match(ruleOf(CSS, '.skip'), /position:\s*absolute/);
   assert.ok(/\.skip:focus[^{]*\{[^}]*(left|top|transform)/.test(CSS), '聚焦時移到可見位置');
 });
+
+test('CSS:列印時為深色背景設計的淺色文字改成深色,印在白紙上看得見(AC-F11)', () => {
+  const b = cssBlock(CSS, '@media print');
+  const darkRule = (b.match(/([^{}]+)\{[^}]*color:\s*#000\s*!important[^}]*\}/g) || []).join(' ');
+  for (const sel of ['.notice', '.adm summary', 'span.adm', '.watch', '.retracted', '.kicker', '.pending', '.rule', '.generated', '.meta']) {
+    assert.ok(darkRule.includes(sel), `列印要把 ${sel} 改深色`);
+  }
+});
+
+test('CSS:列印時健康表不捲動(不印出捲軸)、衍生狀態用深色', () => {
+  const b = cssBlock(CSS, '@media print');
+  assert.match(ruleOf(b, '.health'), /overflow:\s*visible/);
+  assert.match(ruleOf(b, '.status.der'), /color:\s*#[0-5]/);
+});

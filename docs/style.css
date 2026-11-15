@@ -275,6 +275,13 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   .hero h2, .side-name { color: #000; -webkit-text-fill-color: #000; background: none; }
   .hero-text { max-width: none; }
   .card { break-inside: avoid; page-break-inside: avoid; }
+  /* 這些文字的顏色是為深色背景設計的,白紙上幾乎看不見 */
+  .notice, .adm summary, span.adm, .watch, .retracted, .kicker, .pending, .rule, .generated, .meta, .summary, .sources,
+  .action, .disclaimer, .empty, .tile span { color: #000 !important; -webkit-text-fill-color: #000; }
+  .notice, .adm summary, span.adm, .pending, .rule { border-color: #666 !important; background: #fff !important; }
+  .health { overflow: visible; }
+  .health table { min-width: 0; font-size: 11px; }
+  .status.der { color: #0e7490; }
   .card h3 a { color: #000; }
   a { color: #000; }
 }
