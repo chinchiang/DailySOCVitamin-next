@@ -591,3 +591,21 @@ test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
   assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'dark', 'sources']);
   assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
 });
+
+test('sortItems:P0→P3,未知優先序排最後;同級依日期新到舊、再依 id;不改動輸入', () => {
+  const items = [
+    { id: 'p3', priority: 'P3', date: '2026-11-14T00:00:00Z' },
+    { id: 'x', priority: 'P9', date: '2026-11-15T00:00:00Z' },
+    { id: 'p2', priority: 'P2', date: '2026-11-01T00:00:00Z' },
+    { id: 'p1b', priority: 'P1', date: '2026-11-10T00:00:00Z' },
+    { id: 'p1a', priority: 'P1', date: '2026-11-10T00:00:00Z' },
+    { id: 'p1new', priority: 'P1', date: '2026-11-12T00:00:00Z' },
+    { id: 'p0', priority: 'P0', date: '2026-01-01T00:00:00Z' },
+    { id: 'proto', priority: 'constructor', date: '2026-11-16T00:00:00Z' },
+  ];
+  const before = JSON.stringify(items);
+  assert.deepEqual(app.sortItems(items).map((i) => i.id), ['p0', 'p1new', 'p1a', 'p1b', 'p2', 'p3', 'proto', 'x']);
+  assert.equal(JSON.stringify(items), before);
+  for (const v of [undefined, null, {}, 'x']) assert.deepEqual(app.sortItems(v), []);
+  assert.deepEqual(app.sortItems([null, 5, 'a', { id: 'k', priority: 'P2' }]).map((i) => i.id), ['k']);
+});

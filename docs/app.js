@@ -91,28 +91,35 @@
     return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
   }
 
-  // P0/P1 列表的排序(第 25 張決議):P0 → P1;同級依日期新到舊;同時刻依 id。
   // 日期先解析成時間再比(實際資料有的帶微秒、時區也可能不同);解析不了的排在同級最後。
-  // 「待驗證」不降級、也不另外前移。不改動輸入。
-  var HIGH_RISK_RANK = { P0: 0, P1: 1 };
+  var PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+
+  function rankOf(item) {
+    var r = own(PRIORITY_RANK, item.priority);
+    return r === undefined ? 4 : r;                            // 未知優先序排最後
+  }
 
   function timeOf(item) {
     var t = Date.parse(item.date);
     return isNaN(t) ? -Infinity : t;
   }
 
-  function highRisk(items) {
+  // 清單排序(第 25、26 張決議):P0 → P3;同級依日期新到舊;同時刻依 id。略過非物件,不改動輸入。
+  function sortItems(items) {
     if (!Array.isArray(items)) return [];
-    return items.filter(function (it) {
-      return it && typeof it === 'object' && own(HIGH_RISK_RANK, it.priority) !== undefined;
-    }).sort(function (x, y) {
-      var r = HIGH_RISK_RANK[x.priority] - HIGH_RISK_RANK[y.priority];
+    return items.filter(function (it) { return it && typeof it === 'object'; }).sort(function (x, y) {
+      var r = rankOf(x) - rankOf(y);
       if (r) return r;
       var tx = timeOf(x), ty = timeOf(y);
       if (tx !== ty) return tx < ty ? 1 : -1;
       var ix = String(x.id), iy = String(y.id);
       return ix < iy ? -1 : ix > iy ? 1 : 0;
     });
+  }
+
+  // P0/P1 清單;「待驗證」不降級、也不另外前移。
+  function highRisk(items) {
+    return sortItems(items).filter(function (it) { return rankOf(it) <= 1; });
   }
 
   // 🔥 只用於已獨立確認的 P0 勒索事件(F-8)。「勒索事件」看 `ransom` 標籤,不看 `claimGroup`(第 25 張決議)。
@@ -414,7 +421,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, VIEWS: VIEWS, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
