@@ -1133,3 +1133,17 @@ test('STR:值不含 HTML 特殊字元 < > & ",未跳脫插入文字或屬性都�
     for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(!/[<>&"]/.test(v), `${lang}.${k}: ${v}`);
   }
 });
+
+test('fmt:每個呼叫端給的佔位與中英文範本的佔位完全一致;有佔位的範本一定經 fmt 使用', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
+  // 只取「鍵名:」,參數值裡的逗號、巢狀大括號不影響
+  const calls = [...src.matchAll(/fmt\(s\.(\w+), \{([^}]*)/g)]
+    .map((m) => [m[1], [...m[2].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map((k) => k[1]).sort()]);
+  assert.ok(calls.length >= 10, '前提:找得到 fmt 呼叫');
+  const holes = (t) => [...new Set([...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+  for (const [key, given] of calls) {
+    for (const lang of ['zh', 'en']) assert.deepEqual(holes(app.STR[lang][key]), given, `${lang}.${key}`);
+  }
+  const used = new Set(calls.map((c) => c[0]));
+  for (const [k, v] of Object.entries(app.STR.zh)) if (holes(v).length) assert.ok(used.has(k), `${k} 有佔位卻沒有經 fmt`);
+});
