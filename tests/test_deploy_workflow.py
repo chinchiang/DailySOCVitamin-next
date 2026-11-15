@@ -323,7 +323,7 @@ def _analyst_ids() -> list:
     return re.findall(r"'([a-z]+)'", m.group(1)) if m else []
 
 
-# 三種吉祥物圖的尺寸(寬, 高);docs/app.js 的 <img> 必須寫同一組 width/height,版面才不會跳動
+# 三種吉祥物圖的尺寸(寬, 高);docs/app.js 的 MASCOT_SIZE 必須是同一組,<img> 的 width/height 取自它,版面才不會跳動
 MASCOT_SIZES = {"avatar": (200, 200), "bust": (420, 369), "hero": (360, 588)}
 SITE_ASSETS = sorted(f"assets/{a}-{k}.webp" for a in _analyst_ids() for k in MASCOT_SIZES)
 SITE_PROGRAM_FILES = sorted(["app.js", "index.html", "style.css", *SITE_ASSETS])
@@ -427,7 +427,7 @@ class SiteTreeTest(unittest.TestCase):
                 self.assertEqual(webp_size(SITE / rel), MASCOT_SIZES[kind])
         for kind, (w, h) in MASCOT_SIZES.items():
             with self.subTest(kind):
-                self.assertRegex(app, rf"-{kind}\.webp\" alt=\"[^\"]*\" width=\"{w}\" height=\"{h}\"")
+                self.assertRegex(app, rf"\b{kind}: \[{w}, {h}\]")                       # app.js 的 MASCOT_SIZE
 
     def test_webp_size_reads_the_three_header_kinds(self):
         tmp = tempfile.TemporaryDirectory()
@@ -468,7 +468,7 @@ class SiteTreeTest(unittest.TestCase):
         for bad in ("eval(", "new Function", "document.write", "insertAdjacentHTML", "outerHTML", "XMLHttpRequest",
                     "setTimeout(\"", "javascript:"):
             self.assertNotIn(bad, js, bad)
-        self.assertEqual(js.count("innerHTML"), 2)                  # 只有兩處:成功與失敗訊息,內容皆為已跳脫的繪製輸出
+        self.assertEqual(js.count("innerHTML"), 1)                  # 只有一處:render() 寫入外框(成功或失敗),內容皆為已跳脫的繪製輸出
         self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["'data/latest.json'"])   # 只讀站內資料
 
     def test_index_is_noindex(self):

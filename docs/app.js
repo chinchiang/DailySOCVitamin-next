@@ -92,6 +92,8 @@
     return { id: id, name: id.toUpperCase() };
   });
   var DUTY_KEY = 'dsvnext_duty_idx';
+  // 三種吉祥物圖的 [寬, 高];tests/test_deploy_workflow.py 逐檔核對 docs/assets/ 的實際尺寸
+  var MASCOT_SIZE = { avatar: [200, 200], bust: [420, 369], hero: [360, 588] };
 
   function readDutyIndex(storage) {
     try {
@@ -171,9 +173,9 @@
     }
 
     function admiraltyChip(it) {
-      var b = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
-      if (!b) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
-      var relLine = '來源可靠度 ' + e(b.rel) + ':' + e(b.relZh), credLine = '資訊可信度 ' + e(b.cred) + ':' + e(b.credZh);
+      var basis = it.admiraltyBasis && typeof it.admiraltyBasis === 'object' ? it.admiraltyBasis : null;
+      if (!basis) return it.admiralty ? '<span class="adm">Admiralty ' + e(it.admiralty) + '</span>' : '';
+      var relLine = '來源可靠度 ' + e(basis.rel) + ':' + e(basis.relZh), credLine = '資訊可信度 ' + e(basis.cred) + ':' + e(basis.credZh);
       // 桌面 hover 由 summary 的 title 顯示兩軸依據(原生提示);手機與鍵盤點擊 summary 展開(F-7)
       return '<details class="adm"><summary title="' + relLine + '\n' + credLine + '">Admiralty ' + e(it.admiralty) + '</summary>' +
         '<p>' + relLine + '</p><p>' + credLine + '</p></details>';
@@ -238,27 +240,35 @@
       return rows.filter(function (h) { return h && h.status === status; }).length;
     }
 
+    // 吉祥物圖:路徑取自固定名單(ANALYSTS),寬高取自 MASCOT_SIZE,版面不會因載入而跳動(F-13)
+    function mascotImg(analyst, kind, opt) {
+      var size = MASCOT_SIZE[kind];
+      return '<img' + (opt.cls ? ' class="' + opt.cls + '"' : '') + ' src="assets/' + e(analyst.id) + '-' + kind + '.webp" alt="' +
+        (opt.decorative ? '' : e(analyst.name)) + '" width="' + size[0] + '" height="' + size[1] + '"' +
+        (opt.lazy ? ' loading="lazy"' : '') + ' decoding="async">';
+    }
+
     function hero(duty) {
-      var d = duty.duty, dep = duty.deputy;
-      return '<section class="hero"><img class="hero-art" src="assets/' + e(d.id) + '-hero.webp" alt="' + e(d.name) +
-        '" width="360" height="588" decoding="async"><div class="hero-text"><p class="kicker">AI SOC ANALYST · ' + e(d.name) +
-        '</p><h2>' + STR.heroTitle + '</h2><p>' + STR.heroDesc + '</p><span class="deputy"><img src="assets/' + e(dep.id) +
-        '-avatar.webp" alt="" width="200" height="200" loading="lazy" decoding="async">副值班 ' + e(dep.name) + '</span></div></section>';
+      var onDuty = duty.duty, deputy = duty.deputy;
+      return '<section class="hero">' + mascotImg(onDuty, 'hero', { cls: 'hero-art' }) +
+        '<div class="hero-text"><p class="kicker">AI SOC ANALYST · ' + e(onDuty.name) + '</p><h2>' + STR.heroTitle + '</h2><p>' +
+        STR.heroDesc + '</p><span class="deputy">' + mascotImg(deputy, 'avatar', { decorative: true, lazy: true }) +
+        '副值班 ' + e(deputy.name) + '</span></div></section>';
     }
 
     function overview(data, duty) {
-      var p = obj(data.prioCounts), c = obj(data.confCounts), n = obj(data.newCounts), rows = data.health;
-      var hr = highRisk(data.items);
+      var prio = obj(data.prioCounts), conf = obj(data.confCounts), fresh = obj(data.newCounts), health = data.health;
+      var high = highRisk(data.items);
       return hero(duty) +
         '<section class="ops"><h2>營運概況</h2><ul class="tiles">' +
-        tile('p0', 'P0', p.P0) + tile('p1', 'P1', p.P1) + tile('p2', 'P2', p.P2) + tile('p3', 'P3', p.P3) +
-        tile('conf-confirmed', '已證實', c.confirmed) + tile('conf-credible', '可能', c.credible) +
-        tile('conf-unverified', '未核實', c.unverified) + tile('new', '本輪新增', n.total) +
-        tile('ok', '正常', countStatus(rows, 'ok')) + tile('err', '失敗', countStatus(rows, 'error')) +
-        tile('unc', '未設定', countStatus(rows, 'unconfigured')) +
+        tile('p0', 'P0', prio.P0) + tile('p1', 'P1', prio.P1) + tile('p2', 'P2', prio.P2) + tile('p3', 'P3', prio.P3) +
+        tile('conf-confirmed', '已證實', conf.confirmed) + tile('conf-credible', '可能', conf.credible) +
+        tile('conf-unverified', '未核實', conf.unverified) + tile('new', '本輪新增', fresh.total) +
+        tile('ok', '正常', countStatus(health, 'ok')) + tile('err', '失敗', countStatus(health, 'error')) +
+        tile('unc', '未設定', countStatus(health, 'unconfigured')) +
         '</ul></section><section class="latest"><h2>最新高風險</h2>' +
-        (hr.length ? hr.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
-          '<a class="more" href="#p1">看全部 ' + hr.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
+        (high.length ? high.slice(0, OVERVIEW_TOP).map(renderCard).join('') +
+          '<a class="more" href="#p1">看全部 ' + high.length + ' 筆</a>' : '<p class="empty">目前沒有 P0 或 P1 情資</p>') +
         '</section>';
     }
 
@@ -269,8 +279,8 @@
     }
 
     function p1View(data) {
-      var hr = highRisk(data.items);
-      return '<p class="notice">' + STR.p1Notice + '</p>' + prioSection(hr, 'P0') + prioSection(hr, 'P1');
+      var high = highRisk(data.items);
+      return '<p class="notice">' + STR.p1Notice + '</p>' + prioSection(high, 'P0') + prioSection(high, 'P1');
     }
 
     function sourceRow(h) {
@@ -310,13 +320,13 @@
 
     // 外框:側欄、手機頁首、頁首(topInner)、主內容(mainInner)、頁尾免責聲明。資料載入失敗時也保留(AC-F03、F-14)。
     function frame(viewId, duty, badge, topInner, mainInner) {
-      var current = viewOf(viewId), d = duty.duty;
-      return '<div class="layout"><aside class="side"><img class="side-bust" src="assets/' + e(d.id) + '-bust.webp" alt="' +
-        e(d.name) + '" width="420" height="369" loading="lazy" decoding="async"><p class="side-name">值班 ' + e(d.name) +
+      var current = viewOf(viewId), onDuty = duty.duty;
+      return '<div class="layout"><aside class="side">' + mascotImg(onDuty, 'bust', { cls: 'side-bust', lazy: true }) +
+        '<p class="side-name">值班 ' + e(onDuty.name) +
         '</p><nav class="side-nav" aria-label="分頁導覽">' +
         VIEWS.map(function (v) { return navItem(v, current.id, badge); }).join('') + '</nav></aside>' +
-        '<div class="content"><header class="mobile-head"><img src="assets/' + e(d.id) + '-avatar.webp" alt="' + e(d.name) +
-        '" width="200" height="200" decoding="async"><span class="mpt-icon" aria-hidden="true">' + current.icon +
+        '<div class="content"><header class="mobile-head">' + mascotImg(onDuty, 'avatar', {}) +
+        '<span class="mpt-icon" aria-hidden="true">' + current.icon +
         '</span><span class="mpt-name">' + current.label + '</span></header>' +
         '<header class="top"><h1>臺灣資安威脅情資</h1>' + topInner + '</header>' +
         '<main id="view">' + mainInner(current.id) + '</main>' +
