@@ -116,7 +116,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..');
 
-function appendixF() {
+function appendixF(col = 2) {
   const spec = fs.readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8');
   const start = spec.indexOf('\n## 附錄 F');
   assert.ok(start >= 0, 'SPEC.md 找不到附錄 F');
@@ -126,7 +126,7 @@ function appendixF() {
     const m = line.match(/^\| `([^`]+)` \|/);
     if (!m) continue;
     const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-    rows[m[1]] = cells[2];                                   // 欄位:代號|狀態|中文|English|Owner|SLA
+    rows[m[1]] = cells[col];                                 // 欄位:代號|狀態|中文|English|Owner|SLA
   }
   return rows;
 }
@@ -818,4 +818,15 @@ test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回
   assert.equal(app.taipeiDateTime('2026-11-14T16:30:00.123456+00:00'), '2026-11-15 00:30', '跨日、帶微秒');
   assert.equal(app.taipeiDateTime('2026-11-15T01:00:00-05:00'), '2026-11-15 14:00', '其他時區');
   for (const bad of ['', 'garbage', null, undefined, 5e20, {}]) assert.equal(app.taipeiDateTime(bad), '—', String(bad));
+});
+
+test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;sopText 依語言取用', () => {
+  const f = appendixF(3);
+  assert.ok(Object.keys(f).length >= 10);
+  assert.deepEqual(Object.keys(app.SOP_TEXT_EN).sort(), Object.keys(f).sort());
+  for (const [code, text] of Object.entries(f)) assert.equal(app.SOP_TEXT_EN[code], text, code);
+  assert.equal(app.sopText('T-01', 'en'), f['T-01']);
+  assert.equal(app.sopText('T-01'), app.SOP_TEXT['T-01'], '預設中文');
+  assert.equal(app.sopText('T-01', 'fr'), app.SOP_TEXT['T-01'], '不認得的語言用中文');
+  for (const c of ['T-99', 'constructor', undefined]) assert.equal(app.sopText(c, 'en'), '');
 });

@@ -237,8 +237,22 @@
     HUNT: 'Threat Hunting / Detection Queue 人工判讀'
   };
 
-  function sopText(code) {
-    return own(SOP_TEXT, code) || '';
+  // SOP 英文說明:單一來源是 SPEC.md 附錄 F 的「English」欄,同樣由測試逐字核對
+  var SOP_TEXT_EN = {
+    'T-01': 'Emergency change: patch or isolate exposed edge device within 24h, outside normal patch cycle',
+    'T-02': 'OT compensating controls: review zones/conduits, update NDR rules, restrict remote access; patch per OT maintenance window',
+    'T-03': 'Account protection: force reset + revoke all sessions/tokens, investigate infection source',
+    'T-04': 'Pre-block on Email/Proxy/DNS + initiate takedown',
+    'T-05': 'Third-party IR: review interconnections & cross-org accounts, start supply-chain response',
+    'T-05-VERIFY': 'Company-specific early signal: preserve evidence, contact internal owner and seek victim/independent confirmation within 2h; do not claim compromise before verification',
+    'T-06': 'Auto-block high-confidence C2 (FW/DNS), 15-minute class (the 15-minute figure is the target once automation is connected; the current SLA is 24h)',
+    'T-07': 'Attack-surface reduction: close service or record risk acceptance',
+    'T-08': 'Hand over to PSIRT per CRA Art.14 reporting deadlines',
+    HUNT: 'Threat hunting / Detection-queue manual review'
+  };
+
+  function sopText(code, lang) {
+    return own(lang === 'en' ? SOP_TEXT_EN : SOP_TEXT, code) || '';
   }
 
   // 信心三重表示(F-7):顏色(class)、圖示、文字;線型由 CSS 依 class 決定。class 只取自這張表。
@@ -625,7 +639,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
