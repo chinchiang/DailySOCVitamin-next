@@ -767,9 +767,11 @@ test('renderView tw:列表含暗網卡時上方顯示 leak site 提示,沒有就
 });
 
 // ── 第 27 張 L0:介面文字全部經字串表 ───────────────────────────────────────────
+// 第 27 張 L0 搬完時共 78 個鍵;遠低於這個數表示有人把字串搬回程式裡
+const MIN_STR_KEYS = 70;
 test('STR:中英字串表的鍵完全相同、值都是非空字串', () => {
   assert.deepEqual(Object.keys(app.STR.en).sort(), Object.keys(app.STR.zh).sort());
-  assert.ok(Object.keys(app.STR.zh).length >= 60, '字串表太少,可能沒搬完');
+  assert.ok(Object.keys(app.STR.zh).length >= MIN_STR_KEYS, '字串表太少,可能沒搬完');
   for (const lang of ['zh', 'en']) {
     for (const [k, v] of Object.entries(app.STR[lang])) assert.ok(typeof v === 'string' && v.trim(), `${lang}.${k}`);
   }
@@ -786,14 +788,18 @@ function uiLiteralsWithCjk(src) {
   let s = cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {');
   s = s.replace(/\/\*[\s\S]*?\*\//g, '');
   return s.split('\n').filter((l) => !/\/\/ i18n:資料值/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
-    .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'/g) || []).filter((lit) => /[　-〿一-鿿＀-￯]/.test(lit));
+    .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [])   // 由左到右取最先出現的字面值
+    .filter((lit) => /[　-〿一-鿿＀-￯]/.test(lit));
 }
 
 test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串表)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
   assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {'), '前提:找得到兩個表');
   assert.deepEqual(uiLiteralsWithCjk(src), []);
-  assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到中文字面值');
+  assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到單引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk('  x("中文");\n'), ['"中文"'], '前提:雙引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk('  x(`中文`);\n'), ['`中文`'], '前提:樣板字面值');
+  assert.deepEqual(uiLiteralsWithCjk("  x('<a class=\"b\">');\n"), [], '前提:單引號字面值裡的雙引號不被誤判');
 });
 
 test('readLang/saveLang:預設中文;只認 zh/en;存取拋例外時不中斷(F-11、AC-F07)', () => {
