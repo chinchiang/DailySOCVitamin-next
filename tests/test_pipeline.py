@@ -483,6 +483,7 @@ class MaskingRoundTest(unittest.TestCase):
         site = self.repo.root / "docs"
         self.assertIn("data/run-status.json", site_files(site))                            # 前提
         for name in SITE_PROGRAM_FILES:
+            (site / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / "docs" / name, site / name)
         self.assertEqual(site_tree_violations(site), [])
 

@@ -317,7 +317,32 @@ class ArtifactScopeTest(unittest.TestCase):
         self.assertRegex(strip_comments(text), r"include-hidden-files")
 
 
-SITE_PROGRAM_FILES = ["app.js", "index.html"]
+def _analyst_ids() -> list:
+    """docs/app.js 的值班分析師名單(第 25 張 F-13):站台圖片以它為準,不在這裡另抄一份。"""
+    m = re.search(r"var ANALYSTS = \[([^\]]*)\]", (SITE / "app.js").read_text(encoding="utf-8"))
+    return re.findall(r"'([a-z]+)'", m.group(1)) if m else []
+
+
+# 三種吉祥物圖的尺寸(寬, 高);docs/app.js 的 <img> 必須寫同一組 width/height,版面才不會跳動
+MASCOT_SIZES = {"avatar": (200, 200), "bust": (420, 369), "hero": (360, 588)}
+SITE_ASSETS = sorted(f"assets/{a}-{k}.webp" for a in _analyst_ids() for k in MASCOT_SIZES)
+SITE_PROGRAM_FILES = sorted(["app.js", "index.html", "style.css", *SITE_ASSETS])
+
+
+def webp_size(path: Path):
+    """讀 WebP 檔頭的寬高(VP8 / VP8L / VP8X);不是 WebP 回傳 None。"""
+    b = path.read_bytes()[:30]
+    if b[:4] != b"RIFF" or b[8:12] != b"WEBP":
+        return None
+    kind = b[12:16]
+    if kind == b"VP8X":
+        return 1 + int.from_bytes(b[24:27], "little"), 1 + int.from_bytes(b[27:30], "little")
+    if kind == b"VP8 ":
+        return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    if kind == b"VP8L":
+        bits = int.from_bytes(b[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
 
 
 def site_files(site: Path) -> list:
@@ -359,15 +384,19 @@ class SiteTreeTest(unittest.TestCase):
 
     def test_a_collected_round_with_run_status_passes(self):            # 第一次真實資料提交(PR #60)的樹形
         self.assertEqual([], site_tree_violations(
-            self.tree("app.js", "index.html", "data/latest.json", "data/run-status.json")))
+            self.tree(*SITE_PROGRAM_FILES, "data/latest.json", "data/run-status.json")))
 
     def test_detector_catches_a_broken_tree(self):
+        prog = tuple(SITE_PROGRAM_FILES)
         cases = {
-            "白名單外的資料檔": ("app.js", "index.html", "data/latest.json", "data/x.json"),
-            "白名單檔名多了後綴": ("app.js", "index.html", "data/latest.json", "data/latest.json.bak"),
-            "缺 latest.json": ("app.js", "index.html", "data/run-status.json"),
-            "多一個程式檔": ("app.js", "index.html", "extra.js", "data/latest.json"),
-            "缺首頁": ("app.js", "data/latest.json"),
+            "白名單外的資料檔": (*prog, "data/latest.json", "data/x.json"),
+            "白名單檔名多了後綴": (*prog, "data/latest.json", "data/latest.json.bak"),
+            "缺 latest.json": (*prog, "data/run-status.json"),
+            "多一個程式檔": (*prog, "extra.js", "data/latest.json"),
+            "缺首頁": (*(f for f in prog if f != "index.html"), "data/latest.json"),
+            "缺樣式表": (*(f for f in prog if f != "style.css"), "data/latest.json"),
+            "少一張吉祥物圖": (*prog[1:], "data/latest.json"),
+            "多一張不在名單的圖": (*prog, "assets/extra-hero.webp", "data/latest.json"),
         }
         for name, files in cases.items():
             with self.subTest(name):
@@ -385,6 +414,39 @@ class SiteTreeTest(unittest.TestCase):
         dots = [p.relative_to(SITE).as_posix() for p in SITE.rglob("*")
                 if any(part.startswith(".") for part in p.relative_to(SITE).parts)]
         self.assertEqual([], dots)
+
+    def test_mascot_assets_match_the_roster_and_sizes(self):            # 第 25 張 F-13、AC-F13
+        self.assertEqual(len(_analyst_ids()), 7)                                            # 前提:名單解析得到
+        self.assertEqual(len(SITE_ASSETS), 21)
+        app = (SITE / "app.js").read_text(encoding="utf-8")
+        for rel in SITE_ASSETS:
+            with self.subTest(rel):
+                kind = rel.rsplit("-", 1)[1].removesuffix(".webp")
+                self.assertEqual(webp_size(SITE / rel), MASCOT_SIZES[kind])
+        for kind, (w, h) in MASCOT_SIZES.items():
+            with self.subTest(kind):
+                self.assertRegex(app, rf"-{kind}\.webp\" alt=\"[^\"]*\" width=\"{w}\" height=\"{h}\"")
+
+    def test_webp_size_reads_the_three_header_kinds(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        f = Path(tmp.name) / "x.webp"
+        hdr = b"RIFF\0\0\0\0WEBP"
+        cases = {
+            "VP8X": (hdr + b"VP8X" + bytes(8) + (199).to_bytes(3, "little") + (99).to_bytes(3, "little"), (200, 100)),
+            "VP8 ": (hdr + b"VP8 " + bytes(10) + (420).to_bytes(2, "little") + (369).to_bytes(2, "little"), (420, 369)),
+            "VP8L": (hdr + b"VP8L" + bytes(5) + ((359) | (587 << 14)).to_bytes(4, "little") + bytes(5), (360, 588)),
+            "不是 WebP": (b"\x89PNG" + bytes(26), None),
+        }
+        for name, (data, want) in cases.items():
+            with self.subTest(name):
+                f.write_bytes(data)
+                self.assertEqual(webp_size(f), want)
+
+    def test_index_links_only_the_local_stylesheet(self):
+        html = (SITE / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"<link\b[^>]*>", html), ['<link rel="stylesheet" href="style.css">'])
+        self.assertNotRegex(html, r"<style\b")                                         # 樣式只在 style.css
 
     def test_index_has_no_external_resources(self):
         html = (SITE / "index.html").read_text(encoding="utf-8")
