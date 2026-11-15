@@ -86,8 +86,8 @@
 
   function readDutyIndex(storage) {
     try {
-      var v = storage.getItem(DUTY_KEY);
-      return typeof v === 'string' && /^[0-9]$/.test(v) && +v < ANALYSTS.length ? +v : null;
+      var v = storage.getItem(DUTY_KEY);           // Storage 只回傳字串或 null;regex 會擋掉 null
+      return /^[0-9]$/.test(v) && +v < ANALYSTS.length ? +v : null;
     } catch (err) {
       return null;
     }

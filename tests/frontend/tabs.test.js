@@ -10,7 +10,7 @@ test('route:已知分頁原樣回傳,其他一律回總覽', () => {
   assert.equal(app.route('#p1'), 'p1');
   assert.equal(app.route('#sources'), 'sources');
   // `#tw`、`#dark` 屬第 26 張;加入後這兩個預期值要跟著改
-  for (const h of ['', '#', '#tw', '#dark', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', undefined, null, 7]) {
+  for (const h of ['', '#', '#tw', '#dark', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
     assert.equal(app.route(h), 'overview', JSON.stringify(h));
   }
 });
@@ -35,6 +35,8 @@ test('highRisk:只留 P0/P1;P0 在前,同級依日期新到舊,同時刻依 id',
 test('highRisk:輸入異常時回傳空陣列,略過非物件', () => {
   for (const v of [undefined, null, {}, 'x', 3]) assert.deepEqual(app.highRisk(v), []);
   assert.deepEqual(app.highRisk([null, 'P0', 5, { id: 'k', priority: 'P0', date: '2026-11-01' }]).map((i) => i.id), ['k']);
+  // priority 只認自有鍵:原型鏈上的同名屬性不算高風險
+  assert.deepEqual(app.highRisk(['constructor', 'toString', '__proto__'].map((p) => ({ id: p, priority: p }))), []);
 });
 
 test('isFire:P0、已獨立確認、勒索標籤三者都成立才顯示 🔥(F-8)', () => {
