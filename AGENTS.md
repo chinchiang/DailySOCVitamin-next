@@ -6,7 +6,7 @@
 
 - 票:`~/Documents/Github_local/DailySOCVitamin/.scratch/rebuild-m1/issues/NN-*.md`(在舊庫;依賴寫在每張票的 `Blocked by`)。
 - 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-m1-NN.md`,先比日期、同日再比票號 `NN`)。
-- 需要留存的草稿與報告放 `.scratch/`(例如架構報告放 `.scratch/architecture/`)。
+- 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。不要放 `/tmp`,關機就清掉了。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
 - 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
 - 合併後核對:`tools/verify_merge.sh <拉取請求編號>`(只讀取;部署是否觸發以合併提交與該庫 `deploy-pages.yml` 的觸發路徑判斷)。
