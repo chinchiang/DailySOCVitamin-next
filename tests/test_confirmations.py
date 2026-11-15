@@ -386,6 +386,17 @@ class MatchingTest(unittest.TestCase):
                 it = leak(day_offset=offset)
                 self.assertEqual(self.confirmed(it, company_only), want, offset)
 
+    def test_window_edges_to_the_second_ac_r35(self):                         # AC-R35:兩端含端點,多 1 秒就不命中
+        sec = 1 / 86400
+        company_only = row(match={"company": "英業達"})
+        for offset, want in ((-30, True), (-30 - sec, False), (14, True), (14 + sec, False)):
+            with self.subTest(offset=offset):
+                self.assertEqual(self.confirmed(leak(day_offset=offset), company_only), want, offset)
+        with_group = row(match={"company": "英業達", "group": "qilin"})
+        for offset, want in ((45, True), (45 + sec, False), (-30, True), (-30 - sec, False)):
+            with self.subTest(group=True, offset=offset):
+                self.assertEqual(self.confirmed(leak(day_offset=offset), with_group), want, offset)
+
     def test_group_widens_the_after_window_to_45_days(self):
         with_group = row(match={"company": "英業達", "group": "qilin"})
         for offset, want in ((14.01, True), (30, True), (45, True), (45.01, False), (46, False), (-30, True), (-31, False)):

@@ -230,6 +230,21 @@ class TwLevelTest(unittest.TestCase):
 
 
 class AssessmentFieldsTest(unittest.TestCase):
+    def test_ac_a13_country_conflict_lands_on_p3_unverified(self):               # AC-A13 的優先序面向
+        out = full(base(title="Acme Parts — claimed by qilin", summary="Acme Parts operates plants in China.",
+                        tags=["darkweb", "ransom", "leak"], sourceKey="ransomware_live", victimName="Acme Parts",
+                        group="qilin", victimCountry="TW"))
+        self.assertEqual((out["admiralty"], out["confidence"]), ("D5", "unverified"))       # 前提:確實判為國別矛盾
+        self.assertEqual((out["priority"], out["priorityRule"]), ("P3", "R-UNVERIFIED"))
+
+    def test_ac_a14_watchlist_hit_follows_the_company_verify_rule(self):           # AC-A14:不適用國別矛盾
+        out = full(base(title="Quanta Computer — claimed by qilin", summary="Quanta Computer also has plants in China.",
+                        tags=["darkweb", "ransom", "leak"], sourceKey="ransomware_live", victimName="Quanta Computer",
+                        group="qilin", victimCountry="TW"))
+        self.assertTrue(out["matchedCompanies"])                                            # 前提:命中監控名單
+        self.assertNotEqual(out["admiralty"], "D5")
+        self.assertEqual(out["priorityRule"], "R-COMPANY-VERIFY")
+
     def test_ac_a17_country_conflict_assessment(self):
         item = base(title="Acme Parts — claimed by qilin", summary="Acme Parts operates plants in China.",
                     tags=["darkweb", "ransom", "leak"], sourceKey="ransomware_live", victimName="Acme Parts",

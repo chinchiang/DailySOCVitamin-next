@@ -55,7 +55,37 @@ def golden_problems(code, golden):
         return {k: v for k, v in d.items() if k != "rulesVersion"}
     if body(code) != body(golden):
         problems.append("程式內規則表序列化後與黃金檔內容不同")
+        problems += [f"  位置:{where}" for where in drift_locations("", body(code), body(golden))]
     return problems
+
+
+def _row_label(row):
+    if isinstance(row, dict):
+        for k in ("key", "code", "id"):
+            if row.get(k):
+                return f"({row[k]})"
+    return ""
+
+
+def drift_locations(path, code, golden):
+    """逐節、逐列找出不同之處(第 14 張:指出是哪一列)。清單點名到列,物件點名到鍵,不再往下鑽。"""
+    if code == golden:
+        return []
+    if isinstance(code, dict) and isinstance(golden, dict):
+        out = []
+        for k in sorted(set(code) | set(golden), key=str):
+            if code.get(k, object()) != golden.get(k, object()):
+                sub = f"{path}.{k}" if path else str(k)
+                a, b = code.get(k), golden.get(k)
+                out += drift_locations(sub, a, b) if isinstance(a, (dict, list)) and isinstance(b, (dict, list)) else [sub]
+        return out
+    if isinstance(code, list) and isinstance(golden, list):
+        out = [f"{path} 列數不同(程式 {len(code)}、黃金檔 {len(golden)})"] if len(code) != len(golden) else []
+        for i, (a, b) in enumerate(zip(code, golden)):
+            if a != b:
+                out.append(f"{path} 第 {i + 1} 列{_row_label(b) or _row_label(a)}")
+        return out
+    return [path or "(頂層)"]
 
 
 _CASE_T = datetime(2026, 8, 11, 9, 0, tzinfo=timezone.utc)        # case 裡的 `T`:確認時點 confirmed_at
@@ -482,18 +512,19 @@ class ConfirmationProbeTest(unittest.TestCase):
 
     def test_content_drift_in_the_confirmation_section_is_detected(self):
         code = rt.serialize()
-        for name, mutate in {
-            "改證據型別": lambda s: s["evidenceTypes"].pop(),
-            "改必填欄位": lambda s: s["requiredFields"].append("note"),
-            "改狀態值": lambda s: s["statusValues"].remove("pending"),
-            "關掉 company 需要 confirmedAt": lambda s: s.__setitem__("companyMatchRequiresConfirmedAt", False),
-            "關掉含邊界": lambda s: s.__setitem__("windowInclusive", False),
-            "少一個 case": lambda s: s["cases"].pop(),
-            "改 case 預期": lambda s: s["cases"][0].__setitem__("expect", "miss"),
+        for name, (mutate, where) in {
+            "改證據型別": (lambda s: s["evidenceTypes"].pop(), "confirmation.evidenceTypes 列數不同(程式 4、黃金檔 3)"),
+            "改必填欄位": (lambda s: s["requiredFields"].append("note"), "confirmation.requiredFields 列數不同(程式 2、黃金檔 3)"),
+            "改狀態值": (lambda s: s["statusValues"].remove("pending"), "confirmation.statusValues 列數不同(程式 3、黃金檔 2)"),
+            "關掉 company 需要 confirmedAt": (lambda s: s.__setitem__("companyMatchRequiresConfirmedAt", False),
+                                            "confirmation.companyMatchRequiresConfirmedAt"),
+            "關掉含邊界": (lambda s: s.__setitem__("windowInclusive", False), "confirmation.windowInclusive"),
+            "少一個 case": (lambda s: s["cases"].pop(), "confirmation.cases 列數不同(程式 8、黃金檔 7)"),
+            "改 case 預期": (lambda s: s["cases"][0].__setitem__("expect", "miss"), "confirmation.cases 第 1 列"),
         }.items():
             g = load_golden()
             mutate(g["confirmation"])
-            self.assertEqual(golden_problems(code, g), ["程式內規則表序列化後與黃金檔內容不同"], name)
+            self.assertEqual(golden_problems(code, g), ["程式內規則表序列化後與黃金檔內容不同", f"  位置:{where}"], name)
 
     def test_swapped_cases_are_caught_by_content_comparison(self):
         # case 的順序沒有語意(每個 case 自帶 match、itemDate、expect),所以探針都會過;
@@ -502,7 +533,8 @@ class ConfirmationProbeTest(unittest.TestCase):
         cases = g["confirmation"]["cases"]
         cases[0], cases[1] = cases[1], cases[0]
         self.assertEqual(confirmation_problems(g), [])
-        self.assertEqual(golden_problems(rt.serialize(), g), ["程式內規則表序列化後與黃金檔內容不同"])
+        self.assertEqual(golden_problems(rt.serialize(), g), ["程式內規則表序列化後與黃金檔內容不同",
+                                                             "  位置:confirmation.cases 第 1 列", "  位置:confirmation.cases 第 2 列"])
 
     def test_a_wrong_expectation_swapped_between_cases_is_pinpointed(self):
         # 只對調兩個 case 的 expect(hit ↔ miss):兩個 case 都該被點名
@@ -727,6 +759,28 @@ class CheckersCatchDriftTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn("程式內規則表序列化後與黃金檔內容不同", self.problems_for(fn))
 
+    def test_content_drift_names_where_it_is(self):                          # 第 14 張:任一條規則被改動,指出是哪一列
+        g0 = self.golden
+        p0 = g0["priorityRules"][0]
+        label = lambda row: row.get("key") or row.get("code") or row.get("id")  # noqa: E731
+        cases = {
+            "改說明": (lambda g: g["priorityRules"][0].__setitem__("when", "kev"), f"priorityRules 第 1 列({p0['key']})"),
+            "改探針": (lambda g: g["priorityRules"][0]["probe"].__setitem__("kevRansom", False), f"priorityRules 第 1 列({p0['key']})"),
+            "改代號": (lambda g: g["priorityRules"][1].__setitem__("id", "R-OTHER"),
+                       f"priorityRules 第 2 列({g0['priorityRules'][1]['key']})"),
+            "sop 改 Owner": (lambda g: g["sop"][0].__setitem__("owner", "x"), f"sop 第 1 列({label(g0['sop'][0])})"),
+            "少一列": (lambda g: g["priorityRules"].pop(),
+                       f"priorityRules 列數不同(程式 {len(g0['priorityRules'])}、黃金檔 {len(g0['priorityRules']) - 1})"),
+            "改參數": (lambda g: g["params"].__setitem__("x", 1), "params.x"),
+            "改schema": (lambda g: g.__setitem__("schemaVersion", 2), "schemaVersion"),
+        }
+        for name, (fn, where) in cases.items():
+            with self.subTest(name):
+                out = self.problems_for(fn)
+                self.assertIn("程式內規則表序列化後與黃金檔內容不同", out)
+                self.assertIn(f"  位置:{where}", out)
+        self.assertEqual([p for p in golden_problems(self.code, copy.deepcopy(g0)) if "位置" in p], [], "前提:未改動時沒有位置")
+
     def test_version_mismatch_detected_even_if_content_same(self):
         out = self.problems_for(lambda g: g.__setitem__("rulesVersion", "2030-01-01"))
         self.assertIn("程式內 rulesVersion 不等於黃金檔", out)
@@ -799,7 +853,8 @@ class CheckersCatchDriftTest(unittest.TestCase):
         table = copy.deepcopy(rt.PRIORITY_RULES)
         swap_orders(table, "P0-KEV-RANSOM", "P1-KEV")                    # P1-KEV 排到 P0 前面
         evaluate = lambda item: rt.evaluate_priority(item, table=table)  # noqa: E731
-        self.assertTrue(probe_problems(self.golden, evaluate))
+        problems = probe_problems(self.golden, evaluate)
+        self.assertTrue(any("P0-KEV-RANSOM" in p and "P1-KEV" in p for p in problems), problems)   # 第 14 張:指出是哪一列
 
 
 class EvaluationOrderTest(unittest.TestCase):
