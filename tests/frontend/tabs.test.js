@@ -501,7 +501,10 @@ test('start:吉祥物圖片載入失敗時隱藏(含已失敗的快取圖),資�
   assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
 });
 
-test('start:載入失敗顯示錯誤橫幅與重試鍵;重試成功後正常繪製(AC-F03)', async () => {
+const MSG = '無法載入資料,請稍後重試。';
+const isError = (html) => html.includes('<div class="error-banner" role="alert">') && html.includes('<main id="view"><p class="empty">資料載入失敗</p></main>');
+
+test('start:載入失敗保留外框,頁首顯示錯誤與重試鍵;切分頁仍可用;重試成功後正常繪製(AC-F03)', async () => {
   const bad = [
     () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) }),
     () => Promise.reject(new Error('<script>alert(1)</script>')),
@@ -512,24 +515,37 @@ test('start:載入失敗顯示錯誤橫幅與重試鍵;重試成功後正常繪�
     const win = fakeWin((...a) => (first ? (first = false, impl(...a)) : ok(FIX)()), { hash: '#p1', storage: memStorage() });
     app.start(win);
     await tick();
-    assert.equal(win.el.innerHTML, app.renderError('無法載入資料,請稍後重試。'));
+    assert.ok(isError(win.el.innerHTML));
+    assert.match(win.el.innerHTML, /href="#p1" aria-current="page"/);
     assert.ok(!win.el.innerHTML.includes('script'), '例外訊息不進 DOM');
-    win.winLs.hashchange();                                      // 沒有資料時切分頁不繪製空殼
-    assert.equal(win.el.innerHTML, app.renderError('無法載入資料,請稍後重試。'));
-    win.retry.ls.click();
+    win.location.hash = '#sources';
+    win.winLs.hashchange();                                      // 沒有資料時切分頁:仍是錯誤畫面,不繪製空殼
+    assert.ok(isError(win.el.innerHTML));
+    assert.match(win.el.innerHTML, /href="#sources" aria-current="page"/);
+    assert.equal(win.fetches, 1);
+    win.retry.ls.click();                                        // 重繪後的重試鍵仍然有綁定
     await tick();
     assert.equal(win.fetches, 2);
-    assert.match(win.el.innerHTML, /href="#p1" aria-current="page"/);
+    assert.ok(!isError(win.el.innerHTML));
+    assert.match(win.el.innerHTML, /href="#sources" aria-current="page"/);
+    assert.ok(win.el.innerHTML.includes('data-id="fire0"') || win.el.innerHTML.includes('來源健康'));
   }
 });
 
-test('renderError:橫幅有 role=alert 與重試鍵,訊息經跳脫,主內容只說載入失敗', () => {
-  const html = app.renderError('<script>alert(1)</script>');
+test('renderError:保留外框與頁尾免責聲明;頁首有 role=alert 橫幅與重試鍵;訊息經跳脫;不顯示需要資料的區塊', () => {
+  const html = app.renderError('<script>alert(1)</script>', 'p1', DUTY);
   assertSafeHtml(html, { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'type', 'role'] });
-  assert.ok(html.includes('<div class="error-banner" role="alert">'));
+  assert.ok(isError(html));
+  assert.ok(html.startsWith('<div class="layout">'));
+  assert.match(html, /href="#p1" aria-current="page"/);
   assert.ok(html.includes('<button type="button" class="retry">重試</button>'));
   assert.ok(textContent(html).includes('<script>alert(1)</script>'));
-  assert.ok(html.includes('<main id="view"><p class="empty">資料載入失敗</p></main>'));
+  assert.match(html, /<header class="top"><h1>臺灣資安威脅情資<\/h1><div class="error-banner"/);
+  assert.match(html, /<footer class="disclaimer">/);
+  assert.match(html, /<header class="mobile-head">/);
+  assert.ok(!html.includes('nav-badge'), '沒有資料時不顯示徽章');
+  assert.ok(!html.includes('資料時間'), '沒有資料時不顯示資料時間');
+  assert.match(app.renderError('x', 'nope', DUTY), /href="#overview" aria-current="page"/);
 });
 
 test('start:沒有 document、fetch 或 #app 時什麼都不做', async () => {

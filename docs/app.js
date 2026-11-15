@@ -215,11 +215,6 @@
         '</article>';
     }
 
-    function renderError(message) {
-      return '<div class="error-banner" role="alert"><p>' + e(message) + '</p><button type="button" class="retry">重試</button>' +
-        '</div><main id="view"><p class="empty">資料載入失敗</p></main>';
-    }
-
     // ── 分頁內容(第 25 張 S6)──
     function num(v) { return typeof v === 'number' ? v : 0; }            // JSON 不會產生 NaN/Infinity
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
@@ -302,9 +297,9 @@
         (v.badge && badge ? '<span class="nav-badge" aria-label="' + badge + ' 筆 P0/P1">' + badge + '</span>' : '') + '</a>';
     }
 
-    function renderShell(viewId, data, duty) {
-      data = obj(data);
-      var current = viewOf(viewId), d = duty.duty, badge = highRisk(data.items).length;
+    // 外框:側欄、手機頁首、頁首(topInner)、主內容(mainInner)、頁尾免責聲明。資料載入失敗時也保留(AC-F03、F-14)。
+    function frame(viewId, duty, badge, topInner, mainInner) {
+      var current = viewOf(viewId), d = duty.duty;
       return '<div class="layout"><aside class="side"><img class="side-bust" src="assets/' + e(d.id) + '-bust.webp" alt="' +
         e(d.name) + '" width="420" height="369" loading="lazy" decoding="async"><p class="side-name">值班 ' + e(d.name) +
         '</p><nav class="side-nav" aria-label="分頁導覽">' +
@@ -312,10 +307,24 @@
         '<div class="content"><header class="mobile-head"><img src="assets/' + e(d.id) + '-avatar.webp" alt="' + e(d.name) +
         '" width="200" height="200" decoding="async"><span class="mpt-icon" aria-hidden="true">' + current.icon +
         '</span><span class="mpt-name">' + current.label + '</span></header>' +
-        '<header class="top"><h1>臺灣資安威脅情資</h1><p class="generated">資料時間(臺北):' + e(data.generatedAt) +
-        '</p><p class="meta">規則版本 ' + e(data.rulesVersion) + ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p></header>' +
-        '<main id="view">' + renderView(current.id, data, duty) + '</main>' +
+        '<header class="top"><h1>臺灣資安威脅情資</h1>' + topInner + '</header>' +
+        '<main id="view">' + mainInner(current.id) + '</main>' +
         '<footer class="disclaimer"><p>' + STR.disclaimer + '</p></footer></div></div>';
+    }
+
+    function renderShell(viewId, data, duty) {
+      data = obj(data);
+      return frame(viewId, duty, highRisk(data.items).length,
+        '<p class="generated">資料時間(臺北):' + e(data.generatedAt) + '</p><p class="meta">規則版本 ' + e(data.rulesVersion) +
+        ' · KEV 目錄共 ' + e(data.kevCatalogTotal) + ' 筆</p>',
+        function (id) { return renderView(id, data, duty); });
+    }
+
+    // 載入失敗:頁首顯示錯誤與重試鍵,主內容只說載入失敗,不繪製需要資料的區塊(AC-F03)
+    function renderError(message, viewId, duty) {
+      return frame(viewId, duty, 0,
+        '<div class="error-banner" role="alert"><p>' + e(message) + '</p><button type="button" class="retry">重試</button></div>',
+        function () { return '<p class="empty">資料載入失敗</p>'; });
     }
 
     return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell };
@@ -345,9 +354,14 @@
     var duty = rotateDuty(safeStorage(win), Math.random);
     var data = null;
 
+    var failed = false;
+
     function render() {
-      target.innerHTML = renderer.renderShell(route(win.location && win.location.hash), data, duty);
+      var view = route(win.location && win.location.hash);
+      target.innerHTML = failed ? renderer.renderError('無法載入資料,請稍後重試。', view, duty) : renderer.renderShell(view, data, duty);
       hideBrokenImages(target);
+      var retry = failed && target.querySelector('.retry');
+      if (retry) retry.addEventListener('click', load);
     }
 
     function load() {
@@ -356,17 +370,13 @@
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.json();
         })
-        .then(function (d) { data = d; render(); })
-        .catch(function () {
-          target.innerHTML = renderer.renderError('無法載入資料,請稍後重試。');
-          var retry = target.querySelector && target.querySelector('.retry');
-          if (retry) retry.addEventListener('click', load);
-        });
+        .then(function (d) { data = d; failed = false; render(); })
+        .catch(function () { failed = true; render(); });
     }
 
     if (typeof win.addEventListener === 'function') {
       win.addEventListener('hashchange', function () {
-        if (!data) return;
+        if (!data && !failed) return;                             // 還在載入:等結果再畫
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
