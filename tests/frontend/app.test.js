@@ -131,7 +131,7 @@ test('資料形狀異常時不丟例外,輸出仍安全', () => {
       assert.ok(html.startsWith('<div class="layout">'));
     }
   }
-  assert.ok(textContent(page('overview', {})).includes('P3 0'));
+  assert.ok(textContent(page('overview', {})).includes('P3 —'));
   assert.ok(textContent(page('overview', { prioCounts: { P0: 3 } })).includes('P0 3'));
 });
 

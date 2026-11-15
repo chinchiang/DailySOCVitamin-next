@@ -159,12 +159,15 @@
   function createRenderer(e, u) {
     function list(v) { return Array.isArray(v) ? v : []; }
 
+    // 缺值(null、undefined、空字串)顯示 —,不留空殼(AC-F02);0 照樣顯示
+    function orDash(v) { return v == null || v === '' ? '—' : e(v); }
+
     // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
     function kevMeta(it) {
       if (list(it.tags).indexOf('kev') < 0) return '';
       var ransom = it.kevRansom === true ? '已知被勒索使用' : '未知';   // Unknown 不等於「未被勒索使用」(AC-R02)
-      return '<p class="meta">資產 ' + e(it.assets) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + e(it.kevDueDate || '—') + '</p>' +
-        '<p class="action">要求行動:' + e(it.kevRequiredAction) + '</p>';
+      return '<p class="meta">資產 ' + orDash(it.assets) + ' · 勒索使用:' + ransom + ' · 修補期限 ' + orDash(it.kevDueDate) + '</p>' +
+        '<p class="action">要求行動:' + orDash(it.kevRequiredAction) + '</p>';
     }
 
     function admiraltyChip(it) {
@@ -180,16 +183,21 @@
       var src = list(it.sources).filter(function (x) { return x && typeof x === 'object'; });
       var corr = it.corroboration;
       var corrText = Number.isInteger(corr) && corr >= 1 ? ' · 佐證 ' + e(corr) : '';
+      if (!src.length) return '';
       return '<p class="sources">來源 ' + src.length + ':' + src.map(function (x) {
         return '<a href="' + u(x.url) + '" target="_blank" rel="noopener noreferrer">' + e(x.name) + '</a>';
       }).join('、') + corrText + '</p>';
     }
 
     function actionLine(it) {
-      if (!it.action && !it.owner && !it.sla) return '';
-      var sop = sopText(it.action);
-      return '<p class="action">處置 <strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : '') +
-        ' · Owner ' + e(it.owner) + ' · SLA ' + e(it.sla) + '</p>';
+      var parts = [];
+      if (it.action) {
+        var sop = sopText(it.action);
+        parts.push('處置 <strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : ''));
+      }
+      if (it.owner) parts.push('Owner ' + e(it.owner));
+      if (it.sla) parts.push('SLA ' + e(it.sla));
+      return parts.length ? '<p class="action">' + parts.join(' · ') + '</p>' : '';
     }
 
     function retractionLine(it) {
@@ -219,12 +227,15 @@
     function num(v) { return typeof v === 'number' ? v : 0; }            // JSON 不會產生 NaN/Infinity
     function obj(v) { return v && typeof v === 'object' ? v : {}; }
 
+    // 計數缺漏顯示 —,不把「沒有資料」說成 0(AC-F02)
     function tile(cls, label, value) {
-      return '<li class="tile ' + cls + '"><span>' + label + '</span> <strong>' + e(num(value)) + '</strong></li>';
+      return '<li class="tile ' + cls + '"><span>' + label + '</span> <strong>' + (typeof value === 'number' ? e(value) : '—') +
+        '</strong></li>';
     }
 
     function countStatus(rows, status) {
-      return list(rows).filter(function (h) { return h && h.status === status; }).length;
+      if (!Array.isArray(rows)) return null;                   // 沒有健康表:顯示 —
+      return rows.filter(function (h) { return h && h.status === status; }).length;
     }
 
     function hero(duty) {
@@ -268,9 +279,9 @@
       var notes = [h.error, h.degraded].filter(function (x) { return x; }).map(e);
       if (num(h.truncated) > 0) notes.push('截斷 ' + e(h.truncated) + ' 筆');
       if (num(h.staleDays) > 0) notes.push('已 ' + e(h.staleDays) + ' 天無新資料');
-      return '<tr><td>' + e(h.name_zh || h.key) + '</td><td>' + e(h.tier) + '</td><td class="status ' + cls + '">' +
-        e(own(STATUS_TEXT, h.status) || h.status) + '</td><td>' + e(h.items) + '</td><td>' + e(h.raw) + '</td><td>' +
-        e(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + notes.join(' ; ') + '</td></tr>';
+      return '<tr><td>' + orDash(h.name_zh || h.key) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
+        orDash(own(STATUS_TEXT, h.status) || h.status) + '</td><td>' + orDash(h.items) + '</td><td>' + orDash(h.raw) + '</td><td>' +
+        orDash(h.ms) + '</td><td>' + e(taipeiDate(h.lastData)) + '</td><td>' + (notes.length ? notes.join(' ; ') : '—') + '</td></tr>';
     }
 
     function sourcesView(data) {

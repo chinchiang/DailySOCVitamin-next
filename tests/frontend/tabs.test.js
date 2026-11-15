@@ -215,7 +215,7 @@ test('renderCard:來源連結、來源數與佐證數(有才顯示)', () => {
   assert.ok(text.includes('佐證 2'));
   assert.match(card(), /href="https:\/\/www\.ransomlook\.io\/recent"/);
   for (const c of [undefined, 0, '2', 1.5, -1, Infinity, true]) assert.ok(!textContent(card({ corroboration: c })).includes('佐證'), String(c));
-  assert.ok(textContent(card({ sources: 'x' })).includes('來源 0'));
+  for (const src of ['x', [], [null, 5]]) assert.ok(!card({ sources: src }).includes('class="sources"'), '沒有來源時不留空殼');
   assert.match(card({ sources: [{ name: 'Evil', url: 'javascript:alert(1)' }] }), /href="#"/);
 });
 
@@ -225,6 +225,11 @@ test('renderCard:處置代號、SOP 說明、Owner 與 SLA', () => {
   const unknown = textContent(card({ action: 'T-99' }));
   assert.ok(unknown.includes('T-99'));
   assert.ok(!textContent(card({ action: null, owner: null, sla: null })).includes('處置'));
+  // 只顯示有值的部分,不留「Owner  · SLA 」這種空殼(AC-F02)
+  const only = textContent(card({ action: 'T-05', owner: null, sla: '' }));
+  assert.ok(only.includes('T-05') && !only.includes('Owner') && !only.includes('SLA'));
+  const ownerOnly = textContent(card({ action: null, owner: 'CSIRT', sla: null }));
+  assert.ok(ownerOnly.includes('Owner CSIRT') && !ownerOnly.includes('處置') && !ownerOnly.includes('SLA'));
 });
 
 test('renderCard:🔥 只給已獨立確認的 P0 勒索;待驗證標記且不用 🔥(F-8)', () => {
@@ -253,6 +258,8 @@ test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使�
   for (const s of ['Acme Widget', '勒索使用:未知', '2026-11-20', '依原廠指示修補']) assert.ok(text.includes(s), s);
   assert.ok(textContent(card({ ...kev, kevRansom: true })).includes('勒索使用:已知被勒索使用'));
   assert.ok(!textContent(card()).includes('勒索使用'), '非 KEV 卡不顯示 KEV 欄位');
+  const bare = textContent(card({ tags: ['kev'] }));
+  assert.ok(bare.includes('資產 —') && bare.includes('要求行動:—'), '缺值顯示 —');
 });
 
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
@@ -309,8 +316,11 @@ test('renderView overview:營運概況磚', () => {
   const mix = textContent(view('overview', { health: ['ok', 'unconfigured', 'unconfigured', 'derived', 'error', 'error', 'error', null]
     .map((status) => (status ? { key: status, status } : null)) }));
   for (const s of ['正常 1', '失敗 3', '未設定 2']) assert.ok(mix.includes(s), s);
+  // 計數缺漏顯示 —,不把「沒有資料」說成 0;來源健康表存在時 0 是真的 0(AC-F02)
   const empty = textContent(view('overview', { items: [], health: [] }));
-  for (const s of ['P0 0', '已證實 0', '本輪新增 0', '正常 0']) assert.ok(empty.includes(s), s);
+  for (const s of ['P0 —', '已證實 —', '本輪新增 —', '正常 0']) assert.ok(empty.includes(s), s);
+  assert.ok(textContent(view('overview', {})).includes('正常 —'));
+  assert.ok(textContent(view('overview')).includes('P2 0'), '資料寫明 0 時顯示 0');
 });
 
 test('renderView overview:最新高風險取排序後前 5 筆,並連到 #p1', () => {
@@ -348,6 +358,8 @@ test('renderView sources:健康表如實顯示各狀態、截斷、過期與衍�
   assert.ok(!plain.includes('截斷') && !plain.includes('天無新資料'));
   const zero = textContent(view('sources', { health: [{ key: 'k', status: 'ok', truncated: 0, staleDays: 0 }] }));
   assert.ok(!zero.includes('截斷') && !zero.includes('天無新資料'));
+  const blank = view('sources', { health: [{ key: 'k', status: 'ok', tier: null, items: 0 }] });
+  assert.ok(blank.includes('<td>k</td><td>—</td><td class="status ok">正常</td><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td>'), '缺值顯示 —,0 照樣顯示');
   const empty = textContent(view('sources', { health: [] }));
   assert.ok(empty.includes('本輪沒有來源健康資料'));
 });
