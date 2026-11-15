@@ -159,11 +159,9 @@
 
   // 臺灣相關(第 26 張決議 1):依後端算好的 assessment.twLevel(SPEC §6.7),「高」或「中」才算。
   // 「低」是 twcert_news 轉載或只有產業別(AC-R21);國別矛盾的項目 twLevel 為「無」,自然排除。
-  var TW_LEVELS = { '高': true, '中': true };
-
   function isTaiwan(item) {
-    var a = item && item.assessment;
-    return !!a && typeof a === 'object' && typeof a.twLevel === 'string' && own(TW_LEVELS, a.twLevel) === true;   // 陣列當鍵會被轉成字串
+    var level = item && item.assessment && item.assessment.twLevel;
+    return level === '高' || level === '中';                    // 嚴格比對:陣列、數字等不會被轉成字串而誤判
   }
 
   function hasWatchlistHit(item) {
@@ -303,7 +301,7 @@
     // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
     function watchLine(it) {
       var names = list(it.matchedCompanies).map(function (c) {
-        return c && typeof c === 'object' ? c.zh || c.en || c.id : '';
+        return c && (c.zh || c.en || c.id);                    // 非物件讀不到這些欄位,下一步濾掉
       }).filter(function (n) { return n; });
       return names.length ? '<p class="watch">監控名單:' + names.map(e).join('、') + '</p>' : '';
     }
