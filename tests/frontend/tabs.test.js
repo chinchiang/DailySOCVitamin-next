@@ -849,11 +849,11 @@ test('renderCard(it, en):Admiralty 用 relEn/credEn、監控名單用 en、SOP �
   const en = app.renderCard(it, 'en');
   assertSafeHtml(en, CARD_OPTS);
   const text = textContent(en);
-  for (const sub of ['Security media', 'Not independently confirmed', 'TSMC、鴻海、onlyid'.replace(/、/g, app.STR.en.listSep),
-    app.SOP_TEXT_EN['T-05'], 'TSMC 員工個資外洩', '原文摘要', 'CSIRT(人工複核)', '本週']) assert.ok(text.includes(sub), sub);
-  for (const zh of ['資安媒體', '未經獨立證實', '台積電', app.SOP_TEXT['T-05']]) assert.ok(!text.includes(zh), `英文版不該有 ${zh}`);
+  for (const sub of ['Security media', 'Not independently confirmed', 'TSMC, 鴻海, onlyid',
+    appendixF(3)['T-05'], 'TSMC 員工個資外洩', '原文摘要', 'CSIRT(人工複核)', '本週']) assert.ok(text.includes(sub), sub);
+  for (const zh of ['資安媒體', '未經獨立證實', '台積電', appendixF()['T-05']]) assert.ok(!text.includes(zh), `英文版不該有 ${zh}`);
   const zh = textContent(app.renderCard(it));
-  for (const sub of ['資安媒體', '台積電', app.SOP_TEXT['T-05']]) assert.ok(zh.includes(sub), sub);
+  for (const sub of ['資安媒體', '台積電', appendixF()['T-05']]) assert.ok(zh.includes(sub), sub);
   // 缺英文欄位時退回中文
   const fallback = textContent(app.renderCard(cardItem({ admiraltyBasis: { rel: 'B', relZh: '只有中文', cred: 3, credZh: '中文依據' } }), 'en'));
   assert.ok(fallback.includes('只有中文') && fallback.includes('中文依據'));
@@ -996,10 +996,10 @@ test('start:錯誤畫面也能切換語言,重試鍵仍有效', async () => {
   const win = fakeWinL7(() => (first ? (first = false, Promise.reject(new Error('x'))) : ok(FIX)()), { storage: memStorage() });
   app.start(win);
   await tick();
-  assert.ok(win.el.innerHTML.includes(app.STR.zh.loadError));
+  assert.ok(win.el.innerHTML.includes('無法載入資料,請稍後重試。'));
   click(win, '.lang-toggle');
-  assert.ok(win.el.innerHTML.includes(app.STR.en.loadError));
-  assert.ok(win.el.innerHTML.includes(app.STR.en.retry));
+  assert.ok(win.el.innerHTML.includes('Could not load data. Please try again later.'));
+  assert.ok(win.el.innerHTML.includes('>Retry</button>'));
   win.parts['.retry'].ls.click();
   await tick();
   assert.ok(win.el.innerHTML.includes('Operations'), '重試成功後以目前語言繪製');
