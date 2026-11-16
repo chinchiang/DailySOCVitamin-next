@@ -210,13 +210,14 @@ test('renderCard:Admiralty 晶片以 <details> 展開兩軸依據;沒有依據�
   assert.ok(!card({ admiralty: '', admiraltyBasis: null }).includes('Admiralty'));
 });
 
-test('renderCard:來源連結、來源數與佐證數(有才顯示)', () => {
+test('renderCard:來源連結、來源數與佐證數(≥ 2 才顯示;單一來源的 1 不顯示)', () => {
   const text = textContent(card({ corroboration: 2 }));
   assert.ok(text.includes('來源 2'));
   assert.ok(text.includes('DataBreaches.net'));
   assert.ok(text.includes('佐證 2'));
   assert.match(card(), /href="https:\/\/www\.ransomlook\.io\/recent"/);
-  for (const c of [undefined, 0, '2', 1.5, -1, Infinity, true]) assert.ok(!textContent(card({ corroboration: c })).includes('佐證'), String(c));
+  assert.ok(textContent(card({ corroboration: 3 })).includes('佐證 3'));
+  for (const c of [undefined, 1, 0, '2', 1.5, -1, Infinity, true]) assert.ok(!textContent(card({ corroboration: c })).includes('佐證'), String(c));
   for (const src of ['x', [], [null, 5]]) assert.ok(!card({ sources: src }).includes('class="sources"'), '沒有來源時不留空殼');
   assert.match(card({ sources: [{ name: 'Evil', url: 'javascript:alert(1)' }] }), /href="#"/);
 });

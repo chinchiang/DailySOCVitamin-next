@@ -181,6 +181,14 @@ class PrepareItemsTest(unittest.TestCase):
         later = [{"id": "b", "date": (NOW + timedelta(hours=1)).isoformat()}]
         self.assertEqual(pipeline.prepare_items([undated], later)[0]["date"], NOW.isoformat())
 
+    def test_items_without_corroboration_default_to_one_and_existing_counts_are_kept(self):   # 第 29 張、§5.2
+        base = {"date": NOW.isoformat(), "dateInferred": False, "tags": []}
+        items = [{**base, "id": "kev"}, {**base, "id": "dark1", "corroboration": 1},
+                 {**base, "id": "dark2", "corroboration": 2}]
+        out = pipeline.prepare_items(items, [])
+        self.assertEqual([(i["id"], i["corroboration"]) for i in out], [("kev", 1), ("dark1", 1), ("dark2", 2)])
+        self.assertNotIn("corroboration", items[0])                       # 不改呼叫端的原物件
+
 
 
 # ── 一整輪(暫存目錄當儲存庫根目錄;固定資料當網路回應)─────────────────────
@@ -368,7 +376,25 @@ class RoundTest(unittest.TestCase):
         self.assertEqual(sorted(i["sourceKey"] for i in same), ["news_bleeping", "news_therecord"],
                          "前提:兩個來源都收進了這則報導")
         for item in same:
-            self.assertLessEqual(item.get("corroboration", 1), 1, item["id"])
+            self.assertEqual(item["corroboration"], 1, item["id"])
+
+    def test_every_written_item_carries_an_integer_corroboration_of_at_least_one(self):   # 第 29 張、§5.2
+        live = live_rows({"victim": "Dual Claim Co", "country": "US"}, {"victim": "Solo Claim Co", "country": "US"})
+        look = json.dumps([{"post_title": "Dual Claim Co", "group_name": "Qilin", "discovered": POSTED}]).encode()
+        table = world(**{rlive.RECENT_API_URL: live, ransomlook.RECENT_API_URL: look,
+                         twcert.SOURCES[0].url: one_item_feed("TWCERT 漏洞通報", "https://www.twcert.org.tw/x",
+                                                              "Mon, 09 Nov 2026 08:00:00 GMT"),
+                         news_rss.SOURCES[0].urls[0]: one_item_feed("Ransomware gang hits hospital",
+                                                                    "https://news.example.test/a",
+                                                                    "Mon, 09 Nov 2026 08:00:00 GMT")})
+        self.repo.run(table)
+        items = self.repo.read("docs/data/latest.json")["items"]
+        self.assertEqual({i["sourceKey"] for i in items} - {"ransomlook"},                       # 前提:四類來源都有
+                         {"cisa_kev", twcert.SOURCES[0].spec.key, news_rss.SOURCES[0].spec.key, "ransomware_live"})
+        for item in items:
+            corr = item.get("corroboration")
+            self.assertTrue(type(corr) is int and corr >= 1, (item["id"], corr))
+        self.assertEqual(sorted(i["corroboration"] for i in items if "darkweb" in i["tags"]), [1, 2])
 
 
 

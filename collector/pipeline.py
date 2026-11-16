@@ -132,7 +132,8 @@ def _parsed(value):
 
 
 def prepare_items(items, previous):
-    """記錄 `sourceTags`(來源預設標籤的副本);無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。"""
+    """記錄 `sourceTags`(來源預設標籤的副本);沒有 `corroboration` 的項目補 1(單一來源,§5.2),已有值(如暗網
+    交叉比對的 1 或 2)不覆寫;無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。"""
     known = {}                                   # 上一輪 latest.json 的 id 不重複
     for prev in previous:
         d = _parsed(prev.get("date"))
@@ -141,7 +142,7 @@ def prepare_items(items, previous):
     out = []
     for item in items:
         tags = item.get("tags") or []
-        it = {**item, "tags": list(tags), "sourceTags": tags}
+        it = {"corroboration": 1, **item, "tags": list(tags), "sourceTags": tags}
         if it.get("dateInferred") and it["id"] in known:
             current = _parsed(it.get("date"))
             if current is None or known[it["id"]][0] < current:
