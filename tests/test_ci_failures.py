@@ -68,6 +68,17 @@ class BomTest(FailuresCase):
         self.assertEqual(out.splitlines(), ["FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s"])
 
 
+class NoSummaryTest(FailuresCase):
+    """C3:日誌裡沒有可辨識的摘要行(例如失敗在安裝步驟)→ 結束碼 1,提示看全文。"""
+
+    def test_no_summary_lines_is_exit_1_with_a_hint(self):
+        self.gh_rules([{"re": r"^run view 111", "out": log("pip: command not found", "##[error]Process completed with exit code 127.")}])
+        code, out, err = self.run_script("111", "o/r")
+        self.assertEqual(code, 1, out + err)
+        self.assertEqual(out, "")
+        self.assertIn("gh run view 111 -R o/r --log-failed", err)
+
+
 class ErrorsTest(FailuresCase):
     """C4:用法錯誤不呼叫 gh;gh 查詢失敗。兩者都是結束碼 2。"""
 
