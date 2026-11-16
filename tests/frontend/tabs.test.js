@@ -950,6 +950,17 @@ test('renderShell:語言切換鈕顯示另一種語言,並帶 lang 與 aria-labe
   assert.ok(app.renderError('x', 'p1', DUTY, 'en').includes('class="lang-toggle"'), '錯誤畫面也能切換');
 });
 
+test('renderShell(en):確認證據的類型與欄位標籤是英文(第 30 張 S2)', () => {
+  const labels = { VICTIM_STATEMENT: 'Victim statement', REGULATOR: 'Regulator', LAW_ENFORCEMENT: 'Law enforcement',
+    INDEPENDENT_REPORTING: 'Independent reporting' };
+  for (const [type, en] of Object.entries(labels)) {
+    const d = JSON.parse(JSON.stringify(FIX));
+    d.items.find((i) => i.id === 'p1a').confirmationSources = [{ ...CONFIRMED, type }];
+    const text = textContent(app.renderShell('p1', d, DUTY, 'en'));
+    assert.ok(text.includes(`Independent confirmation: ${en} · Evidence 1, Evidence 2 · 2026-11-02 · Recorded by SOC-L2`), type);
+  }
+});
+
 test('renderShell:最前面有「跳到主內容」連結,主內容可被聚焦', () => {
   for (const [lang, label] of [['zh', '跳到主內容'], ['en', 'Skip to main content']]) {
     const html = app.renderShell('tw', FIX, DUTY, lang);
