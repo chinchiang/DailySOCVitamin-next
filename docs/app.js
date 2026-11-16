@@ -352,6 +352,7 @@
       actionLbl: '處置 ',
       watchLbl: '監控名單:',
       retractedLbl: '確認已撤回({dates})',
+      retractedOtherLbl: '另有 {n} 筆確認已撤回({dates})',
       confirmedLbl: '獨立確認:',
       evidenceLbl: '證據 {n}',
       confirmedByLbl: '登錄者 ',
@@ -445,6 +446,7 @@
       actionLbl: 'Action ',
       watchLbl: 'Watchlist: ',
       retractedLbl: 'Confirmation retracted ({dates})',
+      retractedOtherLbl: '{n} other confirmation(s) retracted ({dates})',
       confirmedLbl: 'Independent confirmation: ',
       evidenceLbl: 'Evidence {n}',
       confirmedByLbl: 'Recorded by ',
@@ -603,18 +605,20 @@
         }).join('');
       }
 
-      function retractionLine(it) {
+      // 撤回紀錄依 §10.4 對不到是哪一筆確認;卡片上同時有確認證據時寫明是「另有 N 筆」,避免誤以為眼前的證據已撤回
+      function retractionLine(it, hasConfirmed) {
         var r = list(it.confirmationRetractions);
         if (!r.length) return '';
-        return '<p class="retracted">' + fmt(s.retractedLbl, { dates: r.map(function (x) {
-          return e(taipeiDate(x && x.retractedAt));
-        }).join(s.listSep) }) + '</p>';
+        var dates = r.map(function (x) { return e(taipeiDate(x && x.retractedAt)); }).join(s.listSep);
+        return '<p class="retracted">' + (hasConfirmed ? fmt(s.retractedOtherLbl, { n: r.length, dates: dates }) :
+          fmt(s.retractedLbl, { dates: dates })) + '</p>';
       }
 
       function renderCard(it) {
         it = it && typeof it === 'object' ? it : {};
         var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
         var pending = it.unverifiedClaim === true;
+        var confirmed = confirmationLines(it);
         var badge = pending ? ' <span class="pending">' + s.pending + '</span>' :
           isFire(it) ? ' <span class="fire" aria-label="' + s.fireLabel + '">🔥</span>' : '';
         return '<article class="card ' + (own(PRIORITY_CLASS, it.priority) || 'p9') + ' conf-' + conf.cls + '" data-id="' + e(it.id) + '">' +
@@ -622,7 +626,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmationLines(it) + retractionLine(it) +
+          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 

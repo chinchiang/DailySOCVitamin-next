@@ -288,6 +288,19 @@ test('renderCard:確認證據的缺值與異常資料', () => {
   assert.ok(both.indexOf('class="confirmed"') < both.indexOf('class="retracted"'), '確認證據排在撤回紀錄之前');
 });
 
+test('renderCard:確認與撤回並存時,撤回那行寫明是「另有 N 筆」;只有撤回時照舊', () => {
+  const r = [{ retractedAt: '2026-11-03T00:00:00Z' }, { retractedAt: '2026-11-04T00:00:00Z' }];
+  const both = textContent(card({ confirmationSources: [CONFIRMED], confirmationRetractions: r }));
+  assert.ok(both.includes('另有 2 筆確認已撤回(2026-11-03、2026-11-04)'), both);
+  const only = textContent(card({ confirmationRetractions: r }));
+  assert.ok(only.includes('確認已撤回(2026-11-03、2026-11-04)') && !only.includes('另有'));
+  const junk = textContent(card({ confirmationSources: ['x'], confirmationRetractions: r }));
+  assert.ok(!junk.includes('另有'), '沒有畫出任何確認證據時不算並存');
+  const d = JSON.parse(JSON.stringify(FIX));
+  Object.assign(d.items.find((i) => i.id === 'p1a'), { confirmationSources: [CONFIRMED], confirmationRetractions: r.slice(0, 1) });
+  assert.ok(textContent(app.renderShell('p1', d, DUTY, 'en')).includes('1 other confirmation(s) retracted (2026-11-03)'));
+});
+
 test('renderCard:確認證據只畫 §10.4 白名單欄位,混入的私有欄位不出現(AC-G08,第 30 張 S3)', () => {
   const leak = { note: 'PRIVNOTE', retracted_reason: 'PRIVREASON', match: { company: 'PRIVMATCH' }, evidence_urls: ['https://PRIVRAW.example/'],
     confirmed_by: 'PRIVRAWBY', evidence_type: 'PRIVRAWTYPE', reason: 'PRIVREASON2', contact: 'PRIVCONTACT' };
