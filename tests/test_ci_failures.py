@@ -15,6 +15,49 @@ class FailuresCase(ScriptCase):
         return r.returncode, r.stdout, r.stderr
 
 
+# gh run view --log-failed 的實際格式:工作名稱、步驟名稱、時間戳與內容,以 tab 分隔(取自 M1 探針 run 43800471014)
+def log(*lines):
+    return "\n".join(f"test\tPython tests (fixed data only)\t2026-11-16T03:51:{i:02d}.1234567Z {line}"
+                     for i, line in enumerate(lines))
+
+
+LOG = log(
+    "test_allowed_paths_pass (test_public_gate.G1PathTest.test_allowed_paths_pass) ... ok",
+    "======================================================================",
+    "FAIL: test_current_tree_has_no_secrets (test_secret_patterns.RepoIsCleanTest.test_current_tree_has_no_secrets)",
+    "Traceback (most recent call last):",
+    "AssertionError: Lists differ: [] != ['probe-leak.txt:2: github-token (ghp_…共 40 字元)']",
+    "ERROR: test_x (test_y.Z.test_x)",
+    "Ran 1360 tests in 37.332s",
+    "FAILED (failures=1, errors=1)",
+    "##[error]Process completed with exit code 1.",
+)
+SUMMARY = [
+    "FAIL: test_current_tree_has_no_secrets (test_secret_patterns.RepoIsCleanTest.test_current_tree_has_no_secrets)",
+    "AssertionError: Lists differ: [] != ['probe-leak.txt:2: github-token (ghp_…共 40 字元)']",
+    "ERROR: test_x (test_y.Z.test_x)",
+    "Ran 1360 tests in 37.332s",
+    "FAILED (failures=1, errors=1)",
+]
+
+
+class ExtractTest(FailuresCase):
+    """C1:只留 FAIL:/ERROR:/AssertionError/Ran/FAILED 行並去掉日誌前綴;repo 有給才帶 -R。"""
+
+    def test_only_the_summary_lines_are_kept_without_the_log_prefix(self):
+        self.gh_rules([{"re": r"^run view 111", "out": LOG}])
+        code, out, err = self.run_script("111", "o/r")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.splitlines(), SUMMARY)
+        self.assertEqual(self.gh_calls(), ["gh run view 111 -R o/r --log-failed"])
+
+    def test_without_a_repo_gh_uses_its_default(self):
+        self.gh_rules([{"re": r"^run view 111", "out": LOG}])
+        code, out, err = self.run_script("111")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.gh_calls(), ["gh run view 111 --log-failed"])
+
+
 class ErrorsTest(FailuresCase):
     """C4:用法錯誤不呼叫 gh;gh 查詢失敗。兩者都是結束碼 2。"""
 
