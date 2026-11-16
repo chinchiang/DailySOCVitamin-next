@@ -57,3 +57,13 @@ if [ "$conclusion" = failure ]; then
     | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests|^FAILED \(' \
     || echo "(日誌裡沒有可辨識的失敗摘要行;用 gh run view $run_id --log-failed 看全文)"
 fi
+
+# 4. try-merge:以 squash 並綁定頭端(sha=)嘗試合併;預期被規則集擋下(405)。只印狀態行與訊息,不印其他標頭
+if [ "$mode" = try-merge ]; then
+  base="$(gh api "repos/$repo/pulls/$n" --jq .base.ref)"
+  echo "-- 嘗試合併(squash,sha=$head)"
+  gh api -X PUT "repos/$repo/pulls/$n/merge" -f merge_method=squash -f sha="$head" -i 2>&1 | grep -E '^HTTP|"message"'
+  echo "-- 合併後狀態"
+  gh api "repos/$repo/pulls/$n" --jq '{state,merged}'
+  echo "$base $(gh api "repos/$repo/git/ref/heads/$base" --jq .object.sha)"
+fi

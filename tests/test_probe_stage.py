@@ -39,6 +39,8 @@ def rules(head_seq, run="111 completed success", mergeable="clean", base="probe/
         {"re": r"pulls/84 --jq \.mergeable_state$", "out": mergeable},
         {"re": r"pulls/84 --jq \.base\.ref$", "out": base},
         {"re": r"^run view 111 .*--log-failed", "out": log},
+        {"re": r"pulls/84 --jq \{state,merged\}$", "out": '{"merged":false,"state":"open"}'},
+        {"re": rf"git/ref/heads/{base} --jq \.object\.sha$", "out": "b" * 40},
     ]
     if merge is not None:
         out.insert(0, {"re": r"-X PUT repos/o/r/pulls/84/merge", "out": merge[0], "code": merge[1]})
@@ -121,6 +123,35 @@ class FailureLinesTest(ProbeCase):
         self.assertEqual(code, 0, out + err)
         self.assertNotIn("失敗摘要", out)
         self.assertFalse(any(c.startswith("gh run view") for c in self.gh_calls()))
+
+
+BLOCKED = ('HTTP/2.0 405 Method Not Allowed\nContent-Type: application/json\n\n'
+           '{"message":"Repository rule violations found\\n\\nRequired status check \\"test\\" is failing.\\n\\n","status":"405"}')
+
+
+class TryMergeTest(ProbeCase):
+    """P4:try-merge 以 squash 並綁定頭端嘗試合併,印出 HTTP 狀態與訊息、合併後狀態與基底分支 SHA。"""
+
+    def test_it_tries_a_head_bound_squash_merge_and_reports_the_refusal(self):
+        self.gh_rules(rules([self.head], run="111 completed failure", mergeable="blocked", merge=(BLOCKED, 1)))
+        code, out, err = self.probe("84", "B", "try-merge")
+        self.assertEqual(code, 0, out + err)
+        puts = [c for c in self.gh_calls() if "-X PUT" in c]
+        self.assertEqual(len(puts), 1, self.gh_calls())
+        self.assertIn("repos/o/r/pulls/84/merge", puts[0])
+        self.assertIn("merge_method=squash", puts[0])
+        self.assertIn(f"sha={self.head}", puts[0])
+        self.assertIn("HTTP/2.0 405 Method Not Allowed", out)
+        self.assertIn('Required status check \\"test\\" is failing', out)
+        self.assertNotIn("Content-Type", out)
+        self.assertIn('{"merged":false,"state":"open"}', out)
+        self.assertIn(f"probe/base {'b' * 40}", out)
+
+    def test_without_try_merge_nothing_is_merged(self):
+        self.gh_rules(rules([self.head], run="111 completed failure", merge=(BLOCKED, 1)))
+        code, out, err = self.probe("84", "B")
+        self.assertEqual(code, 0, out + err)
+        self.assertFalse(any("-X PUT" in c for c in self.gh_calls()))
 
 
 class UsageTest(ProbeCase):
