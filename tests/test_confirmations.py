@@ -505,6 +505,23 @@ class IdAliasTest(unittest.TestCase):
         self.assertTrue(b.apply(leak())["independentConfirmation"])
 
 
+class FrontendContractTest(unittest.TestCase):
+    """收集端寫出的 confirmationSources 與前端測試固定資料同形(第 30 張 S6):任一邊改鍵名,這裡先紅。"""
+
+    FIXTURE = ROOT / "tests" / "frontend" / "fixtures" / "latest.fixture.json"
+
+    def test_each_entry_has_exactly_the_keys_the_frontend_fixture_uses(self):
+        out = book(row()).apply(item())["confirmationSources"]
+        self.assertEqual(len(out), 1, "前提:確認有命中")
+        items = json.loads(self.FIXTURE.read_text(encoding="utf-8"))["items"]
+        fixture = [s for it in items for s in it.get("confirmationSources", [])]
+        self.assertTrue(fixture, "前端固定資料至少要有一筆 confirmationSources")
+        for entry in fixture:
+            self.assertEqual(set(entry), set(out[0]))
+            self.assertEqual(entry["status"], out[0]["status"])
+            self.assertIsInstance(entry["urls"], list)
+
+
 class RederiveEveryRoundTest(unittest.TestCase):
     """INV-08:確認狀態每輪自清單重新導出,撤回後不得殘留。"""
 

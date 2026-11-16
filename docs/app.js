@@ -33,6 +33,9 @@
   var STATUS_CLASS = { ok: 'ok', error: 'err', unconfigured: 'unc', derived: 'der' };
   var STATUS_KEY = { ok: 'statusOk', error: 'statusError', unconfigured: 'statusUnconfigured', derived: 'statusDerived' };
   var PRIORITY_CLASS = { P0: 'p0', P1: 'p1', P2: 'p2', P3: 'p3' };
+  // 確認清單的證據類型(SPEC §5.3)→ 字串表的鍵;表外的值原樣顯示
+  var EVIDENCE_TYPE_KEY = { VICTIM_STATEMENT: 'evVictim', REGULATOR: 'evRegulator', LAW_ENFORCEMENT: 'evLaw',
+    INDEPENDENT_REPORTING: 'evReporting' };
 
   function own(map, key) {
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
@@ -349,6 +352,14 @@
       actionLbl: '處置 ',
       watchLbl: '監控名單:',
       retractedLbl: '確認已撤回({dates})',
+      retractedOtherLbl: '另有 {n} 筆確認已撤回({dates})',
+      confirmedLbl: '獨立確認:',
+      evidenceLbl: '證據 {n}',
+      confirmedByLbl: '登錄者 ',
+      evVictim: '受害者聲明',
+      evRegulator: '主管機關',
+      evLaw: '執法機關',
+      evReporting: '獨立報導',
       pending: '待驗證',
       fireLabel: '已獨立確認的勒索事件',
       dateLbl: ' · 日期 '
@@ -435,6 +446,14 @@
       actionLbl: 'Action ',
       watchLbl: 'Watchlist: ',
       retractedLbl: 'Confirmation retracted ({dates})',
+      retractedOtherLbl: '{n} other confirmation(s) retracted ({dates})',
+      confirmedLbl: 'Independent confirmation: ',
+      evidenceLbl: 'Evidence {n}',
+      confirmedByLbl: 'Recorded by ',
+      evVictim: 'Victim statement',
+      evRegulator: 'Regulator',
+      evLaw: 'Law enforcement',
+      evReporting: 'Independent reporting',
       pending: 'Pending verification',
       fireLabel: 'Independently confirmed ransomware incident',
       dateLbl: ' · Date '
@@ -473,7 +492,11 @@
   }
 
   // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
+  // 沒帶時區的日期時間(確認清單的人工欄位)視為臺北時間,與收集端一致(SPEC §5.3);純日期照 Date.parse 當 UTC
+  var NAIVE_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
   function taipeiIso(value) {
+    if (typeof value === 'string' && NAIVE_DATETIME.test(value)) value = value.replace(' ', 'T') + '+08:00';  // Safari 不認空白分隔
     var t = typeof value === 'string' ? Date.parse(value) : NaN;   // 數字會被當年份解析,只接受字串
     var d = new Date(t + 8 * 3600 * 1000);
     return isNaN(d.getTime()) ? null : d.toISOString();           // 解析不了(NaN)或加 8 小時後超出範圍
@@ -567,18 +590,35 @@
         return names.length ? '<p class="watch">' + s.watchLbl + names.map(e).join(s.listSep) + '</p>' : '';
       }
 
-      function retractionLine(it) {
+      // 確認清單的證據(AC-R05):只取 §10.4 白名單導出的四個欄位,每筆一行
+      function confirmationLines(it) {
+        return list(it.confirmationSources).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
+          var key = own(EVIDENCE_TYPE_KEY, x.type);
+          var parts = [key ? s[key] : e(x.type)];   // i18n:資料值(表外的類型原樣顯示)
+          var links = list(x.urls).map(function (url, i) {
+            return '<a href="' + u(url) + '" target="_blank" rel="noopener noreferrer">' + fmt(s.evidenceLbl, { n: i + 1 }) + '</a>';
+          });
+          if (links.length) parts.push(links.join(s.listSep));
+          parts.push(e(taipeiDate(x.confirmedAt)));
+          if (typeof x.confirmedBy === 'string' && x.confirmedBy) parts.push(s.confirmedByLbl + e(x.confirmedBy));
+          return '<p class="confirmed">' + s.confirmedLbl + parts.join(' · ') + '</p>';
+        }).join('');
+      }
+
+      // 撤回紀錄依 §10.4 對不到是哪一筆確認;卡片上同時有確認證據時寫明是「另有 N 筆」,避免誤以為眼前的證據已撤回
+      function retractionLine(it, hasConfirmed) {
         var r = list(it.confirmationRetractions);
         if (!r.length) return '';
-        return '<p class="retracted">' + fmt(s.retractedLbl, { dates: r.map(function (x) {
-          return e(taipeiDate(x && x.retractedAt));
-        }).join(s.listSep) }) + '</p>';
+        var dates = r.map(function (x) { return e(taipeiDate(x && x.retractedAt)); }).join(s.listSep);
+        return '<p class="retracted">' + (hasConfirmed ? fmt(s.retractedOtherLbl, { n: r.length, dates: dates }) :
+          fmt(s.retractedLbl, { dates: dates })) + '</p>';
       }
 
       function renderCard(it) {
         it = it && typeof it === 'object' ? it : {};
         var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
         var pending = it.unverifiedClaim === true;
+        var confirmed = confirmationLines(it);
         var badge = pending ? ' <span class="pending">' + s.pending + '</span>' :
           isFire(it) ? ' <span class="fire" aria-label="' + s.fireLabel + '">🔥</span>' : '';
         return '<article class="card ' + (own(PRIORITY_CLASS, it.priority) || 'p9') + ' conf-' + conf.cls + '" data-id="' + e(it.id) + '">' +
@@ -586,7 +626,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 

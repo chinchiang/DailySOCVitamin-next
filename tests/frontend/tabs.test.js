@@ -256,6 +256,60 @@ test('renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,�
   assert.ok(two.includes('確認已撤回(2026-11-01、—)'));
 });
 
+// 第 30 張 S1:確認清單的證據(AC-R05)。取自前端固定資料;它與收集端輸出同形由
+// tests/test_confirmations.py 的 FrontendContractTest 核對(S6)
+const CONFIRMED = require('./fixtures/latest.fixture.json').items.find((i) => i.id === 'p1a').confirmationSources[0];
+
+test('renderCard:確認證據每筆一行,含類型標籤、證據連結、台北日期與登錄者(AC-R05)', () => {
+  const html = card({ confirmationSources: [CONFIRMED] });
+  assertSafeHtml(html, CARD_OPTS);
+  assert.ok(textContent(html).includes('獨立確認:主管機關 · 證據 1、證據 2 · 2026-11-02 · 登錄者 SOC-L2'));  // 16:30Z = 台北隔天
+  assert.ok(html.includes('<a href="https://gov.example/a" target="_blank" rel="noopener noreferrer">證據 1</a>'));
+  assert.ok(html.includes('<a href="#" target="_blank" rel="noopener noreferrer">證據 2</a>'), '非 http(s) 網址經 safeUrl 變 #');
+  const labels = { VICTIM_STATEMENT: '受害者聲明', REGULATOR: '主管機關', LAW_ENFORCEMENT: '執法機關', INDEPENDENT_REPORTING: '獨立報導' };
+  for (const [type, zh] of Object.entries(labels)) {
+    assert.ok(textContent(card({ confirmationSources: [{ ...CONFIRMED, type }] })).includes('獨立確認:' + zh + ' · '), type);
+  }
+});
+
+test('renderCard:確認證據的缺值與異常資料', () => {
+  const t = (sources) => textContent(card({ confirmationSources: sources }));
+  assert.ok(t([{ ...CONFIRMED, type: 'WHISTLEBLOWER' }]).includes('獨立確認:WHISTLEBLOWER · '), '未知類型原樣顯示');
+  assert.ok(!t([{ ...CONFIRMED, confirmedBy: null }]).includes('登錄者'), '沒有登錄者就不顯示');
+  assert.ok(!t([{ ...CONFIRMED, confirmedBy: '' }]).includes('登錄者'), '空字串也不顯示');
+  for (const by of [5, true, {}, ['x']]) assert.ok(!t([{ ...CONFIRMED, confirmedBy: by }]).includes('登錄者'), `非字串 ${JSON.stringify(by)}`);
+  assert.ok(t([{ ...CONFIRMED, urls: 'https://x.example/' }]).includes('獨立確認:主管機關 · 2026-11-02'), 'urls 不是陣列:不畫連結');
+  assert.ok(t([{ ...CONFIRMED, confirmedAt: 'bad' }]).includes(' · — · '), '日期解析不了顯示 —');
+  assert.ok(t([{ ...CONFIRMED, confirmedAt: null }]).includes(' · — · '), '以 id 指認可沒有確認時間:顯示 —');
+  const two = card({ confirmationSources: [CONFIRMED, 'x', null, { ...CONFIRMED, type: 'LAW_ENFORCEMENT' }] });
+  assert.equal((two.match(/class="confirmed"/g) || []).length, 2, '非物件略過,其餘每筆一行');
+  for (const none of [undefined, [], 'x', {}]) assert.ok(!card({ confirmationSources: none }).includes('獨立確認'), String(none));
+  const both = card({ confirmationSources: [CONFIRMED], confirmationRetractions: [{ retractedAt: '2026-11-03T00:00:00Z' }] });
+  assert.ok(both.indexOf('class="confirmed"') < both.indexOf('class="retracted"'), '確認證據排在撤回紀錄之前');
+});
+
+test('renderCard:確認與撤回並存時,撤回那行寫明是「另有 N 筆」;只有撤回時照舊', () => {
+  const r = [{ retractedAt: '2026-11-03T00:00:00Z' }, { retractedAt: '2026-11-04T00:00:00Z' }];
+  const both = textContent(card({ confirmationSources: [CONFIRMED], confirmationRetractions: r }));
+  assert.ok(both.includes('另有 2 筆確認已撤回(2026-11-03、2026-11-04)'), both);
+  const only = textContent(card({ confirmationRetractions: r }));
+  assert.ok(only.includes('確認已撤回(2026-11-03、2026-11-04)') && !only.includes('另有'));
+  const junk = textContent(card({ confirmationSources: ['x'], confirmationRetractions: r }));
+  assert.ok(!junk.includes('另有'), '沒有畫出任何確認證據時不算並存');
+  const d = JSON.parse(JSON.stringify(FIX));
+  Object.assign(d.items.find((i) => i.id === 'p1a'), { confirmationSources: [CONFIRMED], confirmationRetractions: r.slice(0, 1) });
+  assert.ok(textContent(app.renderShell('p1', d, DUTY, 'en')).includes('1 other confirmation(s) retracted (2026-11-03)'));
+});
+
+test('renderCard:確認證據只畫 §10.4 白名單欄位,混入的私有欄位不出現(AC-G08,第 30 張 S3)', () => {
+  const leak = { note: 'PRIVNOTE', retracted_reason: 'PRIVREASON', match: { company: 'PRIVMATCH' }, evidence_urls: ['https://PRIVRAW.example/'],
+    confirmed_by: 'PRIVRAWBY', evidence_type: 'PRIVRAWTYPE', reason: 'PRIVREASON2', contact: 'PRIVCONTACT' };
+  const html = card({ confirmationSources: [{ ...CONFIRMED, ...leak }],
+    confirmationRetractions: [{ status: 'retracted', retractedAt: '2026-11-03T00:00:00Z', ...leak }] });
+  assert.ok(textContent(html).includes('獨立確認:主管機關'), '前提:確認證據確實畫出');
+  for (const v of ['PRIVNOTE', 'PRIVREASON', 'PRIVMATCH', 'PRIVRAW', 'PRIVCONTACT']) assert.ok(!html.includes(v), v);
+});
+
 test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使用,AC-R02)、修補期限與要求行動', () => {
   const kev = { tags: ['kev', 'vuln'], assets: 'Acme Widget', kevRansom: false, kevDueDate: '2026-11-20', kevRequiredAction: '依原廠指示修補' };
   const text = textContent(card(kev));
@@ -279,6 +333,8 @@ test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', 
       card({ sources: [{ name: h.value, url: h.value }] }),
       card({ admiraltyBasis: { rel: h.value, relZh: h.value, cred: h.value, credZh: h.value } }),
       card({ confirmationRetractions: [{ retractedAt: h.value }] }),
+      ...['type', 'confirmedAt', 'confirmedBy'].map((k) => card({ confirmationSources: [{ ...CONFIRMED, [k]: h.value }] })),
+      card({ confirmationSources: [{ ...CONFIRMED, urls: [h.value] }] }),
     ]) assert.deepEqual(findProblems(html, CARD_OPTS), [], JSON.stringify(h.value));
   }
 });
@@ -836,6 +892,27 @@ test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回
   assert.equal(app.taipeiDateTime('+275760-09-13T00:00:00.000Z'), '—');
 });
 
+test('taipeiDateTime:沒帶時區的日期時間視為臺北時間,結果不隨執行環境時區改變(第 30 張 S5)', () => {
+  const saved = process.env.TZ;
+  try {
+    for (const tz of ['UTC', 'America/New_York', 'Asia/Taipei']) {
+      process.env.TZ = tz;                                        // Node 會依新值重算本地時區
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00'), '2026-11-01 20:00', tz);
+      assert.equal(app.taipeiDateTime('2026-11-01T23:30'), '2026-11-01 23:30', `${tz} 省略秒`);
+      assert.equal(app.taipeiDateTime('2026-11-01 23:30:00'), '2026-11-01 23:30', `${tz} 空白分隔`);
+      assert.equal(app.taipeiDateTime('2026-11-01T23:30:00.5'), '2026-11-01 23:30', `${tz} 帶小數秒`);
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00+00:00'), '2026-11-02 04:00', `${tz} 帶時區照舊`);
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00Z'), '2026-11-02 04:00', `${tz} Z 照舊`);
+      assert.equal(app.taipeiDateTime('2026-11-01'), '2026-11-01 08:00', `${tz} 純日期照舊(UTC 午夜)`);
+      const t = textContent(card({ confirmationSources: [{ ...CONFIRMED, confirmedAt: '2026-11-01T23:30:00' }],
+        confirmationRetractions: [{ retractedAt: '2026-11-03T23:30:00' }] }));
+      assert.ok(t.includes(' · 2026-11-01 · ') && t.includes('確認已撤回(2026-11-03)'), `${tz} 卡片日期`);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+  }
+});
+
 test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;sopText 依語言取用', () => {
   const f = appendixF(3);
   assert.ok(Object.keys(f).length >= 10);
@@ -918,6 +995,17 @@ test('renderShell:語言切換鈕顯示另一種語言,並帶 lang 與 aria-labe
   const en = app.renderShell('p1', FIX, DUTY, 'en');
   assert.ok(en.includes('<button type="button" class="lang-toggle" lang="zh-Hant-TW" aria-label="切換為中文">中文</button>'));
   assert.ok(app.renderError('x', 'p1', DUTY, 'en').includes('class="lang-toggle"'), '錯誤畫面也能切換');
+});
+
+test('renderShell(en):確認證據的類型與欄位標籤是英文(第 30 張 S2)', () => {
+  const labels = { VICTIM_STATEMENT: 'Victim statement', REGULATOR: 'Regulator', LAW_ENFORCEMENT: 'Law enforcement',
+    INDEPENDENT_REPORTING: 'Independent reporting' };
+  for (const [type, en] of Object.entries(labels)) {
+    const d = JSON.parse(JSON.stringify(FIX));
+    d.items.find((i) => i.id === 'p1a').confirmationSources = [{ ...CONFIRMED, type }];
+    const text = textContent(app.renderShell('p1', d, DUTY, 'en'));
+    assert.ok(text.includes(`Independent confirmation: ${en} · Evidence 1, Evidence 2 · 2026-11-02 · Recorded by SOC-L2`), type);
+  }
 });
 
 test('renderShell:最前面有「跳到主內容」連結,主內容可被聚焦', () => {

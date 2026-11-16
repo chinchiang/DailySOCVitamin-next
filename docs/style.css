@@ -189,6 +189,7 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 .summary { color: var(--ink-2); font-size: 13.5px; margin: 6px 0; }
 .sources, .action { font-size: 13px; margin: 4px 0; color: var(--ink-2); }
 .action strong { font-family: var(--font-mono); color: var(--ink); }
+.confirmed { font-size: 13px; margin: 4px 0; color: var(--ok); }   /* 列印時 --ok 改為深綠,白紙上看得見 */
 .retracted { font-size: 13px; margin: 4px 0; color: #ffb8d4; }
 .watch { font-size: 13px; margin: 4px 0; color: #67e8f9; font-weight: 700; }
 
