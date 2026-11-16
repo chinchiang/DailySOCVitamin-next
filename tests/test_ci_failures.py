@@ -59,10 +59,12 @@ class ExtractTest(FailuresCase):
 
 
 class BomTest(FailuresCase):
-    """C2:真實日誌的第一行開頭帶 BOM(\ufeff,落在工作名稱欄);只跑 1 個測試時 unittest 印單數的 `Ran 1 test`。"""
+    """C2:真實日誌的第一行在第三欄(時間戳)前帶 BOM(run 43800471014 以 od 核對);只跑 1 個測試時印單數的 `Ran 1 test`。"""
 
     def test_a_summary_line_right_after_the_bom_is_kept(self):
-        self.gh_rules([{"re": r"^run view 111", "out": "\ufeff" + log("FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s")}])
+        first, rest = log("FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s").split("\n", 1)
+        job, step, text = first.split("\t", 2)
+        self.gh_rules([{"re": r"^run view 111", "out": f"{job}\t{step}\t\ufeff{text}\n{rest}"}])
         code, out, err = self.run_script("111")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(out.splitlines(), ["FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s"])
@@ -77,6 +79,17 @@ class NoSummaryTest(FailuresCase):
         self.assertEqual(code, 1, out + err)
         self.assertEqual(out, "")
         self.assertIn("gh run view 111 -R o/r --log-failed", err)
+
+
+class SuccessfulRunTest(FailuresCase):
+    """C3 的特例:成功的執行 --log-failed 是空的;提示要寫明「沒有失敗的步驟」,不要看起來像失敗。"""
+
+    def test_an_empty_failed_log_says_there_was_no_failed_step(self):
+        self.gh_rules([{"re": r"^run view 111", "out": ""}])
+        code, out, err = self.run_script("111", "o/r")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("沒有失敗的步驟", err)
+        self.assertNotIn("失敗摘要行", err)
 
 
 class ErrorsTest(FailuresCase):

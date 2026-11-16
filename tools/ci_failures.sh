@@ -14,11 +14,18 @@ case "$id" in ''|*[!0-9]*) usage ;; esac
 repo_arg=()
 [ -n "${2:-}" ] && repo_arg=(-R "$2")
 
-log="$(gh run view "$id" "${repo_arg[@]}" --log-failed)" || { echo "!! 讀不到執行 $id 的失敗日誌(gh 查詢失敗)" >&2; exit 2; }
+# ${a[@]+"${a[@]}"}:空陣列在 set -u 下,bash 4.4 以前會報 unbound variable(macOS 內建 3.2)
+log="$(gh run view "$id" ${repo_arg[@]+"${repo_arg[@]}"} --log-failed)" || { echo "!! 讀不到執行 $id 的失敗日誌(gh 查詢失敗)" >&2; exit 2; }
 
-# 每行是「工作<TAB>步驟<TAB>時間戳 內容」:去掉前三段,再挑 FAIL:/ERROR:(哪個測試)、AssertionError(為什麼)、
-# Ran/FAILED(總數)
-printf '%s\n' "$log" | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' \
+hint="gh run view $id${2:+ -R $2} --log-failed"
+if [ -z "$log" ]; then
+  echo "(這次執行沒有失敗的步驟:$hint 的輸出是空的)" >&2
+  exit 1
+fi
+
+# 每行是「工作<TAB>步驟<TAB>時間戳 內容」:去掉前三段(第一行的時間戳前帶 BOM),再挑 FAIL:/ERROR:(哪個測試)、
+# AssertionError(為什麼)、Ran/FAILED(總數)
+printf '%s\n' "$log" | cut -f3- | sed -E $'s/^\xEF\xBB\xBF//; s/^[0-9T:.-]+Z //' \
   | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests?|^FAILED \(' && exit 0
-echo "(日誌裡沒有可辨識的失敗摘要行;用 gh run view $id ${repo_arg[*]} --log-failed 看全文)" >&2
+echo "(日誌裡沒有可辨識的失敗摘要行;用 $hint 看全文)" >&2
 exit 1

@@ -83,7 +83,8 @@ for _ in $(seq 1 "$tries"); do
 done
 echo "mergeable_state ${state:-?}"
 
-# 3. 失敗時只抽摘要行(tools/ci_failures.sh;沒有摘要行時它回 1 並在 stderr 提示看全文,探針照常往下)
+# 3. 失敗時只抽摘要行(tools/ci_failures.sh)。它回 1(沒有摘要行)或 2(gh 讀不到日誌)時探針照常往下:
+#    原因印在 stderr,照檔頭用 2>&1 | tee 就會留在紀錄裡
 if [ "$conclusion" = failure ]; then
   echo "-- 失敗摘要"
   bash "$(dirname "$0")/ci_failures.sh" "$run_id" "$repo" || true
