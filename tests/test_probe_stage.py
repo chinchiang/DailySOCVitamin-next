@@ -27,6 +27,43 @@ class ProbeCase(ScriptCase):
         return r.returncode, r.stdout, r.stderr
 
 
+OLD = "0" * 40
+
+
+def rules(head_seq, run="111 completed success", mergeable="clean", base="probe/base", log="", merge=None):
+    """假 gh 的固定資料:PR 頭端依序回 head_seq(模擬 API 尚未反映推送);其餘查詢回固定值。"""
+    out = [
+        {"re": r"^repo view", "out": "o/r"},
+        {"re": r"pulls/84 --jq \.head\.sha$", "seq": list(head_seq)},
+        {"re": r"^run list .*validate-methodology\.yml", "seq": run if isinstance(run, list) else [run]},
+        {"re": r"pulls/84 --jq \.mergeable_state$", "out": mergeable},
+        {"re": r"pulls/84 --jq \.base\.ref$", "out": base},
+        {"re": r"^run view 111 .*--log-failed", "out": log},
+    ]
+    if merge is not None:
+        out.insert(0, {"re": r"-X PUT repos/o/r/pulls/84/merge", "out": merge[0], "code": merge[1]})
+    return out
+
+
+class WaitForHeadTest(ProbeCase):
+    """P1:等 API 的 PR 頭端等於本機 HEAD 才往下;等不到就結束碼 1,不查執行、不合併。"""
+
+    def test_it_waits_until_the_api_reports_the_pushed_head(self):
+        self.gh_rules(rules([OLD, OLD, self.head]))
+        code, out, err = self.probe("84", "C")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(f"head {self.head}", out)
+        self.assertEqual(sum(".head.sha" in c for c in self.gh_calls()), 3)
+        self.assertNotIn(OLD, out)
+
+    def test_a_head_that_never_arrives_stops_without_looking_at_runs(self):
+        self.gh_rules(rules([OLD]))
+        code, out, err = self.probe("84", "C", "try-merge")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("尚未反映", err)
+        self.assertFalse(any(c.startswith("gh run ") or "-X PUT" in c for c in self.gh_calls()), self.gh_calls())
+
+
 class UsageTest(ProbeCase):
     """P6:缺參數、PR 編號不是數字、第三個參數不是 try-merge → 結束碼 2,不呼叫 gh。"""
 

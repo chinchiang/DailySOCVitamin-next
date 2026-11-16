@@ -11,3 +11,23 @@ case "$n" in ''|*[!0-9]*) usage ;; esac
 [ -n "$stage" ] || usage
 [ -z "$mode" ] || [ "$mode" = try-merge ] || usage
 [ $# -le 3 ] || usage
+
+repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
+local_head="$(git rev-parse HEAD)" || exit 2
+tries="${PROBE_POLL_TRIES:-60}"
+interval="${PROBE_POLL_SECONDS:-5}"
+
+# 1. 推送後 API 不會立刻反映:等 PR 頭端等於本機 HEAD(M1 探針曾讀到上一階段的頭端,那筆紀錄作廢)
+head=""
+for _ in $(seq 1 "$tries"); do
+  head="$(gh api "repos/$repo/pulls/$n" --jq .head.sha)"
+  [ "$head" = "$local_head" ] && break
+  sleep "$interval"
+done
+if [ "$head" != "$local_head" ]; then
+  echo "!! API 尚未反映推送:PR 頭端 ${head:-?},本機 HEAD $local_head" >&2
+  exit 1
+fi
+
+echo "== 階段 $stage  $(TZ=Asia/Taipei date '+%F %T')(臺北)"
+echo "head $head"
