@@ -286,6 +286,15 @@ test('renderCard:確認證據的缺值與異常資料', () => {
   assert.ok(both.indexOf('class="confirmed"') < both.indexOf('class="retracted"'), '確認證據排在撤回紀錄之前');
 });
 
+test('renderCard:確認證據只畫 §10.4 白名單欄位,混入的私有欄位不出現(AC-G08,第 30 張 S3)', () => {
+  const leak = { note: 'PRIVNOTE', retracted_reason: 'PRIVREASON', match: { company: 'PRIVMATCH' }, evidence_urls: ['https://PRIVRAW.example/'],
+    confirmed_by: 'PRIVRAWBY', evidence_type: 'PRIVRAWTYPE', reason: 'PRIVREASON2', contact: 'PRIVCONTACT' };
+  const html = card({ confirmationSources: [{ ...CONFIRMED, ...leak }],
+    confirmationRetractions: [{ status: 'retracted', retractedAt: '2026-11-03T00:00:00Z', ...leak }] });
+  assert.ok(textContent(html).includes('獨立確認:主管機關'), '前提:確認證據確實畫出');
+  for (const v of ['PRIVNOTE', 'PRIVREASON', 'PRIVMATCH', 'PRIVRAW', 'PRIVCONTACT']) assert.ok(!html.includes(v), v);
+});
+
 test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使用,AC-R02)、修補期限與要求行動', () => {
   const kev = { tags: ['kev', 'vuln'], assets: 'Acme Widget', kevRansom: false, kevDueDate: '2026-11-20', kevRequiredAction: '依原廠指示修補' };
   const text = textContent(card(kev));
