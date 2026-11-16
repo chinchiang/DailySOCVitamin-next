@@ -48,3 +48,12 @@ run_id="${run%% *}"
 conclusion="${run##* }"
 echo "run $run"
 echo "mergeable_state $(gh api "repos/$repo/pulls/$n" --jq .mergeable_state)"
+
+# 3. 失敗時只抽摘要行:每行是「工作<TAB>步驟<TAB>時間戳 內容」,去掉前三段再挑
+#    FAIL:/ERROR:(哪個測試)、AssertionError(為什麼)、Ran/FAILED(總數)。手刻 grep 曾把通過的行抓進紀錄
+if [ "$conclusion" = failure ]; then
+  echo "-- 失敗摘要"
+  gh run view "$run_id" -R "$repo" --log-failed | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' \
+    | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests|^FAILED \(' \
+    || echo "(日誌裡沒有可辨識的失敗摘要行;用 gh run view $run_id --log-failed 看全文)"
+fi
