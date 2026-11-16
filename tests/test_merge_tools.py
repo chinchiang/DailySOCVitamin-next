@@ -220,9 +220,16 @@ class VerifyMergeRepoArgTest(ScriptCase):
         self.assertTrue(any("repos/o/r/pulls/5" in c for c in calls), calls)
         self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
+    def test_the_sibling_is_found_from_the_scripts_location_not_the_current_directory(self):
+        code, out = self.run_verify(["collector/x.py"], 0, args=("o/r",), work=self.sibling, cwd=self.base,
+                                    script=self.script)
+        self.assertEqual(code, 0, out)
+        self.assertIn("兩棵樹相同", out)
+
     def test_a_bad_repo_or_a_missing_directory_is_a_usage_error_before_any_gh_call(self):
         self.gh_rules([])
-        for repo in ("not-a-repo", "o/nope"):                 # 格式不對;同一層沒有 nope/
+        self.sibling.mkdir(parents=True)                      # 前提:r/ 存在,才測得到「格式不對」本身會擋
+        for repo in ("not-a-repo", "r", "o/nope"):            # 格式不對(含剛好等於同層目錄名的 r);同一層沒有 nope/
             with self.subTest(repo=repo):
                 r = subprocess.run(["bash", str(self.script), "5", repo], cwd=self.here, env=self.env(),
                                    capture_output=True, text=True)
