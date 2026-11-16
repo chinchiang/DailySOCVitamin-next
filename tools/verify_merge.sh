@@ -4,6 +4,7 @@
 # 用法: tools/verify_merge.sh <拉取請求編號> [owner/repo]
 #   省略 repo 時核對目前所在的庫;指定時,到「與本庫同一層、名稱等於 repo 名」的本機目錄核對(同 merge.sh;
 #   例:在新庫執行 `tools/verify_merge.sh 163 chinchiang/DailySOCVitamin` → 到 ../DailySOCVitamin 核對)。
+#   repo 須符合 GitHub 命名(見 valid_repo),否則呼叫 gh 前就以結束碼 2 停下。
 #
 # 做的事(都不改專案檔案、不改分支):
 #   1. API 取得 merged、merged_at、合併提交、PR 頭端
@@ -21,6 +22,14 @@
 # 結束碼: 0 核對通過;1 尚未合併或核對失敗;2 用法錯誤(含 repo 格式不對、找不到該庫的本機目錄)或 API 查詢失敗
 set -u
 
+# owner/repo 是否符合 GitHub 命名:owner 以英數字開頭、只含英數字與 -;庫名只含英數字與 . _ -,且不是 . 或 ..
+# (否則同一層目錄 `$(dirname 本庫)/庫名` 會跑出同一層)。字元範圍在 C locale 下比對:UTF-8 locale 的 [A-Za-z]
+# 也會比對到 ö、é。merge.sh 與 verify_merge.sh 各有一份,兩邊的壞例子測試相同(tests/test_merge_tools.py)
+valid_repo() {
+  local LC_ALL=C name="${1#*/}"
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$ ]] && [ "$name" != . ] && [ "$name" != .. ]
+}
+
 n="${1:-}"
 case "$n" in
   ''|*[!0-9]*) echo "用法: $0 <拉取請求編號> [owner/repo]" >&2; exit 2 ;;
@@ -28,8 +37,7 @@ esac
 
 if [ -n "${2:-}" ]; then
   repo="$2"
-  # 與 merge.sh 相同:GitHub 的 owner 只含英數字與 -,庫名另可含 . 與 _;庫名不得是 . 或 ..
-  if ! [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || [ "${repo#*/}" = . ] || [ "${repo#*/}" = .. ]; then
+  if ! valid_repo "$repo"; then
     echo "repo 須為 owner/repo:$repo" >&2; exit 2
   fi
   here="$(cd "$(dirname "$0")/.." && pwd)"
