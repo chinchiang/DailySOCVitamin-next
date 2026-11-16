@@ -6,6 +6,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from test_ci_failures import LOG, SUMMARY
 from test_merge_tools import ScriptCase, git
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,35 +96,16 @@ class WaitForRunTest(ProbeCase):
         self.assertFalse(any("-X PUT" in c for c in self.gh_calls()))
 
 
-# gh run view --log-failed 的實際格式:工作名稱、步驟名稱、時間戳與內容,以 tab 分隔(取自 M1 探針 run 43800471014)
-LOG = "\n".join(f"test\tRun tests\t2026-11-16T03:51:{i:02d}.1234567Z {line}" for i, line in enumerate([
-    "test_allowed_paths_pass (test_public_gate.G1PathTest.test_allowed_paths_pass) ... ok",
-    "======================================================================",
-    "FAIL: test_current_tree_has_no_secrets (test_secret_patterns.RepoIsCleanTest.test_current_tree_has_no_secrets)",
-    "Traceback (most recent call last):",
-    "AssertionError: Lists differ: [] != ['probe-leak.txt:2: github-token (ghp_…共 40 字元)']",
-    "ERROR: test_x (test_y.Z.test_x)",
-    "Ran 1360 tests in 37.332s",
-    "FAILED (failures=1, errors=1)",
-    "##[error]Process completed with exit code 1.",
-]))
-
-
 class FailureLinesTest(ProbeCase):
-    """P3:結論 failure 時只抽 FAIL:/ERROR:/AssertionError/Ran/FAILED 行並去掉日誌前綴;success 時不抽。"""
+    """P3:結論 failure 時以 tools/ci_failures.sh 產生失敗摘要;success 時不查日誌。"""
 
     def test_only_the_failure_summary_lines_are_kept_without_the_log_prefix(self):
         self.gh_rules(rules([self.head], run="111 completed failure", log=LOG))
         code, out, err = self.probe("84", "B")
         self.assertEqual(code, 0, out + err)
         kept = out.split("-- 失敗摘要\n", 1)[1].splitlines()
-        self.assertEqual(kept, [
-            "FAIL: test_current_tree_has_no_secrets (test_secret_patterns.RepoIsCleanTest.test_current_tree_has_no_secrets)",
-            "AssertionError: Lists differ: [] != ['probe-leak.txt:2: github-token (ghp_…共 40 字元)']",
-            "ERROR: test_x (test_y.Z.test_x)",
-            "Ran 1360 tests in 37.332s",
-            "FAILED (failures=1, errors=1)",
-        ])
+        self.assertEqual(kept, SUMMARY)                   # 抽行規則本身在 test_ci_failures 測;這裡驗委派接通
+        self.assertIn("gh run view 111 -R o/r --log-failed", self.gh_calls())
 
     def test_a_green_run_has_no_failure_summary(self):
         self.gh_rules(rules([self.head], run="111 completed success", log=LOG))

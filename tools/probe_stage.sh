@@ -10,7 +10,7 @@
 #   1. 等 API 的 PR 頭端等於本機 HEAD(推送後 API 不會立刻反映)
 #   2. 等該頭端由 pull_request 事件觸發的 validate-methodology 跑完;印出執行編號、結論,
 #      以及 mergeable_state(剛跑完時常是 unknown,等到有值)
-#   3. 結論 failure 時,從 --log-failed 只抽 FAIL:/ERROR:/AssertionError/Ran/FAILED 行
+#   3. 結論 failure 時,用 tools/ci_failures.sh 只抽 FAIL:/ERROR:/AssertionError/Ran/FAILED 行
 #   4. try-merge 時以 squash 並綁定頭端嘗試合併,印出 HTTP 狀態與訊息、合併後狀態、基底分支 SHA
 #
 # 探針流程(做法與結果範例見 reports/m0-acceptance.md §4):
@@ -83,13 +83,11 @@ for _ in $(seq 1 "$tries"); do
 done
 echo "mergeable_state ${state:-?}"
 
-# 3. 失敗時只抽摘要行:每行是「工作<TAB>步驟<TAB>時間戳 內容」,去掉前三段再挑
-#    FAIL:/ERROR:(哪個測試)、AssertionError(為什麼)、Ran/FAILED(總數)。手刻 grep 曾把通過的行抓進紀錄
+# 3. 失敗時只抽摘要行(tools/ci_failures.sh)。它回 1(沒有摘要行)或 2(gh 讀不到日誌)時探針照常往下:
+#    原因印在 stderr,照檔頭用 2>&1 | tee 就會留在紀錄裡
 if [ "$conclusion" = failure ]; then
   echo "-- 失敗摘要"
-  gh run view "$run_id" -R "$repo" --log-failed | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' \
-    | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests|^FAILED \(' \
-    || echo "(日誌裡沒有可辨識的失敗摘要行;用 gh run view $run_id --log-failed 看全文)"
+  bash "$(dirname "$0")/ci_failures.sh" "$run_id" "$repo" || true
 fi
 
 # 4. try-merge:以 squash 並綁定頭端(sha=)嘗試合併;預期被規則集擋下(405)。只印狀態行與訊息,不印其他標頭
