@@ -45,7 +45,7 @@ function everyStringField(value) {
   { const d = clone(FIX); d.items[5].confirmationRetractions[0].retractedAt = value; out.push(d); }
   for (const k of ['type', 'confirmedAt', 'confirmedBy', 'urls']) {     // 確認證據(第 30 張):放在 P0/P1 項目上
     const d = clone(FIX);
-    d.items[4].confirmationSources = [{ type: 'REGULATOR', urls: ['https://gov.example/a'], confirmedAt: '2026-11-01T00:00:00Z',
+    d.items.find((i) => i.id === 'p1new').confirmationSources = [{ type: 'REGULATOR', urls: ['https://gov.example/a'], confirmedAt: '2026-11-01T00:00:00Z',
       confirmedBy: 'SOC', status: 'confirmed', [k]: k === 'urls' ? [value] : value }];
     out.push(d);
   }
@@ -78,7 +78,7 @@ test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都
 });
 
 test('前提:確認證據確實畫在總覽與 P0/P1 分頁的卡片上', () => {
-  const d = clone(FIX); d.items[4].confirmationSources = [{ type: '<b>x</b>', urls: [], confirmedAt: '', confirmedBy: '', status: 'confirmed' }];
+  const d = clone(FIX); d.items.find((i) => i.id === 'p1new').confirmationSources = [{ type: '<b>x</b>', urls: [], confirmedAt: '', confirmedBy: '', status: 'confirmed' }];
   for (const v of ['overview', 'p1']) assert.ok(textContent(page(v, d)).includes('<b>x</b>'), v);
 });
 

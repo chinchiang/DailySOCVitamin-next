@@ -592,7 +592,7 @@
       function confirmationLines(it) {
         return list(it.confirmationSources).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
           var key = own(EVIDENCE_TYPE_KEY, x.type);
-          var parts = [key ? s[key] : e(x.type)];
+          var parts = [key ? s[key] : e(x.type)];   // i18n:資料值(表外的類型原樣顯示)
           var links = list(x.urls).map(function (url, i) {
             return '<a href="' + u(url) + '" target="_blank" rel="noopener noreferrer">' + fmt(s.evidenceLbl, { n: i + 1 }) + '</a>';
           });

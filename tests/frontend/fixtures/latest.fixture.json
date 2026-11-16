@@ -148,7 +148,7 @@
    "tags": [
     "leak"
    ],
-   "independentConfirmation": false,
+   "independentConfirmation": true,
    "unverifiedClaim": false,
    "confirmationRetractions": [],
    "confirmationSources": [

@@ -280,6 +280,7 @@ test('renderCard:確認證據的缺值與異常資料', () => {
   for (const by of [5, true, {}, ['x']]) assert.ok(!t([{ ...CONFIRMED, confirmedBy: by }]).includes('登錄者'), `非字串 ${JSON.stringify(by)}`);
   assert.ok(t([{ ...CONFIRMED, urls: 'https://x.example/' }]).includes('獨立確認:主管機關 · 2026-11-02'), 'urls 不是陣列:不畫連結');
   assert.ok(t([{ ...CONFIRMED, confirmedAt: 'bad' }]).includes(' · — · '), '日期解析不了顯示 —');
+  assert.ok(t([{ ...CONFIRMED, confirmedAt: null }]).includes(' · — · '), '以 id 指認可沒有確認時間:顯示 —');
   const two = card({ confirmationSources: [CONFIRMED, 'x', null, { ...CONFIRMED, type: 'LAW_ENFORCEMENT' }] });
   assert.equal((two.match(/class="confirmed"/g) || []).length, 2, '非物件略過,其餘每筆一行');
   for (const none of [undefined, [], 'x', {}]) assert.ok(!card({ confirmationSources: none }).includes('獨立確認'), String(none));
