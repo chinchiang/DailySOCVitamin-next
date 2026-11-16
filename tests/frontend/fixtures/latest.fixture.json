@@ -150,7 +150,19 @@
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
-   "confirmationRetractions": []
+   "confirmationRetractions": [],
+   "confirmationSources": [
+    {
+     "type": "REGULATOR",
+     "urls": [
+      "https://gov.example/a",
+      "javascript:alert(1)"
+     ],
+     "confirmedAt": "2026-11-01T16:30:00+00:00",
+     "confirmedBy": "SOC-L2",
+     "status": "confirmed"
+    }
+   ]
   },
   {
    "id": "p1new",

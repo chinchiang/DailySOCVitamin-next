@@ -256,9 +256,9 @@ test('renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,�
   assert.ok(two.includes('確認已撤回(2026-11-01、—)'));
 });
 
-// 第 30 張 S1:確認清單的證據(AC-R05)。資料形狀取自 collector/confirmations.py 的 confirmationSources
-const CONFIRMED = { type: 'REGULATOR', urls: ['https://gov.example/a', 'javascript:alert(1)'],
-  confirmedAt: '2026-11-01T16:30:00+00:00', confirmedBy: 'SOC-L2', status: 'confirmed' };
+// 第 30 張 S1:確認清單的證據(AC-R05)。取自前端固定資料;它與收集端輸出同形由
+// tests/test_confirmations.py 的 FrontendContractTest 核對(S6)
+const CONFIRMED = require('./fixtures/latest.fixture.json').items.find((i) => i.id === 'p1a').confirmationSources[0];
 
 test('renderCard:確認證據每筆一行,含類型標籤、證據連結、台北日期與登錄者(AC-R05)', () => {
   const html = card({ confirmationSources: [CONFIRMED] });
