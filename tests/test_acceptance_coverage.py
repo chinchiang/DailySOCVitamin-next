@@ -11,8 +11,8 @@ SPEC = (ROOT / "SPEC.md").read_text(encoding="utf-8")
 
 # 一串的開頭:AC-R05 / INV-41(前面不能緊接英數字,後面不能再接數字)
 _RUN_START = re.compile(r"(?<![A-Za-z0-9])(?:AC-([A-Z])|INV-)(\d\d)(?!\d)")
-# 串的延續:、R06 / ~R14 / ～14,或 INV 串裡的 、INV-06;帶別的前綴(如 AC-Z03)不算延續,另起一串
-_RUN_NEXT = re.compile(r"\s*([、,~～])\s*(AC-[A-Z]|INV-|[A-Z])?(\d\d)(?!\d)")
+# 串的延續:、R06 / /42 / ~R14 / ～14,或 INV 串裡的 、INV-06;帶別的前綴(如 AC-Z03)不算延續,另起一串
+_RUN_NEXT = re.compile(r"\s*([、,/~～])\s*(AC-[A-Z]|INV-|[A-Z])?(\d\d)(?!\d)")
 # 測試方法名稱:test_ac_a09_… / test_inv_01_…
 _NAME = re.compile(r"(?<![a-z0-9])(?:ac_([a-z])|inv_)(\d\d)(?![0-9a-z])")
 
@@ -96,12 +96,47 @@ class CodesMentionedTest(unittest.TestCase):
                          {"AC-R15", "AC-R16", "AC-R17", "AC-R18", "AC-R27", "AC-R31", "AC-R32",
                           "INV-01", "INV-02", "INV-03", "INV-06"})
 
+    def test_slash_lists(self):
+        self.assertEqual(codes_mentioned("(SPEC §10.1;INV-40/41/42;AC-P03)"), {"INV-40", "INV-41", "INV-42", "AC-P03"})
+
     def test_a_following_code_with_its_own_prefix_starts_a_new_run(self):
         self.assertEqual(codes_mentioned("(SPEC S-4、AC-S03、AC-Z03)"), {"AC-S03", "AC-Z03"})
         self.assertEqual(codes_mentioned("AC-A01~A16、AC-R27"), {f"AC-A{n:02d}" for n in range(1, 17)} | {"AC-R27"})
 
     def test_lookalikes_are_not_codes(self):
         self.assertEqual(codes_mentioned("AC-R1 AC-R100 INV-140 XAC-R05 test_ac_r050 ac_r05x"), set())
+
+
+
+# 沒有自動化測試的 M1 代號:每一項寫明為什麼、證據在哪裡(M1 驗收報告 reports/m1-acceptance.md 附錄 A)
+EXEMPT = {
+    "AC-P08": "人工項目:直推、強制推送、刪除 main 被拒的線上探針(reports/evidence/inv45-direct-push-probe.md)",
+    "AC-P12": "人工項目:管理員經拉取請求旁路的線上探針(reports/evidence/l02-pull-request-bypass-probe.md)",
+    "AC-P02": "延後到 M2:封存與歷史的未遮蔽個資自動清理(M1 驗收報告 L1-03)",
+    "AC-P06": "延後到 M3:repo-visibility 看門狗(§15.1 M3 列)",
+    "AC-G11": "延後到 M3:ruleset-drift/repo-visibility 告警(§15.1 M3 列)",
+}
+
+
+def tests_text():
+    """tests/ 下所有測試檔的內容,排除本檔:本檔的範例字串與 EXEMPT 會讓每個代號看起來都有人測。"""
+    me = Path(__file__).resolve()
+    files = sorted(ROOT.glob("tests/**/*.py")) + sorted(ROOT.glob("tests/**/*.js"))
+    return "\n".join(f.read_text(encoding="utf-8") for f in files if f.resolve() != me)
+
+
+class M1CoverageTest(unittest.TestCase):
+    """T3:M1 每個代號在 tests/ 找得到,或列在 EXEMPT;EXEMPT 不得過期。"""
+
+    def test_every_m1_code_is_mentioned_in_tests_or_exempt(self):
+        missing = sorted(m1_codes(SPEC) - codes_mentioned(tests_text()) - set(EXEMPT))
+        self.assertEqual(missing, [], "這些 M1 代號在 tests/ 找不到,也不在 EXEMPT")
+
+    def test_exemptions_are_in_scope_and_still_untested(self):
+        out_of_scope = sorted(set(EXEMPT) - m1_codes(SPEC))
+        self.assertEqual(out_of_scope, [], "EXEMPT 有不在 M1 範圍的代號")
+        now_tested = sorted(set(EXEMPT) & codes_mentioned(tests_text()))
+        self.assertEqual(now_tested, [], "這些代號已經有測試,請從 EXEMPT 移除")
 
 
 if __name__ == "__main__":
