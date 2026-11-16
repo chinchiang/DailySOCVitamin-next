@@ -1,4 +1,4 @@
-"""確認清單(SPEC §5.6、§10.4;INV-03、INV-07、INV-08、INV-50、INV-52)。"""
+"""確認清單(SPEC §5.6、§10.4;INV-03、INV-07、INV-08、INV-50、INV-52;AC-G01)。"""
 import ast
 import json
 import sys
@@ -103,7 +103,7 @@ class FailClosedTest(unittest.TestCase):
         self.assertNotIn(self.tmp.name, str(err))
         self.assertNotIn("/", str(err))
 
-    def test_not_json(self):
+    def test_not_json(self):  # AC-G01
         for bad in ("", "  ", "{", '{"confirmations": [', "garbage", "{'a': 1}", "\x00", "<html></html>"):
             with self.subTest(bad=bad[:10]):
                 self.aborts(bad, "不是合法 JSON")

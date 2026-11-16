@@ -1,4 +1,4 @@
-"""收集主流程組裝與 latest.json 完整契約(SPEC §5.3~5.5、§7.1;INV-30、INV-50;AC-S10 最小版;票 20)。
+"""收集主流程組裝與 latest.json 完整契約(SPEC §5.3~5.5、§7.1;INV-30、INV-50;AC-S10 最小版、AC-G01;票 20)。
 
 全部用固定資料與暫存目錄,不連外網、不動 `docs/`。
 """
@@ -639,7 +639,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("關鍵來源錯誤:cisa_kev", out)
 
-    def test_abort_exits_2_without_writing(self):
+    def test_abort_exits_2_without_writing(self):  # AC-G01
         (self.repo.root / "state/source-ledger-auto.json").unlink()
         code, out, err = self.main()
         self.assertEqual((code, out), (2, ""))

@@ -49,7 +49,7 @@ class ExitCodeTest(unittest.TestCase):
         self.assertEqual(len(fake.gate_calls), 1)
         self.assertIn("::warning title=遮蔽丟棄::", out)
 
-    def test_an_aborted_round_is_an_error_and_the_gate_is_skipped(self):          # INV-50
+    def test_an_aborted_round_is_an_error_and_the_gate_is_skipped(self):          # INV-50、AC-G01
         fake = Fake(2)
         code, out, _ = run_job(fake)
         self.assertEqual(code, 2)

@@ -1,4 +1,4 @@
-"""收集工作流程的性質(第 23 張;SPEC §3.4、§7.4、§10.2、INV-49、INV-53)。
+"""收集工作流程的性質(第 23 張;SPEC §3.4、§7.4、§10.2、INV-41、INV-49、INV-53;AC-P07、AC-G05)。
 
   - 排程恰為 `23 0 * * *` 與 `23 11 * * *`(臺北 08:23、19:23),另可手動觸發;
   - 收集 job 逾時 40 分鐘;併發群組 `cancel-in-progress: false`(只保留一個等待中的執行);只在 main 上執行;
@@ -172,7 +172,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken("timeout-minutes: 40", "timeout-minutes: 60", "逾時必須是 40")
         self.broken("    if: github.ref == 'refs/heads/main'", "    if: true", "限定 if: github.ref")
 
-    def test_permissions(self):
+    def test_permissions(self):  # AC-G05
         for extra in ("pages: write", "id-token: write", "issues: write", "contents: write", "pull-requests: write",
                       "actions: write"):
             with self.subTest(extra=extra):
@@ -210,7 +210,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                     "token 只能出現在執行 tools/commit_data.sh 的步驟")
         self.broken("        run: python -m collector.public_gate", "        run: true", "commit 缺少步驟:公開守門")
 
-    def test_commit_before_gate_is_caught(self):  # AC-P07
+    def test_commit_before_gate_is_caught(self):  # AC-P07、INV-41 提交前
         start = self.text.index("      - name: Public gate before commit")
         commit = self.text.index("      - name: Commit data, merge via PR, trigger deploy")
         swapped = self.text[:start] + self.text[commit:] + self.text[start:commit]

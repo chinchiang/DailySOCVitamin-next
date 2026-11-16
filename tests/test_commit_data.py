@@ -1,4 +1,4 @@
-"""資料提交腳本 tools/commit_data.sh(第 24 張;SPEC §3.4「寫入 main」、§7.4「提交 job」、INV-45、INV-47、INV-54)。
+"""資料提交腳本 tools/commit_data.sh(第 24 張;SPEC §3.4「寫入 main」、§7.4「提交 job」、INV-45、INV-47、INV-54;AC-G06)。
 
 假的 `gh` 依參數回固定資料並記下指令(見 test_merge_tools.FAKE_GH);git 操作在暫存目錄裡的真實裸庫上進行。
 不碰 GitHub(INV-53)。各情境的預期取自 SPEC §7.4 提交 job 的第 3~5 點與票 24 的勾選項。

@@ -1,4 +1,4 @@
-"""全球優先序:P0 與 P1 路徑(SPEC §6.5 #1~#6;INV-01~04、INV-06、INV-09;AC-R01~R14、R29、R30)。"""
+"""全球優先序:P0 與 P1 路徑(SPEC §6.5 #1~#6;INV-01~04、INV-06、INV-09;AC-R01~R14、R26、R27、R29、R30)。"""
 import copy
 import random
 import sys
@@ -437,7 +437,7 @@ def vuln_item(title, sourceKey="news_bleeping", **extra):
 
 
 class VulnerabilityAndResearchTest(unittest.TestCase):
-    """§6.5 #7~#14 與保底(AC-R15~R25、R27、R28、R31~R34;決議 D-1)。"""
+    """§6.5 #7~#14 與保底(AC-R15~R25、R28、R31~R34;決議 D-1。R27 屬 §6.5 #5,在 KevTest)。"""
 
     def test_ac_r15_and_r31_epss_boundary(self):
         for epss, expected in ((0.6, "R-EPSS-HIGH"), (0.5, "R-EPSS-HIGH"), (0.49, "R-RESEARCH"), (1.0, "R-EPSS-HIGH"),

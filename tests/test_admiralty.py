@@ -1,4 +1,4 @@
-"""Admiralty 評鑑兩軸(SPEC §6.4;INV-05、INV-10、INV-11;AC-A01~A16。AC-A17 屬 `assessment`,在第 13 張)。"""
+"""Admiralty 評鑑兩軸(SPEC §6.4;INV-05、INV-10、INV-11;AC-A01~A16、AC-R27。AC-A17 屬 `assessment`,在第 13 張)。"""
 import inspect
 import random
 import re
