@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 取證時間 | 2026-11-16 12:30:11 +0800 |
+| 取證時間 | 2026-11-16 14:29:11(臺北時間,UTC+8) |
 | 本機 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
 | 遠端 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
 
@@ -77,7 +77,7 @@ $ gh api repos/chinchiang/DailySOCVitamin-next/actions/secrets --jq '[.secrets[]
 ```
 
 ```console
-$ grep -h 'uses:' .github/workflows/*.yml | grep -cvE '@[0-9a-f]{40}( |$)'
+$ grep -h 'uses:' .github/workflows/*.yml | grep -cvE '@[0-9a-f]{40}( |$)' || true
 0
 ```
 
@@ -116,14 +116,14 @@ $ gh pr list -R chinchiang/DailySOCVitamin-next --state merged --search 'head:in
 ## 5. 線上檔案(部署後核對)
 
 ```console
-$ for f in index.html app.js style.css; do curl -s https://chinchiang.github.io/DailySOCVitamin-next/$f | cmp -s - docs/$f && echo "$f 線上=main" || echo "$f 不同"; done
+$ for f in index.html app.js style.css; do same_as_local $f; done
 index.html 線上=main
 app.js 線上=main
 style.css 線上=main
 ```
 
 ```console
-$ curl -s https://chinchiang.github.io/DailySOCVitamin-next/data/latest.json | python3 -c '
+$ curl -sf https://chinchiang.github.io/DailySOCVitamin-next/data/latest.json | python3 -c '
 import json,sys
 d=json.load(sys.stdin); it=d["items"]
 c=[i.get("corroboration") for i in it]
@@ -137,15 +137,15 @@ corroboration 缺: 78 非 ≥1 整數: 78
 ```
 
 ```console
-$ curl -s https://chinchiang.github.io/DailySOCVitamin-next/data/latest.json | cmp -s - docs/data/latest.json && echo 'latest.json 線上=main' || echo 'latest.json 線上與本機 main 不同(本機 main 可能落後資料 PR)'
-latest.json 線上=main
+$ same_as_local data/latest.json
+data/latest.json 線上=main
 ```
 
 ## 6. 全套測試
 
 ```console
 $ python3 -B -m unittest discover -s tests 2>&1 | tail -3
-Ran 1360 tests in 23.175s
+Ran 1360 tests in 23.408s
 
 OK
 ```
@@ -172,5 +172,10 @@ exit=0
 ```console
 $ python3 -B -m collector.rule_discipline golden --base-ref origin/main
 黃金檔版本紀律檢查通過
+```
+
+```console
+$ python3 -B -m collector.replay --base-ref origin/main | head -1
+回放差異筆數:0
 ```
 

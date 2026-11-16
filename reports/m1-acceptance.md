@@ -5,7 +5,7 @@
 | 對應票 | 舊庫 `.scratch/rebuild-m1/issues/28-m1-acceptance.md`(依賴第 01～27、29、30 張) |
 | 規格依據 | `SPEC.md` 0.7.12:§15.1 M1 列的完成標準、§15.3「動工時須驗證的前提」、§13.11 第 3 點(人工項目簽核) |
 | 盤點決議 | 2026-11-16 與擁有者逐題確認(Q1～Q20、Q-A、Q-B),本文標「決議 Qn」 |
-| 取證時間 | 2026-11-16 12:30:11 +0800 |
+| 取證時間 | 2026-11-16 14:29:11(臺北時間,UTC+8) |
 | 取證時的 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
 | 儲存庫 | `chinchiang/DailySOCVitamin-next`(私有) |
 | 公開站台 | `https://chinchiang.github.io/DailySOCVitamin-next/` |
@@ -52,7 +52,7 @@
 
 | 指令 | 結果 |
 |---|---|
-| `python3 -B -m unittest discover -s tests` | `Ran 1360 tests in 23.175s`、`OK` |
+| `python3 -B -m unittest discover -s tests` | `Ran 1360 tests in 23.408s`、`OK` |
 | `node --test tests/frontend/*.test.js` | `# tests 154、# pass 154、# fail 0` |
 | `python3 tools/secret_scan.py` | `機密樣式掃描: ok` |
 | `python3 -B collector/public_gate.py` | 通過(結束碼 0) |
@@ -75,6 +75,8 @@ generatedAt 2026-11-16T08:50:01+08:00 rulesVersion 2026-11-10a items 138
 corroboration 缺: 78 非 ≥1 整數: 78
 分布: {1: 31, 2: 29}
 ```
+
+  取證時的線上資料早於 #79 合併後的第一輪收集,所以仍有項目缺 `corroboration`;第 29 張的證據見 §4.4。
 
 ### 4.3 線上探針(`evidence/m1/probe.md`)
 
@@ -102,13 +104,14 @@ corroboration 缺: 78 非 ≥1 整數: 78
 | AC-G04 | 分支 PR 的驗證拿不到機密與部署權,固定資料全數通過 | 靜態測試(附錄 A);探針 #84 的 5 次 `pull_request` 驗證都在 `permissions: {}`、不取用機密的 `test` job 執行 | 擁有者:待本報告拉取請求審查時簽核 |
 | AC-P08 | `main` 不得直推、合併前驗證必須通過 | M0 探針 `reports/evidence/inv45-direct-push-probe.md`;現況重取 §4.2(`main` 只受 `26299446`,與定義檔逐欄位相同) | 擁有者:待本報告拉取請求審查時簽核 |
 | AC-P12 | 管理員旁路只能經拉取請求 | M0 探針 `reports/evidence/l02-pull-request-bypass-probe.md`;現況 `current_user_can_bypass: pull_requests_only` | 擁有者:待本報告拉取請求審查時簽核 |
+| AC-F11 | 列印預覽內容可讀(範圍外,見 §6) | 第 27 張以 headless Chromium 產生的列印 PDF(存於本機 `.scratch/evidence/27/`,未提交;舊庫票 27 勾選註記);第 30 張的確認證據列印為深綠字(本機 `.scratch/evidence/30/zh-p1-print.pdf`);列印樣式有測試 `frontend/tabs.test.js:CSS:列印改淺色、隱藏導覽與裝飾、卡片不在中間斷頁(AC-F11)` | 擁有者:待簽核 |
 | AC-F12 | 手機寬度底部導覽可用、按鈕有完整可及名稱(範圍外,見 §6) | 擁有者 2026-11-15 以手機實際檢視部署版面 | 擁有者:2026-11-15 確認 OK |
 
 AC-G11、AC-P06 也是人工項目,但屬 M3 看門狗,本期延後,不簽核。
 
 ## 6. 範圍外但已涵蓋(不計入通過與否)
 
-§15.1 M1 列沒有列 AC-F,但「前端:總覽、P0／P1、臺灣、暗網、來源健康」在 M1 範圍,第 25～27、30 張已實作並測試:AC-F01、F02、F11、F12、F13 有明寫代號的測試(`tests/frontend/*.test.js`、`tests/test_deploy_workflow.py`);AC-F11(列印)另有第 27 張的列印 PDF 證據,AC-F12 為人工項目,簽核見 §5。§15.1 M3 列劃給 M3 的 AC-F03～F08 中,F03(載入失敗可重試)與 F07(`localStorage` 拋例外仍正常)已先有測試;F04～F06、F08(封存 404、新鮮度燈號、輪詢、`run-status` 一致性)仍屬 M3。
+§15.1 M1 列沒有列 AC-F,但「前端:總覽、P0／P1、臺灣、暗網、來源健康」在 M1 範圍,第 25～27、30 張已實作並測試:AC-F01、F02、F11、F12、F13 有明寫代號的測試(`tests/frontend/*.test.js`、`tests/test_deploy_workflow.py`);AC-F11(列印)、AC-F12(手機)是人工項目,簽核見 §5。§15.1 M3 列劃給 M3 的 AC-F03～F08 中,F03(載入失敗可重試)與 F07(`localStorage` 拋例外仍正常)已先有測試;F04～F06、F08(封存 404、新鮮度燈號、輪詢、`run-status` 一致性)仍屬 M3。
 
 ## 7. M0 遺留問題的結論
 
@@ -135,7 +138,7 @@ AC-G11、AC-P06 也是人工項目,但屬 M3 看門狗,本期延後,不簽核。
 |---|---|---|---|---|
 | L1-01 | 中 | §15.3 的 M1 前提「以現行系統 2026-05～10 封存回放,差異只限 §13.11」沒有做:M1 只有核心來源,逐筆一致做不到;預期差異 (a) 牽涉 M4 的 ThreatFox/OTX;回放工具完整版與 AC-C02 屬 M2 | 明確延後(決議 Q4):M2 回放工具完成後做核心來源的回放,最終一致性在 M4 依 §13.11 驗收;列入 §9 M2 前置 | M2、M4 |
 | L1-02 | 資訊 | 14 個代號的延後部分(附錄 A 標「通過(含延後部分)」):KPI、歷史、封存屬 M2(INV-04、INV-12、AC-R03、R04、R10、R13、R24);看門狗開單與告警屬 M3(INV-43、INV-54、AC-G01、G06、G07);來源帳自動欄位與同時寫入屬 M3(AC-A10、A12) | 各期驗收時以代號回查本報告附錄 A | M2、M3 |
-| L1-03 | 低 | AC-P02、AC-P06、AC-G11 延後。其中 AC-P02 的「上一輪 `latest.json` 含未遮蔽個資,下次收集自動清理」嚴格說 M1 已有上一輪檔案,但沒有測試直接斷言;`latest.json` 每輪由來源重建並經 `write_gate` 遮蔽,依設計不會沿用上一輪內容 | M2 實作封存與歷史時一併補 AC-P02 的整合測試(含上一輪 `latest.json`) | M2 |
+| L1-03 | 低 | AC-P02、AC-P06、AC-G11 延後。其中 AC-P02 的「上一輪 `latest.json` 含未遮蔽個資,下次收集自動清理」嚴格說 M1 已有上一輪檔案,但沒有測試直接斷言;`latest.json` 每輪由來源重建並經 `write_gate` 遮蔽;上一輪只被讀來回填無日期項目的日期(`pipeline.read_previous`、`prepare_items`,S-6),文字內容不沿用 | M2 實作封存與歷史時一併補 AC-P02 的整合測試(含上一輪 `latest.json`) | M2 |
 | L1-04 | 低 | L-03 的「停止回報後外部服務確實通知」仍未驗證 | M3 外部存活回報時,用縮短週期的測試 check 演練 | M3、擁有者 |
 | L1-05 | 低 | 規格文字的小缺漏:AC-N01、N03、N04、N07、N08 與 AC-R27 用到 M4 來源(ThreatFox/OTX/EUVD)的資料,§15.1 M4 的註只提 EPSS、CVSS、OT 規則在 M1 以固定資料測試;M3 列「來源帳拆檔」的讀取端其實 M1 已完成;「文件版本」那一格持續累積修訂摘要、已經很長 | 下次修 SPEC 時一併處理(可另立修訂紀錄節) | 擁有者決定 |
 | L1-06 | 低 | 第 30 張審查留下的判斷題:外部連結的 HTML 在 `docs/app.js` 有 4 處可抽成共用函式;`docs/style.css` 幾個 13px 樣式可合併選擇器;前端不檢查 `status === 'confirmed'`(收集端只寫 `confirmed`,白名單測試已涵蓋) | 下次動前端時順手處理 | 我(下次) |
@@ -167,10 +170,24 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 ### 9.2 從 M1 轉過去的項目
 
 - L1-01:舊封存回放(§15.3)。
+- AC-C02:回放差異報告的完整版(M1 只有最小版 `collector/replay.py`,以 `--base-ref` 比對固定資料)。
 - L1-03:AC-P02 的整合測試。
+- L1-02 列出的 14 個代號的延後部分(KPI、歷史、封存屬 M2 的那幾項)。
 - INV-20、21、23、24、30 的現況要先盤點:M1 的來源契約外殼(第 03 張)與主流程(第 20 張)可能已涵蓋一部分(INV-30 已有測試),M2 開工時逐項核對,避免重做。
 
-### 9.3 開工前要擁有者決定的事
+### 9.3 M1 留下的接縫
+
+| 接縫 | M1 的現況 | M2 要接上的事 |
+|---|---|---|
+| `state/source-freshness.json` | 各來源上次保留項目與首次出現時間,M1 暫存(SPEC 0.7.11) | 併入 `history.json` 的來源新鮮度;舊檔遷移後刪除 |
+| `collector/replay.py` | 最小版:以 `--base-ref` 比對固定資料的判定差異,`transitionStatus` 與 KPI 鍵列為 M2(檔頭) | 以封存為輸入、輸出逐筆差異報告(AC-C02) |
+| `collector/pipeline.py` 主流程 | 讀上一輪 `latest.json`(`read_previous`),但只用來回填無日期項目的日期(S-6);屬 M2 的頂層欄位輸出有效但為空的結構(檔頭) | 用上一輪與封存判定升降級、`NEW`、KEV 勒索旗標翻轉,並填入那些頂層欄位 |
+| `collector/write_gate.py` | 所有寫檔的唯一出口(遮蔽先於寫入) | 封存、歷史也必須經它寫出 |
+| `collector/confirmations.py` 的 id 別名 | 以舊 id 命中時提醒改用現行 id(`IdAliasTest`) | 宣稱 id 正規化變更時同步遷移(INV-26、INV-32) |
+| `docs/app.js` 的 `VIEWS` | 加一筆分頁即自動納入整頁安全測試 | 群組分頁(AC-W) |
+| 監控名單 `collector/watchlist.json` | 固定一份 | 可設定的名單與 KPI 群組(AC-W) |
+
+### 9.4 開工前要擁有者決定的事
 
 - 舊庫要持續運作到何時(影響 L1-01 回放的輸入是否還會增加;舊庫排程已於 2026-11-16 恢復,L1-11)。
 - 可設定群組的設定檔放哪裡、誰能改(私有 `state/` 或儲存庫內的設定檔,經拉取請求)。
@@ -179,7 +196,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 
 「類型」取自 SPEC §13(U 單元、I 整合、E 端到端、M 人工);不變式沒有類型,記「—」。測試路徑都在 `tests/` 下。
 
-#### 5.1 不變式(§12.1 判定與稽核)
+### A.1 不變式(§12.1 判定與稽核)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -197,7 +214,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | INV-12 | 受害歸屬只認標題點名;順帶提及不入 KPI／確認;leak-site 簡介不比對 | — | 通過(含延後部分) | `test_explain.py:ExplainTest.test_a_company_only_mentioned_in_the_summary_is_not_the_victim`;`test_judgment.py:AttributionTest`(檔頭,`test_summary_mention_is_not_the_victim_ac_r13`、`test_leak_site_description_never_matches_ac_r14`);`test_watchlist.py`(檔頭);**延後部分 → M2:歷史受害公司的重判** |
 | INV-13 | 去重合併不增佐證;循環轉載不計;多方收錄不是獨立佐證 | — | 通過 | `test_darkweb_cross.py:NoInflationTest`(6 項);`test_pipeline.py:RoundTest.test_circular_reporting_adds_no_corroboration` |
 
-#### 5.2 不變式(§12.3 發布與機密)
+### A.2 不變式(§12.3 發布與機密)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -213,14 +230,14 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | INV-53 | PR 驗證工作流程不得使用機密;測試只用固定資料 | — | 通過 | `test_pr_validation_workflow.py:CheckerCatchesViolationsTest.test_secret_usage`、`test_pull_request_target`、`test_workflow_run`;`test_workflow_hygiene.py`;`reports/m0-acceptance.md` §3.7 |
 | INV-54 | 部署失敗不使資料提交失敗;下一輪重新部署完整樹;落後 18 小時告警 | — | 通過(含延後部分) | `test_commit_data.py:DeployTriggerTest.test_a_failed_deploy_trigger_is_only_a_warning`;`test_publisher.py:DeliveryFailureTest`、`PublishHappyPathTest.test_publish_is_idempotent_full_tree_each_time`。18 小時告警未實作(M3);**延後部分 → M3:站台超過 18 小時未更新的告警** |
 
-#### 5.3 不變式(§12.5 工程)
+### A.3 不變式(§12.5 工程)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
 | INV-70 | 後端與測試只用標準函式庫;無相依宣告檔;前端測試只用 Node 內建模組 | — | 通過 | `test_http_fetch.py:StdlibOnlyTest`;`test_write_gate.py:StdlibOnlyTest`;`test_frontend.py:ZeroDependencyTest`;`test_publisher.py:LayeringTest.test_publisher_is_stdlib_only` |
 | INV-71 | 規則表變更須遞增 `rulesVersion` 並附回放差異、還原方式、連帶影響;黃金檔涵蓋全部規則表且每列有探針 | — | 通過 | `test_rule_discipline.py`(全檔);`test_rules_golden.py`(全檔);`test_pr_body_check.py` |
 
-#### 5.4 AC-R(§13.1 判定規則)
+### A.4 AC-R(§13.1 判定規則)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -228,7 +245,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-R02 | KEV 無勒索旗標 → P1／`R-KEV` | U | 通過 | `test_priority.py:KevTest.test_ac_r02_kev_without_ransom_flag_is_p1`;`test_cisa_kev.py`;`frontend/app.test.js:Unknown 不被當成「未被勒索使用」(AC-R02)` |
 | AC-R03 | 監控名單公司單聚合器宣稱無確認 → P1／`R-COMPANY-VERIFY`、D4 | U | 通過(含延後部分) | `test_priority.py:LeakSiteClaimTest.test_ac_r03_watchlist_company_single_tracker_is_company_verify`(KPI 部分屬 M2);**延後部分 → M2:KPI 計數** |
 | AC-R04 | 同上兩聚合器 → 仍 P1、D3、不升 P0 | U | 通過(含延後部分) | `test_priority.py:LeakSiteClaimTest.test_ac_r04_two_trackers_still_p1_never_p0`;**延後部分 → M2:KPI 計數** |
-| AC-R05 | 有效確認條目 → P0／`R-WATCH-RANSOM-CONFIRMED`、可信度 1;卡片顯示證據 | U/I | 通過 | `test_priority.py:LeakSiteClaimTest.test_ac_r05_a_valid_confirmation_lifts_it_to_p0`;前端(#82):`frontend/tabs.test.js:renderCard:確認證據每筆一行,含類型標籤、證據連結、台北日期與登錄者(AC-R05)`、`…缺值與異常資料`、S2 英文標籤;部署後截圖見 §6 |
+| AC-R05 | 有效確認條目 → P0／`R-WATCH-RANSOM-CONFIRMED`、可信度 1;卡片顯示證據 | U/I | 通過 | `test_priority.py:LeakSiteClaimTest.test_ac_r05_a_valid_confirmation_lifts_it_to_p0`;前端(#82):`frontend/tabs.test.js:renderCard:確認證據每筆一行,含類型標籤、證據連結、台北日期與登錄者(AC-R05)`、`…缺值與異常資料`、S2 英文標籤;部署後截圖見 §4.4 |
 | AC-R06 | 缺 `evidence_urls` → 拒絕套用並警示 | U | 通過 | `test_priority.py:LeakSiteClaimTest.test_ac_r06_r07_invalid_rows_are_not_applied`;`test_pipeline.py:MainTest.test_confirmation_warnings_go_to_stderr_but_not_to_run_status` |
 | AC-R07 | `company` 條目缺 `confirmed_at` → 拒絕(加 `group` 也一樣) | U | 通過 | `test_priority.py:LeakSiteClaimTest.test_ac_r06_r07_invalid_rows_are_not_applied`;`test_confirmations.py:RowValidationTest.test_company_without_a_valid_confirmed_at_is_rejected_even_with_a_group` |
 | AC-R08 | 確認時間窗外不命中;`group` 後窗 45 天 | U | 通過 | `test_priority.py:LeakSiteClaimTest.test_ac_r08_time_window` |
@@ -260,7 +277,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-R34 | OT 標籤 tier 2／3／4 與 credible OT 研究 | U | 通過 | `test_priority.py:VulnerabilityAndResearchTest.test_ac_r20_and_r34_ot_advisory` |
 | AC-R35 | 確認時間窗兩端含端點,多 1 秒不命中 | U | 通過 | `test_confirmations.py:MatchingTest.test_window_edges_to_the_second_ac_r35` |
 
-#### 5.5 AC-N(§13.1 處置對映)
+### A.5 AC-N(§13.1 處置對映)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -273,7 +290,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-N07 | 無 `iocStats` 的舊 ThreatFox 卡 → T-04、不崩潰 | U | 通過 | `test_sop_assessment.py:SopCasesTest.test_ac_n07_old_threatfox_cards_without_ioc_stats_do_not_crash` |
 | AC-N08 | T-04／T-06 項目 `assessment.action`＝「建議納入日報」 | U | 通過 | `test_sop_assessment.py:AssessmentFieldsTest.test_ac_n08_ioc_cards_are_suggested_for_the_daily_report` |
 
-#### 5.6 AC-A(§13.2 Admiralty)
+### A.6 AC-A(§13.2 Admiralty)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -285,17 +302,17 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-A06 | 二手轉載(`news_reuters`)→ 可靠度 C | U | 通過 | `test_admiralty.py:SpecCasesTest.test_ac_a06_second_hand_reprint` |
 | AC-A07 | 兩家媒體同事件 → 仍評 3 | U | 通過 | `test_admiralty.py:SpecCasesTest.test_ac_a07_two_outlets_still_three` |
 | AC-A08 | threatfox／otx → B、3 | U | 通過 | `test_admiralty.py:SpecCasesTest.test_ac_a08_machine_feeds` |
-| AC-A09 | 來源帳人工 B＋理由 → 採 B(**§15.1 劃給 M3**) | U | 通過 | `test_admiralty.py:LedgerTest.test_ac_a09_manual_override_with_basis` |
-| AC-A10 | 只有高可用率 → 不調整(**M3**) | U | 通過(含延後部分) | `test_admiralty.py:LedgerTest.test_ac_a10_high_availability_never_changes_the_grade`;**延後部分 → M3:自動欄位 `runs_observed` 的計算(§15.1 M3「來源帳自動欄位」)** |
-| AC-A11 | 每項 `admiraltyBasis` 含兩軸中英文理由(**M3**) | U | 通過 | `test_admiralty.py:InvariantTest.test_every_item_carries_written_reasons_for_both_axes_in_both_languages` |
-| AC-A12 | 來源帳人工檔與自動檔互不覆蓋;有效確認數＝自動＋調整(**M3**) | I | 通過(含延後部分) | `test_admiralty.py:LedgerTest.test_ac_a12_effective_confirmations_combine_both_files`;**延後部分 → M3:自動檔寫入端與兩檔同時寫入的整合驗證** |
+| AC-A09 | 來源帳人工 B＋理由 → 採 B | U | 通過 | `test_admiralty.py:LedgerTest.test_ac_a09_manual_override_with_basis` |
+| AC-A10 | 只有高可用率 → 不調整 | U | 通過(含延後部分) | `test_admiralty.py:LedgerTest.test_ac_a10_high_availability_never_changes_the_grade`;**延後部分 → M3:自動欄位 `runs_observed` 的計算(§15.1 M3「來源帳自動欄位」)** |
+| AC-A11 | 每項 `admiraltyBasis` 含兩軸中英文理由 | U | 通過 | `test_admiralty.py:InvariantTest.test_every_item_carries_written_reasons_for_both_axes_in_both_languages` |
+| AC-A12 | 來源帳人工檔與自動檔互不覆蓋;有效確認數＝自動＋調整 | I | 通過(含延後部分) | `test_admiralty.py:LedgerTest.test_ac_a12_effective_confirmations_combine_both_files`;**延後部分 → M3:自動檔寫入端與兩檔同時寫入的整合驗證** |
 | AC-A13 | 國別矛盾 → 可信度 5、P3／`R-UNVERIFIED`、不貼 taiwan | U | 通過 | `test_admiralty.py:CountryConflictTest.test_ac_a13_country_conflict_is_five`;`test_sop_assessment.py:AssessmentFieldsTest.test_ac_a13_country_conflict_lands_on_p3_unverified` |
 | AC-A14 | 國別矛盾但命中名單 → 不適用,走 `R-COMPANY-VERIFY` | U | 通過 | `test_admiralty.py:CountryConflictTest.test_ac_a14_watchlist_hit_is_not_a_conflict`;`test_sop_assessment.py:…test_ac_a14_watchlist_hit_follows_the_company_verify_rule` |
 | AC-A15 | 國別矛盾但已獨立確認 → 可信度 1 | U | 通過 | `test_admiralty.py:CountryConflictTest.test_ac_a15_independent_confirmation_wins` |
 | AC-A16 | 國別矛盾＋雙聚合器 → 仍評 5 | U | 通過 | `test_admiralty.py:CountryConflictTest.test_ac_a16_two_trackers_do_not_rescue_it` |
 | AC-A17 | 國別矛盾的 assessment(twLevel 無、未核實、需交叉驗證) | U | 通過 | `test_sop_assessment.py:AssessmentFieldsTest.test_ac_a17_country_conflict_assessment` |
 
-#### 5.7 AC-P(§13.7 隱私與發布)
+### A.7 AC-P(§13.7 隱私與發布)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -314,7 +331,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-P13 | 未命中暗網簡介寫出為空字串;命中者保留但遮蔽 | U | 通過 | `test_pii_masking.py:UnmatchedSummaryTest`(5 項) |
 | AC-P14 | 確認清單登錄並命中 → `docs/` 通過守門;`match` 未知鍵值出現則失敗 | I | 通過 | `test_pipeline.py:PublicGateRoundTest.test_confirmations_that_hit_still_pass_the_gate`;`test_public_gate.py:G4ConfirmationMatchTest`(3 項) |
 
-#### 5.8 AC-G(§13.7 發布與機密)
+### A.8 AC-G(§13.7 發布與機密)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -325,14 +342,14 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-G05 | 發布 job 權限僅三項、無跨庫憑證;其他 job 無部署權 | I | 通過 | `test_deploy_workflow.py:CheckerCatchesViolationsTest.test_extra_permission`、`test_missing_permission`、`test_default_permissions_must_be_empty`、`test_secret_usage`;`HeartbeatMutationTest.test_deploy_job_must_not_use_secrets`;`test_collect_workflow.py:…test_permissions`;`test_pr_validation_workflow.py:…test_deploy_permission`(代號於 #83 補標) |
 | AC-G06 | 發布連續失敗:資料提交不受影響;18 小時告警;恢復後部署完整樹 | I | 通過(含延後部分) | `test_commit_data.py:DeployTriggerTest.test_a_failed_deploy_trigger_is_only_a_warning`;`test_publisher.py:PublishHappyPathTest.test_publish_is_idempotent_full_tree_each_time`;舊庫票 24 勾選(「AC-G06 的資料面」)。**18 小時告警未實作(M3)**;**延後部分 → M3:18 小時未更新告警**;線上:2026-11-14 08:42 那輪部署失敗、資料 PR 照常合併,下一輪部署完整樹蓋過(§4.2)(代號於 #83 補標) |
 | AC-G07 | 未命中的確認條目寫入診斷檔、開 `confirmation-review` 單;`docs/` 不含 | I | 通過(含延後部分) | `test_pipeline.py:PublicGateRoundTest.test_an_unmatched_confirmation_stays_in_private_diagnostics`;`test_confirmations.py:DiagnosticsTest.test_refuses_to_write_inside_docs`。**開單未實作(M3)**;**延後部分 → M3:開 `confirmation-review` 單** |
-| AC-G08 | 卡片的確認資訊只顯示白名單欄位 | U | 通過 | `test_confirmations.py:PublicWhitelistTest.test_derived_fields_have_exactly_the_whitelisted_keys`、`test_private_values_never_reach_the_item`;`frontend/tabs.test.js:renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,不顯示原因`;舊庫票 08 勾選。;前端(#82):`frontend/tabs.test.js:renderCard:確認證據只畫 §10.4 白名單欄位,混入的私有欄位不出現(AC-G08,第 30 張 S3)` |
+| AC-G08 | 卡片的確認資訊只顯示白名單欄位 | U | 通過 | `test_confirmations.py:PublicWhitelistTest.test_derived_fields_have_exactly_the_whitelisted_keys`、`test_private_values_never_reach_the_item`;`frontend/tabs.test.js:renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,不顯示原因`;舊庫票 08 勾選;前端(#82):`frontend/tabs.test.js:renderCard:確認證據只畫 §10.4 白名單欄位,混入的私有欄位不出現(AC-G08,第 30 張 S3)` |
 | AC-G09 | 首次資料提交前已遮蔽;遮蔽拋例外者丟棄並警示 | I | 通過 | `test_pipeline.py:MaskingRoundTest.test_an_unwatched_victim_profile_never_lands`、`test_an_item_that_cannot_be_masked_is_not_counted_anywhere`;`test_write_gate.py:WriteGateBehaviourTest.test_mask_failure_drops_item_and_reports` |
 | AC-G10 | artifact 上傳前與守門通過的樹逐檔相同,否則不上傳 | I | 通過 | `test_publisher.py:VerifyStagedArtifactTest`(7 項)、`CliTest.test_verify_fails_when_artifact_differs`;`test_deploy_workflow.py:…test_pre_upload_verification_cannot_be_removed` |
 | AC-G11 | Pages 來源改非 Actions 或庫改 Public → `ruleset-drift`／`repo-visibility` 告警 | M | **延後** | 看門狗未實作(M3 明列);**延後到 M3:`ruleset-drift`/`repo-visibility` 告警** |
 | AC-G12 | 發布後公開站台 `generatedAt` 一致;逾 10 分鐘只警示 | I | 通過 | `test_publisher.py:AwaitLiveTest`(8 項,如 `test_cli_timeout_is_warning_only_and_exit_zero`);線上:`reports/m1-06-tracer-live.md`、`reports/evidence/m1-06-live-vs-repo-hashes.md` |
 | AC-G13 | 撤回原因不進 `docs/`,短原因整值也擋 | U | 通過 | `test_pipeline.py:PublicGateRoundTest.test_a_retraction_with_a_short_reason_passes_and_the_reason_stays_private`;`test_public_gate.py:G4ShortSecretTest.test_a_short_retracted_reason_as_a_whole_value_fails`、`G4PrivateOverlapTest.test_retracted_reason_fails` |
 
-#### 5.9 AC-Z(§13.12 零相依)
+### A.9 AC-Z(§13.12 零相依)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -341,7 +358,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-Z03 | feed 解析器遇畸形 XML、非法字元、超大回應、DTD 不崩潰不外洩 | U | 通過 | `test_feed_parser.py:HostileInputTest`(`test_dtd_and_entities_rejected_without_leaking`、`test_oversize`、`test_illegal_characters_repaired`、`test_random_garbage_never_raises_anything_but_feed_error` 等 12 項) |
 | AC-Z04 | 日期解析各式格式皆帶時區;未來日期不採信 | U | 通過 | `test_dates.py:FormatsTest.test_every_format_gives_aware_utc`、`NoDateTest.test_future_not_trusted`、`NaiveTimezoneTest` |
 
-#### 5.10 AC-C(§13.13 規則變更紀律)
+### A.10 AC-C(§13.13 規則變更紀律)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -354,7 +371,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 | AC-C08 | 黃金檔內容改但版本未遞增,或空遞增 → CI 失敗 | I | 通過 | `test_rule_discipline.py:VersionProblemsTest.test_content_change_without_a_bump_fails`、`test_a_bump_without_any_content_change_is_an_empty_bump`、`GoldenCliTest`(9 項);CI:`validate-methodology.yml` 步驟「Golden file version discipline (AC-C08)」 |
 | AC-C09 | PR 附的回放差異筆數不等於工具輸出 → 失敗 | I | 通過 | `test_pr_body_check.py:CountLineTest.test_mismatch_names_both_numbers`、`test_missing_line_is_a_problem`、`BodyCliTest.test_a_wrong_count_fails_and_says_what_the_tool_found`;CI 步驟「Rule-change PR body (AC-C01, AC-C09)」 |
 
-#### 5.11 AC-S(§13.4 核心來源)
+### A.11 AC-S(§13.4 核心來源)
 
 | 代號 | 內容 | 類型 | 結果 | 證據 |
 |---|---|---|---|---|
@@ -376,7 +393,7 @@ M2 的範圍(§15.1):封存、歷史、KPI、升降級與 `NEW`、可設定的�
 ## 附錄 B:重現指令
 
 ```bash
-bash reports/evidence/m1/collect_evidence.sh > /tmp/state.md   # 本報告 §4.2 的完整取證(唯讀),輸出格式同 evidence/m1/platform-state.md
+bash reports/evidence/m1/collect_evidence.sh > .scratch/state.md   # 本報告 §4.2 的完整取證(唯讀),輸出格式同 evidence/m1/platform-state.md
 python3 -B -m unittest discover -s tests
 node --test tests/frontend/*.test.js
 python3 tools/secret_scan.py && python3 -B collector/public_gate.py
