@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.11（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13） |
+| 文件版本 | 0.7.12（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -1309,9 +1309,9 @@
 | 期 | 範圍 | 完成標準 |
 |---|---|---|
 | **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
-| **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
+| **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A（AC-A10、AC-A12 的自動欄位與同時寫入部分見 M3）、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
 | **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32 |
-| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位；外部存活回報；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A09～A12 |
+| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位；外部存活回報；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A10、AC-A12 |
 | **M4 來源擴充** | NVD、EUVD、EPSS 富化、MSRC、Fortinet、CISA ICS、OT 與微軟專區、其餘 RSS 與各國 CERT、ThreatFox／OTX／GreyNoise（可選金鑰） | 其餘 AC-S；§13.11 回放驗收。註：EPSS、CVSS、OT 相關**規則**在 M1 就以固定資料實作並測試，M4 才接資料來源 |
 | **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍） | AC-X01～X02 |
 | **範圍外** | PCS、實驗 II、企業脈絡、OSV、Shadowserver、X | 見 §8.3 接縫 |
