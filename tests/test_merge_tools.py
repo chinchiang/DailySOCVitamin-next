@@ -87,8 +87,10 @@ class ScriptCase(unittest.TestCase):
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []
 
 
-class VerifyMergeDeployTest(ScriptCase):
-    """部署檢查:看合併提交實際觸發了幾筆部署,跟「PR 是否動到部署工作流程的觸發路徑」比對(不靠寫死的基準)。"""
+class DeployRepoMixin:
+    """裸庫與假 gh 的設置:main 上有部署工作流程、PR #5 以 squash 合併。`CURRENT_REPO` 是 `gh repo view` 的假回應。"""
+
+    CURRENT_REPO = REPO
 
     PR = 5
 
@@ -124,7 +126,7 @@ class VerifyMergeDeployTest(ScriptCase):
     def run_verify(self, changed, deploy_runs, merged=True, args=(), work=None, cwd=None, script=VERIFY):
         work, sha = self.make_repo(changed, work)
         self.gh_rules([
-            {"re": r"^repo view", "out": "o/next" if args else REPO},
+            {"re": r"^repo view", "out": self.CURRENT_REPO},
             {"re": rf"pulls/{self.PR} --jq \.merged$", "out": "true" if merged else "false"},
             {"re": rf"pulls/{self.PR} --jq \.merge_commit_sha", "out": sha if merged else ""},
             {"re": rf"pulls/{self.PR} --jq \{{", "out": json.dumps({"merged": merged})},
@@ -135,6 +137,10 @@ class VerifyMergeDeployTest(ScriptCase):
         r = subprocess.run(["bash", str(script), str(self.PR), *args], cwd=cwd or work, env=self.env(), capture_output=True,
                            text=True)
         return r.returncode, r.stdout + r.stderr
+
+
+class VerifyMergeDeployTest(DeployRepoMixin, ScriptCase):
+    """部署檢查:看合併提交實際觸發了幾筆部署,跟「PR 是否動到部署工作流程的觸發路徑」比對(不靠寫死的基準)。"""
 
     def test_not_merged_exits_1(self):
         code, out = self.run_verify(["README.md"], 0, merged=False)
@@ -192,12 +198,10 @@ class VerifyMergeDeployTest(ScriptCase):
         self.assertIn("略過部署核對", out)
 
 
-class VerifyMergeRepoArgTest(ScriptCase):
+class VerifyMergeRepoArgTest(DeployRepoMixin, ScriptCase):
     """tools/verify_merge.sh <PR> [owner/repo]:指定 repo 時,到「與本庫同一層、名稱等於 repo 名」的本機目錄核對(同 merge.sh)。"""
 
-    PR = VerifyMergeDeployTest.PR
-    make_repo = VerifyMergeDeployTest.make_repo          # 借用裸庫與假 gh 的設置,不繼承(避免重跑部署測試)
-    run_verify = VerifyMergeDeployTest.run_verify
+    CURRENT_REPO = "o/next"                               # 指定 o/r 時不得用到目前所在的庫
 
     def setUp(self):
         super().setUp()
@@ -209,9 +213,12 @@ class VerifyMergeRepoArgTest(ScriptCase):
         self.script = self.here / "tools" / "verify_merge.sh"
         self.script.write_text(VERIFY.read_text(encoding="utf-8"), encoding="utf-8")
 
+    def run_in_sibling(self, cwd):
+        """從 `cwd` 執行本庫的 verify_merge.sh 5 o/r;目標庫建在同一層的 r/。"""
+        return self.run_verify(["collector/x.py"], 0, args=("o/r",), work=self.sibling, cwd=cwd, script=self.script)
+
     def test_a_named_repo_is_verified_in_its_sibling_directory(self):
-        code, out = self.run_verify(["collector/x.py"], 0, args=("o/r",), work=self.sibling, cwd=self.here,
-                                    script=self.script)
+        code, out = self.run_in_sibling(self.here)
         self.assertEqual(code, 0, out)
         self.assertIn("兩棵樹相同", out)
         self.assertIn("=== 儲存庫 o/r  PR #5", out)
@@ -221,8 +228,7 @@ class VerifyMergeRepoArgTest(ScriptCase):
         self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
     def test_the_sibling_is_found_from_the_scripts_location_not_the_current_directory(self):
-        code, out = self.run_verify(["collector/x.py"], 0, args=("o/r",), work=self.sibling, cwd=self.base,
-                                    script=self.script)
+        code, out = self.run_in_sibling(self.base)
         self.assertEqual(code, 0, out)
         self.assertIn("兩棵樹相同", out)
 

@@ -17,6 +17,8 @@
 # 刪除分支不在這裡做:列出清單後,等使用者說「確認刪除」,再手動
 #   git checkout main && git merge --ff-only origin/main && git branch -D <分支>
 # 沒有 jq,輸出整形一律用 gh 的 --jq。
+#
+# 結束碼: 0 核對通過;1 尚未合併或核對失敗;2 用法錯誤(含 repo 格式不對、找不到該庫的本機目錄)或 API 查詢失敗
 set -u
 
 n="${1:-}"
