@@ -80,7 +80,7 @@ class KevTest(unittest.TestCase):
         item["tags"] = ["vuln"]
         self.assertEqual(run(item)["priorityRule"], "R-RESEARCH")
 
-    def test_exploited_is_p1_and_kev_wins_over_it(self):
+    def test_exploited_is_p1_and_kev_wins_over_it(self):  # AC-R27
         out = run({"id": "e1", "title": "Acme flaw", "summary": "exploited per EUVD", "url": "https://x.example",
                    "assets": "", "tags": ["exploited", "vuln"], "sourceKey": "euvd", "tier": 1})
         self.assertEqual((out["priority"], out["priorityRule"], out["admiralty"]), ("P1", "R-EXPLOITED-AUTH", "A1"))
@@ -352,7 +352,7 @@ def random_facts(rng):
 
 
 class InvariantTest(unittest.TestCase):
-    def test_inv_01_every_item_gets_exactly_one_rule_from_the_table(self):
+    def test_inv_01_every_item_gets_exactly_one_rule_from_the_table(self):  # AC-R26
         ids = {r["id"] for r in rt.PRIORITY_RULES}
         rng = random.Random(1)
         seen = set()

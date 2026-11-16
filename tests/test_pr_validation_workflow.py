@@ -166,7 +166,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         found = violations(text)
         self.assertTrue(any(keyword in x for x in found), f"應偵測到「{keyword}」,實際 {found}")
 
-    def test_secret_usage(self):
+    def test_secret_usage(self):  # AC-G04
         self.assertCaught(self.mutate("    timeout-minutes: 10\n",
                                       "    timeout-minutes: 10\n    env:\n      T: ${{ secrets.TOKEN }}\n"), "機密")
 
@@ -184,7 +184,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_write_permission(self):
         self.assertCaught(self.mutate("      contents: read\n", "      contents: write\n"), "寫入權限")
 
-    def test_deploy_permission(self):
+    def test_deploy_permission(self):  # AC-G04
         self.assertCaught(self.mutate("      contents: read\n", "      contents: read\n      id-token: write\n"),
                           "id-token")
 

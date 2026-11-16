@@ -34,7 +34,7 @@ def run_job(fake, root=Path("/repo")):
 
 
 class ExitCodeTest(unittest.TestCase):
-    def test_a_clean_round_runs_the_gate_on_docs_with_both_private_dirs_and_passes(self):
+    def test_a_clean_round_runs_the_gate_on_docs_with_both_private_dirs_and_passes(self):  # INV-41 提交前
         fake = Fake(0)
         code, out, _ = run_job(fake)
         self.assertEqual(code, 0)
@@ -56,7 +56,7 @@ class ExitCodeTest(unittest.TestCase):
         self.assertEqual(fake.gate_calls, [])
         self.assertIn("::error title=收集中止::", out)
 
-    def test_each_gate_finding_is_an_error_line_and_the_job_fails(self):          # 守門失敗不提交(§10.1)
+    def test_each_gate_finding_is_an_error_line_and_the_job_fails(self):          # 守門失敗不提交(§10.1)、AC-P07
         findings = [public_gate.Finding("G3", "data/latest.json"),
                     public_gate.Finding("G4", "index.html", "(含確認清單非白名單欄位的值)")]
         code, out, _ = run_job(Fake(0, findings))

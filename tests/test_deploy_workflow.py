@@ -177,10 +177,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_push_not_limited_to_main(self):
         self.assertCaught(self.mutate("    branches: [main]\n", "    branches: [main, dev]\n"), "branches")
 
-    def test_extra_permission(self):
+    def test_extra_permission(self):  # AC-G05
         self.assertCaught(self.mutate("      id-token: write\n", "      id-token: write\n      actions: write\n"), "權限必須恰為")
 
-    def test_missing_permission(self):
+    def test_missing_permission(self):  # AC-G05
         self.assertCaught(self.mutate("      pages: write\n", ""), "權限必須恰為")
 
     def test_wider_contents_permission(self):
@@ -214,7 +214,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_pre_upload_verification_cannot_be_removed(self):
         self.assertCaught(self.mutate("publisher verify", "echo verify"), "上傳前核對")
 
-    def test_step_order_gate_then_verify_then_upload_then_deploy(self):
+    def test_step_order_gate_then_verify_then_upload_then_deploy(self):  # INV-41 發布前
         gate = self.good.index("      - name: Public gate and stage publish tree")
         verify = self.good.index("      - name: Verify staged artifact equals the gated tree")
         configure = self.good.index("      - uses: actions/configure-pages")
@@ -230,7 +230,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_verify_job_must_need_deploy(self):
         self.assertCaught(self.mutate("    needs: deploy\n", ""), "needs: deploy")
 
-    def test_verify_job_must_run_live_check(self):
+    def test_verify_job_must_run_live_check(self):  # INV-41 部署後
         self.assertCaught(self.mutate("await-live", "echo-live"), "await-live")
 
     def test_secret_usage(self):

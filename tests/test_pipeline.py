@@ -267,7 +267,7 @@ class RoundTest(unittest.TestCase):
             self.assertEqual(self.repo.read(rel)["schemaVersion"], 1)
 
 
-    def test_missing_or_corrupt_private_input_aborts_before_any_write(self):                 # INV-50
+    def test_missing_or_corrupt_private_input_aborts_before_any_write(self):                 # INV-50、AC-G01
         for rel in ("confirmations/confirmed_incidents.json", "state/source-ledger-manual.json",
                     "state/source-ledger-auto.json"):
             for damage in ("missing", "corrupt"):

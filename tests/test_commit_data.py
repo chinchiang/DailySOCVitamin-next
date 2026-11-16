@@ -245,7 +245,7 @@ class FailureDetectionTest(CommitCase):
 
 
 class DeployTriggerTest(CommitCase):
-    def test_a_failed_deploy_trigger_is_only_a_warning(self):                      # INV-54
+    def test_a_failed_deploy_trigger_is_only_a_warning(self):                      # INV-54、AC-G06
         self.rules(dispatch_code=1)
         self.new_data()
         code, out = self.run_script()

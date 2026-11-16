@@ -210,7 +210,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                     "token 只能出現在執行 tools/commit_data.sh 的步驟")
         self.broken("        run: python -m collector.public_gate", "        run: true", "commit 缺少步驟:公開守門")
 
-    def test_commit_before_gate_is_caught(self):
+    def test_commit_before_gate_is_caught(self):  # AC-P07
         start = self.text.index("      - name: Public gate before commit")
         commit = self.text.index("      - name: Commit data, merge via PR, trigger deploy")
         swapped = self.text[:start] + self.text[commit:] + self.text[start:commit]

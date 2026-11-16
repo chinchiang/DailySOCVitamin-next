@@ -235,7 +235,7 @@ class SpecCasesTest(unittest.TestCase):
             out = rated(base(sourceKey=key, tags=["ioc"]))
             self.assertEqual((out["admiralty"], out["confidence"]), ("B3", "credible"), key)
 
-    def test_exploited_euvd(self):
+    def test_exploited_euvd(self):  # AC-R27
         out = rated(base(sourceKey="euvd", tags=["exploited", "vuln"]))
         self.assertEqual((out["admiralty"], out["confidence"]), ("A1", "confirmed"))
 

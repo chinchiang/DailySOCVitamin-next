@@ -64,7 +64,7 @@ class PublishHappyPathTest(Base):
         self.publish()
         self.assertEqual(self.listing(self.out), [])
 
-    def test_publish_is_idempotent_full_tree_each_time(self):
+    def test_publish_is_idempotent_full_tree_each_time(self):  # AC-G06
         """INV-54:每次都處理完整的樹;同樣輸入得到同樣的清單。"""
         first = self.publish().files
         import shutil
@@ -82,7 +82,7 @@ class PublishHappyPathTest(Base):
         self.assertFalse(self.out.exists())
 
 
-class GateBlocksPublishTest(Base):
+class GateBlocksPublishTest(Base):  # AC-P07
     """守門失敗:不產出任何東西(= 不上傳、不部署、站台維持上一份)。"""
 
     def assertNothingProduced(self):

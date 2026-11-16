@@ -886,7 +886,7 @@ class EvaluationOrderTest(unittest.TestCase):
 class Inv01PropertyTest(unittest.TestCase):
     """INV-01:每個項目恆有且僅有一個 `priority` 與一個屬於規則表的 `priorityRule`。"""
 
-    def test_every_item_gets_one_priority_rule_from_table(self):
+    def test_every_item_gets_one_priority_rule_from_table(self):  # AC-R26
         ids = {r["id"] for r in rt.PRIORITY_RULES}
         rng = random.Random(11)
         tag_pool = ["kev", "vuln", "ransom", "ot", "darkweb", "x", ""]

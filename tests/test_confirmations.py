@@ -97,7 +97,7 @@ class FailClosedTest(unittest.TestCase):
             self.assertIn(fragment, str(cm.exception))
         return cm.exception
 
-    def test_missing_file(self):
+    def test_missing_file(self):  # AC-G01
         err = self.aborts(fragment="確認清單不存在")
         self.assertIn("confirmed_incidents.json", str(err))
         self.assertNotIn(self.tmp.name, str(err))
