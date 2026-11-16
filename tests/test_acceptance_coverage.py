@@ -12,7 +12,7 @@ SPEC = (ROOT / "SPEC.md").read_text(encoding="utf-8")
 # 一串的開頭:AC-R05 / INV-41(前面不能緊接英數字,後面不能再接數字)
 _RUN_START = re.compile(r"(?<![A-Za-z0-9])(?:AC-([A-Z])|INV-)(\d\d)(?!\d)")
 # 串的延續:、R06 / /42 / ~R14 / ～14,或 INV 串裡的 、INV-06;帶別的前綴(如 AC-Z03)不算延續,另起一串
-_RUN_NEXT = re.compile(r"\s*([、,/~～])\s*(AC-[A-Z]|INV-|[A-Z])?(\d\d)(?!\d)")
+_RUN_NEXT = re.compile(r"\s*([、/~～])\s*(AC-[A-Z]|INV-|[A-Z])?(\d\d)(?!\d)")
 # 測試方法名稱:test_ac_a09_… / test_inv_01_…
 _NAME = re.compile(r"(?<![a-z0-9])(?:ac_([a-z])|inv_)(\d\d)(?![0-9a-z])")
 
@@ -80,6 +80,10 @@ class M1ScopeTest(unittest.TestCase):
         for code in ("INV-14", "INV-39", "INV-45", "INV-55", "AC-C02", "AC-S06", "AC-S15", "AC-F01", "AC-T01", "AC-G14"):
             self.assertNotIn(code, codes)
 
+    def test_a_bare_number_takes_the_prefix_before_it(self):
+        spec = "| **M1 核心** | 範圍 | INV-01～02、05；AC-G03、07 |\n"
+        self.assertEqual(m1_codes(spec), {"INV-01", "INV-02", "INV-05", "AC-G03", "AC-G07"})
+
 
 class CodesMentionedTest(unittest.TestCase):
     """T2:認得測試裡標代號的三種寫法。"""
@@ -104,7 +108,8 @@ class CodesMentionedTest(unittest.TestCase):
         self.assertEqual(codes_mentioned("AC-A01~A16、AC-R27"), {f"AC-A{n:02d}" for n in range(1, 17)} | {"AC-R27"})
 
     def test_lookalikes_are_not_codes(self):
-        self.assertEqual(codes_mentioned("AC-R1 AC-R100 INV-140 XAC-R05 test_ac_r050 ac_r05x"), set())
+        self.assertEqual(codes_mentioned("AC-R1 AC-R100 INV-140 XAC-R05 test_ac_r050 ac_r05x xac_r05"), set())
+        self.assertEqual(codes_mentioned("AC-R01、R100;INV-01~140"), {"AC-R01", "INV-01"})
 
 
 
