@@ -22,7 +22,13 @@ case "$n" in
   ''|*[!0-9]*) echo "用法: $0 <拉取請求編號>" >&2; exit 2 ;;
 esac
 
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
+if [ -n "${2:-}" ]; then
+  repo="$2"
+  here="$(cd "$(dirname "$0")/.." && pwd)"
+  cd "$(dirname "$here")/${repo#*/}" || exit 2
+else
+  repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
+fi
 fail=0
 
 # deploy-pages.yml 的 push.paths(每行一個樣式);檔案不存在回傳 NONE,沒有 paths 過濾回傳 ALL

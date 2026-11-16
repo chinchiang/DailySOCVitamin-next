@@ -92,10 +92,11 @@ class VerifyMergeDeployTest(ScriptCase):
 
     PR = 5
 
-    def make_repo(self, changed):
+    def make_repo(self, changed, work=None):
         """origin 裸庫:main 上有部署工作流程;PR 頭端改了 `changed`;main 再以 squash 合併該 PR。回傳(工作目錄, 合併提交)。"""
         origin = self.base / "origin.git"
-        work = self.base / "work"
+        work = work or self.base / "work"
+        work.parent.mkdir(parents=True, exist_ok=True)
         git(self.base, "init", "-q", "--bare", "-b", "main", str(origin))
         git(self.base, "clone", "-q", str(origin), str(work))
         env_dir = work / ".github" / "workflows"
@@ -120,10 +121,10 @@ class VerifyMergeDeployTest(ScriptCase):
         git(work, "push", "-q", "origin", "main")
         return work, git(work, "rev-parse", "HEAD")
 
-    def run_verify(self, changed, deploy_runs, merged=True):
-        work, sha = self.make_repo(changed)
+    def run_verify(self, changed, deploy_runs, merged=True, args=(), work=None, cwd=None, script=VERIFY):
+        work, sha = self.make_repo(changed, work)
         self.gh_rules([
-            {"re": r"^repo view", "out": REPO},
+            {"re": r"^repo view", "out": "o/next" if args else REPO},
             {"re": rf"pulls/{self.PR} --jq \.merged$", "out": "true" if merged else "false"},
             {"re": rf"pulls/{self.PR} --jq \.merge_commit_sha", "out": sha if merged else ""},
             {"re": rf"pulls/{self.PR} --jq \{{", "out": json.dumps({"merged": merged})},
@@ -131,7 +132,8 @@ class VerifyMergeDeployTest(ScriptCase):
             {"re": rf"deploy-pages\.yml/runs\?head_sha={sha}", "out": str(deploy_runs)},
             {"re": r"actions/runs\?per_page", "out": "最近的執行"},
         ])
-        r = subprocess.run(["bash", str(VERIFY), str(self.PR)], cwd=work, env=self.env(), capture_output=True, text=True)
+        r = subprocess.run(["bash", str(script), str(self.PR), *args], cwd=cwd or work, env=self.env(), capture_output=True,
+                           text=True)
         return r.returncode, r.stdout + r.stderr
 
     def test_not_merged_exits_1(self):
@@ -188,6 +190,35 @@ class VerifyMergeDeployTest(ScriptCase):
         code, out = self.run_verify(["docs/index.html"], 0)
         self.assertEqual(code, 0, out)
         self.assertIn("略過部署核對", out)
+
+
+class VerifyMergeRepoArgTest(ScriptCase):
+    """tools/verify_merge.sh <PR> [owner/repo]:指定 repo 時,到「與本庫同一層、名稱等於 repo 名」的本機目錄核對(同 merge.sh)。"""
+
+    PR = VerifyMergeDeployTest.PR
+    make_repo = VerifyMergeDeployTest.make_repo          # 借用裸庫與假 gh 的設置,不繼承(避免重跑部署測試)
+    run_verify = VerifyMergeDeployTest.run_verify
+
+    def setUp(self):
+        super().setUp()
+        ws = self.base / "ws"
+        self.here = ws / "next"                         # 放 verify_merge.sh 的庫(模擬新庫)
+        self.sibling = ws / "r"                          # 同一層的另一個庫(模擬舊庫,庫名 o/r)
+        (self.here / "tools").mkdir(parents=True)
+        git(self.here, "init", "-q")
+        self.script = self.here / "tools" / "verify_merge.sh"
+        self.script.write_text(VERIFY.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def test_a_named_repo_is_verified_in_its_sibling_directory(self):
+        code, out = self.run_verify(["collector/x.py"], 0, args=("o/r",), work=self.sibling, cwd=self.here,
+                                    script=self.script)
+        self.assertEqual(code, 0, out)
+        self.assertIn("兩棵樹相同", out)
+        self.assertIn("=== 儲存庫 o/r  PR #5", out)
+        calls = self.gh_calls()
+        self.assertFalse(any(c.startswith("gh repo view") for c in calls), calls)
+        self.assertTrue(any("repos/o/r/pulls/5" in c for c in calls), calls)
+        self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
 
 FAKE_VERIFY = """#!/usr/bin/env bash
