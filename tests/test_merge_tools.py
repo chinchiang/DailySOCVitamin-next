@@ -227,6 +227,12 @@ class VerifyMergeRepoArgTest(DeployRepoMixin, ScriptCase):
         self.assertTrue(any("repos/o/r/pulls/5" in c for c in calls), calls)
         self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
+    def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
+        code, out = self.run_verify(["collector/x.py"], 0, args=("my-org/a.b_c-d",), work=self.sibling.parent / "a.b_c-d",
+                                    cwd=self.here, script=self.script)
+        self.assertEqual(code, 0, out)
+        self.assertIn("=== 儲存庫 my-org/a.b_c-d  PR #5", out)
+
     def test_the_sibling_is_found_from_the_scripts_location_not_the_current_directory(self):
         code, out = self.run_in_sibling(self.base)
         self.assertEqual(code, 0, out)
@@ -287,6 +293,12 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(code, 0, out)
         self.assertIn("gh pr merge 7 -R o/r --squash", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
+        (self.sibling.parent / "a.b_c-d").mkdir()
+        code, out = self.run_merge("my-org/a.b_c-d")
+        self.assertEqual(code, 0, out)
+        self.assertIn("gh pr merge 7 -R my-org/a.b_c-d --squash", self.gh_calls())
 
     def test_without_a_repo_it_uses_the_current_one(self):
         code, out = self.run_merge()
