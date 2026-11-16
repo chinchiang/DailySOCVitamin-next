@@ -64,6 +64,27 @@ class WaitForHeadTest(ProbeCase):
         self.assertFalse(any(c.startswith("gh run ") or "-X PUT" in c for c in self.gh_calls()), self.gh_calls())
 
 
+class WaitForRunTest(ProbeCase):
+    """P2:等該頭端的 pull_request 驗證跑完;輸出執行編號、結論與合併狀態。"""
+
+    def test_it_waits_for_the_run_to_complete_and_reports_it(self):
+        self.gh_rules(rules([self.head], run=["", "111 in_progress null", "111 completed failure"], mergeable="blocked"))
+        code, out, err = self.probe("84", "B")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("run 111 completed failure", out)
+        self.assertIn("mergeable_state blocked", out)
+        runs = [c for c in self.gh_calls() if c.startswith("gh run list")]
+        self.assertEqual(len(runs), 3)
+        self.assertTrue(all(f"--commit {self.head}" in c and "--event pull_request" in c for c in runs), runs)
+
+    def test_a_run_that_never_completes_stops_with_1(self):
+        self.gh_rules(rules([self.head], run="111 in_progress null"))
+        code, out, err = self.probe("84", "B", "try-merge")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("驗證尚未跑完", err)
+        self.assertFalse(any("-X PUT" in c for c in self.gh_calls()))
+
+
 class UsageTest(ProbeCase):
     """P6:缺參數、PR 編號不是數字、第三個參數不是 try-merge → 結束碼 2,不呼叫 gh。"""
 

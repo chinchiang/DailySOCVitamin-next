@@ -31,3 +31,20 @@ fi
 
 echo "== 階段 $stage  $(TZ=Asia/Taipei date '+%F %T')(臺北)"
 echo "head $head"
+
+# 2. 等該頭端由 pull_request 事件觸發的驗證跑完(規則集只認 pull_request 事件產生的 test)
+run=""
+for _ in $(seq 1 "$tries"); do
+  run="$(gh run list -R "$repo" --workflow validate-methodology.yml --commit "$head" --event pull_request --limit 1 \
+    --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')"
+  case "$run" in *" completed "*) break ;; esac
+  sleep "$interval"
+done
+case "$run" in
+  *" completed "*) ;;
+  *) echo "!! 驗證尚未跑完:${run:-找不到執行}" >&2; exit 1 ;;
+esac
+run_id="${run%% *}"
+conclusion="${run##* }"
+echo "run $run"
+echo "mergeable_state $(gh api "repos/$repo/pulls/$n" --jq .mergeable_state)"
