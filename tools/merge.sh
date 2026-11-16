@@ -23,10 +23,10 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 verify="$here/tools/verify_merge.sh"
 if [ -n "${2:-}" ]; then
   repo="$2"
-  case "$repo" in
-    */*) ;;
-    *) echo "repo 須為 owner/repo:$repo" >&2; exit 2 ;;
-  esac
+  # GitHub 的 owner 只含英數字與 -,庫名另可含 . 與 _;庫名不得是 . 或 ..(否則目錄會跑到同一層之外)
+  if ! [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || [ "${repo#*/}" = . ] || [ "${repo#*/}" = .. ]; then
+    echo "repo 須為 owner/repo:$repo" >&2; exit 2
+  fi
   dir="$(dirname "$here")/${repo#*/}"
 else
   repo="$(cd "$here" && gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }

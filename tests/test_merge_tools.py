@@ -309,7 +309,8 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(code, 1, out)
 
     def test_bad_arguments_are_usage_errors(self):
-        for args in ([], ["x"], ["7", "not-a-repo"]):
+        (self.sibling / "x").mkdir()                      # 前提:r/x 存在,o/r/x 才測得到格式檢查本身會擋
+        for args in ([], ["x"], ["7", "not-a-repo"], ["7", "o/"], ["7", "/r"], ["7", "o/r/x"], ["7", "o/.."], ["7", "o/."]):
             with self.subTest(args=args):
                 r = subprocess.run(["bash", str(self.script), *args], cwd=self.here, env=self.env(), capture_output=True,
                                    text=True)
