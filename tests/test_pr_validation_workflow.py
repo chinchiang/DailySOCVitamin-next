@@ -1,4 +1,4 @@
-"""PR 驗證工作流程的安全性質(SPEC §10.2、INV-53、INV-47)。
+"""PR 驗證工作流程的安全性質(SPEC §10.2、INV-53、INV-47;AC-G04、G05)。
 
 PR 觸發的驗證會執行 PR 分支帶入的程式,所以它:
   - 不得使用任何機密;
@@ -166,7 +166,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         found = violations(text)
         self.assertTrue(any(keyword in x for x in found), f"應偵測到「{keyword}」,實際 {found}")
 
-    def test_secret_usage(self):
+    def test_secret_usage(self):  # AC-G04
         self.assertCaught(self.mutate("    timeout-minutes: 10\n",
                                       "    timeout-minutes: 10\n    env:\n      T: ${{ secrets.TOKEN }}\n"), "機密")
 
@@ -184,18 +184,18 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_write_permission(self):
         self.assertCaught(self.mutate("      contents: read\n", "      contents: write\n"), "寫入權限")
 
-    def test_deploy_permission(self):
+    def test_deploy_permission(self):  # AC-G04、AC-G05
         self.assertCaught(self.mutate("      contents: read\n", "      contents: read\n      id-token: write\n"),
                           "id-token")
 
-    def test_environment(self):
+    def test_environment(self):  # AC-G04
         self.assertCaught(self.mutate("    timeout-minutes: 10\n",
                                       "    timeout-minutes: 10\n    environment: production\n"), "environment")
 
     def test_default_permissions_must_be_empty(self):
         self.assertCaught(self.mutate("permissions: {}\n", "permissions:\n  contents: read\n"), "permissions: {}")
 
-    def test_job_permissions_must_be_exactly_contents_read(self):
+    def test_job_permissions_must_be_exactly_contents_read(self):  # AC-G04
         self.assertCaught(self.mutate("      contents: read\n", "      contents: read\n      issues: read\n"), "恰為")
 
     def test_checkout_must_not_persist_credentials(self):

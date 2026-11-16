@@ -1,4 +1,4 @@
-"""部署工作流程的安全性質(SPEC §3.5 R-1、§10.2、INV-49)。
+"""部署工作流程的安全性質(SPEC §3.5 R-1、§10.2、INV-41、INV-49;AC-G05)。
 
 部署 job 持有 Pages 寫入權,所以:
   - 權限必須恰為 contents: read、pages: write、id-token: write,沒有其他;
@@ -177,16 +177,16 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_push_not_limited_to_main(self):
         self.assertCaught(self.mutate("    branches: [main]\n", "    branches: [main, dev]\n"), "branches")
 
-    def test_extra_permission(self):
+    def test_extra_permission(self):  # AC-G05
         self.assertCaught(self.mutate("      id-token: write\n", "      id-token: write\n      actions: write\n"), "權限必須恰為")
 
-    def test_missing_permission(self):
+    def test_missing_permission(self):  # AC-G05
         self.assertCaught(self.mutate("      pages: write\n", ""), "權限必須恰為")
 
     def test_wider_contents_permission(self):
         self.assertCaught(self.mutate("      contents: read\n", "      contents: write\n"), "權限必須恰為")
 
-    def test_default_permissions_must_be_empty(self):
+    def test_default_permissions_must_be_empty(self):  # AC-G05
         self.assertCaught(self.mutate("permissions: {}\n", "permissions:\n  contents: read\n"), "permissions: {}")
 
     def test_unpinned_action_by_tag(self):
@@ -208,13 +208,13 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_deploy_must_be_limited_to_main_ref(self):
         self.assertCaught(self.mutate("    if: github.ref == 'refs/heads/main'\n", ""), "refs/heads/main")
 
-    def test_gate_step_cannot_be_removed(self):
+    def test_gate_step_cannot_be_removed(self):  # INV-41 發布前
         self.assertCaught(self.mutate("publisher stage", "echo stage"), "守門與暫存")
 
     def test_pre_upload_verification_cannot_be_removed(self):
         self.assertCaught(self.mutate("publisher verify", "echo verify"), "上傳前核對")
 
-    def test_step_order_gate_then_verify_then_upload_then_deploy(self):
+    def test_step_order_gate_then_verify_then_upload_then_deploy(self):  # INV-41 發布前
         gate = self.good.index("      - name: Public gate and stage publish tree")
         verify = self.good.index("      - name: Verify staged artifact equals the gated tree")
         configure = self.good.index("      - uses: actions/configure-pages")
@@ -230,10 +230,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_verify_job_must_need_deploy(self):
         self.assertCaught(self.mutate("    needs: deploy\n", ""), "needs: deploy")
 
-    def test_verify_job_must_run_live_check(self):
+    def test_verify_job_must_run_live_check(self):  # INV-41 部署後
         self.assertCaught(self.mutate("await-live", "echo-live"), "await-live")
 
-    def test_secret_usage(self):
+    def test_secret_usage(self):  # AC-G05
         self.assertCaught(self.mutate("    timeout-minutes: 10\n",
                                       "    timeout-minutes: 10\n    env:\n      T: ${{ secrets.TOKEN }}\n"), "機密")
 
@@ -258,7 +258,7 @@ class HeartbeatMutationTest(unittest.TestCase):
         found = violations(text)
         self.assertTrue(any(keyword in x for x in found), f"應偵測到「{keyword}」,實際 {found}")
 
-    def test_deploy_job_must_not_use_secrets(self):
+    def test_deploy_job_must_not_use_secrets(self):  # AC-G05
         self.assertCaught(self.mutate("    timeout-minutes: 10\n    permissions:\n      contents: read\n      pages: write",
                                       "    timeout-minutes: 10\n    env:\n      T: ${{ secrets.HEALTHCHECK_PING_URL }}\n"
                                       "    permissions:\n      contents: read\n      pages: write"), "只有 heartbeat")

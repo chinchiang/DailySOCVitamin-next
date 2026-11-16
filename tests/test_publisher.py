@@ -1,4 +1,4 @@
-"""發布層(SPEC §3.5 R-1~R-4、§7.4、§10.1 檢查 5;INV-46、INV-51、INV-54;AC-G02、G10、G12)。
+"""發布層(SPEC §3.5 R-1~R-4、§7.4、§10.1 檢查 5;INV-41、INV-46、INV-51、INV-54;AC-G02、G06、G10、G12、AC-P07)。
 
 每個行為都有「應通過」與「應失敗」的案例。全部使用暫存目錄與固定資料,不連網
 (部署後核對以注入的假 fetch 測試)。
@@ -64,7 +64,7 @@ class PublishHappyPathTest(Base):
         self.publish()
         self.assertEqual(self.listing(self.out), [])
 
-    def test_publish_is_idempotent_full_tree_each_time(self):
+    def test_publish_is_idempotent_full_tree_each_time(self):  # AC-G06
         """INV-54:每次都處理完整的樹;同樣輸入得到同樣的清單。"""
         first = self.publish().files
         import shutil
@@ -83,7 +83,7 @@ class PublishHappyPathTest(Base):
 
 
 class GateBlocksPublishTest(Base):
-    """守門失敗:不產出任何東西(= 不上傳、不部署、站台維持上一份)。"""
+    """守門失敗:不產出任何東西(= 不上傳、不部署、站台維持上一份;AC-P07、INV-41 發布前)。"""
 
     def assertNothingProduced(self):
         self.assertFalse(self.out.exists())

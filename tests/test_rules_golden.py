@@ -1,4 +1,4 @@
-"""規則表黃金檔與驅動測試框架(SPEC §6.13、附錄 E;AC-C03、AC-C05、AC-C06、AC-C07、AC-C04;INV-01、INV-71)。
+"""規則表黃金檔與驅動測試框架(SPEC §6.13、附錄 E;AC-C03、AC-C05、AC-C06、AC-C07、AC-C04;INV-01、INV-71;AC-R26)。
 
 `golden_problems()` 與 `probe_problems()` 是可重用的檢查函式(吃資料、回傳問題清單),
 正式測試用真實的規則表與黃金檔呼叫;「檢查本身會抓錯」的測試則餵入被動過手腳的資料。
@@ -886,7 +886,7 @@ class EvaluationOrderTest(unittest.TestCase):
 class Inv01PropertyTest(unittest.TestCase):
     """INV-01:每個項目恆有且僅有一個 `priority` 與一個屬於規則表的 `priorityRule`。"""
 
-    def test_every_item_gets_one_priority_rule_from_table(self):
+    def test_every_item_gets_one_priority_rule_from_table(self):  # AC-R26
         ids = {r["id"] for r in rt.PRIORITY_RULES}
         rng = random.Random(11)
         tag_pool = ["kev", "vuln", "ransom", "ot", "darkweb", "x", ""]
@@ -906,7 +906,7 @@ class Inv01PropertyTest(unittest.TestCase):
             self.assertEqual(out["priorityRule"], expected)
             self.assertEqual(rt.apply_priority(item), out)                            # 決定性
 
-    def test_odd_inputs_still_get_a_rule(self):
+    def test_odd_inputs_still_get_a_rule(self):  # AC-R26
         for item in ({}, {"tags": None}, {"tags": "kev"}, {"tags": 5}, {"tags": ["kev"], "kevRansom": "true"}):
             with self.subTest(item=item):
                 self.assertIn(rt.apply_priority(item)["priorityRule"], {"R-KEV", "R-RESEARCH"})
