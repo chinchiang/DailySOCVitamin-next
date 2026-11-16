@@ -28,10 +28,10 @@ esac
 
 if [ -n "${2:-}" ]; then
   repo="$2"
-  case "$repo" in
-    */*) ;;
-    *) echo "repo 須為 owner/repo:$repo" >&2; exit 2 ;;
-  esac
+  # 與 merge.sh 相同:GitHub 的 owner 只含英數字與 -,庫名另可含 . 與 _;庫名不得是 . 或 ..
+  if ! [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || [ "${repo#*/}" = . ] || [ "${repo#*/}" = .. ]; then
+    echo "repo 須為 owner/repo:$repo" >&2; exit 2
+  fi
   here="$(cd "$(dirname "$0")/.." && pwd)"
   dir="$(dirname "$here")/${repo#*/}"
   [ -d "$dir" ] || { echo "找不到 $repo 的本機目錄:$dir" >&2; exit 2; }

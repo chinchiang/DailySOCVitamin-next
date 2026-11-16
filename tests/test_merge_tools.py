@@ -234,8 +234,9 @@ class VerifyMergeRepoArgTest(DeployRepoMixin, ScriptCase):
 
     def test_a_bad_repo_or_a_missing_directory_is_a_usage_error_before_any_gh_call(self):
         self.gh_rules([])
-        self.sibling.mkdir(parents=True)                      # 前提:r/ 存在,才測得到「格式不對」本身會擋
-        for repo in ("not-a-repo", "r", "o/nope"):            # 格式不對(含剛好等於同層目錄名的 r);同一層沒有 nope/
+        (self.sibling / "x").mkdir(parents=True)              # 前提:r/、r/x 存在,才測得到「格式不對」本身會擋
+        # 格式不對(含剛好等於同層目錄名的 r、會讓目錄跑出同一層的 o/ 與 o/..);同一層沒有 nope/
+        for repo in ("not-a-repo", "r", "o/", "/r", "o/r/x", "o/..", "o/.", "o/nope"):
             with self.subTest(repo=repo):
                 r = subprocess.run(["bash", str(self.script), "5", repo], cwd=self.here, env=self.env(),
                                    capture_output=True, text=True)
