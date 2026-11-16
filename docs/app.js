@@ -33,6 +33,9 @@
   var STATUS_CLASS = { ok: 'ok', error: 'err', unconfigured: 'unc', derived: 'der' };
   var STATUS_KEY = { ok: 'statusOk', error: 'statusError', unconfigured: 'statusUnconfigured', derived: 'statusDerived' };
   var PRIORITY_CLASS = { P0: 'p0', P1: 'p1', P2: 'p2', P3: 'p3' };
+  // 確認清單的證據類型(SPEC §5.3)→ 字串表的鍵;表外的值原樣顯示
+  var EVIDENCE_TYPE_KEY = { VICTIM_STATEMENT: 'evVictim', REGULATOR: 'evRegulator', LAW_ENFORCEMENT: 'evLaw',
+    INDEPENDENT_REPORTING: 'evReporting' };
 
   function own(map, key) {
     return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
@@ -349,6 +352,13 @@
       actionLbl: '處置 ',
       watchLbl: '監控名單:',
       retractedLbl: '確認已撤回({dates})',
+      confirmedLbl: '獨立確認:',
+      evidenceLbl: '證據 {n}',
+      confirmedByLbl: '登錄者 ',
+      evVictim: '受害者聲明',
+      evRegulator: '主管機關',
+      evLaw: '執法機關',
+      evReporting: '獨立報導',
       pending: '待驗證',
       fireLabel: '已獨立確認的勒索事件',
       dateLbl: ' · 日期 '
@@ -435,6 +445,13 @@
       actionLbl: 'Action ',
       watchLbl: 'Watchlist: ',
       retractedLbl: 'Confirmation retracted ({dates})',
+      confirmedLbl: 'Independent confirmation: ',
+      evidenceLbl: 'Evidence {n}',
+      confirmedByLbl: 'Recorded by ',
+      evVictim: 'Victim statement',
+      evRegulator: 'Regulator',
+      evLaw: 'Law enforcement',
+      evReporting: 'Independent reporting',
       pending: 'Pending verification',
       fireLabel: 'Independently confirmed ransomware incident',
       dateLbl: ' · Date '
@@ -567,6 +584,21 @@
         return names.length ? '<p class="watch">' + s.watchLbl + names.map(e).join(s.listSep) + '</p>' : '';
       }
 
+      // 確認清單的證據(AC-R05):只取 §10.4 白名單導出的四個欄位,每筆一行
+      function confirmationLines(it) {
+        return list(it.confirmationSources).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) {
+          var key = own(EVIDENCE_TYPE_KEY, x.type);
+          var parts = [key ? s[key] : e(x.type)];
+          var links = list(x.urls).map(function (url, i) {
+            return '<a href="' + u(url) + '" target="_blank" rel="noopener noreferrer">' + fmt(s.evidenceLbl, { n: i + 1 }) + '</a>';
+          });
+          if (links.length) parts.push(links.join(s.listSep));
+          parts.push(e(taipeiDate(x.confirmedAt)));
+          if (typeof x.confirmedBy === 'string' && x.confirmedBy) parts.push(s.confirmedByLbl + e(x.confirmedBy));
+          return '<p class="confirmed">' + s.confirmedLbl + parts.join(' · ') + '</p>';
+        }).join('');
+      }
+
       function retractionLine(it) {
         var r = list(it.confirmationRetractions);
         if (!r.length) return '';
@@ -586,7 +618,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + retractionLine(it) +
+          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmationLines(it) + retractionLine(it) +
           '</article>';
       }
 

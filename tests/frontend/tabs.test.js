@@ -256,6 +256,36 @@ test('renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,�
   assert.ok(two.includes('確認已撤回(2026-11-01、—)'));
 });
 
+// 第 30 張 S1:確認清單的證據(AC-R05)。資料形狀取自 collector/confirmations.py 的 confirmationSources
+const CONFIRMED = { type: 'REGULATOR', urls: ['https://gov.example/a', 'javascript:alert(1)'],
+  confirmedAt: '2026-11-01T16:30:00+00:00', confirmedBy: 'SOC-L2', status: 'confirmed' };
+
+test('renderCard:確認證據每筆一行,含類型標籤、證據連結、台北日期與登錄者(AC-R05)', () => {
+  const html = card({ confirmationSources: [CONFIRMED] });
+  assertSafeHtml(html, CARD_OPTS);
+  assert.ok(textContent(html).includes('獨立確認:主管機關 · 證據 1、證據 2 · 2026-11-02 · 登錄者 SOC-L2'));  // 16:30Z = 台北隔天
+  assert.ok(html.includes('<a href="https://gov.example/a" target="_blank" rel="noopener noreferrer">證據 1</a>'));
+  assert.ok(html.includes('<a href="#" target="_blank" rel="noopener noreferrer">證據 2</a>'), '非 http(s) 網址經 safeUrl 變 #');
+  const labels = { VICTIM_STATEMENT: '受害者聲明', REGULATOR: '主管機關', LAW_ENFORCEMENT: '執法機關', INDEPENDENT_REPORTING: '獨立報導' };
+  for (const [type, zh] of Object.entries(labels)) {
+    assert.ok(textContent(card({ confirmationSources: [{ ...CONFIRMED, type }] })).includes('獨立確認:' + zh + ' · '), type);
+  }
+});
+
+test('renderCard:確認證據的缺值與異常資料', () => {
+  const t = (sources) => textContent(card({ confirmationSources: sources }));
+  assert.ok(t([{ ...CONFIRMED, type: 'WHISTLEBLOWER' }]).includes('獨立確認:WHISTLEBLOWER · '), '未知類型原樣顯示');
+  assert.ok(!t([{ ...CONFIRMED, confirmedBy: null }]).includes('登錄者'), '沒有登錄者就不顯示');
+  assert.ok(!t([{ ...CONFIRMED, confirmedBy: '' }]).includes('登錄者'), '空字串也不顯示');
+  assert.ok(t([{ ...CONFIRMED, urls: 'https://x.example/' }]).includes('獨立確認:主管機關 · 2026-11-02'), 'urls 不是陣列:不畫連結');
+  assert.ok(t([{ ...CONFIRMED, confirmedAt: 'bad' }]).includes(' · — · '), '日期解析不了顯示 —');
+  const two = card({ confirmationSources: [CONFIRMED, 'x', null, { ...CONFIRMED, type: 'LAW_ENFORCEMENT' }] });
+  assert.equal((two.match(/class="confirmed"/g) || []).length, 2, '非物件略過,其餘每筆一行');
+  for (const none of [undefined, [], 'x', {}]) assert.ok(!card({ confirmationSources: none }).includes('獨立確認'), String(none));
+  const both = card({ confirmationSources: [CONFIRMED], confirmationRetractions: [{ retractedAt: '2026-11-03T00:00:00Z' }] });
+  assert.ok(both.indexOf('class="confirmed"') < both.indexOf('class="retracted"'), '確認證據排在撤回紀錄之前');
+});
+
 test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使用,AC-R02)、修補期限與要求行動', () => {
   const kev = { tags: ['kev', 'vuln'], assets: 'Acme Widget', kevRansom: false, kevDueDate: '2026-11-20', kevRequiredAction: '依原廠指示修補' };
   const text = textContent(card(kev));
