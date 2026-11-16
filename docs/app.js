@@ -494,7 +494,7 @@
   var NAIVE_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
 
   function taipeiIso(value) {
-    if (typeof value === 'string' && NAIVE_DATETIME.test(value)) value = value.replace(' ', 'T') + '+08:00';
+    if (typeof value === 'string' && NAIVE_DATETIME.test(value)) value = value.replace(' ', 'T') + '+08:00';  // Safari 不認空白分隔
     var t = typeof value === 'string' ? Date.parse(value) : NaN;   // 數字會被當年份解析,只接受字串
     var d = new Date(t + 8 * 3600 * 1000);
     return isNaN(d.getTime()) ? null : d.toISOString();           // 解析不了(NaN)或加 8 小時後超出範圍

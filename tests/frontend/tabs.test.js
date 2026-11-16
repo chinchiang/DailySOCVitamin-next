@@ -277,6 +277,7 @@ test('renderCard:確認證據的缺值與異常資料', () => {
   assert.ok(t([{ ...CONFIRMED, type: 'WHISTLEBLOWER' }]).includes('獨立確認:WHISTLEBLOWER · '), '未知類型原樣顯示');
   assert.ok(!t([{ ...CONFIRMED, confirmedBy: null }]).includes('登錄者'), '沒有登錄者就不顯示');
   assert.ok(!t([{ ...CONFIRMED, confirmedBy: '' }]).includes('登錄者'), '空字串也不顯示');
+  for (const by of [5, true, {}, ['x']]) assert.ok(!t([{ ...CONFIRMED, confirmedBy: by }]).includes('登錄者'), `非字串 ${JSON.stringify(by)}`);
   assert.ok(t([{ ...CONFIRMED, urls: 'https://x.example/' }]).includes('獨立確認:主管機關 · 2026-11-02'), 'urls 不是陣列:不畫連結');
   assert.ok(t([{ ...CONFIRMED, confirmedAt: 'bad' }]).includes(' · — · '), '日期解析不了顯示 —');
   const two = card({ confirmationSources: [CONFIRMED, 'x', null, { ...CONFIRMED, type: 'LAW_ENFORCEMENT' }] });
