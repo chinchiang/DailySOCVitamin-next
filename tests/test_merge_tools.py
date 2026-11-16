@@ -220,6 +220,16 @@ class VerifyMergeRepoArgTest(ScriptCase):
         self.assertTrue(any("repos/o/r/pulls/5" in c for c in calls), calls)
         self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
+    def test_a_bad_repo_or_a_missing_directory_is_a_usage_error_before_any_gh_call(self):
+        self.gh_rules([])
+        for repo in ("not-a-repo", "o/nope"):                 # 格式不對;同一層沒有 nope/
+            with self.subTest(repo=repo):
+                r = subprocess.run(["bash", str(self.script), "5", repo], cwd=self.here, env=self.env(),
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                self.assertIn(repo, r.stderr)
+        self.assertEqual(self.gh_calls(), [])
+
 
 FAKE_VERIFY = """#!/usr/bin/env bash
 echo "$PWD $*" >> "$VERIFY_LOG"

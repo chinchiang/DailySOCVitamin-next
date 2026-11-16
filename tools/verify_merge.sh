@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # 合併後核對(只讀取):用 GitHub API 確認拉取請求（PR）真的合併,再列出部署執行數與待清理的本機分支。
 #
-# 用法: tools/verify_merge.sh <拉取請求編號>   (在要核對的那個庫的根目錄執行;新舊兩庫都適用)
+# 用法: tools/verify_merge.sh <拉取請求編號> [owner/repo]
+#   省略 repo 時核對目前所在的庫;指定時,到「與本庫同一層、名稱等於 repo 名」的本機目錄核對(同 merge.sh;
+#   例:在新庫執行 `tools/verify_merge.sh 163 chinchiang/DailySOCVitamin` → 到 ../DailySOCVitamin 核對)。
 #
 # 做的事(都不改專案檔案、不改分支):
 #   1. API 取得 merged、merged_at、合併提交、PR 頭端
@@ -19,13 +21,19 @@ set -u
 
 n="${1:-}"
 case "$n" in
-  ''|*[!0-9]*) echo "用法: $0 <拉取請求編號>" >&2; exit 2 ;;
+  ''|*[!0-9]*) echo "用法: $0 <拉取請求編號> [owner/repo]" >&2; exit 2 ;;
 esac
 
 if [ -n "${2:-}" ]; then
   repo="$2"
+  case "$repo" in
+    */*) ;;
+    *) echo "repo 須為 owner/repo:$repo" >&2; exit 2 ;;
+  esac
   here="$(cd "$(dirname "$0")/.." && pwd)"
-  cd "$(dirname "$here")/${repo#*/}" || exit 2
+  dir="$(dirname "$here")/${repo#*/}"
+  [ -d "$dir" ] || { echo "找不到 $repo 的本機目錄:$dir" >&2; exit 2; }
+  cd "$dir" || exit 2
 else
   repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查不到儲存庫(gh 未登入?)" >&2; exit 2; }
 fi
