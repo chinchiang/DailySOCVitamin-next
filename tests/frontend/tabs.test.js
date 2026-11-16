@@ -318,6 +318,8 @@ test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', 
       card({ sources: [{ name: h.value, url: h.value }] }),
       card({ admiraltyBasis: { rel: h.value, relZh: h.value, cred: h.value, credZh: h.value } }),
       card({ confirmationRetractions: [{ retractedAt: h.value }] }),
+      ...['type', 'confirmedAt', 'confirmedBy'].map((k) => card({ confirmationSources: [{ ...CONFIRMED, [k]: h.value }] })),
+      card({ confirmationSources: [{ ...CONFIRMED, urls: [h.value] }] }),
     ]) assert.deepEqual(findProblems(html, CARD_OPTS), [], JSON.stringify(h.value));
   }
 });
