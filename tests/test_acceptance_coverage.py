@@ -4,6 +4,10 @@
 """
 import re
 import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = (ROOT / "SPEC.md").read_text(encoding="utf-8")
 
 # 一串的開頭:AC-R05 / INV-41(前面不能緊接英數字,後面不能再接數字)
 _RUN_START = re.compile(r"(?<![A-Za-z0-9])(?:AC-([A-Z])|INV-)(\d\d)(?!\d)")
@@ -31,6 +35,50 @@ def codes_mentioned(text):
     for m in _NAME.finditer(text):
         found.add((f"AC-{m.group(1).upper()}" if m.group(1) else "INV-") + m.group(2))
     return found
+
+
+# 「核心來源的 AC-S」無法從文字展開:§15.1 M4 列把「其餘 AC-S」劃給 M4,M1 不含的是 OTX 金鑰(S06)與
+# ThreatFox(S15)(舊庫票 28 的範圍)
+_M4_SOURCES = {"AC-S06", "AC-S15"}
+
+
+def _family(spec, letter):
+    """§13 表格裡某一族的全部代號,例如 AC-R → AC-R01～R35。"""
+    return set(re.findall(rf"^\| (AC-{letter}\d\d) \|", spec, re.M))
+
+
+def m1_codes(spec):
+    """SPEC §15.1 分期表 M1 列「完成標準」欄展開成的代號集合。"""
+    row = re.search(r"^\| \*\*M1 核心\*\* \|.*\| ([^|]+) \|$", spec, re.M).group(1)
+    row = re.sub(r"（[^）]*）", "", row)                     # 括號內是註記(如 AC-A 的拆分),不是範圍
+    codes, prefix = set(), None
+    for token in (t.strip() for t in re.split(r"[、；;]", row)):
+        if token == "核心來源的 AC-S":
+            codes |= _family(spec, "S") - _M4_SOURCES
+            continue
+        m = re.fullmatch(r"(?:(AC-[A-Z]|INV-))?(\d\d)?(?:～[A-Z]?(\d\d))?", token)
+        if not m or not (m.group(1) or m.group(2)):
+            raise ValueError(f"看不懂 M1 列的這一段:{token!r}")
+        prefix = m.group(1) or prefix
+        if not m.group(2):                                    # 整族,如 AC-R
+            codes |= _family(spec, prefix[-1])
+            continue
+        lo, hi = int(m.group(2)), int(m.group(3) or m.group(2))
+        codes |= {f"{prefix}{n:02d}" for n in range(lo, hi + 1)}
+    return codes
+
+
+class M1ScopeTest(unittest.TestCase):
+    """T1:從 SPEC §15.1 M1 列展開範圍。總數 138 取自 M1 驗收報告與舊庫票 28(獨立來源)。"""
+
+    def test_the_m1_row_expands_to_the_138_codes_of_the_acceptance_report(self):
+        codes = m1_codes(SPEC)
+        self.assertEqual(len(codes), 138)
+        for code in ("INV-01", "INV-13", "INV-40", "INV-71", "AC-R35", "AC-A10", "AC-A17", "AC-G13", "AC-C01", "AC-C03",
+                     "AC-C09", "AC-S01", "AC-S14", "AC-Z04", "AC-P14", "AC-N08"):
+            self.assertIn(code, codes)
+        for code in ("INV-14", "INV-39", "INV-45", "INV-55", "AC-C02", "AC-S06", "AC-S15", "AC-F01", "AC-T01", "AC-G14"):
+            self.assertNotIn(code, codes)
 
 
 class CodesMentionedTest(unittest.TestCase):
