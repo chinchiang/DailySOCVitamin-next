@@ -36,7 +36,7 @@ def rules(head_seq, run="111 completed success", mergeable="clean", base="probe/
         {"re": r"^repo view", "out": "o/r"},
         {"re": r"pulls/84 --jq \.head\.sha$", "seq": list(head_seq)},
         {"re": r"^run list .*validate-methodology\.yml", "seq": run if isinstance(run, list) else [run]},
-        {"re": r"pulls/84 --jq \.mergeable_state$", "out": mergeable},
+        {"re": r"pulls/84 --jq \.mergeable_state$", "seq": mergeable if isinstance(mergeable, list) else [mergeable]},
         {"re": r"pulls/84 --jq \.base\.ref$", "out": base},
         {"re": r"^run view 111 .*--log-failed", "out": log},
         {"re": r"pulls/84 --jq \{state,merged\}$", "out": '{"merged":false,"state":"open"}'},
@@ -78,6 +78,14 @@ class WaitForRunTest(ProbeCase):
         runs = [c for c in self.gh_calls() if c.startswith("gh run list")]
         self.assertEqual(len(runs), 3)
         self.assertTrue(all(f"--commit {self.head}" in c and "--event pull_request" in c for c in runs), runs)
+
+    def test_mergeable_state_is_polled_past_unknown(self):
+        """執行剛跑完時 GitHub 常回 unknown(舊的手工腳本因此先 sleep 5 再讀)。"""
+        self.gh_rules(rules([self.head], run="111 completed failure", mergeable=["unknown", "unknown", "blocked"]))
+        code, out, err = self.probe("84", "B")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("mergeable_state blocked", out)
+        self.assertNotIn("mergeable_state unknown", out)
 
     def test_a_run_that_never_completes_stops_with_1(self):
         self.gh_rules(rules([self.head], run="111 in_progress null"))
@@ -147,6 +155,12 @@ class TryMergeTest(ProbeCase):
         self.assertIn('{"merged":false,"state":"open"}', out)
         self.assertIn(f"probe/base {'b' * 40}", out)
 
+    def test_a_merge_request_without_an_http_response_is_an_error(self):
+        self.gh_rules(rules([self.head], run="111 completed failure", merge=("", 1)))
+        code, out, err = self.probe("84", "B", "try-merge")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("合併請求沒有回應", out + err)
+
     def test_without_try_merge_nothing_is_merged(self):
         self.gh_rules(rules([self.head], run="111 completed failure", merge=(BLOCKED, 1)))
         code, out, err = self.probe("84", "B")
@@ -158,7 +172,7 @@ class MergeGuardTest(ProbeCase):
     """P5:try-merge 只用在基底為 probe/* 的拉取請求;否則結束碼 2,完全不送合併(綠燈時會真的合進 main)。"""
 
     def test_try_merge_refuses_a_pull_request_whose_base_is_not_a_probe_branch(self):
-        for base in ("main", "feature/probe", "probe"):
+        for base in ("main", "feature/probe", "probe", "probe/"):
             with self.subTest(base=base):
                 self.setUp()
                 self.gh_rules(rules([self.head], run="111 completed success", base=base, merge=('HTTP/2.0 200 OK', 0)))
