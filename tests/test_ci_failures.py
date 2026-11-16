@@ -58,6 +58,16 @@ class ExtractTest(FailuresCase):
         self.assertEqual(self.gh_calls(), ["gh run view 111 --log-failed"])
 
 
+class BomTest(FailuresCase):
+    """C2:真實日誌的第一行開頭帶 BOM(\ufeff,落在工作名稱欄);只跑 1 個測試時 unittest 印單數的 `Ran 1 test`。"""
+
+    def test_a_summary_line_right_after_the_bom_is_kept(self):
+        self.gh_rules([{"re": r"^run view 111", "out": "\ufeff" + log("FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s")}])
+        code, out, err = self.run_script("111")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.splitlines(), ["FAIL: test_a (m.C.test_a)", "Ran 1 test in 0.1s"])
+
+
 class ErrorsTest(FailuresCase):
     """C4:用法錯誤不呼叫 gh;gh 查詢失敗。兩者都是結束碼 2。"""
 

@@ -16,4 +16,4 @@ log="$(gh run view "$id" "${repo_arg[@]}" --log-failed)" || { echo "!! 讀不到
 # 每行是「工作<TAB>步驟<TAB>時間戳 內容」:去掉前三段,再挑 FAIL:/ERROR:(哪個測試)、AssertionError(為什麼)、
 # Ran/FAILED(總數)
 printf '%s\n' "$log" | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' \
-  | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests|^FAILED \('
+  | grep -E '^(FAIL|ERROR): |^AssertionError|^Ran [0-9]+ tests?|^FAILED \('
