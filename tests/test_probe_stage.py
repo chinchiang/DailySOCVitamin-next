@@ -154,6 +154,20 @@ class TryMergeTest(ProbeCase):
         self.assertFalse(any("-X PUT" in c for c in self.gh_calls()))
 
 
+class MergeGuardTest(ProbeCase):
+    """P5:try-merge 只用在基底為 probe/* 的拉取請求;否則結束碼 2,完全不送合併(綠燈時會真的合進 main)。"""
+
+    def test_try_merge_refuses_a_pull_request_whose_base_is_not_a_probe_branch(self):
+        for base in ("main", "feature/probe", "probe"):
+            with self.subTest(base=base):
+                self.setUp()
+                self.gh_rules(rules([self.head], run="111 completed success", base=base, merge=('HTTP/2.0 200 OK', 0)))
+                code, out, err = self.probe("84", "A", "try-merge")
+                self.assertEqual(code, 2, out + err)
+                self.assertIn("probe/", err)
+                self.assertFalse(any("-X PUT" in c for c in self.gh_calls()), self.gh_calls())
+
+
 class UsageTest(ProbeCase):
     """P6:缺參數、PR 編號不是數字、第三個參數不是 try-merge → 結束碼 2,不呼叫 gh。"""
 

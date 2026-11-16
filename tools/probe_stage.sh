@@ -3,6 +3,22 @@
 #
 # 用法: tools/probe_stage.sh <拉取請求編號> <階段代號> [try-merge]   (在推送探針分支的那個庫的本機目錄執行)
 #   輸出只到 stdout;要留紀錄就由呼叫端 `| tee -a <紀錄檔>`。
+#   環境變數 PROBE_POLL_SECONDS(預設 5)、PROBE_POLL_TRIES(預設 60)調整兩段等待。
+#
+# 做的事:
+#   0. try-merge 時先確認 PR 基底是 probe/*,否則結束碼 2、不合併
+#   1. 等 API 的 PR 頭端等於本機 HEAD(推送後 API 不會立刻反映)
+#   2. 等該頭端由 pull_request 事件觸發的 validate-methodology 跑完;印出執行編號、結論、mergeable_state
+#   3. 結論 failure 時,從 --log-failed 只抽 FAIL:/ERROR:/AssertionError/Ran/FAILED 行
+#   4. try-merge 時以 squash 並綁定頭端嘗試合併,印出 HTTP 狀態與訊息、合併後狀態、基底分支 SHA
+#
+# 探針流程(做法與結果範例見 reports/m0-acceptance.md §4):
+#   a. 擁有者建立無旁路的臨時規則集,只套用在拋棄式基底 probe/base(規則照抄正式規則集;儲存庫設定由擁有者做)
+#   b. 推送 probe/base(= main)、開 probe/head → probe/base 的拉取請求
+#   c. 每個階段推送一個提交後執行本腳本:對照組(無害改動)不帶 try-merge,實驗組(該被擋的改動)帶 try-merge
+#   d. 關閉拉取請求(不刪)、擁有者刪除臨時規則集,再刪 probe/* 分支(規則集禁止刪除分支,所以順序不能反)
+#
+# 結束碼: 0 已記錄(不論驗證紅綠、合併是否被擋);1 等不到頭端或執行;2 用法錯誤、try-merge 的基底不是 probe/*
 set -u
 
 usage() { echo "用法: $0 <拉取請求編號> <階段代號> [try-merge]" >&2; exit 2; }
@@ -16,6 +32,15 @@ repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || { echo "查�
 local_head="$(git rev-parse HEAD)" || exit 2
 tries="${PROBE_POLL_TRIES:-60}"
 interval="${PROBE_POLL_SECONDS:-5}"
+
+# 0. 安全閘:try-merge 預期被擋;用在基底不是拋棄式 probe/* 的拉取請求上,綠燈時會真的合併(例如合進 main)
+if [ "$mode" = try-merge ]; then
+  base="$(gh api "repos/$repo/pulls/$n" --jq .base.ref)" || exit 2
+  case "$base" in
+    probe/?*) ;;
+    *) echo "!! try-merge 只用在基底為 probe/* 的拉取請求;#$n 的基底是 ${base:-?},不合併" >&2; exit 2 ;;
+  esac
+fi
 
 # 1. 推送後 API 不會立刻反映:等 PR 頭端等於本機 HEAD(M1 探針曾讀到上一階段的頭端,那筆紀錄作廢)
 head=""
@@ -60,7 +85,6 @@ fi
 
 # 4. try-merge:以 squash 並綁定頭端(sha=)嘗試合併;預期被規則集擋下(405)。只印狀態行與訊息,不印其他標頭
 if [ "$mode" = try-merge ]; then
-  base="$(gh api "repos/$repo/pulls/$n" --jq .base.ref)"
   echo "-- 嘗試合併(squash,sha=$head)"
   gh api -X PUT "repos/$repo/pulls/$n/merge" -f merge_method=squash -f sha="$head" -i 2>&1 | grep -E '^HTTP|"message"'
   echo "-- 合併後狀態"
