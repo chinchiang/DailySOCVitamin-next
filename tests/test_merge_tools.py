@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VERIFY = ROOT / "tools" / "verify_merge.sh"
 MERGE = ROOT / "tools" / "merge.sh"
 REPO = "o/r"
+# 中文介面的 UTF-8 locale 下,bash 的 [A-Za-z] 也會比對到 ö、é;壞參數測試固定在這種 locale 下跑
+UTF8_LOCALE = "en_US.UTF-8"
 
 # 假 gh:依序比對 GH_FIXTURE 的 [正規表示式, 輸出, 結束碼];第一個命中者生效。指令一律記進 LOG。
 # 有 "seq" 的規則每次命中回傳下一個輸出(用來模擬輪詢);有 "codes" 的規則每次命中回傳下一個結束碼。
@@ -227,6 +229,12 @@ class VerifyMergeRepoArgTest(DeployRepoMixin, ScriptCase):
         self.assertTrue(any("repos/o/r/pulls/5" in c for c in calls), calls)
         self.assertFalse(any("repos/o/next/" in c for c in calls), calls)
 
+    def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
+        code, out = self.run_verify(["collector/x.py"], 0, args=("my-org/a.b_c-d",), work=self.sibling.parent / "a.b_c-d",
+                                    cwd=self.here, script=self.script)
+        self.assertEqual(code, 0, out)
+        self.assertIn("=== 儲存庫 my-org/a.b_c-d  PR #5", out)
+
     def test_the_sibling_is_found_from_the_scripts_location_not_the_current_directory(self):
         code, out = self.run_in_sibling(self.base)
         self.assertEqual(code, 0, out)
@@ -234,10 +242,12 @@ class VerifyMergeRepoArgTest(DeployRepoMixin, ScriptCase):
 
     def test_a_bad_repo_or_a_missing_directory_is_a_usage_error_before_any_gh_call(self):
         self.gh_rules([])
-        self.sibling.mkdir(parents=True)                      # 前提:r/ 存在,才測得到「格式不對」本身會擋
-        for repo in ("not-a-repo", "r", "o/nope"):            # 格式不對(含剛好等於同層目錄名的 r);同一層沒有 nope/
+        (self.sibling / "x").mkdir(parents=True)              # 前提:r/、r/x、é/ 存在,才測得到「格式不對」本身會擋
+        (self.sibling.parent / "é").mkdir()
+        # 格式不對(含剛好等於同層目錄名的 r、會讓目錄跑出同一層的 o/ 與 o/..);同一層沒有 nope/
+        for repo in ("not-a-repo", "r", "o/", "/r", "o/r/x", "o/..", "o/.", "-o/r", "ö/r", "o/é", "o/nope"):
             with self.subTest(repo=repo):
-                r = subprocess.run(["bash", str(self.script), "5", repo], cwd=self.here, env=self.env(),
+                r = subprocess.run(["bash", str(self.script), "5", repo], cwd=self.here, env=self.env(LC_ALL=UTF8_LOCALE),
                                    capture_output=True, text=True)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
                 self.assertIn(repo, r.stderr)
@@ -287,6 +297,12 @@ class MergeScriptTest(ScriptCase):
         self.assertIn("gh pr merge 7 -R o/r --squash", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
 
+    def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
+        (self.sibling.parent / "a.b_c-d").mkdir()
+        code, out = self.run_merge("my-org/a.b_c-d")
+        self.assertEqual(code, 0, out)
+        self.assertIn("gh pr merge 7 -R my-org/a.b_c-d --squash", self.gh_calls())
+
     def test_without_a_repo_it_uses_the_current_one(self):
         code, out = self.run_merge()
         self.assertEqual(code, 0, out)
@@ -309,11 +325,16 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(code, 1, out)
 
     def test_bad_arguments_are_usage_errors(self):
-        for args in ([], ["x"], ["7", "not-a-repo"]):
+        (self.sibling / "x").mkdir()                      # 前提:r/x、é/ 存在,o/r/x、o/é 才測得到格式檢查本身會擋
+        (self.sibling.parent / "é").mkdir()
+        for args in ([], ["x"], ["7", "not-a-repo"], ["7", "o/"], ["7", "/r"], ["7", "o/r/x"], ["7", "o/.."], ["7", "o/."],
+                     ["7", "-o/r"], ["7", "ö/r"], ["7", "o/é"]):
             with self.subTest(args=args):
-                r = subprocess.run(["bash", str(self.script), *args], cwd=self.here, env=self.env(), capture_output=True,
-                                   text=True)
+                r = subprocess.run(["bash", str(self.script), *args], cwd=self.here, env=self.env(LC_ALL=UTF8_LOCALE),
+                                   capture_output=True, text=True)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                if len(args) == 2:
+                    self.assertIn(args[1], r.stderr)
         self.assertEqual(self.gh_calls(), [])
 
     def test_a_repo_without_a_local_directory_is_refused_before_merging(self):
