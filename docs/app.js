@@ -490,7 +490,11 @@
   }
 
   // 資料時間一律以臺北時間的日期顯示;解析不了的不原樣顯示。
+  // 沒帶時區的日期時間(確認清單的人工欄位)視為臺北時間,與收集端一致(SPEC §5.3);純日期照 Date.parse 當 UTC
+  var NAIVE_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+
   function taipeiIso(value) {
+    if (typeof value === 'string' && NAIVE_DATETIME.test(value)) value = value.replace(' ', 'T') + '+08:00';
     var t = typeof value === 'string' ? Date.parse(value) : NaN;   // 數字會被當年份解析,只接受字串
     var d = new Date(t + 8 * 3600 * 1000);
     return isNaN(d.getTime()) ? null : d.toISOString();           // 解析不了(NaN)或加 8 小時後超出範圍

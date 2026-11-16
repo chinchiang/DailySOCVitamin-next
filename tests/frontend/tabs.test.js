@@ -877,6 +877,27 @@ test('taipeiDateTime:換算成臺北時間「YYYY-MM-DD HH:mm」;無法解析回
   assert.equal(app.taipeiDateTime('+275760-09-13T00:00:00.000Z'), '—');
 });
 
+test('taipeiDateTime:沒帶時區的日期時間視為臺北時間,結果不隨執行環境時區改變(第 30 張 S5)', () => {
+  const saved = process.env.TZ;
+  try {
+    for (const tz of ['UTC', 'America/New_York', 'Asia/Taipei']) {
+      process.env.TZ = tz;                                        // Node 會依新值重算本地時區
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00'), '2026-11-01 20:00', tz);
+      assert.equal(app.taipeiDateTime('2026-11-01T23:30'), '2026-11-01 23:30', `${tz} 省略秒`);
+      assert.equal(app.taipeiDateTime('2026-11-01 23:30:00'), '2026-11-01 23:30', `${tz} 空白分隔`);
+      assert.equal(app.taipeiDateTime('2026-11-01T23:30:00.5'), '2026-11-01 23:30', `${tz} 帶小數秒`);
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00+00:00'), '2026-11-02 04:00', `${tz} 帶時區照舊`);
+      assert.equal(app.taipeiDateTime('2026-11-01T20:00:00Z'), '2026-11-02 04:00', `${tz} Z 照舊`);
+      assert.equal(app.taipeiDateTime('2026-11-01'), '2026-11-01 08:00', `${tz} 純日期照舊(UTC 午夜)`);
+      const t = textContent(card({ confirmationSources: [{ ...CONFIRMED, confirmedAt: '2026-11-01T23:30:00' }],
+        confirmationRetractions: [{ retractedAt: '2026-11-03T23:30:00' }] }));
+      assert.ok(t.includes(' · 2026-11-01 · ') && t.includes('確認已撤回(2026-11-03)'), `${tz} 卡片日期`);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+  }
+});
+
 test('SOP_TEXT_EN:代號與英文說明和附錄 F 的 English 欄逐字相同;sopText 依語言取用', () => {
   const f = appendixF(3);
   assert.ok(Object.keys(f).length >= 10);
