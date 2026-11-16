@@ -124,6 +124,7 @@ class FailureLinesTest(ProbeCase):
             "Ran 1360 tests in 37.332s",
             "FAILED (failures=1, errors=1)",
         ])
+        self.assertIn("gh run view 111 -R o/r --log-failed", self.gh_calls())
 
     def test_a_green_run_has_no_failure_summary(self):
         self.gh_rules(rules([self.head], run="111 completed success", log=LOG))
