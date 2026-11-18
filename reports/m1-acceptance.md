@@ -99,10 +99,10 @@ corroboration 缺: 0 非 ≥1 整數: 0
 
 | 代號 | 內容 | 證據 | 簽核 |
 |---|---|---|---|
-| AC-G04 | 分支 PR 的驗證拿不到機密與部署權,固定資料全數通過 | 靜態測試(附錄 A);探針 #84 的 5 次 `pull_request` 驗證都在 `permissions: {}`、不取用機密的 `test` job 執行 | 擁有者:待本報告拉取請求審查時簽核 |
-| AC-P08 | `main` 不得直推、合併前驗證必須通過 | M0 探針 `reports/evidence/inv45-direct-push-probe.md`;現況重取 §4.2(`main` 只受 `26299446`,與定義檔逐欄位相同) | 擁有者:待本報告拉取請求審查時簽核 |
-| AC-P12 | 管理員旁路只能經拉取請求 | M0 探針 `reports/evidence/l02-pull-request-bypass-probe.md`;現況 `current_user_can_bypass: pull_requests_only` | 擁有者:待本報告拉取請求審查時簽核 |
-| AC-F11 | 列印預覽內容可讀(範圍外,見 §6) | 第 27 張以 headless Chromium 產生的列印 PDF(存於本機 `.scratch/evidence/27/`,未提交;舊庫票 27 勾選註記);第 30 張的確認證據列印為深綠字(本機 `.scratch/evidence/30/zh-p1-print.pdf`);列印樣式有測試 `frontend/tabs.test.js:CSS:列印改淺色、隱藏導覽與裝飾、卡片不在中間斷頁(AC-F11)` | 擁有者:待簽核 |
+| AC-G04 | 分支 PR 的驗證拿不到機密與部署權,固定資料全數通過 | 靜態測試(附錄 A);探針 #84 的 5 次 `pull_request` 驗證都在 `permissions: {}`、不取用機密的 `test` job 執行 | 擁有者:2026-11-18 簽核通過 |
+| AC-P08 | `main` 不得直推、合併前驗證必須通過 | M0 探針 `reports/evidence/inv45-direct-push-probe.md`;現況重取 §4.2(`main` 只受 `26299446`,與定義檔逐欄位相同) | 擁有者:2026-11-18 簽核通過 |
+| AC-P12 | 管理員旁路只能經拉取請求 | M0 探針 `reports/evidence/l02-pull-request-bypass-probe.md`;現況 `current_user_can_bypass: pull_requests_only` | 擁有者:2026-11-18 簽核通過 |
+| AC-F11 | 列印預覽內容可讀(範圍外,見 §6) | 第 27 張以 headless Chromium 產生的列印 PDF(存於本機 `.scratch/evidence/27/`,未提交;舊庫票 27 勾選註記);第 30 張的確認證據列印為深綠字(本機 `.scratch/evidence/30/zh-p1-print.pdf`);列印樣式有測試 `frontend/tabs.test.js:CSS:列印改淺色、隱藏導覽與裝飾、卡片不在中間斷頁(AC-F11)` | 擁有者:2026-11-18 簽核通過 |
 | AC-F12 | 手機寬度底部導覽可用、按鈕有完整可及名稱(範圍外,見 §6) | 擁有者 2026-11-15 以手機實際檢視部署版面 | 擁有者:2026-11-15 確認 OK |
 
 AC-G11、AC-P06 也是人工項目,但屬 M3 看門狗,本期延後,不簽核。
