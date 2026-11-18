@@ -1,0 +1,2310 @@
+{
+  "items": {
+    "62d2037c30e464d7": {
+      "corroboration": 1,
+      "id": "62d2037c30e464d7",
+      "date": "2026-10-30T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-118527 — Ivanti Connect Secure Generation of Predictable Numbers or Identifiers Vulnerability",
+      "summary": "Ivanti Connect Secure contains a generation of predictable numbers or identifiers vulnerability that allows a remote authenticated attacker to upload files with attacker-controlled content to a known location on disk. This vulnerability can be chained with CVE-2026-104935 and CVE-2026-111357.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-118527",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Ivanti Connect Secure",
+      "cve": "CVE-2026-118527",
+      "kevDueDate": "2026-11-13",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "29c016c776ea8525": {
+      "corroboration": 1,
+      "id": "29c016c776ea8525",
+      "date": "2026-10-30T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-111357 — Ivanti Connect Secure Missing Authentication for Critical Function Vulnerability",
+      "summary": "Ivanti Connect Secure contains a missing authentication for critical function vulnerability that could allow a local authenticated attacker to escalate their privileges. This vulnerability can be chained with CVE-2026-104935 and CVE-2026-118527.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-111357",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Ivanti Connect Secure",
+      "cve": "CVE-2026-111357",
+      "kevDueDate": "2026-11-02",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "1c9b22a744641a9a": {
+      "corroboration": 1,
+      "id": "1c9b22a744641a9a",
+      "date": "2026-10-29T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-97229 — GitLab Community Edition and Enterprise Edition Integer Overflow or Wraparound Vulnerability",
+      "summary": "GitLab Community Edition and Enterprise Edition contain a integer overflow or wraparound vulnerability that could allow an unauthenticated user to execute arbitrary code on the GitLab server via a specially crafted regular expression in a CI/CD configuration, due to insufficient regular expression validation.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-97229",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "GitLab Community Edition and Enterprise Edition",
+      "cve": "CVE-2026-97229",
+      "kevDueDate": "2026-11-01",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "5f5c3c2bf3b68531": {
+      "corroboration": 1,
+      "id": "5f5c3c2bf3b68531",
+      "date": "2026-10-29T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-76418 — Cisco Secure Firewall ASA Software and Cisco Secure FTD Software Unchecked Return Value to NULL Pointer Dereference Vulnerability",
+      "summary": "Cisco Secure Firewall ASA Software and Cisco Secure FTD Software contains an unchecked return value to NULL pointer dereference vulnerability that could allow an unauthenticated, remote attacker to cause the device to reload unexpectedly, resulting in a denial of service (DoS) condition.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-76418",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Cisco Secure Firewall ASA Software and Cisco Secure FTD Software",
+      "cve": "CVE-2026-76418",
+      "kevDueDate": "2026-11-01",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "b4d6d15bc4a70998": {
+      "corroboration": 1,
+      "id": "b4d6d15bc4a70998",
+      "date": "2026-10-28T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-41709 — Broadcom VMWare ESX Insufficient Logging Vulnerability",
+      "summary": "Broadcom VMWare ESX contains an insufficient logging vulnerability that could allow a malicious actor with admin access to perform certain operations without being logged.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-41709",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Broadcom VMware ESX",
+      "cve": "CVE-2026-41709",
+      "kevDueDate": "2026-11-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "cf8a7753c556b7b1": {
+      "corroboration": 1,
+      "id": "cf8a7753c556b7b1",
+      "date": "2026-10-28T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-46300 — Linux Kernel Missing Initialization of a Variable Vulnerability",
+      "summary": "Linux Kernel contains a missing initialization of a variable vulnerability that could allow for unintended modification of page-cache-backed data via failure to preserve the shared-fragment marker during socket buffer coalescing, causing ESP input processing to decrypt shared fragments in place. This vulnerability can be chained with CVE-2026-109618 and CVE-2026-109619 to implant PHP webshells and",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-46300",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Linux Kernel",
+      "cve": "CVE-2026-46300",
+      "kevDueDate": "2026-10-31",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "a0b50cccad17b85b": {
+      "corroboration": 1,
+      "id": "a0b50cccad17b85b",
+      "date": "2026-10-27T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-48356 — Adobe Commerce and Magento Unrestricted Upload of File with Dangerous Type Vulnerability",
+      "summary": "Adobe Commerce and Magento contain an unrestricted upload of file with dangerous type vulnerability that could result in arbitrary code execution in the context of the current user, potentially gaining elevated access or control over the victim's account or session.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-48356",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Adobe Commerce and Magento",
+      "cve": "CVE-2026-48356",
+      "kevDueDate": "2026-11-10",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "e9d831ec87f837da": {
+      "corroboration": 1,
+      "id": "e9d831ec87f837da",
+      "date": "2026-10-27T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-111497 — Google Brotli Unchecked Return Value Vulnerability",
+      "summary": "Google Brotli contains an unchecked return value vulnerability that allows a remote unauthenticated attacker to corrupt adjacent decoder state memory, disclose sensitive memory contents, cause a denial of service, or potentially execute arbitrary code using a crafted Brotli-compressed stream.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-111497",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Google Brotli",
+      "cve": "CVE-2026-111497",
+      "kevDueDate": "2026-11-10",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "9e9a4fcac86d7c02": {
+      "corroboration": 1,
+      "id": "9e9a4fcac86d7c02",
+      "date": "2026-10-26T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-109618 — PHP Memory Corruption Vulnerability",
+      "summary": "PHP contains an out-of-memory corruption vulnerability that allows for unauthenticated remote code execution.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-109618",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "PHP Group PHP",
+      "cve": "CVE-2026-109618",
+      "kevDueDate": "2026-10-29",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "b4c0828f56620308": {
+      "corroboration": 1,
+      "id": "b4c0828f56620308",
+      "date": "2026-10-26T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-109619 — PHP Stale Internal Request-State Vulnerability",
+      "summary": "PHP contains a stale internal request-state vulnerability that allows for unauthenticated remote code execution.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-109619",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "PHP Group PHP",
+      "cve": "CVE-2026-109619",
+      "kevDueDate": "2026-10-29",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "a640cf841aa28756": {
+      "corroboration": 1,
+      "id": "a640cf841aa28756",
+      "date": "2026-10-23T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-114625 — Arista VeloCloud Orchestrator SQL Injection Vulnerability",
+      "summary": "Arista VeloCloud Orchestrator on-prem contains a SQL injection vulnerability that may allow a remote attacker to access privileged internal functionality and impact the VCO host. Successful exploitation may compromise the confidentiality, integrity, and availability of the orchestrator and data managed by the orchestrator.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-114625",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Arista VeloCloud Orchestrator",
+      "cve": "CVE-2026-114625",
+      "kevDueDate": "2026-10-26",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "9499ef61749b2fe1": {
+      "corroboration": 1,
+      "id": "9499ef61749b2fe1",
+      "date": "2026-10-23T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-110447 — Collabora Online – Built-in CODE Server OS Command Injection Vulnerability",
+      "summary": "Collabora Collabora Online – Built-in CODE Server when used within the NextCloud platform contains an OS command injection vulnerability that allows for remote code execution when the CODE server isn't running.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-110447",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Collabora Collabora Online – Built-in CODE Server",
+      "cve": "CVE-2026-110447",
+      "kevDueDate": "2026-10-26",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "e5f64bd411c6f912": {
+      "corroboration": 1,
+      "id": "e5f64bd411c6f912",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-106931 — EG Secure Solutions SiteGuard Server Edition OS Command Injection Vulnerability",
+      "summary": "EG Secure Solutions SiteGuard Server Edition contains an OS command injection vulnerability which may allow an attacker to execute arbitrary OS commands with root or SYSTEM privileges on the system running the affected product.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-106931",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "EG Secure Solutions SiteGuard Server Edition",
+      "cve": "CVE-2026-106931",
+      "kevDueDate": "2026-10-23",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "4ccf9d92dce98286": {
+      "corroboration": 1,
+      "id": "4ccf9d92dce98286",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-96656 — Plex Media Server External Control of File Name or Path Vulnerability",
+      "summary": "Plex Media Server contains an external control of file name or path vulnerability which can allow an admin user to write arbitrary files that may be executed on load. This vulnerability can be chained with CVE-2026-96652, CVE-2026-96654, and CVE-2026-96655.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-96656",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Plex Media Server",
+      "cve": "CVE-2026-96656",
+      "kevDueDate": "2026-10-23",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "a6ce46012ee4a3ae": {
+      "corroboration": 1,
+      "id": "a6ce46012ee4a3ae",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-96655 — Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability",
+      "summary": "Plex Media Server contains a server-side request forgery (SSRF) vulnerability that could allow an authenticated user to request arbitrary internal or external addresses via the '/video/:/transcode/universal' path parameter. This vulnerability can be chained with CVE-2026-96652, CVE-2026-96654, and CVE-2026-96656.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-96655",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Plex Media Server",
+      "cve": "CVE-2026-96655",
+      "kevDueDate": "2026-11-03",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "634af53c564dd612": {
+      "corroboration": 1,
+      "id": "634af53c564dd612",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-96654 — Plex Media Server Improper Neutralization of Encoded URI Schemes in a Web Page Vulnerability",
+      "summary": "Plex Media Server contains an improper neutralization of encoded URI schemes in a web page vulnerability that could allow an attacker to call other plugins' functions and supply their own parameters. This vulnerability can be chained with CVE-2026-96652, CVE-2026-96655, and CVE-2026-96656.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-96654",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Plex Media Server",
+      "cve": "CVE-2026-96654",
+      "kevDueDate": "2026-10-23",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "a4c050dac7ac3ef3": {
+      "corroboration": 1,
+      "id": "a4c050dac7ac3ef3",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-96652 — Plex Media Server Server-Side Request Forgery (SSRF) Vulnerability",
+      "summary": "Plex Media Server contains a server-side request forgery (SSRF) vulnerability which could allow an attacker using any X-Plex-Token value to include a full URL in the 'protocol' parameter and force the Plex server to POST to the attacker's chosen destination. This vulnerability can be chained with CVE-2026-96654, CVE-2026-96655, and CVE-2026-96656.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-96652",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Plex Media Server",
+      "cve": "CVE-2026-96652",
+      "kevDueDate": "2026-11-03",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "813975ae736fab5a": {
+      "corroboration": 1,
+      "id": "813975ae736fab5a",
+      "date": "2026-10-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-110936 — Siemens Software Center Uncontrolled Search Path Element Vulnerability",
+      "summary": "Siemens Software Center contains an uncontrolled search path element vulnerability that could allow an authenticated local attacker to place a specially crafted DLL in a directory that the application searches, leading to arbitrary code execution with the privileges of the affected application.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-110936",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln",
+        "ot"
+      ],
+      "assets": "Siemens Software Center",
+      "cve": "CVE-2026-110936",
+      "kevDueDate": "2026-11-03",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-02",
+      "owner": "OT 據點資安窗口",
+      "sla": "24h 評估 / 72h 落地",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "c94a70c72900a116": {
+      "corroboration": 1,
+      "id": "c94a70c72900a116",
+      "date": "2026-10-16T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-102764 — BeyondTrust Remote Support Authentication Bypass by Spoofing Vulnerability",
+      "summary": "BeyondTrust Remote Support contains an authentication bypass by spoofing vulnerability that could allow a remote attacker to perform file operations on the appliance.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-102764",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "BeyondTrust Remote Support",
+      "cve": "CVE-2026-102764",
+      "kevDueDate": "2026-10-19",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "f0da3fe5c90c7bf6": {
+      "corroboration": 1,
+      "id": "f0da3fe5c90c7bf6",
+      "date": "2026-10-16T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2025-61624 — Fortinet Multiple Products Path Traversal Vulnerability",
+      "summary": "FortiOS, FortiPAM, FortiProxy, and FortiSwitchManager contain a path traversal vulnerability that may allow an authenticated attacker with admin profile and at least read-write permissions to write or delete arbitrary files via specific CLI commands.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2025-61624",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Fortinet Multiple Products",
+      "cve": "CVE-2025-61624",
+      "kevDueDate": "2026-10-19",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "b3eafc97867b3247": {
+      "corroboration": 1,
+      "id": "b3eafc97867b3247",
+      "date": "2026-10-15T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-21589 — Atlassian Multiple Products Files or Directories Accessible to External Parties Vulnerability",
+      "summary": "Multiple Atlassian products (Bitbucket Data Center ,Confluence Data Center, Jira Service Management Data Center, Jira Software Data Center, Bamboo Data Center, Crowd Data Center, Crucible and Fisheye) contain a files or directories accessible to external parties vulnerability which could allow an unauthenticated attacker to access specific files within the web application root directory in affecte",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-21589",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Atlassian Multiple Products",
+      "cve": "CVE-2026-21589",
+      "kevDueDate": "2026-10-18",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "8a33266fa050a892": {
+      "corroboration": 1,
+      "id": "8a33266fa050a892",
+      "date": "2026-10-14T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-105134 — Ahsay AhsayCBS Command Injection Vulnerability",
+      "summary": "Ahsay AhsayCBS contains a command injection vulnerability that could allow a remote attacker to execute operating system commands via manipulation of the random parameter in the Replication Receiver component’s /rps/api/json/UpdateReceivers.do endpoint. This vulnerability can be chained with CVE-2026-105133.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-105134",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Ahsay AhsayCBS",
+      "cve": "CVE-2026-105134",
+      "kevDueDate": "2026-10-17",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "661028e5c5b25c75": {
+      "corroboration": 1,
+      "id": "661028e5c5b25c75",
+      "date": "2026-10-14T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-76519 — Cisco Secure Email Gateway Relative Path Traversal Vulnerability",
+      "summary": "Cisco Secure Email Gateway contains a relative path traversal vulnerability that could allow an unauthenticated, remote attacker to write arbitrary files on the underlying operating system.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-76519",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Cisco Secure Email Gateway",
+      "cve": "CVE-2026-76519",
+      "kevDueDate": "2026-10-17",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "c75e1c7c4e6c3c35": {
+      "corroboration": 1,
+      "id": "c75e1c7c4e6c3c35",
+      "date": "2026-10-14T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-105133 — Ahsay AhsayCBS Improper Authentication Vulnerability",
+      "summary": "Ahsay AhsayCBS contains an improper authentication vulnerability that could allow a remote attacker to bypass authentication via manipulation of the random parameter in the API component’s checkSysPwd function. This vulnerability can be chained with CVE-2026-105134.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-105133",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Ahsay AhsayCBS",
+      "cve": "CVE-2026-105133",
+      "kevDueDate": "2026-10-17",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "ebb3439bda7dae8d": {
+      "corroboration": 1,
+      "id": "ebb3439bda7dae8d",
+      "date": "2026-10-14T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-0322 — Palo Alto Networks PAN-OS Code Injection Vulnerability",
+      "summary": "Palo Alto Networks PAN-OS contains a code injection vulnerability that could allow an authenticated attacker with network access to execute arbitrary code with root privileges on the firewall.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-0322",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Palo Alto Networks PAN-OS",
+      "cve": "CVE-2026-0322",
+      "kevDueDate": "2026-10-17",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "8bf81651a2d1c51e": {
+      "corroboration": 1,
+      "id": "8bf81651a2d1c51e",
+      "date": "2026-10-13T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-104935 — Ivanti Connect Secure Authentication Bypass by Spoofing Vulnerability",
+      "summary": "Ivanti Connect Secure contains an authentication bypass by spoofing vulnerability that allows a remote unauthenticated attacker to execute arbitrary commands.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-104935",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Ivanti Connect Secure",
+      "cve": "CVE-2026-104935",
+      "kevDueDate": "2026-10-16",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "1211f6b30526e604": {
+      "corroboration": 1,
+      "id": "1211f6b30526e604",
+      "date": "2026-10-13T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-96951 — Microsoft Windows Command Injection Vulnerability",
+      "summary": "Microsoft Windows Shell contains a command injection vulnerability that allows an unauthorized attacker to bypass a security feature over a network.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-96951",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln",
+        "msft"
+      ],
+      "assets": "Microsoft Windows",
+      "cve": "CVE-2026-96951",
+      "kevDueDate": "2026-10-16",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "7e77e89d18747cbe": {
+      "corroboration": 1,
+      "id": "7e77e89d18747cbe",
+      "date": "2026-10-08T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2015-5477 — ISC BIND Data Processing Errors Vulnerability",
+      "summary": "ISC BIND contains a data processing errors vulnerability that could allow remote attackers to cause a denial of service via TKEY queries.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2015-5477",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "ISC BIND",
+      "cve": "CVE-2015-5477",
+      "kevDueDate": "2026-10-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "6c3a8cd7a9e4daa5": {
+      "corroboration": 1,
+      "id": "6c3a8cd7a9e4daa5",
+      "date": "2026-10-08T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2016-3081 — Apache Struts Command Injection Vulnerability",
+      "summary": "Apache Struts contains a command injection vulnerability that could allow remote attackers to execute arbitrary code via method:prefix when Dynamic Method Invocation is enabled.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2016-3081",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Apache Struts",
+      "cve": "CVE-2016-3081",
+      "kevDueDate": "2026-10-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "d30ac2c413d4fe64": {
+      "corroboration": 1,
+      "id": "d30ac2c413d4fe64",
+      "date": "2026-10-08T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2023-22894 — Strapi Cleartext Storage of Sensitive Information Vulnerability",
+      "summary": "Strapi contains a cleartext storage of sensitive information vulnerability that could allow attackers with access to the admin panel to discover sensitive user details via the query filter. The impacted product(s) could be end-of-life (EoL) and/or end-of-service (EoS). Users are advised to discontinue use and/or transition to a supported version. This vulnerability can be chained with CVE-2023-226",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2023-22894",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Strapi Strapi",
+      "cve": "CVE-2023-22894",
+      "kevDueDate": "2026-10-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "13ce69cc17f67dde": {
+      "corroboration": 1,
+      "id": "13ce69cc17f67dde",
+      "date": "2026-10-08T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2021-3199 — ONLYOFFICE Docs Server Path Traversal Vulnerability",
+      "summary": "ONLYOFFICE Docs contains a path traversal vulnerability that can occur when JWT is used, via a /.. sequence in an image upload parameter and could allow for remote code execution.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2021-3199",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "ONLYOFFICE Docs",
+      "cve": "CVE-2021-3199",
+      "kevDueDate": "2026-10-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "31a2f6f00edaaba8": {
+      "corroboration": 1,
+      "id": "31a2f6f00edaaba8",
+      "date": "2026-10-08T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2015-3306 — ProFTPD Improper Access Control Vulnerability",
+      "summary": "ProFTPD contains an improper access control vulnerability that could allow remote attackers to read and write to arbitrary files via the site cpfr and site cpto commands.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2015-3306",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "ProFTPD ProFTPD",
+      "cve": "CVE-2015-3306",
+      "kevDueDate": "2026-10-11",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "dbeda59addd26587": {
+      "corroboration": 1,
+      "id": "dbeda59addd26587",
+      "date": "2026-10-04T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-88779 — Citrix NetScaler Improper Restriction of Operations within the Bounds of a Memory Buffer Vulnerability",
+      "summary": "Citrix NetScaler ADC (formerly Citrix ADC) and Citrix NetScaler Gateway (formerly Citrix Gateway) contain an improper restriction of operations within the bounds of a memory buffer vulnerability that could allow for a denial of service.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-88779",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Citrix NetScaler",
+      "cve": "CVE-2026-88779",
+      "kevDueDate": "2026-10-07",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "50220b69d8e7c9ca": {
+      "corroboration": 1,
+      "id": "50220b69d8e7c9ca",
+      "date": "2026-10-02T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-102490 — Zammad GmbH Zammad Improper Privilege Management Vulnerability",
+      "summary": "Zammad GmbH Zammad contains an improper privilege management vulnerability that can allow the local zammad user to escalate privileges to root. This vulnerability can be chained with CVE-2026-102489.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-102490",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Zammad GmbH Zammad",
+      "cve": "CVE-2026-102490",
+      "kevDueDate": "2026-10-05",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "3f15cc09fdd8013d": {
+      "corroboration": 1,
+      "id": "3f15cc09fdd8013d",
+      "date": "2026-10-02T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-102489 — Zammad GmbH Zammad Session Fixation Vulnerability",
+      "summary": "Zammad GmbH Zammad contains a session fixation vulnerability that can lead to remote code execution as the zammad user. This vulnerability can be chained with CVE-2026-102490.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-102489",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Zammad GmbH Zammad",
+      "cve": "CVE-2026-102489",
+      "kevDueDate": "2026-10-05",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    },
+    "a620eeace452abb7": {
+      "corroboration": 1,
+      "id": "a620eeace452abb7",
+      "date": "2026-10-01T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "CVE-2026-104286 — Fortinet FortiMail Path Traversal Vulnerability",
+      "summary": "Fortinet FortiMail contains a path traversal and an improper neutralization of NULL byte or NULL character vulnerability that may allow an unauthenticated attacker to write arbitrary files on the underlying system via crafted HTTP or HTTPS requests.",
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-104286",
+      "tier": 1,
+      "sourceKey": "cisa_kev",
+      "sources": [
+        {
+          "name": "CISA KEV",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "tags": [
+        "kev",
+        "vuln"
+      ],
+      "assets": "Fortinet FortiMail",
+      "cve": "CVE-2026-104286",
+      "kevDueDate": "2026-10-04",
+      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+      "kevRansom": false,
+      "sourceTags": [
+        "kev",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-KEV",
+      "unverifiedClaim": false,
+      "action": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "firstSeen": "2026-11-18T19:28:09+08:00",
+      "lastSeen": "2026-11-18T19:28:09+08:00"
+    }
+  }
+}
