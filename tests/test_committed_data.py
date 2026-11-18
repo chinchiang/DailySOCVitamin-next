@@ -57,6 +57,9 @@ def contract_violations(latest, latest_text, run_status=None):
             continue
         if it["priority"] not in PRIORITIES or it["priorityRule"] not in rule_ids:
             v.append(f"{ident}:未知的優先序或規則代號")
+        c = it.get("corroboration")
+        if type(c) is not int or c < 1:                    # 不用 isinstance:bool 是 int 的子類別
+            v.append(f"{ident}:corroboration 必須是 ≥1 的整數(§5.2),實際 {c!r}")
         if dates.parse_date(it["date"], now=_FAR_FUTURE) is None:
             v.append(f"{ident}:日期無法解析")
         if it["sourceKey"] == "cisa_kev":
@@ -127,6 +130,13 @@ class ContractCatchesViolationsTest(unittest.TestCase):
         d["items"] += [dict(d["items"][0], id=f"dw{n}", tags=["darkweb"], sourceKey="ransomlook")
                        for n in range(pipeline.DARKWEB_LIMIT + 1)]
         self.caught(d, "暗網項目超過上限")
+
+    def test_corroboration_must_be_an_integer_of_at_least_one(self):   # 第 29 張、§5.2
+        d = self.fresh(); del d["items"][0]["corroboration"]; self.caught(d, "corroboration")
+        for bad in (0, -1, "2", 1.0, True, None):          # bool 是 int 的子類別,True 也要擋
+            d = self.fresh(); d["items"][0]["corroboration"] = bad
+            with self.subTest(bad=bad):
+                self.caught(d, "corroboration")
 
     def test_formats_and_health(self):
         d = self.fresh(); d["generatedAt"] = "2026-11-11T00:00:00+00:00"; self.caught(d, "generatedAt 必須是")
