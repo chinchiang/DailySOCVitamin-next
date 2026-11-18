@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
+from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import http_fetch, write_gate
 from collector.watchlist import Watchlist
@@ -186,6 +186,7 @@ def prepare_items(items, previous_by_id):
 # ── 一整輪 ────────────────────────────────────────────────────────────────
 
 ROOT = Path(__file__).resolve().parents[1]
+DOCS = "docs"
 LATEST = "docs/data/latest.json"
 RUN_STATUS = "docs/data/run-status.json"
 FRESHNESS = "state/source-freshness.json"                 # S-10 新鮮度狀態(lastKept、firstSeen;私有)
@@ -225,7 +226,8 @@ def _read_state(path):
     return data if isinstance(data, dict) else {}
 
 
-def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist=None):
+def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=write_gate.remove_public_file,
+              watchlist=None):
     """跑一整輪並寫出檔案。私有輸入缺失或損毀時拋 `Abort`,此時一個檔案都不寫。"""
     root = Path(root)
     try:                                                                  # 第 0 步
@@ -236,6 +238,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
     watchlist = watchlist or Watchlist.load()
     run = sc.Run()                                                        # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
+    stored = archive.read_months(root / DOCS)                             # 第 5 步
+    warnings += stored.warnings
 
     items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now)))   # 第 6 步
     for src in twcert.SOURCES:
@@ -261,9 +265,23 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
     state = _read_state(root / FRESHNESS)
     stale = sc.update_stale(state, list(run.health.values()), now)
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
+    merged = archive.merge(stored, ranked.full, now)   # 第 17 步:完整清單(INV-24)
+    archive_dropped = 0                                   # 既有紀錄不經 screen(),寫出時才第一次遮蔽
+    for month in sorted(merged.dirty):
+        month_report = write(root / DOCS / archive.month_path(month), {"items": merged.months[month]})
+        archive_dropped += month_report.dropped
+        for reason in month_report.drop_reasons:          # 記的是字典鍵:沒寫出的紀錄也不算進索引
+            merged.months[month].pop(reason["id"], None)
+    # 保留天數:整月過期才刪(決議 D2);讀不了的月份過期也刪(不必等人工修復)。本輪項目歸到已過期的月份時會先寫後刪,
+    # 結果正確;目前來源視窗最長 60 天(KEV),碰不到 120 天
+    expired = archive.expired_months(set(merged.months) | stored.unreadable, now)
+    for month in expired:
+        remove(archive.month_path(month), root / DOCS)
+    kept = {m: recs for m, recs in merged.months.items() if m not in expired}
+    write(root / DOCS / archive.INDEX_PATH, archive.build_index(kept, now))
     latest = build_latest(run, ranked, now, watchlist)
     report = write(root / LATEST, latest)                                 # 第 19 步
-    dropped = screened.dropped + report.dropped
+    dropped = screened.dropped + archive_dropped + report.dropped
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
     write(root / FRESHNESS, state)

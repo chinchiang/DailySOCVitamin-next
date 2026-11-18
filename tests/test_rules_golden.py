@@ -388,6 +388,7 @@ SPEC_PARAMS = {
     "confirmationGroupReachDays": 45,
     "aggregatorDateToleranceDays": 2,
     "aggregatorVictimSubstringMinLen": 6,
+    "eventRetentionDays": 120,
 }
 
 
@@ -413,6 +414,11 @@ class ParamsTest(unittest.TestCase):
         self.assertEqual(dc.DATE_TOLERANCE, timedelta(days=SPEC_PARAMS["aggregatorDateToleranceDays"]))
         self.assertIs(dc.SUBSTRING_MIN_LEN, rt.PARAMS["aggregatorVictimSubstringMinLen"])
         self.assertEqual(dc.SUBSTRING_MIN_LEN, SPEC_PARAMS["aggregatorVictimSubstringMinLen"])
+
+    def test_the_archive_retention_comes_from_the_params(self):   # M2 第 03 張;第 04 張的歷史也從這裡取值
+        from collector import archive
+        self.assertIs(archive.RETENTION_DAYS, rt.PARAMS["eventRetentionDays"])
+        self.assertEqual(archive.RETENTION_DAYS, SPEC_PARAMS["eventRetentionDays"])
 
 
 # 附錄 E `confirmation` 一節的字面值(規格是獨立來源)

@@ -1,0 +1,240 @@
+{
+ "items": {
+  "a620eeace452abb7": {
+   "id": "a620eeace452abb7",
+   "date": "2026-10-01T08:00:00+08:00",
+   "title": "CVE-2026-104286 — Fortinet FortiMail Path Traversal Vulnerability",
+   "summary": "Fortinet FortiMail contains a path traversal and an improper neutralization of NULL byte or NULL character vulnerability that may allow an unauthenticated attacker to write arbitrary files on the underlying system via crafted HTTP or HTTPS requests.",
+   "url": "https://www.cve.org/CVERecord?id=CVE-2026-104286",
+   "tier": 1,
+   "sourceKey": "cisa_kev",
+   "sources": [
+    {
+     "name": "CISA KEV",
+     "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    },
+    {
+     "name": "ENISA EUVD",
+     "url": "https://euvd.enisa.europa.eu"
+    }
+   ],
+   "corroboration": 1,
+   "priority": "P1",
+   "priorityRule": "R-KEV",
+   "confidence": "confirmed",
+   "admiralty": "A1",
+   "tags": [
+    "kev",
+    "vuln"
+   ],
+   "sectors": [],
+   "matchedCompanies": [],
+   "assets": "Fortinet FortiMail",
+   "action": "T-01",
+   "owner": "SOC → IT 基礎架構",
+   "sla": "24h",
+   "cve": "CVE-2026-104286",
+   "epss": 0.0457,
+   "cvss": 9.8,
+   "kevRansom": false,
+   "group": null,
+   "victimCountry": null,
+   "independentConfirmation": false,
+   "confirmationSources": [],
+   "claimStatus": null,
+   "kevDueDate": "2026-10-04",
+   "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
+   "admiraltyBasis": {
+    "rel": "A",
+    "relZh": "官方政府/CERT/國家級漏洞資料庫",
+    "relEn": "Official government / CERT / national vuln database",
+    "cred": 1,
+    "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
+    "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+   },
+   "assessment": {
+    "confLevel": "高",
+    "verify": "已核實",
+    "twLevel": "無",
+    "twNoteZh": "",
+    "twNoteEn": "",
+    "action": "建議納入日報",
+    "srcHealth": "OK"
+   },
+   "mergedIds": [
+    "e16089ede7a67b56"
+   ],
+   "transitionStatus": "ONGOING",
+   "transition": {
+    "fromPriority": "P1",
+    "toPriority": "P1",
+    "fromConfidence": "confirmed",
+    "toConfidence": "confirmed",
+    "changedAt": "2026-10-02T09:08:24.713074+08:00"
+   },
+   "firstSeen": "2026-10-02T09:08:24.713074+08:00",
+   "lastSeen": "2026-11-18T08:44:48.409065+08:00",
+   "epssMeta": {
+    "scoreDate": "2026-11-17",
+    "modelVersion": "v5 (v2026.06.15)",
+    "source": "FIRST EPSS API"
+   },
+   "sourceTags": [
+    "exploited",
+    "kev",
+    "vuln"
+   ],
+   "claimGroup": null,
+   "confirmationRetractions": [],
+   "unverifiedClaim": false
+  },
+  "f81c311476867beb": {
+   "id": "f81c311476867beb",
+   "date": "2026-10-01T01:33:33+08:00",
+   "title": "Radford experiencing outage after potential data incident",
+   "summary": "WFXR in Virginia reports:  The City of Radford announced tonight (9/29) the city is currently dealing with an internet outage due to a potential data breach. City leadership says it reached out to cybersecurity professionals and legal counsel upon becoming aware of the incident. Both state and federal law enforcement have also been notified, and...\n  Source",
+   "url": "https://databreaches.net/2026/09/30/radford-experiencing-outage-after-potential-data-incident/",
+   "tier": 6,
+   "sourceKey": "news_databreaches",
+   "sources": [
+    {
+     "name": "DataBreaches.net 外洩報導",
+     "url": "https://databreaches.net/2026/09/30/radford-experiencing-outage-after-potential-data-incident/"
+    }
+   ],
+   "corroboration": 1,
+   "priority": "P3",
+   "priorityRule": "R-RESEARCH",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "tags": [
+    "leak",
+    "ransom"
+   ],
+   "sectors": [],
+   "matchedCompanies": [],
+   "assets": "",
+   "action": "HUNT",
+   "owner": "SOC L2(Detection Queue)",
+   "sla": "本週",
+   "cve": null,
+   "epss": null,
+   "cvss": null,
+   "kevRansom": false,
+   "group": null,
+   "victimCountry": null,
+   "independentConfirmation": false,
+   "confirmationSources": [],
+   "claimStatus": null,
+   "dateInferred": false,
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "編輯標準完善之資安專業媒體;歷史帳:觀測 98 輪、人工確認 0、反駁 0",
+    "relEn": "Security media with strong editorial standards; ledger: 98 runs, 0 analyst-confirmed, 0 contradicted",
+    "cred": 3,
+    "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+    "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+   },
+   "assessment": {
+    "confLevel": "中",
+    "verify": "需人工覆核",
+    "twLevel": "無",
+    "twNoteZh": "",
+    "twNoteEn": "",
+    "action": "僅記錄",
+    "srcHealth": "OK"
+   },
+   "transitionStatus": "ONGOING",
+   "transition": {
+    "fromPriority": "P3",
+    "toPriority": "P3",
+    "fromConfidence": "credible",
+    "toConfidence": "credible",
+    "changedAt": "2026-10-01T09:18:33.575031+08:00"
+   },
+   "firstSeen": "2026-10-01T09:18:33.575031+08:00",
+   "lastSeen": "2026-10-03T20:49:26.796119+08:00"
+  },
+  "440e339f2e0fd147": {
+   "id": "440e339f2e0fd147",
+   "date": "2026-10-01T22:30:01.966608+08:00",
+   "title": "[受害者 已遮蔽#bf19ed] — 遭 morpheus 勒索集團公布於 leak site",
+   "summary": "",
+   "url": "https://www.ransomware.live",
+   "tier": 5,
+   "sourceKey": "ransomware_live",
+   "sources": [
+    {
+     "name": "Ransomware.live",
+     "url": "https://www.ransomware.live"
+    },
+    {
+     "name": "RansomLook(交叉核實)",
+     "url": "https://www.ransomlook.io/recent"
+    }
+   ],
+   "corroboration": 2,
+   "priority": "P2",
+   "priorityRule": "R-TW-RANSOM-CONTEXT",
+   "confidence": "credible",
+   "admiralty": "D3",
+   "tags": [
+    "darkweb",
+    "ransom",
+    "leak",
+    "taiwan"
+   ],
+   "sectors": [],
+   "matchedCompanies": [],
+   "assets": "",
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "cve": null,
+   "epss": null,
+   "cvss": null,
+   "kevRansom": false,
+   "group": "morpheus",
+   "victimCountry": null,
+   "independentConfirmation": false,
+   "confirmationSources": [],
+   "claimStatus": null,
+   "victimName": "[受害者 已遮蔽#bf19ed]",
+   "admiraltyBasis": {
+    "rel": "D",
+    "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠;歷史帳:觀測 114 輪、人工確認 0、反駁 0",
+    "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable; ledger: 114 runs, 0 analyst-confirmed, 0 contradicted",
+    "cred": 3,
+    "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+    "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+   },
+   "assessment": {
+    "confLevel": "低",
+    "verify": "需人工覆核",
+    "twLevel": "中",
+    "twNoteZh": "內文含臺灣關鍵字",
+    "twNoteEn": "Content mentions Taiwan keywords",
+    "action": "建議納入日報",
+    "srcHealth": "OK"
+   },
+   "transitionStatus": "ONGOING",
+   "transition": {
+    "fromPriority": "P2",
+    "toPriority": "P2",
+    "fromConfidence": "credible",
+    "toConfidence": "credible",
+    "changedAt": "2026-10-02T09:08:24.713074+08:00"
+   },
+   "firstSeen": "2026-10-02T09:08:24.713074+08:00",
+   "lastSeen": "2026-10-08T19:33:35.227698+08:00",
+   "sourceTags": [
+    "darkweb",
+    "leak",
+    "ransom"
+   ],
+   "claimGroup": null,
+   "confirmationRetractions": [],
+   "unverifiedClaim": true
+  }
+ }
+}

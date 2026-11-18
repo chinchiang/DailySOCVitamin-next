@@ -2,7 +2,7 @@ name: Collect intel
 
 # 排程收集(SPEC §3.4、§7.4;第 23、24 張):
 #   collect(只有 contents: read):測試與編譯檢查 → 收集與公開守門 → 上傳產物
-#   commit(只有它有寫入權限,不執行解析外部 feed 的程式):下載產物 → 公開守門 → 經 PR 進 main → 觸發部署
+#   commit(只有它有寫入權限,不執行解析外部 feed 的程式):清掉舊封存 → 下載產物 → 公開守門 → 經 PR 進 main → 觸發部署
 # 檢查器:tests/test_collect_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   schedule:
@@ -75,6 +75,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      # 下載只新增、覆寫,不會刪檔:先清掉封存目錄,收集 job 依保留天數刪掉的月份才會跟著提交。
+      # 產物含全部月份(沒變動的也在),所以封存以產物為準(M2 第 03 張)
+      - name: Clear the archive before download
+        run: rm -rf docs/data/archive
       # 產物只有資料(JSON),本 job 不執行任何收集程式
       - name: Download collected data
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

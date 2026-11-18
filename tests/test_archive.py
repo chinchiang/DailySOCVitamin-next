@@ -1,0 +1,210 @@
+"""月封存(SPEC §5.1、§5.2 `firstSeen`/`lastSeen`、§7.2;INV-24、INV-27;M2 第 03 張)。
+
+全部用固定資料,不連外網、不動 `docs/`。
+"""
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import archive  # noqa: E402
+
+UTC = timezone.utc
+NOW = datetime(2026, 11, 10, 4, 0, tzinfo=UTC)
+NOW_ISO = "2026-11-10T12:00:00+08:00"
+LEGACY = ROOT / "tests" / "fixtures" / "legacy_archive_2026-10.json"   # 舊系統 2026-10 封存的三筆(暗網那筆已遮蔽)
+
+
+def stored(months, unreadable=()):
+    """`merge()` 的輸入:像 `read_months()` 讀回的結果。"""
+    return archive.Loaded(months, set(unreadable), [])
+
+
+def item(iid, date="2026-11-09T08:00:00+08:00", **extra):
+    return {"id": iid, "date": date, "title": f"項目 {iid}", "corroboration": 1,
+            "sources": [{"name": "src", "url": f"https://example.com/{iid}"}], **extra}
+
+
+class MergeTest(unittest.TestCase):
+    def test_a_new_item_lands_in_its_month_with_first_and_last_seen_set_to_this_round(self):
+        merged = archive.merge(stored({}), [item("a")], NOW)
+        self.assertEqual(merged.months, {"2026-11": {"a": {**item("a"), "firstSeen": NOW_ISO, "lastSeen": NOW_ISO}}})
+        self.assertEqual(merged.dirty, {"2026-11"})
+
+    def test_an_item_seen_again_is_merged_keeping_first_seen_and_updating_last_seen(self):
+        earlier = "2026-11-09T12:00:00+08:00"
+        months = {"2026-11": {"a": {**item("a"), "firstSeen": earlier, "lastSeen": earlier}}}
+        merged = archive.merge(stored(months), [item("a")], NOW)
+        self.assertEqual(list(merged.months["2026-11"]), ["a"])
+        record = merged.months["2026-11"]["a"]
+        self.assertEqual((record["firstSeen"], record["lastSeen"]), (earlier, NOW_ISO))
+
+    def test_merging_keeps_the_highest_corroboration_the_union_of_sources_and_the_earlier_date(self):   # §7.2、D5
+        earlier = "2026-11-09T12:00:00+08:00"
+        a, b, c = ({"name": n, "url": f"https://example.com/{n}"} for n in ("a", "b", "c"))
+        months = {"2026-11": {"x": {"id": "x", "date": "2026-11-08T08:00:00+08:00", "title": "舊標題", "priority": "P1",
+                                    "corroboration": 2, "sources": [a, b], "firstSeen": earlier, "lastSeen": earlier}}}
+        current = {"id": "x", "date": "2026-11-09T08:00:00+08:00", "title": "新標題", "priority": "P2",
+                   "corroboration": 1, "sources": [{"name": "b 的另一個名稱", "url": b["url"]}, c]}
+        merged = archive.merge(stored(months), [current], NOW)
+        self.assertEqual(merged.months["2026-11"]["x"], {
+            "id": "x", "date": "2026-11-08T08:00:00+08:00", "title": "新標題", "priority": "P2",
+            "corroboration": 2, "sources": [a, b, c], "firstSeen": earlier, "lastSeen": NOW_ISO})
+
+    def test_fields_only_the_archived_record_has_are_kept_and_this_round_overrides_the_rest(self):   # D5 補充
+        earlier = "2026-11-09T12:00:00+08:00"
+        months = {"2026-11": {"x": {**item("x", title="舊標題", mergedIds=["y"], kevDueDate="2026-11-30"),
+                                    "firstSeen": earlier, "lastSeen": earlier}}}
+        record = archive.merge(stored(months), [item("x", title="新標題")], NOW).months["2026-11"]["x"]
+        self.assertEqual((record["mergedIds"], record["kevDueDate"], record["title"]), (["y"], "2026-11-30", "新標題"))
+
+    def test_first_seen_is_the_earlier_and_last_seen_the_later_even_when_the_stored_times_are_ahead(self):   # §7.2
+        ahead = "2026-11-11T00:00:00+08:00"          # 時鐘偏移或回放:既有紀錄比本輪還晚
+        months = {"2026-11": {"x": {**item("x"), "firstSeen": ahead, "lastSeen": ahead}}}
+        record = archive.merge(stored(months), [item("x")], NOW).months["2026-11"]["x"]
+        self.assertEqual((record["firstSeen"], record["lastSeen"]), (NOW_ISO, ahead))
+
+    def test_an_archived_dateless_item_seen_again_next_month_stays_in_its_original_month(self):   # INV-27
+        october = "2026-10-30T12:00:00+08:00"
+        months = {"2026-10": {"d": {**item("d", date=october, dateInferred=True),
+                                    "firstSeen": october, "lastSeen": october}}}
+        merged = archive.merge(stored(months), [item("d", date=NOW_ISO, dateInferred=True)], NOW)
+        self.assertEqual(list(merged.months), ["2026-10"])
+        record = merged.months["2026-10"]["d"]
+        self.assertEqual((record["date"], record["firstSeen"], record["lastSeen"]), (october, october, NOW_ISO))
+        self.assertEqual(merged.dirty, {"2026-10"})
+
+    def test_an_id_already_in_several_months_is_merged_into_the_earliest_one(self):   # 與舊系統一致
+        sept, octo = "2026-09-30T12:00:00+08:00", "2026-10-01T12:00:00+08:00"
+        months = {"2026-10": {"a": {**item("a", date=octo), "firstSeen": octo, "lastSeen": octo}},
+                  "2026-09": {"a": {**item("a", date=sept), "firstSeen": sept, "lastSeen": sept}}}
+        merged = archive.merge(stored(months), [item("a")], NOW)
+        self.assertEqual(merged.dirty, {"2026-09"})
+        self.assertEqual(merged.months["2026-09"]["a"]["lastSeen"], NOW_ISO)
+        self.assertEqual(merged.months["2026-10"]["a"]["lastSeen"], octo)
+
+    def test_the_month_is_taken_in_taipei_time(self):   # 決議 D4
+        cases = (("2026-10-31T17:00:00Z", "2026-11"),            # 臺北 11/01 01:00
+                 ("2026-10-31T15:59:59Z", "2026-10"),            # 臺北 10/31 23:59:59
+                 ("2026-11-01T00:30:00+08:00", "2026-11"))
+        for date, month in cases:
+            with self.subTest(date=date):
+                self.assertEqual(list(archive.merge(stored({}), [item("a", date=date)], NOW).months), [month])
+
+    def test_items_of_an_unreadable_month_are_not_archived_this_round(self):   # 決議 D3:不以空殼覆寫損毀的月份
+        merged = archive.merge(stored({}, unreadable={"2026-11"}),
+                               [item("oct", date="2026-10-01T08:00:00+08:00"), item("nov")], NOW)
+        self.assertEqual(list(merged.months), ["2026-10"])
+        self.assertEqual(merged.dirty, {"2026-10"})
+
+
+class ExpiredMonthsTest(unittest.TestCase):
+    def test_only_months_that_ended_more_than_120_days_ago_expire(self):   # §5.1、決議 D2
+        # NOW 是臺北 11/10 12:00;往前 120 天是臺北 7/13 12:00。6 月整月都在那之前,7 月還有幾天在保留期內
+        self.assertEqual(archive.expired_months(["2026-11", "2026-07", "2026-06", "2026-05"], NOW),
+                         ["2026-05", "2026-06"])
+
+    def test_a_month_expires_exactly_when_its_last_moment_is_120_days_old(self):
+        # 6 月結束於臺北 7/1 00:00;再過 120 天是臺北 10/29 00:00
+        june_end_plus_120 = datetime(2026, 10, 28, 16, 0, tzinfo=UTC)
+        self.assertEqual(archive.expired_months(["2026-06"], june_end_plus_120), ["2026-06"])
+        self.assertEqual(archive.expired_months(["2026-06"], june_end_plus_120 - timedelta(seconds=1)), [])
+
+    def test_december_ends_at_the_start_of_next_year(self):
+        jan_1_plus_120 = datetime(2026, 4, 30, 16, 0, tzinfo=UTC)          # 臺北 2026-05-01 00:00
+        self.assertEqual(archive.expired_months(["2025-12", "2026-01"], jan_1_plus_120), ["2025-12"])
+        self.assertEqual(archive.expired_months(["2025-12"], jan_1_plus_120 - timedelta(seconds=1)), [])
+
+
+class ReadMonthsTest(unittest.TestCase):
+    def setUp(self):
+        self.docs = Path(tempfile.mkdtemp()) / "docs"
+        self.addCleanup(shutil.rmtree, self.docs.parent)
+        self.dir = self.docs / "data" / "archive"
+        self.dir.mkdir(parents=True)
+
+    def test_a_legacy_month_reads_back_and_can_be_merged(self):   # 相容舊格式:缺 dateInferred、sourceTags 的紀錄
+        shutil.copy(LEGACY, self.dir / "2026-10.json")
+        (self.dir / "index.json").write_text('{"months": [], "updatedAt": "x"}', encoding="utf-8")
+        legacy = json.loads(LEGACY.read_text(encoding="utf-8"))["items"]
+        loaded = archive.read_months(self.docs)
+        self.assertEqual(list(loaded.months), ["2026-10"])
+        self.assertEqual(loaded.months["2026-10"], legacy)
+        self.assertEqual((loaded.unreadable, loaded.warnings), (set(), []))   # 索引檔不是月份,不算損毀
+        kev_id = "a620eeace452abb7"
+        merged = archive.merge(loaded, [item(kev_id, date=legacy[kev_id]["date"])], NOW)
+        self.assertEqual(merged.months["2026-10"][kev_id]["firstSeen"], legacy[kev_id]["firstSeen"])
+        self.assertEqual(merged.dirty, {"2026-10"})
+
+    def test_a_damaged_month_is_reported_unreadable_and_the_others_still_read(self):   # 決議 D3
+        good = {"a": {**item("a", date="2026-10-01T08:00:00+08:00"), "firstSeen": NOW_ISO, "lastSeen": NOW_ISO}}
+        for name, text in (("不是 JSON", "{broken"), ("頂層不是字典", "[]"), ("items 不是字典", '{"items": []}')):
+            with self.subTest(damage=name):
+                (self.dir / "2026-10.json").write_text(json.dumps({"items": good}), encoding="utf-8")
+                (self.dir / "2026-11.json").write_text(text, encoding="utf-8")
+                loaded = archive.read_months(self.docs)
+                self.assertEqual(loaded.months, {"2026-10": good})
+                self.assertEqual(loaded.unreadable, {"2026-11"})
+                self.assertEqual(len(loaded.warnings), 1)
+                self.assertIn("2026-11", loaded.warnings[0])
+
+    def test_a_month_file_named_with_full_width_digits_is_not_read(self):   # 只認半形數字(同刪檔出口)
+        # 月份段是字面的 0、1,只有 `\d` 的年份會命中全形數字
+        (self.dir / "２０２６-10.json").write_text(json.dumps({"items": {}}), encoding="utf-8")
+        loaded = archive.read_months(self.docs)
+        self.assertEqual((loaded.months, loaded.unreadable, loaded.warnings), ({}, set(), []))
+
+    def write_month(self, month, records):
+        (self.dir / f"{month}.json").write_text(json.dumps({"items": records}, ensure_ascii=False), encoding="utf-8")
+
+    def test_a_missing_or_non_string_first_seen_falls_back_to_last_seen_then_to_this_round(self):   # §5.2 型別容錯
+        last = "2026-10-02T12:00:00+08:00"
+        october = "2026-10-01T08:00:00+08:00"
+        self.write_month("2026-10", {"a": item("a", date=october, lastSeen=last),
+                                     "b": item("b", date=october, firstSeen=123, lastSeen=last),
+                                     "c": item("c", date=october)})
+        loaded = archive.read_months(self.docs)
+        self.assertEqual([loaded.months["2026-10"][i].get("firstSeen") for i in "abc"], [last, last, None])
+        merged = archive.merge(loaded, [item(i, date=october) for i in "abc"], NOW)
+        self.assertEqual([merged.months["2026-10"][i]["firstSeen"] for i in "abc"], [last, last, NOW_ISO])
+
+    def test_a_corroboration_that_is_not_an_integer_of_at_least_one_reads_back_as_one(self):   # §5.2 型別容錯
+        october = "2026-10-01T08:00:00+08:00"
+        values = {"ok": 2, "str": "2", "bool": True, "zero": 0, "float": 2.5, "null": None}
+        self.write_month("2026-10", {k: item(k, date=october, corroboration=v) for k, v in values.items()})
+        loaded = archive.read_months(self.docs)
+        self.assertEqual({k: (type(r["corroboration"]), r["corroboration"]) for k, r in loaded.months["2026-10"].items()},
+                         {k: (int, 2 if k == "ok" else 1) for k in values})   # 連型別一起比:True == 1
+
+    def test_broken_sources_are_dropped_and_the_rest_still_merge(self):   # §5.2 型別容錯
+        october = "2026-10-01T08:00:00+08:00"
+        ok = {"name": "ok", "url": "https://example.com/ok"}
+        self.write_month("2026-10", {"list": item("list", date=october, sources=[ok, "bad", None, 3]),
+                                     "str": item("str", date=october, sources="https://example.com/x"),
+                                     "null": item("null", date=october, sources=None)})
+        loaded = archive.read_months(self.docs)
+        self.assertEqual({k: r["sources"] for k, r in loaded.months["2026-10"].items()},
+                         {"list": [ok], "str": [], "null": []})
+        merged = archive.merge(loaded, [item("list", date=october)], NOW)
+        self.assertEqual(merged.months["2026-10"]["list"]["sources"], [ok, *item("list")["sources"]])
+
+    def test_a_record_that_is_not_a_dict_or_whose_key_is_not_its_id_is_dropped_with_a_warning(self):
+        october = "2026-10-01T08:00:00+08:00"
+        records = {"ok": item("ok", date=october), "list": [1], "text": "x",
+                   "other": item("not-other", date=october), "no-id": {"date": october}}
+        self.write_month("2026-10", records)
+        loaded = archive.read_months(self.docs)
+        self.assertEqual(list(loaded.months["2026-10"]), ["ok"])
+        self.assertEqual(loaded.unreadable, set())
+        self.assertEqual(len(loaded.warnings), 1)
+        self.assertIn("2026-10", loaded.warnings[0])
+        self.assertIn("4", loaded.warnings[0])
+
+if __name__ == "__main__":
+    unittest.main()
