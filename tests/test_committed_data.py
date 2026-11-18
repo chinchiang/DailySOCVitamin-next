@@ -6,7 +6,9 @@
 寫出的檔案呼叫,確保兩邊用的是同一份契約。排序與各欄位的判定細節由 test_pipeline 與判定層測試負責。
 """
 import json
+import shutil
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -99,12 +101,84 @@ def contract_violations(latest, latest_text, run_status=None):
     return v
 
 
+ARCHIVE_FIELDS = {"id", "date", "sources", "corroboration", "firstSeen", "lastSeen"}
+
+
+def _archive_record_violations(month, key, rec):
+    if not isinstance(rec, dict):
+        return [f"封存 {month} {key}:紀錄不是物件"]
+    if rec.get("id") != key:
+        return [f"封存 {month} {key}:鍵與 id 不符"]
+    if not ARCHIVE_FIELDS <= set(rec):
+        return [f"封存 {month} {key}:缺欄位 {sorted(ARCHIVE_FIELDS - set(rec))}"]
+    v = []
+    corr = rec["corroboration"]
+    if type(corr) is not int or corr < 1:                  # 不用 isinstance:bool 是 int 的子類別
+        v.append(f"封存 {month} {key}:corroboration 必須是 ≥1 的整數(§5.2),實際 {corr!r}")
+    if not isinstance(rec["date"], str) or dates.parse_date(rec["date"], now=_FAR_FUTURE) is None:
+        v.append(f"封存 {month} {key}:日期無法解析")
+    try:
+        first, last = datetime.fromisoformat(rec["firstSeen"]), datetime.fromisoformat(rec["lastSeen"])
+    except (TypeError, ValueError):
+        return v + [f"封存 {month} {key}:firstSeen、lastSeen 必須是 ISO 8601 時間字串"]
+    if first > last:
+        v.append(f"封存 {month} {key}:firstSeen 晚於 lastSeen")
+    return v
+
+
+def archive_violations(docs):
+    """`docs/data/archive/` 的各月封存 → 違反契約之處的清單;空清單代表通過(月封存:`{"items": {id: 紀錄}}`)。"""
+    v, counts, files = [], {}, []
+    folder = Path(docs) / "data" / "archive"
+    for path in sorted(folder.glob("*.json")):
+        if path.name == "index.json":
+            continue
+        month = path.stem
+        files.append(month)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            v.append(f"封存 {month}:JSON 無法解析")
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("items"), dict):
+            v.append(f"封存 {month}:格式必須是 {{\"items\": {{id: 紀錄}}}}")
+            continue
+        counts[month] = len(data["items"])
+        for key, rec in data["items"].items():
+            v += _archive_record_violations(month, key, rec)
+    index_path = folder / "index.json"
+    if files or index_path.exists():
+        v += _index_violations(index_path, files, counts)
+    return v
+
+
+def _index_violations(path, files, counts):
+    """索引(§7.2 `{months:[{month,count}], updatedAt}`)必須列出每個月份檔(由舊到新)且筆數相符。"""
+    try:
+        index = json.loads(path.read_text(encoding="utf-8"))
+        listed = [(m["month"], m["count"]) for m in index["months"]]
+    except (OSError, ValueError, TypeError, KeyError):
+        return ["封存索引不存在或格式錯誤(要有 {months:[{month,count}], updatedAt})"]
+    v = []
+    if [m for m, _ in listed] != files:
+        v.append(f"封存索引的月份清單 {[m for m, _ in listed]} 與月份檔 {files} 不符")
+    v += [f"封存索引 {m} 的筆數 {n} 與檔案的 {counts[m]} 筆不符" for m, n in listed if m in counts and n != counts[m]]
+    try:
+        datetime.fromisoformat(index["updatedAt"])
+    except (KeyError, TypeError, ValueError):
+        v.append("封存索引的 updatedAt 必須是 ISO 8601 時間字串")
+    return v
+
+
 class CommittedDataTest(unittest.TestCase):
     def test_the_committed_data_satisfies_the_contract(self):
         text = (DATA / "latest.json").read_text(encoding="utf-8")
         status_path = DATA / "run-status.json"
         status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else None
         self.assertEqual(contract_violations(json.loads(text), text, status), [])
+
+    def test_the_committed_archive_satisfies_the_contract(self):   # M2 第 03 張;還沒有封存時為空清單
+        self.assertEqual(archive_violations(ROOT / "docs"), [])
 
 
 class ContractCatchesViolationsTest(unittest.TestCase):
@@ -150,6 +224,71 @@ class ContractCatchesViolationsTest(unittest.TestCase):
         status = {"generatedAt": self.good["generatedAt"]}
         self.caught(self.fresh(), "INV-30", dict(status, generatedAt="2026-01-01T00:00:00+08:00"))
         self.caught(self.fresh(), "白名單外的鍵", dict(status, extra=1))
+
+
+class ArchiveContractCatchesViolationsTest(unittest.TestCase):
+    """月封存的契約(§5.1、§5.2 `firstSeen`/`lastSeen`、§7.2;M2 第 03 張):好的月份通過,逐項改壞都要抓到。"""
+
+    GOOD = {"id": "a", "date": "2026-11-09T08:00:00+08:00", "sources": [{"name": "s", "url": "https://example.com/a"}],
+            "corroboration": 1, "firstSeen": "2026-11-09T12:00:00+08:00", "lastSeen": "2026-11-10T12:00:00+08:00"}
+
+    def setUp(self):
+        self.docs = Path(tempfile.mkdtemp()) / "docs"
+        self.addCleanup(shutil.rmtree, self.docs.parent)
+        (self.docs / "data" / "archive").mkdir(parents=True)
+
+    def found(self, text):
+        (self.docs / "data" / "archive" / "2026-11.json").write_text(text, encoding="utf-8")
+        return archive_violations(self.docs)
+
+    def write_index(self, payload):
+        text = payload if isinstance(payload, str) else json.dumps(payload)
+        (self.docs / "data" / "archive" / "index.json").write_text(text, encoding="utf-8")
+
+    def test_a_good_month_passes_and_each_damage_is_caught(self):
+        self.write_index({"months": [{"month": "2026-11", "count": 1}], "updatedAt": "2026-11-10T12:00:00+08:00"})
+        self.assertEqual(self.found(json.dumps({"items": {"a": self.GOOD}})), [])
+        record = lambda **kw: json.dumps({"items": {"a": {**self.GOOD, **kw}}})   # noqa: E731
+        drop = lambda key: json.dumps({"items": {"a": {k: v for k, v in self.GOOD.items() if k != key}}})   # noqa: E731
+        cases = (("不是 JSON", "{broken", "無法解析"),
+                 ("頂層不是字典", "[]", "格式"),
+                 ("items 不是字典", '{"items": []}', "格式"),
+                 ("鍵與 id 不符", record(id="b"), "鍵與 id 不符"),
+                 ("紀錄不是物件", json.dumps({"items": {"a": [1]}}), "不是物件"),
+                 ("缺 sources", drop("sources"), "缺欄位"),
+                 ("firstSeen 不是字串", record(firstSeen=1), "firstSeen、lastSeen"),
+                 ("缺 lastSeen", drop("lastSeen"), "缺欄位"),
+                 ("firstSeen 晚於 lastSeen", record(firstSeen="2026-11-11T00:00:00+08:00"), "firstSeen 晚於 lastSeen"),
+                 ("日期無法解析", record(date="not a date"), "日期無法解析"),
+                 *((f"corroboration={bad!r}", record(corroboration=bad), "corroboration 必須是")
+                   for bad in (0, "2", 1.0, True, None)))
+        for name, text, expect in cases:
+            with self.subTest(damage=name):
+                found = self.found(text)
+                self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
+                self.assertTrue(all("2026-11" in f for f in found), found)          # 違規訊息指出是哪個月
+
+    def test_the_index_must_list_the_month_files_with_their_counts(self):   # §7.2
+        month = json.dumps({"items": {"a": self.GOOD}})
+        index = {"months": [{"month": "2026-11", "count": 1}], "updatedAt": "2026-11-10T12:00:00+08:00"}
+        self.write_index(index)
+        self.assertEqual(self.found(month), [])
+        cases = (("沒有索引", None, "索引"),
+                 ("不是 JSON", "{broken", "索引"),
+                 ("少列一個月", dict(index, months=[]), "月份清單"),
+                 ("多列一個月", dict(index, months=[{"month": "2026-10", "count": 0}, *index["months"]]), "月份清單"),
+                 ("筆數不符", dict(index, months=[{"month": "2026-11", "count": 2}]), "筆數"),
+                 ("updatedAt 不是時間", dict(index, updatedAt="昨天"), "updatedAt"),
+                 ("缺 updatedAt", {"months": index["months"]}, "updatedAt"))
+        for name, payload, expect in cases:
+            with self.subTest(damage=name):
+                path = self.docs / "data" / "archive" / "index.json"
+                if payload is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    self.write_index(payload)
+                found = self.found(month)
+                self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
 
 
 if __name__ == "__main__":

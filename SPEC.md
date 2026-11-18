@@ -1376,7 +1376,7 @@
 | `RANSOM_WINDOW_DAYS` | 14 | 勒索受害者清單視窗 |
 | `NEWS_WINDOW_DAYS` | 4 | 新聞／研究預設視窗 |
 | `KPI_WINDOW_DAYS` | 30 | KPI 滾動視窗 |
-| `EVENT_RETENTION_DAYS` | 120 | 歷史與封存保留 |
+| `EVENT_RETENTION_DAYS` | 120 | 歷史與封存保留（附錄 E `params.eventRetentionDays`） |
 | `DAILY_KEEP_DAYS` | 120 | `preempt/` 日檔保留 |
 | `INCIDENT_MERGE_DAYS` | 7 | 同一件事件合併天數 |
 | `CONFIRMATION_LOOKBACK_DAYS` | 30 | 確認前窗 |
@@ -1441,7 +1441,8 @@
     "confirmationReachDays": 14,
     "confirmationGroupReachDays": 45,
     "aggregatorDateToleranceDays": 2,
-    "aggregatorVictimSubstringMinLen": 6
+    "aggregatorVictimSubstringMinLen": 6,
+    "eventRetentionDays": 120
   },
   "priorityRules": [
     {

@@ -10,7 +10,8 @@
   - 收集步驟不得把 stderr 丟掉(確認清單警示只寫到 stderr);`2>&1` 併進 stdout 仍保留,可以。
   - 提交 job(第 24 張):`needs: collect`、只在 main、逾時 30 分鐘、權限恰為 contents / pull-requests / actions 寫入;
     不得執行解析外部 feed 的程式(collector.pipeline / collect_job);token 只能出現在執行 tools/commit_data.sh 的
-    步驟本身的 env;步驟順序為 下載產物 → 公開守門 → 提交。
+    步驟本身的 env;步驟順序為 清掉舊封存 → 下載產物 → 公開守門 → 提交(M2 第 03 張:下載只新增、覆寫,
+    不會刪檔;先清掉 `docs/data/archive/`,收集 job 依保留天數刪掉的月份才會跟著提交)。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應通過」與「應失敗」的測試。
 """
@@ -29,7 +30,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 CRONS = {"23 0 * * *", "23 11 * * *"}
 STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集與公開守門"), ("upload-artifact@", "上傳產物"))
 COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
-COMMIT_ORDER = (("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"), ("tools/commit_data.sh", "提交"))
+COMMIT_ORDER = (("rm -rf docs/data/archive", "清掉舊封存"), ("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"), ("tools/commit_data.sh", "提交"))
 TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|GIT_TOKEN|github\.token")
 
 
@@ -119,7 +120,7 @@ def commit_violations(body):
         if at < 0:
             v.append(f"commit 缺少步驟:{label}")
     if all(at >= 0 for at in pos) and pos != sorted(pos):
-        v.append("commit 的步驟順序必須是 下載產物 → 公開守門 → 提交")
+        v.append("commit 的步驟順序必須是 清掉舊封存 → 下載產物 → 公開守門 → 提交")
     return v
 
 
@@ -209,6 +210,14 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                     "        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python -m collector.public_gate",
                     "token 只能出現在執行 tools/commit_data.sh 的步驟")
         self.broken("        run: python -m collector.public_gate", "        run: true", "commit 缺少步驟:公開守門")
+
+    def test_the_archive_is_cleared_before_the_download(self):   # M2 第 03 張:過期月份的刪除要進提交
+        self.broken("        run: rm -rf docs/data/archive", "        run: true", "commit 缺少步驟:清掉舊封存")
+        start = self.text.index("      - name: Clear the archive before download")
+        download = self.text.index("      - name: Download collected data")
+        gate = self.text.index("      # 提交前再過一次公開守門")
+        swapped = self.text[:start] + self.text[download:gate] + self.text[start:download] + self.text[gate:]
+        self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(swapped)), violations(swapped))
 
     def test_commit_before_gate_is_caught(self):  # AC-P07、INV-41 提交前
         start = self.text.index("      - name: Public gate before commit")

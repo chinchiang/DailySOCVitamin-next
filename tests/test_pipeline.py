@@ -293,8 +293,13 @@ class Repo:
         self.writes.append(Path(path).relative_to(self.root).as_posix())
         return write_gate.write_public_json(path, payload, **kw)
 
+    def remove(self, rel, docs):
+        self.writes.append(f"刪除 docs/{rel}")
+        return write_gate.remove_public_file(rel, docs)
+
     def run(self, table=None, now=NOW, **kw):
-        return pipeline.run_round(self.root, serving(world() if table is None else table), now, write=self.write, **kw)
+        return pipeline.run_round(self.root, serving(world() if table is None else table), now, write=self.write,
+                                  remove=self.remove, **kw)
 
     def read(self, rel):
         return json.loads((self.root / rel).read_text(encoding="utf-8"))
@@ -310,7 +315,9 @@ class RoundTest(unittest.TestCase):
 
     def test_a_round_writes_latest_then_private_state_and_run_status_last(self):            # INV-30
         self.repo.run()
-        self.assertEqual(self.repo.writes, ["docs/data/latest.json", "state/source-freshness.json",
+        self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json",            # §7.1 第 17 步:先於 latest
+                                            "docs/data/archive/index.json",
+                                            "docs/data/latest.json", "state/source-freshness.json",
                                             "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
         latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
         self.assertEqual(status["generatedAt"], latest["generatedAt"])
@@ -733,6 +740,123 @@ class MainTest(unittest.TestCase):
         root, fetch, now = rr.call_args.args
         self.assertEqual((root, fetch), (pipeline.ROOT, pipeline.real_fetch))
         self.assertLess(abs((now - datetime.now(UTC)).total_seconds()), 60)
+
+
+class ArchiveRoundTest(unittest.TestCase):
+    """一整輪的月封存(M2 第 03 張;§7.1 第 17 步、§7.2、INV-24)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def archive_dir(self):
+        """暫存儲存庫裡的封存目錄(先建好,讓測試預先放入既有月份)。"""
+        folder = self.repo.root / "docs/data/archive"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def assert_archive_contract(self):
+        """主流程寫出的封存必須通過 test_committed_data 的同一份契約,否則資料 PR 的驗證會擋下它。"""
+        from test_committed_data import archive_violations
+        self.assertEqual(archive_violations(self.repo.root / "docs"), [])
+
+    def test_the_month_archive_holds_every_judged_item_including_darkweb_items_past_the_display_cap(self):   # INV-24
+        live = live_rows(*({"victim": f"Victim {n:02d} Holdings"} for n in range(65)))   # 超過暗網上限 60 筆
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual(sum("darkweb" in i["tags"] for i in latest["items"]), 60)     # 顯示清單有截斷
+        records = self.repo.read("docs/data/archive/2026-11.json")["items"]
+        self.assertEqual(sum("darkweb" in r["tags"] for r in records.values()), 65)
+        self.assertEqual(sum(r["sourceKey"] == "cisa_kev" for r in records.values()), 1)
+        self.assertEqual(len(records), 66)
+        self.assertTrue({i["id"] for i in latest["items"]} <= set(records))
+        self.assertTrue(all(k == r["id"] for k, r in records.items()))
+        self.assert_archive_contract()
+
+    def test_the_index_lists_every_month_with_its_count_and_the_round_time(self):   # §7.2
+        october = {"old": {"id": "old", "date": "2026-10-05T08:00:00+08:00", "tags": [], "corroboration": 1,
+                           "sources": [], "firstSeen": "2026-10-05T12:00:00+08:00", "lastSeen": "2026-10-05T12:00:00+08:00"}}
+        (self.archive_dir() / "2026-10.json").write_text(json.dumps({"items": october}), encoding="utf-8")
+        self.repo.run()
+        index = self.repo.read("docs/data/archive/index.json")
+        self.assertEqual(index, {"months": [{"month": "2026-10", "count": 1}, {"month": "2026-11", "count": 1}],
+                                 "updatedAt": self.repo.read("docs/data/latest.json")["generatedAt"]})
+        self.assertNotIn("docs/data/archive/2026-10.json", self.repo.writes)          # 決議 D6:沒有項目進來的月份不改寫
+
+    def seed_month(self, month, iid):
+        stamp = f"{month}-05T12:00:00+08:00"
+        folder = self.archive_dir()
+        record = {"id": iid, "date": stamp, "tags": [], "corroboration": 1, "sources": [], "firstSeen": stamp,
+                  "lastSeen": stamp}
+        (folder / f"{month}.json").write_text(json.dumps({"items": {iid: record}}), encoding="utf-8")
+
+    def damage_month(self, month):
+        (self.archive_dir() / f"{month}.json").write_text("{broken", encoding="utf-8")
+
+    def test_an_unreadable_month_becomes_a_public_warning(self):   # 決議 D3
+        self.damage_month("2026-10")
+        self.repo.run()
+        warnings = self.repo.read("docs/data/run-status.json")["warnings"]
+        self.assertEqual([w for w in warnings if "封存" in w], ["封存 2026-10 無法讀取(JSONDecodeError),本輪不改寫該月"])
+
+    def test_an_unreadable_month_is_neither_rewritten_nor_listed_in_the_index(self):   # 決議 D3;索引照舊系統
+        self.damage_month("2026-11")
+        self.repo.run()
+        dates_this_round = [i["date"] for i in self.repo.read("docs/data/latest.json")["items"]]
+        self.assertIn("2026-11-08T00:00:00+00:00", dates_this_round)   # 前提:本輪確實有項目歸這個月(臺北 11/08 08:00)
+        self.assertEqual((self.repo.root / "docs/data/archive/2026-11.json").read_text(encoding="utf-8"), "{broken")
+        self.assertNotIn("docs/data/archive/2026-11.json", self.repo.writes)
+        self.assertEqual(self.repo.read("docs/data/archive/index.json")["months"], [])
+
+    def test_an_archived_record_that_cannot_be_masked_counts_as_dropped(self):   # AC-G09:呼叫端不得忽略 dropped
+        self.seed_month("2026-11", "bad")           # 既有紀錄不經 screen(),寫出時才第一次遮蔽
+        real = write_gate.pii.mask_item
+
+        def mask(item):
+            if item.get("id") == "bad":
+                raise RuntimeError("boom")
+            return real(item)
+
+        with mock.patch.object(write_gate.pii, "mask_item", side_effect=mask):
+            result = self.repo.run()
+        self.assertEqual(result.dropped, 1)
+        self.assertIn("1 個項目因遮蔽失敗被丟棄", self.repo.read("docs/data/run-status.json")["warnings"])
+        self.assertNotIn("bad", self.repo.read("docs/data/archive/2026-11.json")["items"])
+        self.assertEqual(self.repo.read("docs/data/archive/index.json")["months"],
+                         [{"month": "2026-11", "count": 1}])                     # 索引筆數與寫出的檔案一致
+
+    def test_an_unreadable_month_past_the_retention_is_still_removed(self):   # 過期就刪,不必等人工修復
+        self.damage_month("2026-06")
+        self.repo.run()
+        self.assertFalse((self.repo.root / "docs/data/archive/2026-06.json").exists())
+        self.assertIn("刪除 docs/data/archive/2026-06.json", self.repo.writes)
+
+    def test_the_written_tree_with_the_archive_passes_the_gate_and_archived_darkweb_records_are_masked(self):
+        self.seed_month("2026-10", "old")
+        live = live_rows({"victim": "Quanta Computer Inc", "country": "TW",
+                          "description": "Quanta Computer Inc: mail it@quanta.corp, call +886 2 2345 6789"})
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        folder = self.repo.root / "docs/data/archive"
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["2026-10.json", "2026-11.json", "index.json"])
+        findings = public_gate.check_public_tree(self.repo.root / "docs",
+                                                 [self.repo.root / "confirmations", self.repo.root / "state"])
+        self.assertEqual([str(f) for f in findings], [])
+        [record] = [r for r in self.repo.read("docs/data/archive/2026-11.json")["items"].values() if "darkweb" in r["tags"]]
+        self.assertRegex(record["victimName"], VICTIM_MASK)
+        self.assertIn("[email 已遮蔽#", record["summary"])
+        self.assertNotIn("quanta computer inc", json.dumps(record, ensure_ascii=False).casefold())
+        self.assert_archive_contract()
+
+    def test_months_past_the_retention_are_removed_through_the_gate_and_dropped_from_the_index(self):   # §5.1、D2
+        self.seed_month("2026-06", "june")         # NOW 往前 120 天是臺北 7/13 12:00:6 月整月過期,7 月沒有
+        self.seed_month("2026-07", "july")
+        self.repo.run()
+        folder = self.repo.root / "docs/data/archive"
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["2026-07.json", "2026-11.json", "index.json"])
+        self.assertEqual([m["month"] for m in self.repo.read("docs/data/archive/index.json")["months"]],
+                         ["2026-07", "2026-11"])
+        self.assertEqual(self.repo.writes[:3], ["docs/data/archive/2026-11.json", "刪除 docs/data/archive/2026-06.json",
+                                                "docs/data/archive/index.json"])
 
 
 if __name__ == "__main__":
