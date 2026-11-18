@@ -5,8 +5,8 @@
 | 對應票 | 舊庫 `.scratch/rebuild-m1/issues/28-m1-acceptance.md`(依賴第 01～27、29、30 張) |
 | 規格依據 | `SPEC.md` 0.7.12:§15.1 M1 列的完成標準、§15.3「動工時須驗證的前提」、§13.11 第 3 點(人工項目簽核) |
 | 盤點決議 | 2026-11-16 與擁有者逐題確認(Q1～Q20、Q-A、Q-B),本文標「決議 Qn」 |
-| 取證時間 | 2026-11-16 14:29:11(臺北時間,UTC+8) |
-| 取證時的 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
+| 取證時間 | 2026-11-18 08:35:52(臺北時間,UTC+8) |
+| 取證時的 `main` | `d4ef2cb7677b38f7956e943381ee4edac4bea91b` |
 | 儲存庫 | `chinchiang/DailySOCVitamin-next`(私有) |
 | 公開站台 | `https://chinchiang.github.io/DailySOCVitamin-next/` |
 
@@ -52,7 +52,7 @@
 
 | 指令 | 結果 |
 |---|---|
-| `python3 -B -m unittest discover -s tests` | `Ran 1360 tests in 23.408s`、`OK` |
+| `python3 -B -m unittest discover -s tests` | `Ran 1394 tests in 25.245s`、`OK` |
 | `node --test tests/frontend/*.test.js` | `# tests 154、# pass 154、# fail 0` |
 | `python3 tools/secret_scan.py` | `機密樣式掃描: ok` |
 | `python3 -B collector/public_gate.py` | 通過(結束碼 0) |
@@ -66,17 +66,15 @@
 - 儲存庫與 Pages:`{"delete_branch_on_merge":true,"private":true,"visibility":"private"}`;`{"build_type":"workflow","html_url":"https://chinchiang.github.io/DailySOCVitamin-next/","public":true}`;站台首頁 HTTP `200`。
 - 規則集:只有 `26299446`;`main` 的規則全部來自它;旁路 `pull_requests_only`;線上規則集與定義檔逐欄位相同。
 - Actions:`{"enabled":true,"allowed_actions":"all","sha_pinning_required":true}`;工作流程預設權限 `{"default_workflow_permissions":"read","can_approve_pull_request_reviews":true}`;Dependabot 安全性警示 `HTTP/2.0 204 No Content`;儲存庫機密只有 `["HEALTHCHECK_PING_URL"]`;未固定 SHA 的 `uses:` 行數 `0`。
-- 排程收集(2026-11-11 起,依事件與結論分組):`[{"k":"schedule success","n":10},{"k":"workflow_dispatch failure","n":1},{"k":"workflow_dispatch success","n":2}]`。唯一的失敗是 L1-10。
+- 排程收集(2026-11-11 起,依事件與結論分組):`[{"k":"schedule success","n":13},{"k":"workflow_dispatch failure","n":1},{"k":"workflow_dispatch success","n":2}]`。唯一的失敗是 L1-10。
 - 線上檔案:index.html 線上=main、app.js 線上=main、style.css 線上=main。
 - 線上 `latest.json`:
 
 ```
-generatedAt 2026-11-16T08:50:01+08:00 rulesVersion 2026-11-10a items 138
-corroboration 缺: 78 非 ≥1 整數: 78
-分布: {1: 31, 2: 29}
+generatedAt 2026-11-17T19:27:49+08:00 rulesVersion 2026-11-10a items 133
+corroboration 缺: 0 非 ≥1 整數: 0
+分布: {1: 109, 2: 24}
 ```
-
-  取證時的線上資料早於 #79 合併後的第一輪收集,所以仍有項目缺 `corroboration`;第 29 張的證據見 §4.4。
 
 ### 4.3 線上探針(`evidence/m1/probe.md`)
 
@@ -94,7 +92,7 @@ corroboration 缺: 78 非 ≥1 整數: 78
 
 ### 4.4 第 29、30 張的線上證據
 
-- **第 29 張**(每個項目都有 `corroboration`):**待取證**:#79 合併後第一輪排程(2026-11-16 19:23)收集完成後補上。
+- **第 29 張**(每個項目都有 `corroboration`):線上 `latest.json`(generatedAt `2026-11-17T19:27:49+08:00`,資料 PR #93,收集執行 `44074139242`,部署 `44074478111` success):items 133、corroboration 缺 0、非 ≥1 整數 0,分布 {1: 109, 2: 24}。#79 合併後的三輪排程(#91、#92、#93)皆成功。
 - **第 30 張**(卡片顯示確認證據):#82 合併後部署 `43798524674` 成功,線上 `index.html`、`app.js`、`style.css` 與 `main` 逐位元組相同(`evidence/m1/t30-live-sha256.txt`)。線上 `latest.json` 目前沒有帶確認的項目,所以下載線上檔案到暫時副本、在一筆 P1 注入兩筆確認與一筆撤回後截圖:`evidence/m1/t30-live-zh-p1.png`、`t30-live-en-p1.png`。畫面顯示類型標籤、「證據 1、證據 2」連結、臺北日期(沒帶時區的 `23:30` 顯示為當天,未被推到隔天)、登錄者有才顯示,以及「另有 1 筆確認已撤回」(決議 Q-B)。
 
 ## 5. 人工項目簽核(§13.11 第 3 點)
@@ -145,10 +143,10 @@ AC-G11、AC-P06 也是人工項目,但屬 M3 看門狗,本期延後,不簽核。
 | L1-07 | 資訊 | 第 27 張留在拉取請求說明的取捨:列印也隱藏「看全部 N 筆」;KEV 修補期限是純日期、不換算時區;`VIEWS` 的 `icon`/`iconKey`、`short`/`shortKey` 並存(變異驗證認定等價) | 知悉;M3 降級顯示時再檢視 | 知悉 |
 | L1-08 | 資訊 | Dependabot 安全性更新(自動開修補拉取請求)未開啟;決議 Q6 只要求警示 | 專案零相依,動作版本已由 `.github/dependabot.yml` 每週更新;維持不開 | 知悉 |
 | L1-09 | 資訊 | 部署失敗一次(2026-11-14 08:42,GitHub 產物 API 暫時找不到 `github-pages` 產物,上傳步驟其實成功);那輪 `heartbeat` 因此略過一次 | 屬平台暫時性錯誤;M3 看門狗以站台 `generatedAt` 判斷落後,能涵蓋這類情況 | M3 |
-| L1-10 | 資訊 | 2026-11-11 15:15 的手動收集 `42978127288` 失敗(資料 PR #60 的驗證結論未知);是第 24 張上線前的實測,已由 #61 修正,之後 10 次排程全部成功 | 無須處理 | — |
+| L1-10 | 資訊 | 2026-11-11 15:15 的手動收集 `42978127288` 失敗(資料 PR #60 的驗證結論未知);是第 24 張上線前的實測,已由 #61 修正,之後的排程全部成功(次數見 §4.2) | 無須處理 | — |
 | L1-11 | 已解決 | **舊庫**(`chinchiang/DailySOCVitamin`)排程收集自 2026-11-07 起連續失敗,舊站資料停在 2026-11-06;告警單 #146。原因是 `test_ci_batch6.EvaluationStatusTests.test_main_summary_never_shows_non_independent_month` 把「現在」固定在 2026-10-20 卻複製工作樹現有的 `evaluation/`,收集器 11/07 建立的 `2026-11.json` 被當成最新樣本;程式行為正確 | 舊庫 #163 只改測試(複製後刪除晚於 `now` 的樣本),2026-11-16 合併;手動觸發的收集 `43812059172` 的 `collect`、`deploy` 皆成功,提交 `9088198` 補上 11/07 以來的資料與 `2026-11.json`,舊站 `generatedAt` 更新為 2026-11-16 13:43,#146 自動關閉。剩 #156(11 月樣本待人工標註),不擋收集 | 已完成 |
 | L1-12 | 資訊 | 探針殘留:已關閉的拉取請求 #84、`refs/pull/84/head` 上含假權杖的提交 `a6c09f0` | 比照 M0 L-10;權杖是假的 | 擁有者接受 |
-| L1-13 | 資訊 | 對照方法的限制:附錄 A 的代號對應由測試名稱、docstring、註解找出,再由人判讀內容;沒有工具保證「每個代號都有測試」 | M2 起可考慮加一個測試,掃 SPEC 的代號表與 `tests/` 的代號標記,列出沒有對應者 | 擁有者決定 |
+| L1-13 | 已解決 | 對照方法的限制:附錄 A 的代號對應原由子代理一次性掃描、再由人判讀;沒有工具保證「每個代號都有測試」 | 新庫 #87(2026-11-16)加入 `tests/test_acceptance_coverage.py`:解析 §15.1 M1 列,M1 每個代號須在 `tests/` 找得到或列入豁免表(6 項,即附錄 A 的延後與人工項目),豁免表過期也會變紅。代號對應的**內容**是否真的驗證該代號,仍靠審查 | 已完成 |
 | L1-14 | 資訊 | §15.1 M3 的「Actions 用量實測」尚未做;M1 每天兩輪排程,每輪收集約 2.5 分鐘 | M3 實測 | M3 |
 
 ## 9. 進入 M2 的建議

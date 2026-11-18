@@ -2,9 +2,9 @@
 
 | 項目 | 內容 |
 |---|---|
-| 取證時間 | 2026-11-16 14:29:11(臺北時間,UTC+8) |
-| 本機 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
-| 遠端 `main` | `1e31b12bc0a527577d713839a50c17df2cf05094` |
+| 取證時間 | 2026-11-18 08:35:52(臺北時間,UTC+8) |
+| 本機 `main` | `d4ef2cb7677b38f7956e943381ee4edac4bea91b` |
+| 遠端 `main` | `d4ef2cb7677b38f7956e943381ee4edac4bea91b` |
 
 全部是唯讀查詢。會隨時間變動的狀態請用同一組指令重查。
 
@@ -85,32 +85,32 @@ $ grep -h 'uses:' .github/workflows/*.yml | grep -cvE '@[0-9a-f]{40}( |$)' || tr
 
 ```console
 $ gh run list -R chinchiang/DailySOCVitamin-next --workflow collect.yml --limit 200 --created '>=2026-11-11' --json event,conclusion --jq 'group_by(.event+" "+(.conclusion//"-"))|map({k:.[0].event+" "+(.[0].conclusion//"-"),n:length})'
-[{"k":"schedule success","n":10},{"k":"workflow_dispatch failure","n":1},{"k":"workflow_dispatch success","n":2}]
+[{"k":"schedule success","n":13},{"k":"workflow_dispatch failure","n":1},{"k":"workflow_dispatch success","n":2}]
 ```
 
 ```console
 $ gh run list -R chinchiang/DailySOCVitamin-next --workflow collect.yml --limit 4
+completed	success	Collect intel	Collect intel	main	schedule	44074139242	2m25s	2026-11-17T11:27:11Z
+completed	success	Collect intel	Collect intel	main	schedule	43990011578	2m41s	2026-11-17T00:44:09Z
+completed	success	Collect intel	Collect intel	main	schedule	43858461473	2m32s	2026-11-16T11:31:08Z
 completed	success	Collect intel	Collect intel	main	schedule	43782624051	2m23s	2026-11-16T00:49:18Z
-completed	success	Collect intel	Collect intel	main	schedule	43708985305	2m35s	2026-11-15T11:27:10Z
-completed	success	Collect intel	Collect intel	main	schedule	43659808259	2m28s	2026-11-15T00:45:59Z
-completed	success	Collect intel	Collect intel	main	schedule	43590123008	2m17s	2026-11-14T11:27:42Z
 ```
 
 ```console
 $ gh run list -R chinchiang/DailySOCVitamin-next --workflow deploy-pages.yml --limit 6
+completed	success	Deploy site to GitHub Pages	Deploy site to GitHub Pages	main	workflow_dispatch	44074478111	37s	2026-11-17T11:29:32Z
+completed	success	Deploy site to GitHub Pages	Deploy site to GitHub Pages	main	workflow_dispatch	43990373503	42s	2026-11-17T00:46:47Z
+completed	success	Deploy site to GitHub Pages	Deploy site to GitHub Pages	main	workflow_dispatch	43858811664	35s	2026-11-16T11:33:35Z
 completed	success	feat(frontend): 卡片顯示確認清單的證據(M1 第 30 張) (#82)	Deploy site to GitHub Pages	main	push	43798524674	29s	2026-11-16T03:29:53Z
 completed	success	feat(pipeline): 每個項目都輸出 corroboration(M1 第 29 張) (#79)	Deploy site to GitHub Pages	main	push	43787897031	34s	2026-11-16T01:43:20Z
 completed	success	Deploy site to GitHub Pages	Deploy site to GitHub Pages	main	workflow_dispatch	43782849285	37s	2026-11-16T00:51:38Z
-completed	success	Deploy site to GitHub Pages	Deploy site to GitHub Pages	main	workflow_dispatch	43709177171	33s	2026-11-15T11:29:42Z
-completed	success	feat(frontend): 中英雙語、手機底部導覽、列印與無障礙(M1 第 27 張) (#75)	Deploy site to GitHub Pages	main	push	43695326914	36s	2026-11-15T08:36:46Z
-completed	success	feat(frontend): 臺灣專區與暗網分頁、總覽分區磚(M1 第 26 張) (#74)	Deploy site to GitHub Pages	main	push	43681851221	35s	2026-11-15T05:37:05Z
 ```
 
 ```console
 $ gh pr list -R chinchiang/DailySOCVitamin-next --state merged --search 'head:intel/collect-' --limit 3 --json number,mergedAt,title --jq '.[]|"#\(.number) \(.mergedAt) \(.title)"'
-#80 2026-11-16T00:51:35Z chore(intel): 排程收集 2026-11-16 08:50 CST(UTC+8)
-#78 2026-11-15T11:29:39Z chore(intel): 排程收集 2026-11-15 19:28 CST(UTC+8)
-#70 2026-11-15T00:48:19Z chore(intel): 排程收集 2026-11-15 08:47 CST(UTC+8)
+#93 2026-11-17T11:29:29Z chore(intel): 排程收集 2026-11-17 19:28 CST(UTC+8)
+#92 2026-11-17T00:46:43Z chore(intel): 排程收集 2026-11-17 08:45 CST(UTC+8)
+#91 2026-11-16T11:33:32Z chore(intel): 排程收集 2026-11-16 19:32 CST(UTC+8)
 ```
 
 ## 5. 線上檔案(部署後核對)
@@ -131,9 +131,9 @@ print("generatedAt", d["generatedAt"], "rulesVersion", d.get("rulesVersion"), "i
 print("corroboration 缺:", sum(1 for v in c if v is None), "非 ≥1 整數:", sum(1 for v in c if not (type(v) is int and v>=1)))
 print("分布:", {v:c.count(v) for v in sorted(set(x for x in c if type(x) is int))})
 '
-generatedAt 2026-11-16T08:50:01+08:00 rulesVersion 2026-11-10a items 138
-corroboration 缺: 78 非 ≥1 整數: 78
-分布: {1: 31, 2: 29}
+generatedAt 2026-11-17T19:27:49+08:00 rulesVersion 2026-11-10a items 133
+corroboration 缺: 0 非 ≥1 整數: 0
+分布: {1: 109, 2: 24}
 ```
 
 ```console
@@ -145,7 +145,7 @@ data/latest.json 線上=main
 
 ```console
 $ python3 -B -m unittest discover -s tests 2>&1 | tail -3
-Ran 1360 tests in 23.408s
+Ran 1394 tests in 25.245s
 
 OK
 ```
