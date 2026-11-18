@@ -31,7 +31,7 @@ class BuildLatestContractTest(unittest.TestCase):
     """§5.3:頂層欄位齊全;屬 M2 的欄位存在、型別正確但內容為空。"""
 
     def test_top_level_fields_and_empty_m2_structures(self):
-        data = pipeline.build_latest(sc.Run(), [], NOW, WL)
+        data = pipeline.build_latest(sc.Run(), pipeline.rank_items([]), NOW, WL)
         self.assertEqual(list(data), [
             "schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCatalogTotal", "kpis", "trend",
             "prioCounts", "confCounts", "newCounts", "runsSummary", "items", "health", "nextRuns", "kpiWindowDays",
@@ -60,11 +60,20 @@ def judged(n, priority="P3", days_ago=0, matched=0, taiwan=False, darkweb=False,
             "matchedCompanies": [{"id": f"c{k}"} for k in range(matched)]}
 
 
-class BuildLatestOrderTest(unittest.TestCase):
-    """§7.1 第 16 步:先依日期新→舊,再依(優先序, −監控名單命中數, 臺灣相關優先)穩定排序。"""
+def darkweb_round():
+    """65 筆暗網(64 筆 P3、1 筆排序靠前的 P1)＋ 5 筆非暗網 P3:超過暗網上限 60 筆。"""
+    dark = [judged(100 + i, "P3", days_ago=i % 10, darkweb=True) for i in range(65)]
+    dark[64] = judged(164, "P1", days_ago=9, darkweb=True, matched=1)     # 排序靠前:必須保留
+    other = [judged(i, "P3", days_ago=20) for i in range(5)]
+    return dark + other
+
+
+class RankItemsTest(unittest.TestCase):
+    """§7.1 第 16 步:先依日期新→舊,再依(優先序, −監控名單命中數, 臺灣相關優先)穩定排序;
+    完整清單(`full`)保留每一筆,顯示清單(`shown`)才套暗網上限(INV-24、§5.3、§6.12)。"""
 
     def ids(self, items):
-        return [i["id"] for i in pipeline.build_latest(sc.Run(), items, NOW, WL)["items"]]
+        return [i["id"] for i in pipeline.rank_items(items).shown]
 
     def test_priority_then_matches_then_taiwan_then_newest(self):
         items = [judged(1, "P2", days_ago=0), judged(2, "P1", days_ago=3), judged(3, "P2", days_ago=1, matched=2),
@@ -72,23 +81,46 @@ class BuildLatestOrderTest(unittest.TestCase):
                  judged(6, "P2", days_ago=4, taiwan=True), judged(7, "P0", days_ago=9)]
         self.assertEqual(self.ids(items), ["id7", "id2", "id3", "id4", "id6", "id5", "id1"])
 
-    def test_counts_by_priority_and_confidence(self):
-        data = pipeline.build_latest(sc.Run(), [judged(1, "P1", confidence="confirmed"), judged(2, "P3"),
-                                                judged(3, "P3", confidence="unverified")], NOW, WL)
-        self.assertEqual(data["prioCounts"], {"P0": 0, "P1": 1, "P2": 0, "P3": 2})
-        self.assertEqual(data["confCounts"], {"confirmed": 1, "credible": 1, "unverified": 1})
-
-    def test_darkweb_items_are_capped_at_sixty_in_sorted_order(self):          # §5.3、§6.12
-        dark = [judged(100 + i, "P3", days_ago=i % 10, darkweb=True) for i in range(65)]
-        dark[64] = judged(164, "P1", days_ago=9, darkweb=True, matched=1)     # 排序靠前:必須保留
-        other = [judged(i, "P3", days_ago=20) for i in range(5)]
-        ids = self.ids(dark + other)
+    def test_darkweb_items_are_capped_at_sixty_in_sorted_order(self):
+        ids = self.ids(darkweb_round())
         self.assertEqual(len(ids), 65)
         self.assertIn("id164", ids)
         kept_dark = [i for i in ids if i.startswith("id1") and len(i) == 5]
         self.assertEqual(len(kept_dark), 60)
         self.assertEqual(ids[:1], ["id164"])
         self.assertTrue(all(f"id{i}" in ids for i in range(5)))              # 非暗網不受上限影響
+
+    def test_the_full_list_keeps_every_darkweb_item_and_the_shown_list_is_its_subsequence(self):   # M2 第 01 張
+        ranked = pipeline.rank_items(darkweb_round())
+        full, shown = [i["id"] for i in ranked.full], [i["id"] for i in ranked.shown]
+        self.assertEqual(len(full), 70)
+        self.assertEqual(sum(1 for i in ranked.full if "darkweb" in i["tags"]), 65)
+        self.assertEqual(sum(1 for i in ranked.shown if "darkweb" in i["tags"]), 60)
+        rest = iter(full)
+        self.assertTrue(all(i in rest for i in shown), "shown 依序是 full 的子序列")
+        self.assertEqual(full[:1], ["id164"], "full 也是排序後的清單")
+
+
+class BuildLatestCountsTest(unittest.TestCase):
+    """`latest.json` 的項目與計數都取顯示清單(暗網上限之後),兩者才對得上。"""
+
+    def build(self, items):
+        return pipeline.build_latest(sc.Run(), pipeline.rank_items(items), NOW, WL)
+
+    def test_counts_by_priority_and_confidence(self):
+        data = self.build([judged(1, "P1", confidence="confirmed"), judged(2, "P3"),
+                           judged(3, "P3", confidence="unverified")])
+        self.assertEqual(data["prioCounts"], {"P0": 0, "P1": 1, "P2": 0, "P3": 2})
+        self.assertEqual(data["confCounts"], {"confirmed": 1, "credible": 1, "unverified": 1})
+
+    def test_counts_follow_the_shown_list_not_the_full_one(self):         # M2 第 01 張、INV-24
+        ranked = pipeline.rank_items(darkweb_round())
+        self.assertEqual((len(ranked.full), len(ranked.shown)), (70, 65), "前提:暗網上限確實截掉了 5 筆")
+        data = pipeline.build_latest(sc.Run(), ranked, NOW, WL)
+        # 顯示清單:暗網 60 筆(P1 那筆排最前,其餘 59 筆 P3)+ 非暗網 5 筆 P3;完整清單則有 69 筆 P3
+        self.assertEqual(data["prioCounts"], {"P0": 0, "P1": 1, "P2": 0, "P3": 64})
+        self.assertEqual(data["confCounts"]["credible"], 65)
+        self.assertEqual(len(data["items"]), 65)
 
 
 
@@ -137,21 +169,42 @@ class ReadPreviousTest(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
             return pipeline.read_previous(path)
 
+    def assert_empty(self, previous):
+        self.assertEqual((previous.items, previous.by_id, previous.generated_at), ([], {}, None))
+
     def test_missing_file_is_a_first_round(self):
-        self.assertEqual(self.read(), ([], []))
+        previous, warnings = self.read()
+        self.assert_empty(previous)
+        self.assertEqual(warnings, [])
 
     def test_corrupt_or_wrong_shape_is_empty_with_a_warning(self):
         for text in ("{not json", "[]", '{"items": {}}', '"x"', "", "{}"):
             with self.subTest(text=text):
-                items, warnings = self.read(text)
-                self.assertEqual(items, [])
+                previous, warnings = self.read(text)
+                self.assert_empty(previous)
                 self.assertEqual(len(warnings), 1)
                 self.assertIn("上一輪 latest.json", warnings[0])
 
-    def test_only_dict_items_with_a_string_id_are_kept(self):
+    def test_only_dict_items_with_a_string_id_are_kept_and_indexed(self):
         good = {"id": "a", "date": "2026-11-01T00:00:00+00:00"}
-        items, warnings = self.read(json.dumps({"items": [good, "x", 3, {"id": 5}, {"date": "d"}, None]}))
-        self.assertEqual((items, warnings), ([good], []))
+        previous, warnings = self.read(json.dumps({"items": [good, "x", 3, {"id": 5}, {"date": "d"}, None]}))
+        self.assertEqual((previous.items, previous.by_id, warnings), ([good], {"a": good}, []))
+
+    def test_generated_at_is_kept_only_when_it_is_a_string(self):          # M2 第 01 張
+        previous, _ = self.read(json.dumps({"generatedAt": "2026-11-18T08:45:00+08:00", "items": []}))
+        self.assertEqual(previous.generated_at, "2026-11-18T08:45:00+08:00")
+        for value in (5, None, ["2026-11-18"]):
+            with self.subTest(value=value):
+                previous, warnings = self.read(json.dumps({"generatedAt": value, "items": []}))
+                self.assertIsNone(previous.generated_at)
+                self.assertEqual(warnings, [])
+        self.assertIsNone(self.read('{"items": []}')[0].generated_at)
+
+    def test_duplicate_ids_index_the_first_one(self):                     # 提交資料契約已擋重複 id;容錯時取第一筆
+        first, second = {"id": "a", "date": "2026-11-01T00:00:00+00:00"}, {"id": "a", "date": "2026-11-02T00:00:00+00:00"}
+        previous, _ = self.read(json.dumps({"items": [first, second]}))
+        self.assertEqual(previous.items, [first, second])
+        self.assertEqual(previous.by_id, {"a": first})
 
 
 class PrepareItemsTest(unittest.TestCase):
@@ -159,7 +212,7 @@ class PrepareItemsTest(unittest.TestCase):
 
     def test_source_tags_are_a_copy_of_the_collected_tags(self):
         item = {"id": "a", "date": NOW.isoformat(), "dateInferred": False, "tags": ["taiwan", "vuln"]}
-        out = pipeline.prepare_items([item], [])
+        out = pipeline.prepare_items([item], {})
         self.assertEqual(out[0]["sourceTags"], ["taiwan", "vuln"])
         out[0]["tags"].append("ot")
         self.assertEqual((out[0]["sourceTags"], item["tags"]), (["taiwan", "vuln"], ["taiwan", "vuln"]))
@@ -167,25 +220,25 @@ class PrepareItemsTest(unittest.TestCase):
     def test_undated_item_takes_the_earliest_known_date_from_last_round(self):
         earlier = "2026-11-03T08:00:00+00:00"
         item = {"id": "a", "date": NOW.isoformat(), "dateInferred": True, "tags": []}
-        out = pipeline.prepare_items([item], [{"id": "a", "date": earlier, "dateInferred": True}])
+        out = pipeline.prepare_items([item], {"a": {"id": "a", "date": earlier, "dateInferred": True}})
         self.assertEqual((out[0]["date"], out[0]["dateInferred"]), (earlier, True))
 
     def test_dated_items_and_unknown_or_later_previous_dates_are_left_alone(self):
         dated = {"id": "a", "date": NOW.isoformat(), "dateInferred": False, "tags": []}
         undated = {"id": "b", "date": NOW.isoformat(), "dateInferred": True, "tags": []}
-        previous = [{"id": "a", "date": "2026-11-01T00:00:00+00:00"},
-                    {"id": "b", "date": "not a date"}, {"id": "c", "date": "2026-11-01T00:00:00+00:00"}]
+        previous = {"a": {"id": "a", "date": "2026-11-01T00:00:00+00:00"},
+                    "b": {"id": "b", "date": "not a date"}, "c": {"id": "c", "date": "2026-11-01T00:00:00+00:00"}}
         out = pipeline.prepare_items([dated, undated], previous)
         self.assertEqual([(i["date"], i["dateInferred"]) for i in out],
                          [(NOW.isoformat(), False), (NOW.isoformat(), True)])
-        later = [{"id": "b", "date": (NOW + timedelta(hours=1)).isoformat()}]
+        later = {"b": {"id": "b", "date": (NOW + timedelta(hours=1)).isoformat()}}
         self.assertEqual(pipeline.prepare_items([undated], later)[0]["date"], NOW.isoformat())
 
     def test_items_without_corroboration_default_to_one_and_existing_counts_are_kept(self):   # 第 29 張、§5.2
         base = {"date": NOW.isoformat(), "dateInferred": False, "tags": []}
         items = [{**base, "id": "kev"}, {**base, "id": "dark1", "corroboration": 1},
                  {**base, "id": "dark2", "corroboration": 2}]
-        out = pipeline.prepare_items(items, [])
+        out = pipeline.prepare_items(items, {})
         self.assertEqual([(i["id"], i["corroboration"]) for i in out], [("kev", 1), ("dark1", 1), ("dark2", 2)])
         self.assertNotIn("corroboration", items[0])                       # 不改呼叫端的原物件
 

@@ -57,14 +57,31 @@ def cap_darkweb(ordered, limit=DARKWEB_LIMIT):
     return out
 
 
+@dataclass(frozen=True)
+class Ranked:
+    """排序後的判定清單。`full` 保留每一筆(封存、歷史、KPI、升降級用);`shown` 是 `full` 套暗網上限後的
+    顯示清單(`latest.json` 用),依序是 `full` 的子序列(INV-24:暗網上限只作用於顯示清單)。"""
+    full: list
+    shown: list
+
+
+def rank_items(judged):
+    """§7.1 第 16 步:排序一次,同時給出完整清單與顯示清單。"""
+    full = order_items(judged)
+    return Ranked(full, cap_darkweb(full))
+
+
 def _kpi_keys(watchlist):
     return ["ransomLeak", "unverified"] + [g["kpiKey"] for g in watchlist.meta]
 
 
-def build_latest(run, items, now, watchlist):
-    """組成 `latest.json` 的內容(尚未遮蔽;遮蔽在寫檔出口)。`items` 是判定後的項目。"""
+def build_latest(run, ranked, now, watchlist):
+    """組成 `latest.json` 的內容(尚未遮蔽;遮蔽在寫檔出口)。`ranked` 是 `rank_items()` 的結果。
+
+    只用顯示清單 `ranked.shown`:`items` 與 `prioCounts`、`confCounts` 都以它為基準(暗網上限之後),
+    計數才與畫面上的卡片對得上(INV-24)。完整清單 `ranked.full` 留給封存、歷史、KPI 與升降級。"""
     kpi_keys = _kpi_keys(watchlist)
-    items = cap_darkweb(order_items(items))
+    items = ranked.shown
     kev = run.health.get("cisa_kev")
     return {
         "schemaVersion": SCHEMA_VERSION,
@@ -109,44 +126,59 @@ def build_run_status(run, stale, generated_at, extra_warnings=()):
 
 # ── 上一輪與前處理 ────────────────────────────────────────────────────────
 
-def read_previous(path):
-    """上一輪 `latest.json` 的項目。缺檔視為第一輪;損毀或型別錯亂視為空並回一條警示(不中止整輪)。
+@dataclass(frozen=True)
+class Previous:
+    """上一輪 `latest.json` 讀回的結果。`items` 依原順序;`by_id` 同一 id 取第一筆(提交資料契約已擋重複 id);
+    `generated_at` 是原檔的 `generatedAt` 字串,缺漏或不是字串時為 None。"""
+    items: list = field(default_factory=list)
+    by_id: dict = field(default_factory=dict)
+    generated_at: str | None = None
 
-    回傳 `(項目清單, 警示清單)`;只留帶字串 `id` 的物件項目(§5.2 型別容錯)。"""
+
+def read_previous(path):
+    """上一輪 `latest.json`。缺檔視為第一輪;損毀或型別錯亂視為空並回一條警示(不中止整輪)。
+
+    回傳 `(Previous, 警示清單)`;只留帶字串 `id` 的物件項目(§5.2 型別容錯)。"""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
-        return [], []
+        return Previous(), []
     try:
         data = json.loads(text)
         items = data["items"]
         if not isinstance(items, list):
             raise TypeError("items 不是清單")
     except (ValueError, TypeError, KeyError) as exc:
-        return [], [f"上一輪 latest.json 無法讀取({type(exc).__name__}),本輪不沿用上一輪資料"]
-    return [i for i in items if isinstance(i, dict) and isinstance(i.get("id"), str)], []
+        return Previous(), [f"上一輪 latest.json 無法讀取({type(exc).__name__}),本輪不沿用上一輪資料"]
+    kept = [i for i in items if isinstance(i, dict) and isinstance(i.get("id"), str)]
+    by_id = {}
+    for item in kept:
+        by_id.setdefault(item["id"], item)
+    generated_at = data.get("generatedAt")
+    return Previous(kept, by_id, generated_at if isinstance(generated_at, str) else None), []
 
 
 def _parsed(value):
     return dates.parse_date(value, now=_FAR_FUTURE) if isinstance(value, str) else None
 
 
-def prepare_items(items, previous):
+def prepare_items(items, previous_by_id):
     """記錄 `sourceTags`(來源預設標籤的副本);沒有 `corroboration` 的項目補 1(單一來源,§5.2),已有值(如暗網
-    交叉比對的 1 或 2)不覆寫;無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。"""
-    known = {}                                   # 上一輪 latest.json 的 id 不重複
-    for prev in previous:
-        d = _parsed(prev.get("date"))
-        if d is not None:
-            known[prev["id"]] = (d, prev["date"])
+    交叉比對的 1 或 2)不覆寫;無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。
+
+    `previous_by_id` 是 `Previous.by_id`(上一輪依 id 建的索引)。上一輪有重複 id 時取第一筆,第一筆的日期無效就不回填;
+    M1 版本取的是「最後一筆有效日期」。這是有意的語意變更(M2 第 01 張),只在重複 id 時才有差別,
+    而提交資料契約已擋下重複 id。"""
     out = []
     for item in items:
         tags = item.get("tags") or []
         it = {"corroboration": 1, **item, "tags": list(tags), "sourceTags": tags}
-        if it.get("dateInferred") and it["id"] in known:
+        prev = previous_by_id.get(it["id"]) if it.get("dateInferred") else None
+        known_date = _parsed(prev.get("date")) if prev else None
+        if known_date is not None:
             current = _parsed(it.get("date"))
-            if current is None or known[it["id"]][0] < current:
-                it["date"] = known[it["id"]][1]
+            if current is None or known_date < current:
+                it["date"] = prev["date"]
         out.append(it)
     return out
 
@@ -210,13 +242,13 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, fetch, now))
     live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, fetch, now))
     look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, fetch, now))
-    items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous))
+    items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, fetch, now, watchlist))
     for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
         run.record_health(key, tier, zh, en, "unconfigured", error=UNCONFIGURED_ERROR)
 
-    items = prepare_items(items, previous)                                # 第 9、10 步
+    items = prepare_items(items, previous.by_id)                          # 第 9、10 步
     ctx = judgment.JudgmentContext(watchlist, ledger)                     # 第 11 步:只建立一次
     book = confirmations.ConfirmationBook(confirmation_set, ctx)
     status = {k: h.status for k, h in run.health.items()}
@@ -228,7 +260,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, watchlist
 
     state = _read_state(root / FRESHNESS)
     stale = sc.update_stale(state, list(run.health.values()), now)
-    latest = build_latest(run, judged, now, watchlist)                    # 第 16 步(排序在內)
+    ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
+    latest = build_latest(run, ranked, now, watchlist)
     report = write(root / LATEST, latest)                                 # 第 19 步
     dropped = screened.dropped + report.dropped
     if dropped:
