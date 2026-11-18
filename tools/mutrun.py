@@ -25,7 +25,8 @@
     注意自己這個指令的命令列若含 `mutrun.py` 字樣,也會被比對到,那不是殘留。
   - 正常結束與 Ctrl-C 會還原被變異檔;`kill -9` 不會。跑完用 `git status` 確認只剩你預期的改動。
 
-副作用:每次執行前會清掉 `__pycache__`,並把 `docs/data/latest.json` 還原成啟動時的內容、刪除 `docs/` 下未追蹤的檔案
+副作用:執行測試的子程序把 `tests/` 放在 `PYTHONPATH` 最前面(比照 `unittest discover -s tests`,原有值接在後面),
+所以 `tests/` 裡與其他模組同名者會先被匯入。每次執行前會清掉 `__pycache__`,並把 `docs/data/latest.json` 還原成啟動時的內容、刪除 `docs/` 下未追蹤的檔案
 (測試可能會重產它們)。備份放在系統暫存目錄,重開機後消失,無妨。
 """
 import atexit

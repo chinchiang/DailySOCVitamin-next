@@ -58,10 +58,11 @@ class MutrunImportPathTest(unittest.TestCase):
         self.assertEqual((self.repo / "tests" / "helper.py").read_text(encoding="utf-8"), "def f():\n    return 2\n",
                          "跑完要還原被變異檔")
 
-    def test_an_existing_pythonpath_is_kept(self):
+    def test_an_existing_pythonpath_is_kept_behind_tests(self):
         extra = Path(self.tmp.name) / "extra"
         extra.mkdir()
         (extra / "extra_mod.py").write_text("G = 5\n", encoding="utf-8")
+        (extra / "helper.py").write_text("def f():\n    return 99\n", encoding="utf-8")   # 同名:tests/ 不在前面就會匯入到這份
         self.write_test("from extra_mod import G\n", "    def test_g(self):\n        self.assertEqual(G, 5)\n")
         r = self.mutrun(pythonpath=str(extra))
         self.assertEqual(r.returncode, 0, r.stderr)
