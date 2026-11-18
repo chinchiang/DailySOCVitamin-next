@@ -53,6 +53,8 @@ CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記�
 _SEG = r"[\w-][\w.-]*"
 _MONTH = r"\d{4}-(?:0[1-9]|1[0-2])"
 _DAY = _MONTH + r"-(?:0[1-9]|[12]\d|3[01])"
+# 月份、日期的檔名樣式;寫檔出口的保留天數刪檔(write_gate.remove_public_file)共用同一組,樣式只有一個來源
+MONTH_PATTERN, DAY_PATTERN = _MONTH, _DAY
 ALLOWED_PATHS = [re.compile(p) for p in (
     r"index\.html", r"style\.css", r"app\.js",
     rf"assets(?:/{_SEG})+",
