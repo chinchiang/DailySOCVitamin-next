@@ -61,9 +61,14 @@ def clean():
         os.remove(f)
 
 
+# 比照 `unittest discover -s tests`:把 tests/ 放進匯入路徑,測試檔才能用裸名稱匯入同目錄的模組;原有的 PYTHONPATH 接在後面
+TEST_ENV = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in ("tests", os.environ.get("PYTHONPATH")) if p)}
+
+
 def run():
     clean()
-    return subprocess.run([sys.executable, "-B", "-m", "unittest", *mods], capture_output=True, text=True).returncode
+    return subprocess.run([sys.executable, "-B", "-m", "unittest", *mods], capture_output=True, text=True,
+                          env=TEST_ENV).returncode
 
 
 open(target, "w", encoding="utf-8").write(orig)
