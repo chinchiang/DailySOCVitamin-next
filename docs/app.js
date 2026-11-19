@@ -63,10 +63,22 @@
       kit.tile('conf-unverified', s.confUnverified, conf.unverified) + kit.tile('new', s.newThisRound, fresh.total) +
       kit.tile('ok', s.statusOk, kit.countStatus(health, 'ok')) + kit.tile('err', s.statusError, kit.countStatus(health, 'error')) +
       kit.tile('unc', s.statusUnconfigured, kit.countStatus(health, 'unconfigured')) +
-      '</ul></section>' + zoneTiles(kit, data) + '<section class="latest"><h2>' + s.latestTitle + '</h2>' +
+      '</ul></section>' + kpiTiles(kit, data) + zoneTiles(kit, data) + '<section class="latest"><h2>' + s.latestTitle + '</h2>' +
       (high.length ? high.slice(0, OVERVIEW_TOP).map(kit.renderCard).join('') +
         '<a class="more" href="#p1">' + fmt(s.moreAll, { n: high.length }) + '</a>' : '<p class="empty">' + s.emptyHigh + '</p>') +
       '</section>';
+  }
+
+  // KPI 磚(§6.8、§5.8;M2 第 07 張):勒索外洩、未核實宣稱,加上名單各群組。群組名稱與鍵一律讀 watchlistMeta(不寫死),
+  // 值只認數字(tile 對非數字顯示 —;原型鏈上的鍵取到的是函式或物件,也會顯示 —);class 固定,不取自資料
+  function kpiTiles(kit, data) {
+    var s = kit.s, kpis = kit.obj(data.kpis);
+    var groups = kit.list(data.watchlistMeta).map(kit.obj).filter(function (g) { return typeof g.kpiKey === 'string'; });
+    var title = typeof data.kpiWindowDays === 'number' ? fmt(s.kpiTitle, { n: data.kpiWindowDays }) : s.kpiTitleBare;
+    return '<section class="kpis"><h2>' + title + '</h2><ul class="tiles">' +
+      kit.tile('kpi', s.kpiRansomLeak, kpis.ransomLeak) + kit.tile('kpi', s.kpiUnverified, kpis.unverified) +
+      groups.map(function (g) { return kit.tile('kpi', kit.e(pickByLang(kit.lang, g.en, g.zh, g.kpiKey)), kpis[g.kpiKey]); }).join('') +
+      '</ul></section>';
   }
 
   // 分區磚(第 26 張決議 7):臺灣專區筆數、暗網「相關/全部」筆數,點了切到該分頁
@@ -312,6 +324,10 @@
       newThisRound: '本輪新增',
       trendUp: '升級',
       trendDown: '降級',
+      kpiTitle: '近 {n} 天事件',
+      kpiTitleBare: '近期事件',
+      kpiRansomLeak: '勒索/外洩',
+      kpiUnverified: '未核實宣稱',
       newBadge: 'NEW 新增',
       statusOk: '正常',
       statusError: '失敗',
@@ -409,6 +425,10 @@
       newThisRound: 'New this run',
       trendUp: 'Escalated',
       trendDown: 'De-escalated',
+      kpiTitle: 'Incidents, last {n} days',
+      kpiTitleBare: 'Recent incidents',
+      kpiRansomLeak: 'Ransomware / leak',
+      kpiUnverified: 'Unverified claims',
       newBadge: 'NEW',
       statusOk: 'OK',
       statusError: 'Error',
