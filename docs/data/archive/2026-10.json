@@ -62,7 +62,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "29c016c776ea8525": {
       "corroboration": 1,
@@ -126,7 +134,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "1c9b22a744641a9a": {
       "corroboration": 1,
@@ -190,7 +206,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "5f5c3c2bf3b68531": {
       "corroboration": 1,
@@ -254,7 +278,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "b4d6d15bc4a70998": {
       "corroboration": 1,
@@ -318,7 +350,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "cf8a7753c556b7b1": {
       "corroboration": 1,
@@ -382,7 +422,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "a0b50cccad17b85b": {
       "corroboration": 1,
@@ -446,7 +494,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "e9d831ec87f837da": {
       "corroboration": 1,
@@ -510,7 +566,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "9e9a4fcac86d7c02": {
       "corroboration": 1,
@@ -574,7 +638,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "b4c0828f56620308": {
       "corroboration": 1,
@@ -638,7 +710,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "a640cf841aa28756": {
       "corroboration": 1,
@@ -702,7 +782,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "9499ef61749b2fe1": {
       "corroboration": 1,
@@ -766,7 +854,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "e5f64bd411c6f912": {
       "corroboration": 1,
@@ -830,7 +926,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "4ccf9d92dce98286": {
       "corroboration": 1,
@@ -894,7 +998,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "a6ce46012ee4a3ae": {
       "corroboration": 1,
@@ -958,7 +1070,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "634af53c564dd612": {
       "corroboration": 1,
@@ -1022,7 +1142,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "a4c050dac7ac3ef3": {
       "corroboration": 1,
@@ -1086,7 +1214,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "813975ae736fab5a": {
       "corroboration": 1,
@@ -1151,7 +1287,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "c94a70c72900a116": {
       "corroboration": 1,
@@ -1215,7 +1359,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "f0da3fe5c90c7bf6": {
       "corroboration": 1,
@@ -1279,7 +1431,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "b3eafc97867b3247": {
       "corroboration": 1,
@@ -1343,7 +1503,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "8a33266fa050a892": {
       "corroboration": 1,
@@ -1407,7 +1575,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "661028e5c5b25c75": {
       "corroboration": 1,
@@ -1471,7 +1647,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "c75e1c7c4e6c3c35": {
       "corroboration": 1,
@@ -1535,7 +1719,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "ebb3439bda7dae8d": {
       "corroboration": 1,
@@ -1599,7 +1791,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "8bf81651a2d1c51e": {
       "corroboration": 1,
@@ -1663,7 +1863,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "1211f6b30526e604": {
       "corroboration": 1,
@@ -1728,7 +1936,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "7e77e89d18747cbe": {
       "corroboration": 1,
@@ -1792,7 +2008,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "6c3a8cd7a9e4daa5": {
       "corroboration": 1,
@@ -1856,7 +2080,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "d30ac2c413d4fe64": {
       "corroboration": 1,
@@ -1920,7 +2152,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "13ce69cc17f67dde": {
       "corroboration": 1,
@@ -1984,7 +2224,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "31a2f6f00edaaba8": {
       "corroboration": 1,
@@ -2048,7 +2296,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "dbeda59addd26587": {
       "corroboration": 1,
@@ -2112,7 +2368,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "50220b69d8e7c9ca": {
       "corroboration": 1,
@@ -2176,7 +2440,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "3f15cc09fdd8013d": {
       "corroboration": 1,
@@ -2240,7 +2512,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     },
     "a620eeace452abb7": {
       "corroboration": 1,
@@ -2304,7 +2584,15 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-11-19T08:45:07+08:00"
+      "lastSeen": "2026-11-19T13:48:28+08:00",
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P1",
+        "toPriority": "P1",
+        "fromConfidence": "confirmed",
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-19T13:48:28+08:00"
+      }
     }
   }
 }
