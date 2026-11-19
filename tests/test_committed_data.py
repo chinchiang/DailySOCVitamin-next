@@ -6,6 +6,7 @@
 寫出的檔案呼叫,確保兩邊用的是同一份契約。排序與各欄位的判定細節由 test_pipeline 與判定層測試負責。
 """
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from collector import cisa_kev, dates, pipeline, public_gate, rules_table, source_contract  # noqa: E402
 from collector.ids import make_id  # noqa: E402
+from collector.watchlist import Watchlist  # noqa: E402
 
 DATA = ROOT / "docs" / "data"
 PRIORITIES = ("P0", "P1", "P2", "P3")
@@ -101,6 +103,11 @@ def contract_violations(latest, latest_text, run_status=None):
     counts = {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES}
     if latest["prioCounts"] != counts:
         v.append(f"prioCounts {latest['prioCounts']} 與項目實際筆數 {counts} 不符")
+    if "kpis" in latest:                                               # §5.3、§6.8(M2 第 07 張)
+        keys = {"ransomLeak", "unverified"} | {m.get("kpiKey") for m in latest.get("watchlistMeta") or []}
+        kpis = latest["kpis"]
+        if not isinstance(kpis, dict) or set(kpis) != keys or not all(type(n) is int and n >= 0 for n in kpis.values()):
+            v.append(f"kpis 必須是 {sorted(keys)} 各一個 ≥0 的整數,實際 {kpis!r}")
     fresh = [i for i in items if i.get("isNew") is True]
     new_counts = {"P0": sum(1 for i in fresh if i.get("priority") == "P0"),
                   "P1": sum(1 for i in fresh if i.get("priority") == "P1"), "total": len(fresh)}
@@ -214,6 +221,35 @@ def _is_time(value):
     return True
 
 
+EVENT_FIELDS = {"date", "kinds", "title", "priority", "companies"}                 # §5.7;`group` 只在未核實宣稱
+EVENT_TITLE_LIMIT = 120                                                            # §5.7「前 120 字」
+
+
+def _event_problems(event):
+    """§5.7 的事件紀錄形狀;類別必須是 `ransomLeak`、`unverified` 或名單群組的 `kpiKey`。"""
+    if not isinstance(event, dict):
+        return ["不是物件"]
+    claim = event.get("kinds") == ["unverified"]
+    want = EVENT_FIELDS | ({"group"} if claim else set())
+    if set(event) != want:
+        return [f"欄位必須是 {sorted(want)}"]
+    keys = {"ransomLeak", "unverified"} | {g["kpiKey"] for g in Watchlist.load().meta}
+    p = []
+    if not isinstance(event["date"], str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", event["date"]):
+        p.append("date 必須是 YYYY-MM-DD")
+    if not isinstance(event["kinds"], list) or not event["kinds"] or not set(event["kinds"]) <= keys:
+        p.append(f"kinds 必須是 {sorted(keys)} 的非空子集")
+    if not isinstance(event["title"], str) or len(event["title"]) > EVENT_TITLE_LIMIT:
+        p.append(f"title 必須是至多 {EVENT_TITLE_LIMIT} 字的字串")
+    if event["priority"] not in PRIORITIES:
+        p.append("priority 不是 P0～P3")
+    if not isinstance(event["companies"], list) or not all(isinstance(c, str) for c in event["companies"]):
+        p.append("companies 必須是字串清單")
+    if claim and not isinstance(event["group"], str):
+        p.append("group 必須是字串")
+    return p
+
+
 def history_violations(docs, latest=None):
     """`docs/data/history.json` → 違反契約之處的清單;空清單代表通過。還沒有歷史檔時通過(M2 第 04 張之前)。
 
@@ -248,6 +284,8 @@ def history_violations(docs, latest=None):
             v.append(f"歷史檔 runs[{n}] 的 ts 必須是 ISO 8601 時間字串")
     if not isinstance(hist.get("events"), dict):
         v.append("歷史檔的 events 必須是物件")
+    else:
+        v += [f"歷史檔 events[{k}]:{p}" for k, e in hist["events"].items() for p in _event_problems(e)]
     for key in ("sourceLastKept", "sourceFirstSeen"):
         times = hist.get(key)
         if not isinstance(times, dict) or not all(isinstance(k, str) and _is_time(t) for k, t in times.items()):
@@ -368,6 +406,13 @@ class ContractCatchesViolationsTest(unittest.TestCase):
                 self.assertEqual(len(found), 1, found)            # 恰好抓到這一項,不是碰巧被別的檢查抓到
                 self.assertIn(expect, found[0])
 
+    def test_kpis_must_be_the_kpi_keys_with_non_negative_integers(self):   # §5.3、§6.8;M2 第 07 張
+        for label, damage in [("少一個鍵", lambda k: k.pop("ems")), ("多一個鍵", lambda k: k.__setitem__("x", 0)),
+                              ("負數", lambda k: k.__setitem__("big5", -1)), ("布林", lambda k: k.__setitem__("big5", True)),
+                              ("字串", lambda k: k.__setitem__("big5", "1"))]:
+            with self.subTest(label):
+                d = self.fresh(); damage(d["kpis"]); self.caught(d, "kpis")
+
     def test_without_new_items_new_counts_must_be_zero(self):   # 合併後、第一份資料 PR 之前的 main
         d = self.fresh(); d["newCounts"] = {"P0": 0, "P1": 1, "total": 1}; self.caught(d, "newCounts")
 
@@ -446,6 +491,38 @@ class HistoryContractCatchesViolationsTest(unittest.TestCase):
     GOOD = {"schemaVersion": 1, "runs": [RUN], "events": {},
             "sourceLastKept": {"cisa_kev": "2026-11-18T11:23:00+00:00"},
             "sourceFirstSeen": {"cisa_kev": "2026-11-11T07:38:01.742391+00:00"}}
+    EVENT = {"date": "2026-11-17", "kinds": ["big5", "ransomLeak"], "title": "廣達遭勒索", "priority": "P0",
+             "companies": ["quanta"]}
+    CLAIM = {"date": "2026-11-17", "kinds": ["unverified"], "title": "宣稱", "priority": "P1", "companies": ["quanta"],
+             "group": "qilin"}
+    BAD_EVENTS = {                                                       # 名稱 → (改壞的事件, 應抓到的那一條)
+        "不是物件": ("x", "不是物件"),
+        "缺 priority": ({k: v for k, v in EVENT.items() if k != "priority"}, "欄位必須是"),
+        "多一個鍵": ({**EVENT, "sourceKey": "x"}, "欄位必須是"),
+        "遭駭事件帶 group": ({**EVENT, "group": "qilin"}, "欄位必須是"),
+        "宣稱缺 group": ({k: v for k, v in CLAIM.items() if k != "group"}, "欄位必須是"),
+        "日期帶時間": ({**EVENT, "date": "2026-11-17T08:00:00+08:00"}, "date 必須是"),
+        "日期不是字串": ({**EVENT, "date": 20261117}, "date 必須是"),
+        "kinds 空": ({**EVENT, "kinds": []}, "kinds 必須是"),
+        "kinds 有未知鍵": ({**EVENT, "kinds": ["big6"]}, "kinds 必須是"),
+        "kinds 不是清單": ({**EVENT, "kinds": "big5"}, "kinds 必須是"),
+        "標題超過 120 字": ({**EVENT, "title": "x" * 121}, "title 必須是"),
+        "標題不是字串": ({**EVENT, "title": 5}, "title 必須是"),
+        "未知優先序": ({**EVENT, "priority": "P9"}, "priority 不是"),
+        "companies 不是字串清單": ({**EVENT, "companies": [1]}, "companies 必須是"),
+        "companies 不是清單": ({**EVENT, "companies": "quanta"}, "companies 必須是"),
+        "group 不是字串": ({**CLAIM, "group": None}, "group 必須是"),
+    }
+
+    def test_each_damaged_event_is_caught_by_exactly_its_own_check(self):   # §5.7;M2 第 07 張
+        for name, (event, expect) in self.BAD_EVENTS.items():
+            with self.subTest(damage=name):
+                found = self.found({**self.GOOD, "events": {"ok": self.EVENT, "e1": event}})
+                self.assertEqual(len(found), 1, found)
+                self.assertTrue(found[0].startswith("歷史檔 events[e1]:") and expect in found[0], found)
+
+    def test_good_events_pass(self):
+        self.assertEqual(self.found({**self.GOOD, "events": {"e1": self.EVENT, "c1": self.CLAIM}}), [])
 
     def setUp(self):
         self.docs = Path(tempfile.mkdtemp()) / "docs"

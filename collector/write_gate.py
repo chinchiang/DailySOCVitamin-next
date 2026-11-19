@@ -62,8 +62,15 @@ def screen(items):
     """預檢:回傳 `(遮得了的原始項目, WriteReport)`,不寫檔、也不回傳遮蔽後的內容。
 
     呼叫端在組裝計數與上限之前先剔除遮不了的項目,寫出的檔案才會自洽;遮蔽本身仍只發生在
-    `write_public_json`(決議 N-7),判定與排序照舊使用原始內容。"""
+    `write_public_json`(決議 N-7),判定與排序照舊使用原始內容。
+
+    `items` 可以是清單或 `{id: 項目}` 字典(月封存、歷史事件);字典回傳同樣的鍵,遮不了的鍵移除,
+    `WriteReport` 與 `write_public_json` 寫同一份字典時相同(M2 第 07 張)。"""
     report = WriteReport()
+    if isinstance(items, dict):
+        kept = {key: item for key, item in items.items() if _mask_one(item, report, key) is not _DROPPED}
+        report.written = len(kept)
+        return kept, report
     return [item for item, _ in _try_mask(items, report)], report
 
 

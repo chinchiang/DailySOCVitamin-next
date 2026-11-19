@@ -242,6 +242,15 @@ class PrepareItemsTest(unittest.TestCase):
         later = {"b": {"id": "b", "date": (NOW + timedelta(hours=1)).isoformat()}}
         self.assertEqual(pipeline.prepare_items([undated], later)[0]["date"], NOW.isoformat())
 
+    def test_undated_item_missing_from_last_round_takes_its_archived_date(self):   # INV-27 的 KPI 部分;M2 第 07 張
+        archived = "2026-10-20T08:00:00+00:00"
+        item = {"id": "a", "date": NOW.isoformat(), "dateInferred": True, "tags": []}
+        out = pipeline.prepare_items([item], {}, {"a": {"id": "a", "date": archived}})
+        self.assertEqual(out[0]["date"], archived)
+        both = pipeline.prepare_items([item], {"a": {"id": "a", "date": "2026-11-01T00:00:00+00:00"}},
+                                      {"a": {"id": "a", "date": archived}})
+        self.assertEqual(both[0]["date"], archived, "上一輪與封存都有時取最早")
+
     def test_items_without_corroboration_default_to_one_and_existing_counts_are_kept(self):   # 第 29 張、§5.2
         base = {"date": NOW.isoformat(), "dateInferred": False, "tags": []}
         items = [{**base, "id": "kev"}, {**base, "id": "dark1", "corroboration": 1},
@@ -1020,6 +1029,85 @@ class TransitionRoundTest(unittest.TestCase):
         self.assertFalse({i["id"] for i in back} & shown_first, "前提:回來的 5 筆上一輪不在顯示清單")
         self.assertEqual({(i["transitionStatus"], i["isNew"]) for i in back}, {("ONGOING", False)})
         self.assertEqual(self.latest()["newCounts"]["total"], 0)
+
+
+
+class KpiRoundTest(unittest.TestCase):
+    """一整輪的 KPI 與歷史事件(M2 第 07 張;§6.8、§5.7、§7.1 第 18 步)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def news_world(self, title, summary="", pub=None, **overrides):
+        feed = one_item_feed(title, "https://example.com/quanta", pub or "Mon, 09 Nov 2026 08:00:00 GMT")
+        return world(**{news_rss.SOURCES[0].urls[0]: feed}, **overrides)
+
+    def test_a_watchlist_incident_is_counted_recorded_and_summarised(self):
+        self.repo.run(self.news_world("Quanta hit by ransomware attack"))
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual({k: v for k, v in latest["kpis"].items() if v}, {"big5": 1, "ransomLeak": 1})
+        hist = self.repo.read("docs/data/history.json")
+        [event] = hist["events"].values()
+        self.assertEqual((event["kinds"], event["companies"]), (["big5", "ransomLeak"], ["quanta"]))
+        self.assertEqual(hist["runs"][-1]["kpis"], latest["kpis"])
+
+    def test_a_watchlist_claim_cut_from_the_display_still_counts(self):         # INV-24:KPI 用完整清單
+        # 61 個不同集團宣稱廣達(AC-K04:不同集團是不同宣稱);同為 P1、同樣命中,最舊的一筆被暗網上限截掉
+        rows = [{"victim": "Quanta Computer", "group": f"gang{chr(97 + n // 26)}{chr(97 + n % 26)}",
+                 "discovered": (datetime(2026, 11, 9, 8) - timedelta(hours=n)).strftime("%Y-%m-%d %H:%M:%S")}
+                for n in range(61)]
+        self.repo.run(world(**{rlive.RECENT_API_URL: live_rows(*rows)}))
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual(sum("darkweb" in i["tags"] for i in latest["items"]), pipeline.DARKWEB_LIMIT, "前提:有截斷")
+        self.assertEqual(len(self.repo.read("docs/data/history.json")["events"]), 61)
+        self.assertEqual(latest["kpis"]["unverified"], 61)
+
+    def test_an_undated_incident_back_after_a_failed_round_keeps_its_first_date_in_the_kpi(self):   # INV-27 的 KPI 部分
+        url = twcert.SOURCES_BY_KEY["twcert_news"].url
+        table = world(**{url: one_item_feed("廣達遭勒索軟體攻擊", "https://www.twcert.org.tw/tw/cp-104-2-q-1.html")})
+        self.repo.run(table, now=NOW)
+        self.repo.run(world(**{url: http_fetch.FetchError("network", "x")}), now=NOW + timedelta(days=1))
+        self.repo.run(table, now=NOW + timedelta(days=3))
+        [event] = self.repo.read("docs/data/history.json")["events"].values()
+        self.assertEqual(event["date"], "2026-11-10", "沿用第一輪(臺北 11-10)的日期,不是第三輪蓋上的當下時間")
+        item = next(i for i in self.repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "twcert_news")
+        self.assertEqual(item["date"], NOW.isoformat())
+
+    def confirm(self, **row):
+        path = self.repo.root / CONFIRMATIONS
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["confirmations"] = [dict(PublicGateRoundTest.BASE, match={"company": "Quanta Computer", "group": "ransomhub"},
+                                      **row)]
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def claim_event(self):
+        [event] = self.repo.read("docs/data/history.json")["events"].values()
+        return event
+
+    def test_a_retracted_confirmation_takes_the_claim_out_of_p0_and_the_breach_kpis(self):   # AC-R10、INV-04
+        table = world(**{rlive.RECENT_API_URL: PublicGateRoundTest.LIVE})
+        self.confirm()
+        self.repo.run(table)
+        self.assertEqual((self.claim_event()["priority"], self.claim_event()["kinds"]), ("P0", ["big5", "ransomLeak"]),
+                         "前提:確認後是 P0 遭駭事件")
+        self.confirm(status="retracted", retracted_reason="誤認", retracted_at="2026-11-10T09:00:00+08:00")
+        self.repo.run(table, now=NOW + timedelta(hours=12))
+        self.assertEqual((self.claim_event()["priority"], self.claim_event()["kinds"]), ("P1", ["unverified"]))
+        kpis = self.repo.read("docs/data/latest.json")["kpis"]
+        self.assertEqual({k: v for k, v in kpis.items() if v}, {"unverified": 1})
+
+    def test_the_written_history_with_a_darkweb_event_is_masked_passes_the_gate_and_the_contract(self):   # 決議 K1
+        self.repo.run(world(**{rlive.RECENT_API_URL: PublicGateRoundTest.LIVE}))
+        text = (self.repo.root / "docs/data/history.json").read_text(encoding="utf-8")
+        self.assertEqual(self.claim_event()["companies"], ["quanta"], "前提:寫進歷史的是廣達那筆宣稱")
+        self.assertIn("ransomhub", text, "前提:事件標題確實寫進歷史")
+        self.assertNotIn("Quanta Computer", text)
+        findings = public_gate.check_public_tree(self.repo.root / "docs",
+                                                 [self.repo.root / "confirmations", self.repo.root / "state"])
+        self.assertEqual([str(f) for f in findings], [])
+        from test_committed_data import history_violations
+        self.assertEqual(history_violations(self.repo.root / "docs", self.repo.read("docs/data/latest.json")), [])
 
 
 if __name__ == "__main__":

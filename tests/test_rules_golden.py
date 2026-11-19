@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from collector import admiralty, assessment, sop, rules_table as rt  # noqa: E402
 from collector import confirmations as cf  # noqa: E402
 from collector import transition as tr  # noqa: E402
+from collector import events as ev  # noqa: E402
 from collector import judgment as jd  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
@@ -175,13 +176,26 @@ def transition_problems(golden):
     return problems
 
 
+def kpi_problems(golden):
+    """`kpiClassification` 每列的探針與反例逐一經真實的 `events.classify` 執行(AC-C05;§6.8)。"""
+    problems = []
+    wl = Watchlist.load()
+    for row in golden.get("kpiClassification") or []:
+        who = f"kpiClassification 第 {row.get('order')} 列"
+        got = ev.classify(copy.deepcopy(row.get("probe") or {}), wl)
+        if got != row.get("result"):
+            problems.append(f"{who} 的結果是 {got},預期 {row.get('result')}")
+        for i, neg in enumerate(row.get("negativeProbes") or []):
+            got = ev.classify(copy.deepcopy(neg.get("probe") or {}), wl)
+            if got != neg.get("expect"):
+                problems.append(f"{who} 的反例 {i} 結果是 {got},預期 {neg.get('expect')}")
+    return problems
+
+
 def probe_problems(golden, evaluate):
-    """逐列執行 probe(AC-C05、AC-C06)。`evaluate(item)` 回傳 `{"key","priority","priorityRule"}`。"""
-    problems = confirmation_problems(golden) + transition_problems(golden)
-    for name in rt.SECTIONS:
-        rows = golden.get(name) or []
-        if name not in ("priorityRules", "admiralty", "assessment", "sop", "confirmation", "transition") and rows:
-            problems.append(f"{name} 有規則列但框架尚無對應的評估函式")
+    """逐列執行 probe(AC-C05、AC-C06)。`evaluate(item)` 回傳 `{"key","priority","priorityRule"}`。
+    七節都有評估函式(M2 第 07 張起);priorityRules 由 `evaluate` 執行,其餘節由各自的 *_problems 執行。"""
+    problems = confirmation_problems(golden) + transition_problems(golden) + kpi_problems(golden)
     for row in golden.get("priorityRules") or []:
         key = row.get("key", "?")
         probe = row.get("probe")
@@ -457,6 +471,81 @@ SPEC_CONFIRMATION = {
         {"match": "company", "confirmedAt": None, "expect": "rejected"},
     ],
 }
+
+
+# 附錄 E `kpiClassification` 一節的字面值(§6.8;規格是獨立來源,自 SPEC 附錄 E 原文取出)
+SPEC_KPI_CLASSIFICATION = [{'order': 1,
+  'when': 'vuln',
+  'result': [],
+  'probe': {'tags': ['vuln'], 'matchedCompanies': ['c1'], 'sectors': ['semiconductor']}},
+ {'order': 2,
+  'when': 'no sectors AND no matchedCompanies',
+  'result': [],
+  'probe': {'tags': [], 'sectors': [], 'matchedCompanies': []}},
+ {'order': 3,
+  'when': 'confidence = unverified OR unverifiedClaim',
+  'result': ['unverified'],
+  'probe': {'tags': ['darkweb'], 'sectors': ['semiconductor'], 'confidence': 'unverified'}},
+ {'order': 4,
+  'when': 'NOT is_incident',
+  'result': [],
+  'probe': {'tags': ['ransom'], 'sectors': ['semiconductor'], 'confidence': 'credible', 'isIncident': False}},
+ {'order': 5,
+  'when': 'ransom OR leak → add ransomLeak',
+  'result': ['ransomLeak', 'semi'],
+  'probe': {'tags': ['ransom'],
+            'sectors': ['semiconductor'],
+            'victimGroups': ['semiconductor'],
+            'confidence': 'confirmed',
+            'isIncident': True}},
+ {'order': 6,
+  'when': 'add kpiKey of victim groups and keyword sectors',
+  'result': ['ems'],
+  'probe': {'tags': [],
+            'sectors': ['electronics'],
+            'victimGroups': ['electronics'],
+            'confidence': 'confirmed',
+            'isIncident': True}},
+ {'order': 7,
+  'when': 'group A suppressKeywordOnly B AND victims only in A AND B only by keyword → drop B',
+  'result': ['big5'],
+  'probe': {'tags': [],
+            'sectors': ['big5'],
+            'victimGroups': ['big5'],
+            'keywordSectors': ['electronics'],
+            'confidence': 'confirmed',
+            'isIncident': True},
+  'negativeProbes': [{'probe': {'tags': [],
+                                'sectors': ['big5', 'electronics'],
+                                'victimGroups': ['big5', 'electronics'],
+                                'confidence': 'confirmed',
+                                'isIncident': True},
+                      'expect': ['big5', 'ems']}]}]
+
+
+class KpiClassificationSectionTest(unittest.TestCase):
+    """附錄 E `kpiClassification` 一節(§6.8、INV-28;M2 第 07 張)。"""
+
+    def test_golden_section_is_appendix_e(self):
+        self.assertEqual(load_golden()["kpiClassification"], SPEC_KPI_CLASSIFICATION)
+
+    def test_code_table_serializes_to_the_same(self):
+        self.assertEqual(rt.serialize()["kpiClassification"], SPEC_KPI_CLASSIFICATION)
+
+    def test_every_probe_and_negative_probe_of_the_real_golden_file_passes(self):
+        self.assertEqual(kpi_problems(load_golden()), [])
+
+    def test_a_wrong_result_names_exactly_that_row(self):
+        for i, row in enumerate(SPEC_KPI_CLASSIFICATION):
+            g = load_golden()
+            g["kpiClassification"][i]["result"] = ["x"]
+            self.assertEqual(kpi_problems(g), [f"kpiClassification 第 {row['order']} 列 的結果是 {row['result']},預期 ['x']"])
+
+    def test_a_wrong_negative_expectation_is_reported_and_probe_problems_runs_the_section(self):
+        g = load_golden()
+        g["kpiClassification"][6]["negativeProbes"][0]["expect"] = ["big5"]
+        self.assertEqual(probe_problems(g, real_evaluate),
+                         ["kpiClassification 第 7 列 的反例 0 結果是 ['big5', 'ems'],預期 ['big5']"])
 
 
 # 附錄 E `transition` 一節的字面值(§6.9;規格是獨立來源)
@@ -905,11 +994,6 @@ class CheckersCatchDriftTest(unittest.TestCase):
             g["priorityRules"][0][field] = value
             self.assertEqual(probe_problems(g, real_evaluate),
                              ["P0-KEV-RANSOM 的 probe 輸出與該列的優先序或代號不符"])
-
-    def test_rows_in_unevaluable_sections_fail(self):
-        g = copy.deepcopy(self.golden)
-        g["kpiClassification"].append({"key": "x", "probe": {}})
-        self.assertEqual(probe_problems(g, real_evaluate), ["kpiClassification 有規則列但框架尚無對應的評估函式"])
 
     def test_too_broad_earlier_condition_masks_later_rows(self):
         conds = dict(rt.CONDITIONS, **{"P0-KEV-RANSOM": lambda item, params: True})
