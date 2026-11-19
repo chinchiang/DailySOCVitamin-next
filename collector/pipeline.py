@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import http_fetch, write_gate
+from collector import history, http_fetch, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -188,8 +188,9 @@ def prepare_items(items, previous_by_id):
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = "docs"
 LATEST = "docs/data/latest.json"
+HISTORY = "docs/data/history.json"
 RUN_STATUS = "docs/data/run-status.json"
-FRESHNESS = "state/source-freshness.json"                 # S-10 新鮮度狀態(lastKept、firstSeen;私有)
+FRESHNESS = "state/source-freshness.json"                 # M1 暫存的 S-10 新鮮度(lastKept、firstSeen);M2 起遷入歷史檔
 DIAGNOSTICS = "state/confirmation-diagnostics.json"       # 確認清單診斷(私有,§7.1 第 22 步)
 CONFIRMATIONS = "confirmations/confirmed_incidents.json"
 LEDGER_MANUAL = "state/source-ledger-manual.json"
@@ -205,7 +206,7 @@ UNCONFIGURED_ERROR = "尚未實作介接(M4),本輪不收集"
 
 
 class Abort(Exception):
-    """私有輸入缺失或損毀:整輪中止,不寫任何檔案(INV-50)。"""
+    """私有輸入缺失或損毀(INV-50),或歷史檔損毀(INV-29):整輪中止,不寫任何檔案。"""
 
 
 @dataclass
@@ -226,9 +227,59 @@ def _read_state(path):
     return data if isinstance(data, dict) else {}
 
 
+def _run_entry(latest, summary):
+    """輪次摘要(§5.7 `runs[]`;決議 H3、H4):各計數取自同輪 `latest.json`,`ok`/`total` 與 `run-status.json` 的
+    `sourcesOk`/`sourcesTotal` 同口徑(`derived` 也算成功)。"""
+    return {"ts": latest["generatedAt"], "kpis": latest["kpis"], "newCounts": latest["newCounts"],
+            "prioCounts": latest["prioCounts"], "confCounts": latest["confCounts"],
+            "ok": summary["sourcesOk"], "total": summary["sourcesTotal"]}
+
+
+def _load_history(root):
+    """第 3 步:讀歷史檔並遷入 M1 暫存的新鮮度(決議 H2)。歷史檔損毀時拋 `Abort`(INV-29、決議 H1)。
+
+    回傳 `(歷史, 警示清單, 有沒有舊新鮮度檔)`;有舊檔時由 `_write_history` 在寫出歷史後刪除。"""
+    try:
+        hist, warnings = history.read_history(root / HISTORY)
+    except history.HistoryCorrupt as exc:                                 # INV-29:不得以空白覆寫(決議 H1)
+        raise Abort(str(exc)) from exc
+    legacy_freshness = (root / FRESHNESS).exists()
+    if legacy_freshness:
+        hist = history.migrate_freshness(hist, _read_state(root / FRESHNESS))
+    return hist, warnings, legacy_freshness
+
+
+def _write_archive(stored, full, now, *, root, write, remove):
+    """第 17 步:本輪完整清單併入月封存(INV-24),寫出有變動的月份、刪除過期月份、寫出索引。
+
+    回傳寫出時因遮蔽失敗而丟棄的筆數(既有紀錄不經 `screen()`,寫出時才第一次遮蔽)。"""
+    merged = archive.merge(stored, full, now)
+    dropped = 0
+    for month in sorted(merged.dirty):
+        month_report = write(root / DOCS / archive.month_path(month), {"items": merged.months[month]})
+        dropped += month_report.dropped
+        for reason in month_report.drop_reasons:          # 記的是字典鍵:沒寫出的紀錄也不算進索引
+            merged.months[month].pop(reason["id"], None)
+    # 保留天數:整月過期才刪(決議 D2);讀不了的月份過期也刪(不必等人工修復)。本輪項目歸到已過期的月份時會先寫後刪,
+    # 結果正確;目前來源視窗最長 60 天(KEV),碰不到 120 天
+    expired = archive.expired_months(set(merged.months) | stored.unreadable, now)
+    for month in expired:
+        remove(archive.month_path(month), root / DOCS)
+    kept = {m: recs for m, recs in merged.months.items() if m not in expired}
+    write(root / DOCS / archive.INDEX_PATH, archive.build_index(kept, now))
+    return dropped
+
+
+def _write_history(hist, *, root, write, remove_state, legacy_freshness):
+    """第 21 步:寫出歷史檔(`events` 經遮蔽);有舊新鮮度檔時,寫出後才刪(決議 H7)。"""
+    write(root / HISTORY, hist, items_key="events")
+    if legacy_freshness:
+        remove_state(FRESHNESS, root)
+
+
 def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=write_gate.remove_public_file,
-              watchlist=None):
-    """跑一整輪並寫出檔案。私有輸入缺失或損毀時拋 `Abort`,此時一個檔案都不寫。"""
+              remove_state=write_gate.remove_private_state, watchlist=None):
+    """跑一整輪並寫出檔案。私有輸入缺失或損毀、或歷史檔損毀時拋 `Abort`,此時一個檔案都不寫。"""
     root = Path(root)
     try:                                                                  # 第 0 步
         confirmation_set = confirmations.load_confirmations(root / CONFIRMATIONS, now)
@@ -238,6 +289,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     watchlist = watchlist or Watchlist.load()
     run = sc.Run()                                                        # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
+    hist, history_warnings, legacy_freshness = _load_history(root)
+    warnings += history_warnings                                          # 欄位型別錯誤:略過並警示,整輪照常
     stored = archive.read_months(root / DOCS)                             # 第 5 步
     warnings += stored.warnings
 
@@ -262,29 +315,21 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),
                       error="單一來源未核實宣稱自動轉入本層人工複核")
 
-    state = _read_state(root / FRESHNESS)
+    # S-10 新鮮度改讀歷史檔(M2 第 04 張);`update_stale` 的介面不改,在這裡換成它吃的 `{lastKept, firstSeen}` 再寫回
+    state = {"lastKept": dict(hist["sourceLastKept"]), "firstSeen": dict(hist["sourceFirstSeen"])}
     stale = sc.update_stale(state, list(run.health.values()), now)
+    hist = {**hist, "sourceLastKept": state["lastKept"], "sourceFirstSeen": state["firstSeen"]}
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
-    merged = archive.merge(stored, ranked.full, now)   # 第 17 步:完整清單(INV-24)
-    archive_dropped = 0                                   # 既有紀錄不經 screen(),寫出時才第一次遮蔽
-    for month in sorted(merged.dirty):
-        month_report = write(root / DOCS / archive.month_path(month), {"items": merged.months[month]})
-        archive_dropped += month_report.dropped
-        for reason in month_report.drop_reasons:          # 記的是字典鍵:沒寫出的紀錄也不算進索引
-            merged.months[month].pop(reason["id"], None)
-    # 保留天數:整月過期才刪(決議 D2);讀不了的月份過期也刪(不必等人工修復)。本輪項目歸到已過期的月份時會先寫後刪,
-    # 結果正確;目前來源視窗最長 60 天(KEV),碰不到 120 天
-    expired = archive.expired_months(set(merged.months) | stored.unreadable, now)
-    for month in expired:
-        remove(archive.month_path(month), root / DOCS)
-    kept = {m: recs for m, recs in merged.months.items() if m not in expired}
-    write(root / DOCS / archive.INDEX_PATH, archive.build_index(kept, now))
+    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove)   # 第 17 步
     latest = build_latest(run, ranked, now, watchlist)
+    hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
+    latest["runsSummary"] = history.runs_summary(hist)
     report = write(root / LATEST, latest)                                 # 第 19 步
+    _write_history(hist, root=root, write=write, remove_state=remove_state,   # 第 21 步
+                   legacy_freshness=legacy_freshness)
     dropped = screened.dropped + archive_dropped + report.dropped
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
-    write(root / FRESHNESS, state)
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
@@ -298,13 +343,14 @@ def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT):
 
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):
-    """結束碼:0 寫出完成(含有來源失敗,由 `criticalErrors` 反映);1 有項目因遮蔽失敗被丟棄;2 整輪中止(未寫任何檔案)。"""
-    argparse.ArgumentParser(description="跑一輪收集並寫出 latest.json、run-status.json(M1)").parse_args(argv)
+    """結束碼:0 寫出完成(含有來源失敗,由 `criticalErrors` 反映);1 有項目因遮蔽失敗被丟棄;
+    2 整輪中止(私有輸入或歷史檔缺失、損毀;未寫任何檔案)。"""
+    argparse.ArgumentParser(description="跑一輪收集並寫出 latest.json、history.json、月封存與 run-status.json").parse_args(argv)
     now = now or datetime.now(timezone.utc)
     try:
         result = run_round(root, fetch, now)
     except Abort as exc:
-        print(f"私有輸入缺失或損毀,整輪中止,未寫任何檔案:{exc}", file=stderr)
+        print(f"整輪中止,未寫任何檔案:{exc}", file=stderr)
         return 2
     print(f"已寫出 {LATEST}:{len(result.latest['items'])} 筆", file=stdout)
     for w in result.private_warnings:                     # AC-R06:確認清單的警示寫進日誌

@@ -2,7 +2,8 @@ name: Collect intel
 
 # 排程收集(SPEC §3.4、§7.4;第 23、24 張):
 #   collect(只有 contents: read):測試與編譯檢查 → 收集與公開守門 → 上傳產物
-#   commit(只有它有寫入權限,不執行解析外部 feed 的程式):清掉舊封存 → 下載產物 → 公開守門 → 經 PR 進 main → 觸發部署
+#   commit(只有它有寫入權限,不執行解析外部 feed 的程式):清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門
+#     → 經 PR 進 main → 觸發部署
 # 檢查器:tests/test_collect_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   schedule:
@@ -79,6 +80,10 @@ jobs:
       # 產物含全部月份(沒變動的也在),所以封存以產物為準(M2 第 03 張)
       - name: Clear the archive before download
         run: rm -rf docs/data/archive
+      # M1 暫存的來源新鮮度在收集 job 遷入 history.json 後刪掉;同樣要先刪,刪除才會跟著提交(M2 第 04 張)。
+      # 檔案已不存在時 rm -f 不報錯,所以遷移完成後留著這一步也無妨
+      - name: Remove the legacy freshness file before download
+        run: rm -f state/source-freshness.json
       # 產物只有資料(JSON),本 job 不執行任何收集程式
       - name: Download collected data
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -120,3 +120,21 @@ def remove_public_file(rel, docs):
     except FileNotFoundError:
         return False
     return True
+
+
+# M1 暫存在私有狀態的來源新鮮度,遷入歷史檔後要刪掉(M2 第 04 張;決議 H2)。只認這一個檔,用字串完全比對:
+# 不含 `..`、`./` 與開頭的 `/`,其他 state/ 檔(來源帳、診斷檔)與 docs/ 都不會命中。
+_REMOVABLE_STATE = frozenset({"state/source-freshness.json"})
+
+
+def remove_private_state(rel, root):
+    """刪除儲存庫根目錄 `root` 底下、已遷入歷史檔的舊狀態檔;刪除時回傳 True,檔案不存在回傳 False。
+
+    `rel` 是相對於 `root` 的 POSIX 路徑字串。其他路徑一律拋 `ValueError`、不動任何檔案。"""
+    if rel not in _REMOVABLE_STATE:
+        raise ValueError(f"不是可刪除的舊狀態檔:{rel!r}")
+    try:
+        os.remove(Path(root) / rel)
+    except FileNotFoundError:
+        return False
+    return True

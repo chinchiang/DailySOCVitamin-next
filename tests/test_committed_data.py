@@ -170,6 +170,65 @@ def _index_violations(path, files, counts):
     return v
 
 
+RUN_FIELDS = {"ts", "kpis", "newCounts", "prioCounts", "confCounts", "ok", "total"}   # §5.7 runs[](決議 H3)
+RUNS_KEEP = 180                                                                    # §5.1:輪次 180 筆(規格字面值)
+RUNS_SUMMARY = 12                                                                  # §5.3、附錄 B:runsSummary 12 輪
+
+
+def _is_time(value):
+    try:
+        datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def history_violations(docs, latest=None):
+    """`docs/data/history.json` → 違反契約之處的清單;空清單代表通過。還沒有歷史檔時通過(M2 第 04 張之前)。
+
+    給了同輪的 `latest`(已解析的 `latest.json`)時另做交叉檢查:`runsSummary` 是歷史最後 12 輪、最後一輪就是這一輪;
+    還沒有歷史檔時 `runsSummary` 必須是空清單。"""
+    path = Path(docs) / "data" / "history.json"
+    if not path.exists():
+        if latest is not None and latest.get("runsSummary") != []:
+            return ["沒有歷史檔時 latest.json 的 runsSummary 必須是空清單"]
+        return []
+    try:
+        hist = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return ["歷史檔 JSON 無法解析"]
+    if not isinstance(hist, dict):
+        return ["歷史檔的頂層必須是物件"]
+    v = []
+    if hist.get("schemaVersion") != 1:
+        v.append(f"歷史檔的 schemaVersion 必須是 1,實際 {hist.get('schemaVersion')!r}")
+    runs = hist.get("runs")
+    if not isinstance(runs, list):
+        v.append("歷史檔的 runs 必須是清單")
+        runs = []
+    if len(runs) > RUNS_KEEP:
+        v.append(f"歷史檔的 runs 有 {len(runs)} 筆,超過 {RUNS_KEEP} 筆")
+    for n, run in enumerate(runs):
+        if not isinstance(run, dict):
+            v.append(f"歷史檔 runs[{n}] 不是物件")
+        elif not RUN_FIELDS <= set(run):
+            v.append(f"歷史檔 runs[{n}] 缺欄位 {sorted(RUN_FIELDS - set(run))}")
+        elif not _is_time(run["ts"]):
+            v.append(f"歷史檔 runs[{n}] 的 ts 必須是 ISO 8601 時間字串")
+    if not isinstance(hist.get("events"), dict):
+        v.append("歷史檔的 events 必須是物件")
+    for key in ("sourceLastKept", "sourceFirstSeen"):
+        times = hist.get(key)
+        if not isinstance(times, dict) or not all(isinstance(k, str) and _is_time(t) for k, t in times.items()):
+            v.append(f"歷史檔的 {key} 必須是 {{來源: ISO 8601 時間字串}}")
+    if latest is not None:
+        if latest.get("runsSummary") != runs[-RUNS_SUMMARY:]:
+            v.append(f"latest.json 的 runsSummary 必須是歷史檔最後 {RUNS_SUMMARY} 輪")
+        if not runs or not isinstance(runs[-1], dict) or runs[-1].get("ts") != latest.get("generatedAt"):
+            v.append("歷史檔最後一輪的 ts 必須等於 latest.json 的 generatedAt(同一輪寫出)")
+    return v
+
+
 class CommittedDataTest(unittest.TestCase):
     def test_the_committed_data_satisfies_the_contract(self):
         text = (DATA / "latest.json").read_text(encoding="utf-8")
@@ -179,6 +238,10 @@ class CommittedDataTest(unittest.TestCase):
 
     def test_the_committed_archive_satisfies_the_contract(self):   # M2 第 03 張;還沒有封存時為空清單
         self.assertEqual(archive_violations(ROOT / "docs"), [])
+
+    def test_the_committed_history_satisfies_the_contract(self):   # M2 第 04 張;還沒有歷史檔時只看 runsSummary 是空的
+        latest = json.loads((DATA / "latest.json").read_text(encoding="utf-8"))
+        self.assertEqual(history_violations(ROOT / "docs", latest), [])
 
 
 class ContractCatchesViolationsTest(unittest.TestCase):
@@ -290,6 +353,74 @@ class ArchiveContractCatchesViolationsTest(unittest.TestCase):
                 found = self.found(month)
                 self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
 
+
+
+class HistoryContractCatchesViolationsTest(unittest.TestCase):
+    """歷史檔的契約(§5.1、§5.7;M2 第 04 張決議 H3、H5):好的歷史通過,逐項改壞都要抓到。"""
+
+    RUN = {"ts": "2026-11-18T19:23:00+08:00", "kpis": {}, "newCounts": {}, "prioCounts": {}, "confCounts": {},
+           "ok": 9, "total": 10}
+    GOOD = {"schemaVersion": 1, "runs": [RUN], "events": {},
+            "sourceLastKept": {"cisa_kev": "2026-11-18T11:23:00+00:00"},
+            "sourceFirstSeen": {"cisa_kev": "2026-11-11T07:38:01.742391+00:00"}}
+
+    def setUp(self):
+        self.docs = Path(tempfile.mkdtemp()) / "docs"
+        self.addCleanup(shutil.rmtree, self.docs.parent)
+        (self.docs / "data").mkdir(parents=True)
+
+    def write(self, payload):
+        text = payload if isinstance(payload, str) else json.dumps(payload)
+        (self.docs / "data" / "history.json").write_text(text, encoding="utf-8")
+
+    def found(self, payload):
+        self.write(payload)
+        return history_violations(self.docs)
+
+    def test_no_history_yet_passes(self):
+        self.assertEqual(history_violations(self.docs), [])
+
+    def test_a_good_history_passes_and_each_damage_is_caught(self):
+        self.assertEqual(self.found(self.GOOD), [])
+        good = self.GOOD
+        no_ok = {k: v for k, v in self.RUN.items() if k != "ok"}
+        cases = (("不是 JSON", "{broken", "無法解析"),
+                 ("頂層不是物件", [], "頂層"),
+                 ("缺 schemaVersion", {k: v for k, v in good.items() if k != "schemaVersion"}, "schemaVersion"),
+                 ("schemaVersion 不是 1", {**good, "schemaVersion": 2}, "schemaVersion"),
+                 ("runs 不是清單", {**good, "runs": {}}, "runs"),
+                 ("runs 超過 180 筆", {**good, "runs": [self.RUN] * 181}, "180"),
+                 ("輪次不是物件", {**good, "runs": ["x"]}, "不是物件"),
+                 ("輪次缺欄位", {**good, "runs": [no_ok]}, "缺欄位"),
+                 ("輪次 ts 不是時間", {**good, "runs": [{**self.RUN, "ts": "昨天"}]}, "ts"),
+                 ("events 不是物件", {**good, "events": []}, "events"),
+                 ("sourceLastKept 不是物件", {**good, "sourceLastKept": []}, "sourceLastKept"),
+                 ("sourceFirstSeen 值不是時間", {**good, "sourceFirstSeen": {"cisa_kev": 1}}, "sourceFirstSeen"),
+                 ("缺 sourceFirstSeen", {k: v for k, v in good.items() if k != "sourceFirstSeen"}, "sourceFirstSeen"))
+        for name, payload, expect in cases:
+            with self.subTest(damage=name):
+                found = self.found(payload)
+                self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
+                self.assertTrue(all(f.startswith("歷史檔") for f in found), found)
+
+    def test_latest_must_carry_the_last_twelve_runs_of_the_same_round(self):   # §5.3 runsSummary、INV-30 同輪
+        runs = [{**self.RUN, "ts": f"2026-11-{d:02d}T19:23:00+08:00"} for d in range(1, 15)]
+        hist = {**self.GOOD, "runs": runs}
+        latest = {"generatedAt": runs[-1]["ts"], "runsSummary": runs[-12:]}
+        self.write(hist)
+        self.assertEqual(history_violations(self.docs, latest), [])
+        cases = (("runsSummary 不是最後 12 筆", {**latest, "runsSummary": runs[:12]}, "runsSummary"),
+                 ("runsSummary 少一筆", {**latest, "runsSummary": runs[-11:]}, "runsSummary"),
+                 ("不是同一輪", {**latest, "generatedAt": "2026-11-15T07:23:00+08:00"}, "generatedAt"))
+        for name, bad, expect in cases:
+            with self.subTest(damage=name):
+                found = history_violations(self.docs, bad)
+                self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
+
+    def test_without_a_history_latest_must_have_an_empty_summary(self):   # 合併後、第一份資料 PR 之前的 main
+        self.assertEqual(history_violations(self.docs, {"generatedAt": "x", "runsSummary": []}), [])
+        found = history_violations(self.docs, {"generatedAt": "x", "runsSummary": [self.RUN]})
+        self.assertTrue(any("runsSummary" in f for f in found), found)
 
 if __name__ == "__main__":
     unittest.main()
