@@ -442,6 +442,44 @@ test('renderView overview:營運概況磚', () => {
   assert.ok(textContent(view('overview')).includes('P2 0'), '資料寫明 0 時顯示 0');
 });
 
+// KPI 磚(§6.8、§5.8;M2 第 07 張 S10):群組名稱讀 watchlistMeta,不寫死
+const KPI_DATA = { kpiWindowDays: 30, kpis: { ransomLeak: 2, unverified: 1, grpA: 4, grpB: 0 },
+  watchlistMeta: [{ id: 'a', kpiKey: 'grpA', zh: '測試群組甲', en: 'Test group A' }, { id: 'b', kpiKey: 'grpB', zh: '測試群組乙', en: 'Test group B' }] };
+
+test('renderView overview:KPI 磚有勒索外洩、未核實宣稱與名單各群組,群組名稱取自 watchlistMeta', () => {
+  const html = app.renderView('overview', KPI_DATA, DUTY);
+  assertSafeHtml(html, VIEW_OPTS);
+  const text = textContent(html);
+  for (const s of ['近 30 天事件', '勒索/外洩 2', '未核實宣稱 1', '測試群組甲 4', '測試群組乙 0']) assert.ok(text.includes(s), s);
+  const en = textContent(app.renderView('overview', KPI_DATA, DUTY, 'en'));
+  for (const s of ['Incidents, last 30 days', 'Ransomware / leak 2', 'Unverified claims 1', 'Test group A 4', 'Test group B 0']) {
+    assert.ok(en.includes(s), s);
+  }
+  const real = textContent(view('overview'));                               // 固定資料用實際的 watchlistMeta
+  for (const s of ['電子五哥 1', '半導體(臺灣上市櫃) 0', '電子製造(臺灣上市櫃) 1']) assert.ok(real.includes(s), s);
+});
+
+test('renderView overview:KPI 資料缺漏或異常時顯示 —,不信任原型鏈上的鍵', () => {
+  const kpiText = (d) => {
+    const html = app.renderView('overview', d, DUTY);
+    assertSafeHtml(html, VIEW_OPTS);
+    const start = html.indexOf('<section class="kpis">'), end = html.indexOf('</section>', start);
+    assert.ok(start >= 0 && end > start, '前提:找得到 KPI 區塊');
+    return textContent(html.slice(start, end));
+  };
+  const bare = kpiText({});
+  for (const s of ['近期事件', '勒索/外洩 —', '未核實宣稱 —']) assert.ok(bare.includes(s), s);
+  assert.equal((app.renderView('overview', {}, DUTY).match(/class="tile kpi"/g) || []).length, 2, '沒有名單時只有兩塊固定磚');
+  const odd = kpiText({ kpis: { ransomLeak: '3', grpA: 1 }, kpiWindowDays: '30',
+    watchlistMeta: [{ kpiKey: 'constructor', zh: '原型' }, { kpiKey: 5, zh: '數字鍵' }, null, 'x', { kpiKey: 'grpA', en: 'Only English' }] });
+  for (const s of ['近期事件', '勒索/外洩 —', '原型 —', 'Only English 1']) assert.ok(odd.includes(s), s);
+  assert.ok(!odd.includes('數字鍵'), 'kpiKey 不是字串的群組不畫');
+  assert.ok(kpiText({ kpis: { grpC: 7 }, watchlistMeta: [{ kpiKey: 'grpC' }] }).includes('grpC 7'), '沒有名稱時退回 kpiKey');
+  const shapeless = app.renderView('overview', { kpis: [], watchlistMeta: {} }, DUTY);
+  assert.equal((shapeless.match(/<li class="tile kpi"><span>[^<]*<\/span> <strong>—<\/strong><\/li>/g) || []).length, 2,
+    'kpis、watchlistMeta 形狀錯誤時只有兩塊固定磚,都顯示 —');
+});
+
 test('renderView overview:最新高風險取排序後前 5 筆,並連到 #p1', () => {
   const html = view('overview');
   assert.deepEqual(cardIds(html), ['fire0', 'pend0', 'p1new', 'p1a', 'p1b']);

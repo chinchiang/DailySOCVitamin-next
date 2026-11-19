@@ -756,5 +756,86 @@
    "staleDays": null,
    "lastData": "2026-11-14T00:00:00+00:00"
   }
+ ],
+ "kpiWindowDays": 30,
+ "kpis": {
+  "ransomLeak": 2,
+  "unverified": 3,
+  "big5": 1,
+  "semi": 0,
+  "ems": 1
+ },
+ "watchlistMeta": [
+  {
+   "id": "big5",
+   "kpiKey": "big5",
+   "zh": "電子五哥",
+   "en": "Big Five ODMs",
+   "subsectors": [],
+   "companies": 5
+  },
+  {
+   "id": "semiconductor",
+   "kpiKey": "semi",
+   "zh": "半導體(臺灣上市櫃)",
+   "en": "Semiconductor (TW-listed)",
+   "subsectors": [
+    {
+     "id": "foundry",
+     "zh": "晶圓代工",
+     "en": "Foundry"
+    },
+    {
+     "id": "icdesign",
+     "zh": "IC 設計",
+     "en": "IC Design"
+    },
+    {
+     "id": "osat",
+     "zh": "封裝測試",
+     "en": "Packaging & Testing (OSAT)"
+    },
+    {
+     "id": "memory",
+     "zh": "記憶體",
+     "en": "Memory"
+    },
+    {
+     "id": "equipment",
+     "zh": "設備／材料",
+     "en": "Equipment / Materials"
+    }
+   ],
+   "companies": 18
+  },
+  {
+   "id": "electronics",
+   "kpiKey": "ems",
+   "zh": "電子製造(臺灣上市櫃)",
+   "en": "Electronics Manufacturing (TW-listed)",
+   "subsectors": [
+    {
+     "id": "ems",
+     "zh": "EMS／ODM",
+     "en": "EMS / ODM"
+    },
+    {
+     "id": "brand",
+     "zh": "品牌／系統",
+     "en": "Brands / Systems"
+    },
+    {
+     "id": "components",
+     "zh": "零組件／PCB",
+     "en": "Components / PCB"
+    },
+    {
+     "id": "ipc",
+     "zh": "工業電腦",
+     "en": "Industrial PC"
+    }
+   ],
+   "companies": 18
+  }
  ]
 }
