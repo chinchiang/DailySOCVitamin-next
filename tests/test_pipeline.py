@@ -20,6 +20,7 @@ from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_g
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
+from test_events import bank_watchlist  # noqa: E402
 
 UTC = timezone.utc
 NOW = datetime(2026, 11, 10, 4, 0, tzinfo=UTC)
@@ -1057,12 +1058,7 @@ class KpiRoundTest(unittest.TestCase):
         self.assertEqual({k: sum(v) for k, v in trend["series"].items()}, latest["kpis"])
 
     def test_ac_w01_a_single_bank_group_list_gives_exactly_its_kpi_keys(self):   # §5.8、M2 第 09 張
-        data = json.loads((ROOT / "collector/watchlist.json").read_text(encoding="utf-8"))
-        bank = Watchlist({"schemaVersion": 1, "keywords": {**data["keywords"], "sector": {}}, "groups": [
-            {"id": "bank", "kpiKey": "bank", "zh": "銀行業", "en": "Banking",
-             "subsectors": [{"id": "retail", "zh": "零售銀行", "en": "Retail banking"}],
-             "companies": [{"id": "acmebank", "zh": "甲乙銀行", "en": "Acme Bank", "aliases_en": ["Acme Bank"]}]}]})
-        self.repo.run(self.news_world("Acme Bank hit by ransomware attack"), watchlist=bank)
+        self.repo.run(self.news_world("Acme Bank hit by ransomware attack"), watchlist=bank_watchlist())
         latest = self.repo.read("docs/data/latest.json")
         self.assertEqual(latest["kpis"], {"ransomLeak": 1, "unverified": 0, "bank": 1})
         self.assertEqual(sorted(latest["trend"]["series"]), ["bank", "ransomLeak", "unverified"])

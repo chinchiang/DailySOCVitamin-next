@@ -142,15 +142,15 @@ def validate(data):
                     problems.append(f"{cid}:{field} 必須是字串清單")
     for g in groups:
         if isinstance(g, dict):
-            targets = g.get("suppressKeywordOnly", [])
+            gid, targets = g.get("id"), g.get("suppressKeywordOnly", [])
             if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
-                problems.append(f"{g.get('id')}:suppressKeywordOnly 必須是字串清單")
+                problems.append(f"{gid}:suppressKeywordOnly 必須是字串清單")
                 continue
             for target in targets:
-                if target == g.get("id"):
-                    problems.append(f"{target}:suppressKeywordOnly 不得指向自己")
+                if target == gid:
+                    problems.append(f"{gid}:suppressKeywordOnly 不得指向自己")
                 elif target not in group_ids:
-                    problems.append(f"{g.get('id')}:suppressKeywordOnly 指向不存在的群組 {target}")
+                    problems.append(f"{gid}:suppressKeywordOnly 指向不存在的群組 {target}")
     kw = data.get("keywords")
     if not isinstance(kw, dict):
         return problems + ["keywords 必須是物件"]

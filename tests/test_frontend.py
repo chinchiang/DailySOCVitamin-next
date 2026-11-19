@@ -4,6 +4,7 @@
 `node --check` 語法檢查,以及 `node --test` 的繪製煙霧測試;不必改工作流程。
 只用 Node 內建模組:不得有 package.json,JS 只能 `require('node:...')` 或相對路徑。
 """
+import json
 import re
 import shutil
 import subprocess
@@ -123,13 +124,8 @@ class ZeroDependencyTest(unittest.TestCase):
         self.assertFalse((ROOT / "node_modules").exists())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def default_group_names():
     """預設名單的群組與子產業名稱(zh/en);前端不得寫死這些字樣(F-15、AC-W01;M2 第 09 張)。"""
-    import json
     data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
     return sorted({n for g in data["groups"]
                    for n in [g["zh"], g["en"], *(x for s in g.get("subsectors", []) for x in (s["zh"], s["en"]))]})
@@ -166,3 +162,7 @@ class NoHardcodedGroupNamesTest(unittest.TestCase):
                 Path(d, rel).parent.mkdir(parents=True, exist_ok=True)
                 Path(d, rel).write_text("x", encoding="utf-8")
             self.assertEqual([p.name for p in frontend_sources(Path(d))], ["app.js", "index.html", "style.css"])
+
+
+if __name__ == "__main__":
+    unittest.main()
