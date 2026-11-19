@@ -9,7 +9,7 @@
 |---|---|---|
 | 0 | 寫出完成(來源失敗由 `criticalErrors` 反映) | 跑守門 |
 | 1 | 有項目因遮蔽失敗被丟棄,其餘照常寫出 | `::warning`,照樣跑守門 |
-| 2 | 私有輸入缺失或損毀,整輪中止,未寫任何檔案 | `::error`,不跑守門,結束碼 2 |
+| 2 | 私有輸入缺失或損毀,或歷史檔損毀(INV-29),整輪中止,未寫任何檔案 | `::error`,不跑守門,結束碼 2 |
 | 其他 | 非預期 | `::error`,不跑守門,原樣傳回 |
 
 守門失敗時每一項一行 `::error`(只有檢查編號與路徑,§10.1 的輸出紀律),結束碼 1。
@@ -40,7 +40,7 @@ def main(*, run=pipeline.main, gate=public_gate.check_public_tree, root=ROOT, st
     if code == 1:
         _command("warning", "遮蔽丟棄", "有項目因遮蔽失敗被丟棄,其餘照常寫出(筆數見上方日誌)", stdout)
     elif code == 2:
-        _command("error", "收集中止", "私有輸入缺失或損毀,整輪中止,未寫任何檔案", stdout)
+        _command("error", "收集中止", "私有輸入或歷史檔缺失、損毀,整輪中止,未寫任何檔案(原因見上方日誌)", stdout)
         return 2
     elif code != 0:
         _command("error", "收集失敗", f"主流程以非預期的結束碼 {code} 結束,不跑守門", stdout)

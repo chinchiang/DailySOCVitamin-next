@@ -1,0 +1,79 @@
+"""歷史檔 `docs/data/history.json`(SPEC §5.1、§5.7、S-10、INV-22、INV-29;只用標準函式庫)。
+
+本模組只做讀回與不碰檔案的計算;寫出在主流程,一律經 `write_gate`。
+頂層:`{schemaVersion, runs, events, sourceLastKept, sourceFirstSeen}`(決議 H5);`events` 由第 07 張填。
+"""
+import json
+
+SCHEMA_VERSION = 1
+RUNS_KEEP = 180      # §5.1、附錄 B:輪次摘要保留筆數(筆數不是門檻或天數,不進 PARAMS)
+RUNS_SUMMARY = 12    # 附錄 B:`latest.json` 的 `runsSummary` 筆數
+FRESHNESS_KEYS = ("sourceLastKept", "sourceFirstSeen")   # S-10 的計算依據(M1 暫存於 state/source-freshness.json)
+
+
+class HistoryCorrupt(Exception):
+    """歷史檔損毀:整輪中止、不寫任何檔案(INV-29;決議 H1),由人工自 git 歷史還原。
+    照寫下去會以空白覆寫 180 輪紀錄與 120 天事件。"""
+
+
+def _empty():
+    return {"schemaVersion": SCHEMA_VERSION, "runs": [], "events": {}, "sourceLastKept": {}, "sourceFirstSeen": {}}
+
+
+def read_history(path):
+    """讀歷史檔;回傳 `(歷史, 警示清單)`。缺檔視為第一輪(空歷史);舊系統格式沒有 `schemaVersion`,讀回時補上。
+
+    不是 JSON、頂層不是字典、`runs` 不是清單或 `events` 不是字典時拋 `HistoryCorrupt`(決議 H6)。
+    更細的型別錯誤不中止(INV-29):不是物件、或 `ts` 不是字串的 `runs` 項目捨棄,記一條警示;`sourceLastKept`、`sourceFirstSeen`
+    缺少時當成空物件(舊檔可能沒有),不是物件時也當成空物件並警示;其中的值不是字串時捨棄該鍵,每個物件一條警示。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return _empty(), []
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise HistoryCorrupt(f"history.json 無法解析({type(exc).__name__})") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("runs"), list) or not isinstance(data.get("events"), dict):
+        raise HistoryCorrupt("history.json 缺少 runs 清單或 events 物件")
+    warnings = []
+    runs = [r for r in data["runs"] if isinstance(r, dict) and isinstance(r.get("ts"), str)]
+    if len(runs) < len(data["runs"]):
+        warnings.append(f"history.json 有 {len(data['runs']) - len(runs)} 筆輪次摘要格式錯誤(不是物件或 ts 不是字串),已略過")
+    out = {**data, "runs": runs, "schemaVersion": SCHEMA_VERSION}
+    for key in FRESHNESS_KEYS:
+        raw = data.get(key, {})
+        if not isinstance(raw, dict):
+            warnings.append(f"history.json 的 {key} 不是物件,本輪當成空的")
+            raw = {}
+        out[key] = _times(raw)
+        if len(out[key]) < len(raw):
+            warnings.append(f"history.json 的 {key} 有 {len(raw) - len(out[key])} 筆不是時間字串,已略過")
+    return out, warnings
+
+
+def record_run(hist, entry):
+    """追加一筆輪次摘要,只留最新的 `RUNS_KEEP` 筆;回傳新的歷史,不改動傳入的物件。"""
+    return {**hist, "runs": [*hist["runs"], entry][-RUNS_KEEP:]}
+
+
+def runs_summary(hist):
+    """`latest.json` 的 `runsSummary`:最近 `RUNS_SUMMARY` 輪,由舊到新。"""
+    return hist["runs"][-RUNS_SUMMARY:]
+
+
+def migrate_freshness(hist, legacy):
+    """把 M1 暫存在 `state/source-freshness.json` 的新鮮度(`{lastKept, firstSeen}`)遷入歷史檔(決議 H2);
+    回傳新的歷史,不改動傳入的物件。
+
+    歷史的 `sourceLastKept` 或 `sourceFirstSeen` 任一不空就算已有新鮮度,以歷史為準、舊檔忽略:
+    舊檔在提交 job 刪不掉時,不得每輪用舊值蓋掉新值。舊檔壞掉的部分(缺欄位、不是物件、值不是字串)直接捨棄,
+    不發警示:讀檔時損毀的舊檔本來就靜默當成 `{}`,遷移後舊檔即刪。"""
+    if any(hist[key] for key in FRESHNESS_KEYS):
+        return hist
+    return {**hist, "sourceLastKept": _times(legacy.get("lastKept")), "sourceFirstSeen": _times(legacy.get("firstSeen"))}
+
+
+def _times(raw):
+    """`{來源: 時間字串}`;不是物件時為空,值不是字串的鍵捨棄。"""
+    return {k: v for k, v in raw.items() if isinstance(v, str)} if isinstance(raw, dict) else {}

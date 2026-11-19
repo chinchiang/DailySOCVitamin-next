@@ -297,9 +297,13 @@ class Repo:
         self.writes.append(f"刪除 docs/{rel}")
         return write_gate.remove_public_file(rel, docs)
 
+    def remove_state(self, rel, root):
+        self.writes.append(f"刪除 {rel}")
+        return write_gate.remove_private_state(rel, root)
+
     def run(self, table=None, now=NOW, **kw):
         return pipeline.run_round(self.root, serving(world() if table is None else table), now, write=self.write,
-                                  remove=self.remove, **kw)
+                                  remove=self.remove, remove_state=self.remove_state, **kw)
 
     def read(self, rel):
         return json.loads((self.root / rel).read_text(encoding="utf-8"))
@@ -317,7 +321,7 @@ class RoundTest(unittest.TestCase):
         self.repo.run()
         self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json",            # §7.1 第 17 步:先於 latest
                                             "docs/data/archive/index.json",
-                                            "docs/data/latest.json", "state/source-freshness.json",
+                                            "docs/data/latest.json", "docs/data/history.json",
                                             "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
         latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
         self.assertEqual(status["generatedAt"], latest["generatedAt"])
@@ -500,7 +504,7 @@ class AcrossRoundsTest(unittest.TestCase):
         old["vulnerabilities"][0]["dateAdded"] = "2025-01-01"                    # 目錄正常,但窗口內 0 筆
         result = self.repo.run(world(**{cisa_kev.KEV_URL: json.dumps(old).encode()}), now=NOW + timedelta(days=2))
         self.assertIn("cisa_kev", result.run_status["criticalStale"])           # 不讀回狀態時首次出現日會重設
-        self.assertIn("cisa_kev", self.repo.read("state/source-freshness.json")["lastKept"])
+        self.assertIn("cisa_kev", self.repo.read("docs/data/history.json")["sourceLastKept"])   # M2 第 04 張起讀歷史檔
 
     def test_corrupt_previous_latest_is_a_warning_not_an_abort(self):
         (self.repo.root / "docs/data").mkdir(parents=True)
@@ -858,6 +862,80 @@ class ArchiveRoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes[:3], ["docs/data/archive/2026-11.json", "刪除 docs/data/archive/2026-06.json",
                                                 "docs/data/archive/index.json"])
 
+
+
+class HistoryRoundTest(unittest.TestCase):
+    """一整輪的歷史檔(M2 第 04 張;§5.1、§5.7、§7.1 第 18、21 步;決議 H3、H4)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def assert_history_contract(self):
+        """主流程寫出的歷史檔必須通過 test_committed_data 的同一份契約,否則資料 PR 的驗證會擋下它。"""
+        from test_committed_data import history_violations
+        self.assertEqual(history_violations(self.repo.root / "docs", self.repo.read("docs/data/latest.json")), [])
+
+    def test_each_round_adds_a_run_summary_and_latest_carries_the_latest_twelve(self):
+        self.repo.run()
+        self.repo.run(now=NOW + timedelta(hours=12))
+        hist = self.repo.read("docs/data/history.json")
+        latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
+        self.assertEqual(hist["schemaVersion"], 1)
+        self.assertEqual([r["ts"] for r in hist["runs"]], ["2026-11-10T12:00:00+08:00", "2026-11-11T00:00:00+08:00"])
+        self.assertEqual(hist["runs"][-1], {"ts": latest["generatedAt"], "kpis": latest["kpis"],
+                                            "newCounts": latest["newCounts"], "prioCounts": latest["prioCounts"],
+                                            "confCounts": latest["confCounts"], "ok": status["sourcesOk"],
+                                            "total": status["sourcesTotal"]})            # 決議 H3:與同輪輸出一致
+        self.assertEqual(latest["runsSummary"], hist["runs"])                            # 不足 12 輪時全給
+        self.assert_history_contract()
+
+    def test_a_damaged_history_aborts_the_round_before_any_write(self):   # INV-29、決議 H1
+        path = self.repo.root / "docs/data/history.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(pipeline.Abort):
+            self.repo.run()
+        self.assertEqual(self.repo.writes, [])
+        self.assertEqual(path.read_text(encoding="utf-8"), "{broken")                  # 不被改寫:留待人工自 git 還原
+        out, err = io.StringIO(), io.StringIO()
+        code = pipeline.main([], root=self.repo.root, fetch=serving(world()), now=NOW, stdout=out, stderr=err)
+        self.assertEqual((code, out.getvalue()), (2, ""))
+        self.assertIn("history.json 無法解析", err.getvalue())
+        self.assertNotIn("私有輸入", err.getvalue())                                    # 訊息指出真正的原因
+
+    def test_a_history_field_with_a_wrong_type_becomes_a_public_warning_and_the_round_goes_on(self):   # INV-29
+        path = self.repo.root / "docs/data/history.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"runs": ["x"], "events": {}}), encoding="utf-8")
+        self.repo.run()
+        self.assertIn("history.json 有 1 筆輪次摘要格式錯誤(不是物件或 ts 不是字串),已略過", self.repo.read("docs/data/run-status.json")["warnings"])
+        self.assertEqual(len(self.repo.read("docs/data/history.json")["runs"]), 1)    # 壞的那筆不留,本輪照常記一筆
+
+    def test_the_legacy_freshness_state_moves_into_the_history_and_is_removed(self):   # 決議 H2、H7
+        legacy = {"lastKept": {"twcert_news": "2026-11-05T07:38:01+00:00"},
+                  "firstSeen": {"cisa_kev": "2026-11-01T07:38:01+00:00", "twcert_news": "2026-11-01T07:38:01+00:00"}}
+        path = self.repo.root / "state/source-freshness.json"
+        path.write_text(json.dumps(legacy), encoding="utf-8")
+        self.repo.run()
+        hist = self.repo.read("docs/data/history.json")
+        self.assertEqual(hist["sourceFirstSeen"]["cisa_kev"], "2026-11-01T07:38:01+00:00")      # 沒有被重設成本輪
+        self.assertEqual(hist["sourceLastKept"]["twcert_news"], "2026-11-05T07:38:01+00:00")    # 本輪 0 筆:沿用舊值
+        self.assertFalse(path.exists())
+        at = self.repo.writes.index("docs/data/history.json")
+        self.assertEqual(self.repo.writes[at + 1], "刪除 state/source-freshness.json")           # 歷史寫出後才刪
+
+    def test_the_full_write_order_with_a_legacy_file_and_the_tree_passes_the_gate(self):   # 決議 H7、§7.1、INV-30
+        (self.repo.root / "state/source-freshness.json").write_text('{"lastKept": {}, "firstSeen": {}}', encoding="utf-8")
+        self.repo.run()
+        self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json", "docs/data/archive/index.json",
+                                            "docs/data/latest.json", "docs/data/history.json",
+                                            "刪除 state/source-freshness.json",
+                                            "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
+        findings = public_gate.check_public_tree(self.repo.root / "docs",
+                                                 [self.repo.root / "confirmations", self.repo.root / "state"])
+        self.assertEqual([str(f) for f in findings], [])
+        self.assert_history_contract()
 
 if __name__ == "__main__":
     unittest.main()

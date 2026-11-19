@@ -178,7 +178,8 @@ class SingleExitTest(unittest.TestCase):
         ("collector/write_gate.py", ".mkstemp()"): "唯一寫檔出口本身:同目錄暫存檔",
         ("collector/write_gate.py", ".replace()"): "唯一寫檔出口本身:原子取代",
         ("collector/write_gate.py", ".unlink()"): "唯一寫檔出口本身:寫入失敗時清掉同目錄暫存檔",
-        ("collector/write_gate.py", ".remove()"): "保留天數的刪檔出口 remove_public_file:只刪月封存與先制簡報每日檔",
+        ("collector/write_gate.py", ".remove()"): "兩個刪檔出口:remove_public_file 只刪月封存與先制簡報每日檔;"
+                                                 "remove_private_state 只刪已遷入歷史檔的 state/source-freshness.json",
         ("publisher/pages_artifact.py", ".copyfile()"): "把守門通過的 docs/ 原樣複製到部署暫存目錄,不產生新內容",
         ("publisher/pages_artifact.py", ".write_text()"): "部署清單(檔名與雜湊),寫在 docs/ 以外的暫存位置",
         ("publisher/pages_artifact.py", "open(mode='a')"): "GitHub Actions 的 GITHUB_OUTPUT 步驟輸出",
@@ -344,6 +345,38 @@ class RemovePublicFileTest(unittest.TestCase):
             write_gate.remove_public_file("data/archive/2026-08.json", self.docs)
         self.assertTrue((self.docs / "data/archive/2026-08.json").is_dir())
 
+
+
+class RemovePrivateStateTest(unittest.TestCase):
+    """M1 暫存新鮮度檔的刪檔出口(M2 第 04 張;決議 H2):只刪 `state/source-freshness.json`,其他路徑一律拒絕。"""
+
+    KEEP = ("state/source-ledger-manual.json", "state/source-ledger-auto.json", "state/confirmation-diagnostics.json",
+            "confirmations/confirmed_incidents.json", "docs/data/latest.json")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "repo"
+        for rel in ("state/source-freshness.json", *self.KEEP):
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text("{}\n", encoding="utf-8")
+        (Path(self.tmp.name) / "outside.json").write_text("{}\n", encoding="utf-8")
+
+    def test_the_legacy_freshness_file_is_removed_once(self):
+        self.assertTrue(write_gate.remove_private_state("state/source-freshness.json", self.root))
+        self.assertFalse((self.root / "state/source-freshness.json").exists())
+        self.assertFalse(write_gate.remove_private_state("state/source-freshness.json", self.root))   # 已刪:不是錯誤
+
+    def test_every_other_path_is_refused_and_left_alone(self):
+        absolute = str(self.root / "state/source-freshness.json")
+        for rel in (*self.KEEP, "state/../state/source-freshness.json", "../outside.json", "./state/source-freshness.json",
+                    "state/source-freshness.json/..", absolute, ""):
+            with self.subTest(rel=rel):
+                with self.assertRaises(ValueError):
+                    write_gate.remove_private_state(rel, self.root)
+        for rel in ("state/source-freshness.json", *self.KEEP):
+            self.assertTrue((self.root / rel).exists(), rel)
+        self.assertTrue((Path(self.tmp.name) / "outside.json").exists())
 
 if __name__ == "__main__":
     unittest.main()
