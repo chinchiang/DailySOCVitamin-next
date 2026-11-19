@@ -75,10 +75,45 @@
     var s = kit.s, kpis = kit.obj(data.kpis);
     var groups = kit.list(data.watchlistMeta).map(kit.obj).filter(function (g) { return typeof g.kpiKey === 'string'; });
     var title = typeof data.kpiWindowDays === 'number' ? fmt(s.kpiTitle, { n: data.kpiWindowDays }) : s.kpiTitleBare;
-    return '<section class="kpis"><h2>' + title + '</h2><ul class="tiles">' +
-      kit.tile('kpi', s.kpiRansomLeak, kpis.ransomLeak) + kit.tile('kpi', s.kpiUnverified, kpis.unverified) +
-      groups.map(function (g) { return kit.tile('kpi', kit.e(pickByLang(kit.lang, g.en, g.zh, g.kpiKey)), kpis[g.kpiKey]); }).join('') +
-      '</ul></section>';
+    var trend = kit.obj(data.trend), days = kit.list(trend.days), series = kit.obj(trend.series);
+    var drawn = [];                                             // 有畫出走勢的 [標籤, 序列],表格用同一批
+    var tile = function (label, key) {
+      var chart = spark(kit, days, series[key]);
+      if (chart) drawn.push([label, series[key]]);
+      return kit.tile('kpi', label, kpis[key], chart);
+    };
+    var tiles = tile(s.kpiRansomLeak, 'ransomLeak') + tile(s.kpiUnverified, 'unverified') +
+      groups.map(function (g) { return tile(kit.e(pickByLang(kit.lang, g.en, g.zh, g.kpiKey)), g.kpiKey); }).join('');
+    return '<section class="kpis"><h2>' + title + '</h2><ul class="tiles">' + tiles + '</ul>' +
+      (drawn.length ? trendTable(kit, days, drawn) : '<p class="empty">' + s.trendEmpty + '</p>') + '</section>';
+  }
+
+  var SPARK_CAP = 5;
+  // 走勢的表格檢視(無障礙):一天一列,欄位是有畫出走勢的 KPI;標籤已跳脫,日期與數值已在 spark 檢查過
+  function trendTable(kit, days, drawn) {
+    var s = kit.s;
+    return '<details class="trend-table"><summary>' + s.trendTable + '</summary><table><thead><tr><th>' + s.trendDate + '</th>' +
+      drawn.map(function (d) { return '<th>' + d[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      days.map(function (day, n) {
+        return '<tr><td>' + day + '</td>' + drawn.map(function (d) { return '<td>' + d[1][n] + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></details>';
+  }
+
+  // 30 天迷你長條(第 08 張決議 W1):白名單不允許 svg 與 style,高度用固定類別 h0～h5(SPARK_CAP 件以上封頂,提示仍寫實數);
+  // 所有磚共用同一個刻度。日期與件數只取通過檢查的值,形狀不對就不畫
+  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function spark(kit, days, counts) {
+    var s = kit.s;
+    var ok = days.length > 0 && days.every(function (d) { return typeof d === 'string' && DAY.test(d); }) &&
+      Array.isArray(counts) && counts.length === days.length &&
+      counts.every(function (c) { return typeof c === 'number' && c >= 0 && Math.floor(c) === c; });
+    if (!ok) return '';                                        // 缺漏或形狀不對:這塊磚不畫走勢
+    return '<span class="spark">' + days.map(function (day, n) {
+      var c = counts[n];
+      // day 已通過 DAY 的 YYYY-MM-DD 檢查、c 是非負整數,不含需要跳脫的字元
+      return '<span class="bar h' + Math.min(c, SPARK_CAP) + '" title="' + day + ' · ' +
+        (c === 1 ? fmt(s.trendCountOne, { n: c }) : fmt(s.trendCount, { n: c })) + '"></span>';
+    }).join('') + '</span>';
   }
 
   // 分區磚(第 26 張決議 7):臺灣專區筆數、暗網「相關/全部」筆數,點了切到該分頁
@@ -328,6 +363,11 @@
       kpiTitleBare: '近期事件',
       kpiRansomLeak: '勒索/外洩',
       kpiUnverified: '未核實宣稱',
+      trendCount: '{n} 件',
+      trendCountOne: '{n} 件',
+      trendEmpty: '尚無走勢資料',
+      trendTable: '以表格檢視',
+      trendDate: '日期',
       newBadge: 'NEW 新增',
       statusOk: '正常',
       statusError: '失敗',
@@ -429,6 +469,11 @@
       kpiTitleBare: 'Recent incidents',
       kpiRansomLeak: 'Ransomware / leak',
       kpiUnverified: 'Unverified claims',
+      trendCount: '{n} incidents',
+      trendCountOne: '{n} incident',
+      trendEmpty: 'No trend data yet',
+      trendTable: 'View as table',
+      trendDate: 'Date',
       newBadge: 'NEW',
       statusOk: 'OK',
       statusError: 'Error',
@@ -560,9 +605,10 @@
     }
 
     // 計數缺漏顯示 —,不把「沒有資料」說成 0(AC-F02)
-    function tile(cls, label, value) {
+    // `extra`:接在數值後面的附加標記(例如 KPI 走勢),呼叫端負責它已安全
+    function tile(cls, label, value, extra) {
       return '<li class="tile ' + cls + '"><span>' + label + '</span> <strong>' + (typeof value === 'number' ? e(value) : '—') +
-        '</strong></li>';
+        '</strong>' + (extra || '') + '</li>';
     }
 
     function countStatus(rows, status) {

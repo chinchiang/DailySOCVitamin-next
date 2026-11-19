@@ -1052,6 +1052,9 @@ class KpiRoundTest(unittest.TestCase):
         [event] = hist["events"].values()
         self.assertEqual((event["kinds"], event["companies"]), (["big5", "ransomLeak"], ["quanta"]))
         self.assertEqual(hist["runs"][-1]["kpis"], latest["kpis"])
+        trend = latest["trend"]                                                     # M2 第 08 張
+        self.assertEqual((len(trend["days"]), trend["days"][-1]), (30, latest["generatedAt"][:10]))
+        self.assertEqual({k: sum(v) for k, v in trend["series"].items()}, latest["kpis"])
 
     def test_a_watchlist_claim_cut_from_the_display_still_counts(self):         # INV-24:KPI 用完整清單
         # 61 個不同集團宣稱廣達(AC-K04:不同集團是不同宣稱);同為 P1、同樣命中,最舊的一筆被暗網上限截掉

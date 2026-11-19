@@ -459,6 +459,72 @@ test('renderView overview:KPI 磚有勒索外洩、未核實宣稱與名單各�
   for (const s of ['電子五哥 1', '半導體(臺灣上市櫃) 0', '電子製造(臺灣上市櫃) 1']) assert.ok(real.includes(s), s);
 });
 
+// KPI 走勢(§5.3、§6.8、AC-K07;M2 第 08 張決議 W1):每塊 KPI 磚附 30 根迷你長條,高度類別對應當天件數
+const TREND_DAYS = Array.from({ length: 30 }, (_, n) => {
+  const d = new Date(Date.UTC(2026, 9, 21 + n));
+  return d.toISOString().slice(0, 10);
+});                                                                   // 2026-10-21 … 2026-11-19
+const zeros = () => Array(30).fill(0);
+const withTrend = (over) => {
+  const series = { ransomLeak: zeros(), unverified: zeros(), grpA: zeros(), grpB: zeros() };
+  series.ransomLeak[15] = 2; series.unverified[29] = 1; series.grpA[0] = 7;          // 11-05:2 件;11-19:1 件;10-21:7 件
+  return { ...KPI_DATA, trend: { days: TREND_DAYS, series }, ...over };
+};
+const tileOf = (html, label) => {
+  const at = html.indexOf('<span>' + label + '</span>');
+  return html.slice(html.lastIndexOf('<li', at), html.indexOf('</li>', at));
+};
+
+test('renderView overview:每塊 KPI 磚附 30 天迷你長條,高度依件數,提示寫日期與件數', () => {
+  const html = app.renderView('overview', withTrend(), DUTY);
+  assertSafeHtml(html, VIEW_OPTS);
+  const ransom = tileOf(html, '勒索/外洩');
+  assert.equal((ransom.match(/class="bar h\d"/g) || []).length, 30);
+  assert.ok(ransom.includes('<span class="bar h2" title="2026-11-05 · 2 件"></span>'), ransom);
+  assert.ok(ransom.includes('<span class="bar h0" title="2026-11-04 · 0 件"></span>'));
+  assert.ok(tileOf(html, '測試群組甲').includes('<span class="bar h5" title="2026-10-21 · 7 件"></span>'), '超過 5 件封頂在 h5,提示仍寫實數');
+  const en = app.renderView('overview', withTrend(), DUTY, 'en');
+  assert.ok(tileOf(en, 'Ransomware / leak').includes('title="2026-11-05 · 2 incidents"'));
+  assert.ok(tileOf(en, 'Unverified claims').includes('title="2026-11-19 · 1 incident"'));
+});
+
+test('renderView overview:走勢另附可展開的表格,欄位是有畫出走勢的 KPI,一天一列', () => {
+  const html = app.renderView('overview', withTrend(), DUTY);
+  const table = html.slice(html.indexOf('<details class="trend-table">'), html.indexOf('</details>') + 10);
+  assert.ok(table.startsWith('<details class="trend-table"><summary>以表格檢視</summary><table>'), table.slice(0, 120));
+  assert.ok(table.includes('<thead><tr><th>日期</th><th>勒索/外洩</th><th>未核實宣稱</th><th>測試群組甲</th><th>測試群組乙</th></tr></thead>'));
+  assert.equal((table.match(/<tr><td>/g) || []).length, 30);
+  assert.ok(table.includes('<tr><td>2026-11-05</td><td>2</td><td>0</td><td>0</td><td>0</td></tr>'));
+  const series = withTrend().trend.series;
+  const partial = app.renderView('overview', withTrend({ trend: { days: TREND_DAYS, series: { ...series, grpB: 'x' } } }), DUTY);
+  const head = partial.slice(partial.indexOf('<thead>'), partial.indexOf('</thead>'));
+  assert.ok(head.includes('<th>測試群組甲</th>'), '前提:找得到表頭');
+  assert.ok(!head.includes('測試群組乙'), '沒畫走勢的 KPI 不進表格');
+  assert.ok(!app.renderView('overview', KPI_DATA, DUTY).includes('trend-table'), '沒有走勢時不留表格');
+  assert.ok(app.renderView('overview', withTrend(), DUTY, 'en').includes('<summary>View as table</summary>'));
+});
+
+test('renderView overview:走勢缺漏時顯示空狀態;單一序列形狀不對時只有那塊磚不畫', () => {
+  const emptyLists = { ransomLeak: [], unverified: [], grpA: [], grpB: [] };
+  for (const trend of [undefined, null, 'x', {}, { days: [], series: {} }, { days: [], series: emptyLists }, { days: 'x', series: {} },
+    { days: TREND_DAYS.map(() => 'yesterday'), series: withTrend().trend.series }]) {
+    const html = app.renderView('overview', { ...KPI_DATA, trend }, DUTY);
+    assertSafeHtml(html, VIEW_OPTS);
+    assert.ok(!html.includes('class="spark"'), JSON.stringify(trend));
+    assert.ok(textContent(html).includes('尚無走勢資料'), JSON.stringify(trend));
+  }
+  const series = withTrend().trend.series;
+  for (const bad of [undefined, 'x', zeros().slice(1), [...zeros().slice(1), -1], [...zeros().slice(1), 1.5], [...zeros().slice(1), '1'],
+    [...zeros().slice(1), true]]) {
+    const html = app.renderView('overview', withTrend({ trend: { days: TREND_DAYS, series: { ...series, grpA: bad } } }), DUTY);
+    assert.ok(!tileOf(html, '測試群組甲').includes('class="spark"'), JSON.stringify(bad));
+    assert.ok(tileOf(html, '勒索/外洩').includes('class="spark"'), '其他磚照畫');
+    assert.ok(!textContent(html).includes('尚無走勢資料'));
+  }
+  const en = textContent(app.renderView('overview', KPI_DATA, DUTY, 'en'));
+  assert.ok(en.includes('No trend data yet'));
+});
+
 test('renderView overview:KPI 資料缺漏或異常時顯示 —,不信任原型鏈上的鍵', () => {
   const kpiText = (d) => {
     const html = app.renderView('overview', d, DUTY);

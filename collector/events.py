@@ -93,20 +93,25 @@ def _days_between(start, day):
     return (date.fromisoformat(day) - date.fromisoformat(start)).days
 
 
-def count(events, kpi_keys, now):
-    """§6.8 計數:回傳 `{kpi 鍵: 件數}`。同一組公司、同一類別,距該件首則 `incidentMergeDays` 天內併為一件。"""
-    counts = dict.fromkeys(kpi_keys, 0)
+def window_days(now):
+    """KPI 與走勢共用的窗口:臺北今天往回 29 天,共 30 個 `YYYY-MM-DD`,由舊到新(§6.8)。"""
     today = dates.to_taipei(now).date()
-    first, last = (today - timedelta(days=WINDOW_DAYS - 1)).isoformat(), today.isoformat()
-    inside = [e for e in events.values() if first <= e["date"] <= last]   # 先篩窗口再分群(AC-K06)
+    return [(today - timedelta(days=n)).isoformat() for n in range(WINDOW_DAYS - 1, -1, -1)]
+
+
+def _incidents(events, now):
+    """窗口內每一件的 `(類別, 首則日期)`(§6.8):同一組公司、同一類別,距該件首則 `incidentMergeDays` 天內併為一件;
+    未核實宣稱依「集團＋時間窗」;沒有監控公司的各自計件。KPI 與走勢都由它導出,序列總和必然等於 KPI(AC-K07)。"""
+    days = window_days(now)
+    inside = [e for e in events.values() if days[0] <= e["date"] <= days[-1]]   # 先篩窗口再分群(AC-K06)
     starts = {}                                                     # (類別, 公司) → 該件首則日期
     claim_clusters = {}                                             # (unverified, 公司) → [{start, group}]
+    out = []
     for ev in sorted(inside, key=lambda e: e["date"]):
         for k in ev["kinds"]:
             key = (k, tuple(ev["companies"]))
             if not ev["companies"]:                                 # 沒有監控公司:無從判斷是否同一事件,各自計件
-                if k in counts:
-                    counts[k] += 1
+                out.append((k, ev["date"]))
                 continue
             if k == UNVERIFIED:
                 new = _new_claim(claim_clusters.setdefault(key, []), ev)
@@ -115,8 +120,17 @@ def count(events, kpi_keys, now):
                 new = start is None or _days_between(start, ev["date"]) > MERGE_DAYS
                 if new:
                     starts[key] = ev["date"]
-            if new and k in counts:
-                counts[k] += 1
+            if new:
+                out.append((k, ev["date"]))
+    return out
+
+
+def count(events, kpi_keys, now):
+    """§6.8 計數:回傳 `{kpi 鍵: 件數}`;名單外的類別不計。"""
+    counts = dict.fromkeys(kpi_keys, 0)
+    for k, _ in _incidents(events, now):
+        if k in counts:
+            counts[k] += 1
     return counts
 
 
@@ -132,3 +146,14 @@ def _new_claim(clusters, ev):
             return False
     clusters.append({"start": ev["date"], "group": group})
     return True
+
+
+def trend(events, kpi_keys, now):
+    """§5.3 `trend{days, series}`:KPI 窗口的 30 個臺北日(由舊到新),每個 KPI 鍵一條每日序列。"""
+    days = window_days(now)
+    series = {k: [0] * len(days) for k in kpi_keys}
+    index = {d: n for n, d in enumerate(days)}
+    for k, day in _incidents(events, now):                         # 每件記在首則報導日(§6.8)
+        if k in series:
+            series[k][index[day]] += 1
+    return {"days": days, "series": series}

@@ -91,7 +91,7 @@ def build_latest(run, ranked, now, watchlist):
         "rulesVersion": rt.RULES_VERSION,
         "kevCatalogTotal": kev.raw if kev and kev.raw is not None else 0,
         "kpis": dict.fromkeys(kpi_keys, 0),                                   # run_round 以 events.count 填入(§6.8)
-        "trend": {"days": [], "series": {k: [] for k in kpi_keys}},           # M2
+        "trend": {"days": [], "series": {k: [] for k in kpi_keys}},           # run_round 以 events.trend 填入
         "prioCounts": {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES},
         "confCounts": {c: sum(1 for i in items if i.get("confidence") == c) for c in CONFIDENCES},
         "newCounts": {**{p: sum(1 for i in fresh if i.get("priority") == p) for p in ("P0", "P1")},
@@ -349,6 +349,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 第 18 步:以重判後的封存重驗歷史事件(§7.2),並以本輪完整清單(INV-24)更新;重判的封存紀錄已排除本輪的 id
     hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now)}
     latest["kpis"] = events.count(hist["events"], _kpi_keys(watchlist), now)
+    latest["trend"] = events.trend(hist["events"], _kpi_keys(watchlist), now)          # 與 KPI 同一個窗口(AC-K07)
     hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
     latest["runsSummary"] = history.runs_summary(hist)
     report = write(root / LATEST, latest)                                 # 第 19 步
