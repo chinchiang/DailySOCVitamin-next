@@ -50,6 +50,10 @@ function everyStringField(value) {
     out.push(d);
   }
   { const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies[0].zh = value; out.push(d); }
+  for (const k of ['transitionStatus', 'isNew']) { const d = clone(FIX); d.items[4][k] = value; out.push(d); }   // 升降級(M2 第 05 張)
+  for (const k of ['fromPriority', 'toPriority', 'fromConfidence', 'toConfidence', 'changedAt']) {
+    const d = clone(FIX); d.items.find((i) => i.id === 'fire0').transition[k] = value; out.push(d);
+  }
   for (const k of ['en', 'id']) {                                 // 缺 zh 時的退路欄位也會畫出
     const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: value }]; out.push(d);
   }

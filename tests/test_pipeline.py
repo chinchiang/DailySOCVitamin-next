@@ -122,6 +122,14 @@ class BuildLatestCountsTest(unittest.TestCase):
         self.assertEqual(data["confCounts"]["credible"], 65)
         self.assertEqual(len(data["items"]), 65)
 
+    def test_new_counts_follow_the_shown_list_and_only_count_new_items(self):   # §6.9、§5.3;M2 第 05 張
+        items = [{**i, "isNew": True} for i in darkweb_round()]
+        items += [{**judged(200, "P0"), "isNew": True}, {**judged(201, "P0"), "isNew": False}, judged(202, "P1"),
+                  {**judged(203, "P1"), "isNew": 1}]                       # 只認布林 true(同契約與前端)
+        data = self.build(items)
+        # 顯示清單裡 isNew 的:暗網 60 筆(1 筆 P1)+ 非暗網 5 筆 + P0 1 筆;被上限截掉的 5 筆暗網、isNew 不是 True 的不算
+        self.assertEqual(data["newCounts"], {"P0": 1, "P1": 1, "total": 66})
+
 
 
 class BuildRunStatusTest(unittest.TestCase):
@@ -936,6 +944,83 @@ class HistoryRoundTest(unittest.TestCase):
                                                  [self.repo.root / "confirmations", self.repo.root / "state"])
         self.assertEqual([str(f) for f in findings], [])
         self.assert_history_contract()
+
+
+class TransitionRoundTest(unittest.TestCase):
+    """一整輪的升降級與 NEW(M2 第 05 張;§6.9、§7.1 第 15、17 步、INV-25、AC-T05、AC-T06)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def latest(self):
+        return self.repo.read("docs/data/latest.json")
+
+    def by_cve(self):
+        return {i["cve"]: i for i in self.latest()["items"] if i["sourceKey"] == "cisa_kev"}
+
+    def test_the_first_round_flags_nothing_new_and_the_next_round_flags_only_what_appeared(self):
+        self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001")}), now=NOW)
+        first = self.by_cve()["CVE-2026-0001"]
+        self.assertEqual((first["transitionStatus"], first["isNew"]), ("NEW", False))   # 已知集合為空:不標 NEW
+        self.assertEqual(self.latest()["newCounts"]["total"], 0)
+        self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001", "CVE-2026-0002")}),
+                      now=NOW + timedelta(hours=12))
+        got = self.by_cve()
+        self.assertEqual((got["CVE-2026-0001"]["transitionStatus"], got["CVE-2026-0001"]["isNew"]), ("ONGOING", False))
+        self.assertEqual((got["CVE-2026-0002"]["transitionStatus"], got["CVE-2026-0002"]["isNew"]), ("NEW", True))
+        self.assertEqual(self.latest()["newCounts"]["total"], 1)
+
+    def test_the_archive_keeps_the_transition_but_not_the_per_round_new_flag(self):   # §6.9、S-e;同舊系統封存
+        self.repo.run(now=NOW)
+        self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001", "CVE-2026-0002")}), now=NOW + timedelta(hours=12))
+        records = self.repo.read("docs/data/archive/2026-11.json")["items"]
+        fresh = next(r for r in records.values() if r.get("cve") == "CVE-2026-0002")
+        self.assertTrue(self.by_cve()["CVE-2026-0002"]["isNew"], "前提:latest.json 標了 NEW")
+        self.assertEqual(fresh["transitionStatus"], "NEW")
+        self.assertEqual(fresh["transition"]["toPriority"], fresh["priority"])
+        self.assertNotIn("isNew", fresh)
+
+    def test_kev_items_back_after_a_failed_round_are_compared_with_the_archive_not_flagged_new(self):   # AC-T05、INV-25
+        table = world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001", "CVE-2026-0002")})
+        self.repo.run(table, now=NOW)
+        before = {c: i["priority"] for c, i in self.by_cve().items()}
+        self.repo.run(world(**{cisa_kev.KEV_URL: http_fetch.FetchError("network", "連線失敗")}), now=NOW + timedelta(hours=12))
+        self.assertEqual(self.by_cve(), {}, "前提:失敗那一輪的 latest.json 沒有 KEV 項目")
+        self.repo.run(table, now=NOW + timedelta(days=1))
+        got = self.by_cve()
+        self.assertEqual({c: (i["transitionStatus"], i["isNew"]) for c, i in got.items()},
+                         {"CVE-2026-0001": ("ONGOING", False), "CVE-2026-0002": ("ONGOING", False)})
+        # AC-T05「不得整批判 NEW/P1」:優先序沿用斷線前的判定,前值取自封存(不是空的基準)
+        self.assertEqual({c: (i["priority"], i["transition"]["fromPriority"]) for c, i in got.items()},
+                         {c: (p, p) for c, p in before.items()})
+        self.assertEqual(self.latest()["newCounts"], {"P0": 0, "P1": 0, "total": 0})
+
+    def test_with_the_archive_month_unreadable_last_round_is_still_the_baseline(self):   # INV-25;封存損毀時
+        self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001")}), now=NOW)
+        (self.repo.root / "docs/data/archive/2026-11.json").write_text("{broken", encoding="utf-8")
+        result = self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001", "CVE-2026-0002")}),
+                               now=NOW + timedelta(hours=12))
+        self.assertTrue(any("封存 2026-11 無法讀取" in w for w in result.run_status["warnings"]), "前提:封存讀不了")
+        got = self.by_cve()
+        self.assertEqual((got["CVE-2026-0001"]["transitionStatus"], got["CVE-2026-0001"]["isNew"]), ("ONGOING", False))
+        self.assertEqual((got["CVE-2026-0002"]["transitionStatus"], got["CVE-2026-0002"]["isNew"]), ("NEW", True))
+
+    def test_darkweb_claims_cut_by_the_display_cap_are_not_new_when_they_come_back(self):   # AC-T06、INV-24、INV-25
+        def rows(ns):     # 編號越大越舊:上限截掉的是最舊的 5 筆(60～64)
+            return live_rows(*({"victim": f"Victim {n:02d} Holdings",
+                                "discovered": (datetime(2026, 11, 9, 8) - timedelta(hours=n)).strftime("%Y-%m-%d %H:%M:%S")}
+                               for n in ns))
+        self.repo.run(world(**{rlive.RECENT_API_URL: rows(range(65))}), now=NOW)
+        shown_first = {i["id"] for i in self.latest()["items"] if "darkweb" in i["tags"]}
+        self.assertEqual(len(shown_first), 60, "前提:第一輪有 5 筆被上限截掉")
+        self.repo.run(world(**{rlive.RECENT_API_URL: rows(range(60, 65))}), now=NOW + timedelta(hours=12))
+        back = [i for i in self.latest()["items"] if "darkweb" in i["tags"]]
+        self.assertEqual(len(back), 5)
+        self.assertFalse({i["id"] for i in back} & shown_first, "前提:回來的 5 筆上一輪不在顯示清單")
+        self.assertEqual({(i["transitionStatus"], i["isNew"]) for i in back}, {("ONGOING", False)})
+        self.assertEqual(self.latest()["newCounts"]["total"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

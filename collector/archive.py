@@ -14,6 +14,7 @@ from collector import dates, public_gate, rules_table as rt
 RETENTION_DAYS = rt.PARAMS["eventRetentionDays"]   # §5.1:月封存的項目保留 120 天
 ARCHIVE_DIR = "data/archive"                       # 相對於 docs/
 INDEX_PATH = f"{ARCHIVE_DIR}/index.json"           # 相對於 docs/
+NOT_ARCHIVED = ("isNew",)                          # §6.9:每輪的流量旗標,只用於主儀表板(同舊系統封存)
 _MONTH_FILE = re.compile(rf"({public_gate.MONTH_PATTERN})\.json", re.ASCII)   # 樣式與公開守門同源;索引檔不算
 
 
@@ -120,6 +121,17 @@ def _merged(old, it, stamp):
             "firstSeen": _seen(old.get("firstSeen"), stamp, min), "lastSeen": _seen(old.get("lastSeen"), stamp, max)}
 
 
+def _home_months(months):
+    """`{月份: {id: 紀錄}}` → `{id: 月份}`。同 id 在多個月份時取最早月份(INV-27):`merge()` 把已封存的 id
+    併進這個月份,所以這裡的紀錄也是最後判定。`merge()` 與 `last_judgements()` 共用這條規則。"""
+    return {iid: m for m in sorted(months, reverse=True) for iid in months[m]}
+
+
+def last_judgements(stored):
+    """`read_months()` 的結果 → `{id: 紀錄}`,升降級與 `isNew` 的比較基準(§6.9「封存的最後判定」)。"""
+    return {iid: stored.months[m][iid] for iid, m in _home_months(stored.months).items()}
+
+
 def month_path(month):
     """某月封存相對於 `docs/` 的 POSIX 路徑(寫檔出口與刪檔出口都吃這個形式)。"""
     return f"{ARCHIVE_DIR}/{month}.json"
@@ -133,9 +145,10 @@ def merge(stored, items, now):
     損毀月份裡原有的 id 查不到原月份,本輪會依日期歸月;日期落在其他月份時,修復後兩月會各有一筆(同舊系統,修復屬人工)。"""
     stamp = _stamp(now)
     out = {m: dict(recs) for m, recs in stored.months.items()}
-    home = {iid: m for m in sorted(out, reverse=True) for iid in out[m]}   # 同 id 在多個月份時取最早月份
+    home = _home_months(out)
     dirty = set()
     for it in items:
+        it = {k: v for k, v in it.items() if k not in NOT_ARCHIVED}
         month = home.get(it["id"]) or _month_of(it)
         if month in stored.unreadable:
             continue

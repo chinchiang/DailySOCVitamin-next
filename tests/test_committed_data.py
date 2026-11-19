@@ -25,6 +25,31 @@ TOP_LEVEL = {"schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCat
              "health"}
 ITEM_FIELDS = {"id", "date", "title", "url", "tier", "sourceKey", "sources", "tags", "priority", "priorityRule"}
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
+TRANSITION_KEYS = {"fromPriority", "toPriority", "fromConfidence", "toConfidence", "changedAt"}
+
+
+def _transition_violations(ident, it):
+    """§6.9 的三個欄位:有就要合法(M2 第 05 張之前提交的快照沒有這三欄)。"""
+    table = rules_table.TRANSITION
+    v = []
+    if "transitionStatus" in it and it["transitionStatus"] not in table["status"].values():
+        v.append(f"{ident}:transitionStatus {it['transitionStatus']!r} 不在 §6.9 的狀態裡")
+    if "transition" in it:
+        tr = it["transition"]
+        if not isinstance(tr, dict) or set(tr) != TRANSITION_KEYS:
+            return v + [f"{ident}:transition 必須是含 {sorted(TRANSITION_KEYS)} 的物件"]
+        if (tr["toPriority"], tr["toConfidence"]) != (it["priority"], it.get("confidence")):
+            v.append(f"{ident}:transition 的 to 與本輪的優先序或信心不符")
+        if tr["fromPriority"] not in (None, *table["priorityRank"]) or tr["fromConfidence"] not in (None, *table["confidenceRank"]):
+            v.append(f"{ident}:transition 的 from 不是 None 或合法值")
+        if not isinstance(tr["changedAt"], str) or dates.parse_date(tr["changedAt"], now=_FAR_FUTURE) is None:
+            v.append(f"{ident}:transition.changedAt 無法解析")
+    if "isNew" in it:
+        if type(it["isNew"]) is not bool:
+            v.append(f"{ident}:isNew 必須是布林")
+        elif it["isNew"] and it.get("transitionStatus") != table["status"]["noPrevious"]:
+            v.append(f"{ident}:isNew 為真時 transitionStatus 必須是 NEW(兩者都表示沒有比較基準)")
+    return v
 
 
 def contract_violations(latest, latest_text, run_status=None):
@@ -64,6 +89,7 @@ def contract_violations(latest, latest_text, run_status=None):
             v.append(f"{ident}:corroboration 必須是 ≥1 的整數(§5.2),實際 {corr!r}")
         if dates.parse_date(it["date"], now=_FAR_FUTURE) is None:
             v.append(f"{ident}:日期無法解析")
+        v += _transition_violations(ident, it)
         if it["sourceKey"] == "cisa_kev":
             if it["id"] != make_id("kev", it.get("cve")):
                 v.append(f"{ident}:KEV 項目 id 與 CVE 不符")
@@ -75,6 +101,11 @@ def contract_violations(latest, latest_text, run_status=None):
     counts = {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES}
     if latest["prioCounts"] != counts:
         v.append(f"prioCounts {latest['prioCounts']} 與項目實際筆數 {counts} 不符")
+    fresh = [i for i in items if i.get("isNew") is True]
+    new_counts = {"P0": sum(1 for i in fresh if i.get("priority") == "P0"),
+                  "P1": sum(1 for i in fresh if i.get("priority") == "P1"), "total": len(fresh)}
+    if "newCounts" in latest and latest["newCounts"] != new_counts:
+        v.append(f"newCounts {latest['newCounts']} 與項目的 isNew 筆數 {new_counts} 不符(§6.9)")
     if sum(1 for i in items if "darkweb" in (i.get("tags") or [])) > pipeline.DARKWEB_LIMIT:
         v.append(f"暗網項目超過上限 {pipeline.DARKWEB_LIMIT} 筆")
     health = latest["health"]
@@ -287,6 +318,58 @@ class ContractCatchesViolationsTest(unittest.TestCase):
         status = {"generatedAt": self.good["generatedAt"]}
         self.caught(self.fresh(), "INV-30", dict(status, generatedAt="2026-01-01T00:00:00+08:00"))
         self.caught(self.fresh(), "白名單外的鍵", dict(status, extra=1))
+
+
+    def with_transitions(self):
+        """快照的每一筆補上合法的升降級欄位(已提交的快照在 M2 第 05 張之前沒有這三欄),第一筆標 NEW。"""
+        d = self.fresh()
+        for n, it in enumerate(d["items"]):
+            fresh = n == 0
+            it["transitionStatus"] = "NEW" if fresh else "ONGOING"
+            it["transition"] = {"fromPriority": None if fresh else it["priority"], "toPriority": it["priority"],
+                                "fromConfidence": None if fresh else it["confidence"], "toConfidence": it["confidence"],
+                                "changedAt": "2026-11-19T09:00:00+08:00"}
+            it["isNew"] = fresh
+        first = d["items"][0]["priority"]
+        d["newCounts"] = {"P0": int(first == "P0"), "P1": int(first == "P1"), "total": 1}
+        return d
+
+    @staticmethod
+    def counts_with(d):
+        fresh = [i for i in d["items"] if i.get("isNew") is True]
+        return {"P0": sum(i["priority"] == "P0" for i in fresh), "P1": sum(i["priority"] == "P1" for i in fresh),
+                "total": len(fresh)}
+
+    def test_transition_fields_when_present_must_be_well_formed(self):   # §6.9、§5.2;M2 第 05 張
+        good = self.with_transitions()
+        text = json.dumps(good, ensure_ascii=False, indent=2) + "\n"
+        self.assertEqual(contract_violations(good, text), [])
+        tr1 = lambda d: d["items"][1]["transition"]                  # noqa: E731
+        for label, damage, expect in [
+            ("未知狀態", lambda d: d["items"][1].__setitem__("transitionStatus", "UP"), "transitionStatus 'UP' 不在"),
+            ("transition 不是物件", lambda d: d["items"][1].__setitem__("transition", "x"), "transition 必須是"),
+            ("transition 少鍵", lambda d: tr1(d).pop("changedAt"), "transition 必須是"),
+            ("transition 多鍵", lambda d: tr1(d).__setitem__("note", "x"), "transition 必須是"),
+            ("to 優先序與本輪不符", lambda d: tr1(d).__setitem__("toPriority", "P9"), "to 與本輪"),
+            ("to 信心與本輪不符", lambda d: tr1(d).__setitem__("toConfidence", "rumour"), "to 與本輪"),
+            ("from 優先序不是列舉值", lambda d: tr1(d).__setitem__("fromPriority", "P9"), "from 不是"),
+            ("from 信心不是列舉值", lambda d: tr1(d).__setitem__("fromConfidence", "rumour"), "from 不是"),
+            ("changedAt 無法解析", lambda d: tr1(d).__setitem__("changedAt", "昨天"), "changedAt 無法解析"),
+            ("isNew 不是布林", lambda d: d["items"][1].__setitem__("isNew", 1), "isNew 必須是布林"),
+            ("isNew 卻有基準", lambda d: (d["items"][1].__setitem__("isNew", True),
+                                        d["newCounts"].update(self.counts_with(d))), "isNew 為真時"),
+            ("newCounts 不符", lambda d: d["newCounts"].__setitem__("total", 2), "newCounts"),
+        ]:
+            with self.subTest(label):
+                d = self.with_transitions()
+                damage(d)
+                text = json.dumps(d, ensure_ascii=False, indent=2) + "\n"
+                found = contract_violations(d, text)
+                self.assertEqual(len(found), 1, found)            # 恰好抓到這一項,不是碰巧被別的檢查抓到
+                self.assertIn(expect, found[0])
+
+    def test_without_new_items_new_counts_must_be_zero(self):   # 合併後、第一份資料 PR 之前的 main
+        d = self.fresh(); d["newCounts"] = {"P0": 0, "P1": 1, "total": 1}; self.caught(d, "newCounts")
 
 
 class ArchiveContractCatchesViolationsTest(unittest.TestCase):

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import history, http_fetch, write_gate
+from collector import history, http_fetch, transition, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -82,6 +82,7 @@ def build_latest(run, ranked, now, watchlist):
     計數才與畫面上的卡片對得上(INV-24)。完整清單 `ranked.full` 留給封存、歷史、KPI 與升降級。"""
     kpi_keys = _kpi_keys(watchlist)
     items = ranked.shown
+    fresh = [i for i in items if i.get("isNew") is True]
     kev = run.health.get("cisa_kev")
     return {
         "schemaVersion": SCHEMA_VERSION,
@@ -93,7 +94,8 @@ def build_latest(run, ranked, now, watchlist):
         "trend": {"days": [], "series": {k: [] for k in kpi_keys}},           # M2
         "prioCounts": {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES},
         "confCounts": {c: sum(1 for i in items if i.get("confidence") == c) for c in CONFIDENCES},
-        "newCounts": {"P0": 0, "P1": 0, "total": 0},                          # M2(§6.9 isNew)
+        "newCounts": {**{p: sum(1 for i in fresh if i.get("priority") == p) for p in ("P0", "P1")},
+                      "total": len(fresh)},                                   # §6.9:只計顯示清單
         "runsSummary": [],                                                    # M2(歷史 runs)
         "items": list(items),
         "health": [h.to_dict() for h in run.health.values()],
@@ -319,6 +321,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     state = {"lastKept": dict(hist["sourceLastKept"]), "firstSeen": dict(hist["sourceFirstSeen"])}
     stale = sc.update_stale(state, list(run.health.values()), now)
     hist = {**hist, "sourceLastKept": state["lastKept"], "sourceFirstSeen": state["firstSeen"]}
+    archived = archive.last_judgements(stored)                            # 合併前的封存:升降級與 isNew 的基準
+    judged = transition.apply(judged, previous.by_id, archived, now)      # 第 15 步
+    # 第 17 步的 isNew 移到排序前算:它只看 id,與排序無關;排序後再算就得同時改 full 與 shown
+    judged = transition.mark_new(judged, set(archived) | set(previous.by_id))
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
     archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove)   # 第 17 步
     latest = build_latest(run, ranked, now, watchlist)

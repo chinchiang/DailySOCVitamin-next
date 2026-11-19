@@ -104,6 +104,18 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(merged.dirty, {"2026-10"})
 
 
+class LastJudgementsTest(unittest.TestCase):
+    """升降級的比較基準(§6.9「封存的最後判定」;M2 第 05 張預設做法第 4 點)。"""
+
+    def test_every_archived_id_is_indexed_and_the_earliest_month_wins_as_merge_keeps_updating_it(self):
+        # `merge()` 把已封存的 id 併進最早的月份(INV-27),所以最早月份那筆才是最後判定;較晚月份那筆不再更新。
+        # 月份刻意由新到舊放進字典(`read_months()` 是由舊到新):結果不得依賴字典的插入順序
+        months = {"2026-10": {"a": item("a", priority="P2")},
+                  "2026-09": {"a": item("a", priority="P1"), "b": item("b", priority="P3")}}
+        got = archive.last_judgements(stored(months))
+        self.assertEqual({k: v["priority"] for k, v in got.items()}, {"a": "P1", "b": "P3"})
+
+
 class ExpiredMonthsTest(unittest.TestCase):
     def test_only_months_that_ended_more_than_120_days_ago_expire(self):   # §5.1、決議 D2
         # NOW 是臺北 11/10 12:00;往前 120 天是臺北 7/13 12:00。6 月整月都在那之前,7 月還有幾天在保留期內

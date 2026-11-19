@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from collector import admiralty, assessment, sop, rules_table as rt  # noqa: E402
 from collector import confirmations as cf  # noqa: E402
+from collector import transition as tr  # noqa: E402
 from collector import judgment as jd  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
@@ -157,12 +158,29 @@ def confirmation_problems(golden):
     return problems
 
 
+def transition_problems(golden):
+    """`transition.cases` 逐一經真實的 `transition.status` 執行(AC-C05)。節為空清單(尚未啟用)不檢查。"""
+    section = golden.get("transition")
+    if section is None or section == []:
+        return []
+    cases = section.get("cases") if isinstance(section, dict) else None
+    if not isinstance(cases, list):
+        return ["transition 缺 cases 清單"]
+    problems = []
+    for i, case in enumerate(cases):
+        before = tuple(case["from"]) if case.get("from") is not None else None
+        got = tr.status(before, tuple(case["to"]))
+        if got != case.get("expect"):
+            problems.append(f"transition.cases[{i}] 的結果是 {got},預期 {case.get('expect')}")
+    return problems
+
+
 def probe_problems(golden, evaluate):
     """逐列執行 probe(AC-C05、AC-C06)。`evaluate(item)` 回傳 `{"key","priority","priorityRule"}`。"""
-    problems = confirmation_problems(golden)
+    problems = confirmation_problems(golden) + transition_problems(golden)
     for name in rt.SECTIONS:
         rows = golden.get(name) or []
-        if name not in ("priorityRules", "admiralty", "assessment", "sop", "confirmation") and rows:
+        if name not in ("priorityRules", "admiralty", "assessment", "sop", "confirmation", "transition") and rows:
             problems.append(f"{name} 有規則列但框架尚無對應的評估函式")
     for row in golden.get("priorityRules") or []:
         key = row.get("key", "?")
@@ -439,6 +457,50 @@ SPEC_CONFIRMATION = {
         {"match": "company", "confirmedAt": None, "expect": "rejected"},
     ],
 }
+
+
+# 附錄 E `transition` 一節的字面值(§6.9;規格是獨立來源)
+SPEC_TRANSITION = {
+    "priorityRank": {"P3": 0, "P2": 1, "P1": 2, "P0": 3},
+    "confidenceRank": {"unverified": 0, "credible": 1, "confirmed": 2},
+    "compare": "tuple(priorityRank, confidenceRank)",
+    "status": {"greater": "ESCALATED", "less": "DE-ESCALATED", "equal": "ONGOING", "noPrevious": "NEW"},
+    "cases": [
+        {"from": ["P2", "credible"], "to": ["P1", "credible"], "expect": "ESCALATED"},
+        {"from": ["P1", "credible"], "to": ["P1", "confirmed"], "expect": "ESCALATED"},
+        {"from": ["P1", "confirmed"], "to": ["P1", "confirmed"], "expect": "ONGOING"},
+        {"from": ["P1", "confirmed"], "to": ["P2", "confirmed"], "expect": "DE-ESCALATED"},
+        {"from": ["P1", "confirmed"], "to": ["P1", "credible"], "expect": "DE-ESCALATED"},
+        {"from": None, "to": ["P3", "credible"], "expect": "NEW"},
+    ],
+}
+
+
+class TransitionSectionTest(unittest.TestCase):
+    """附錄 E `transition` 一節(§6.9、AC-T01～T03;M2 第 05 張決議 T1)。"""
+
+    def test_golden_transition_section_is_appendix_e(self):
+        self.assertEqual(load_golden()["transition"], SPEC_TRANSITION)
+
+    def test_code_table_serializes_to_the_same(self):
+        self.assertEqual(rt.serialize()["transition"], SPEC_TRANSITION)
+
+    def test_every_case_of_the_real_golden_file_passes(self):
+        self.assertEqual(transition_problems(load_golden()), [])
+
+    def test_a_wrong_expectation_names_exactly_that_case(self):
+        flip = {"ESCALATED": "ONGOING", "DE-ESCALATED": "ONGOING", "ONGOING": "ESCALATED", "NEW": "ONGOING"}
+        for i in range(len(SPEC_TRANSITION["cases"])):
+            g = load_golden()
+            case = g["transition"]["cases"][i]
+            case["expect"] = flip[case["expect"]]
+            self.assertEqual(transition_problems(g), [f"transition.cases[{i}] 的結果是 {SPEC_TRANSITION['cases'][i]['expect']},"
+                                                      f"預期 {case['expect']}"])
+
+    def test_probe_problems_runs_the_transition_cases_too(self):
+        g = load_golden()
+        g["transition"]["cases"][0]["expect"] = "ONGOING"
+        self.assertEqual(probe_problems(g, real_evaluate), ["transition.cases[0] 的結果是 ESCALATED,預期 ONGOING"])
 
 
 class FallbackRowTest(unittest.TestCase):
@@ -757,7 +819,8 @@ class CheckersCatchDriftTest(unittest.TestCase):
             "改參數": lambda g: g["params"].__setitem__("x", 1),
             "改schema": lambda g: g.__setitem__("schemaVersion", 2),
             "改附註": lambda g: g.__setitem__("probeNote", "x"),
-            "其他節多一列": lambda g: g["transition"].append({"key": "x"}),
+            "其他節多一列": lambda g: g["kpiClassification"].append({"key": "x"}),
+            "transition 改順位": lambda g: g["transition"]["priorityRank"].__setitem__("P0", 9),
             "改保留代號": lambda g: g["reservedSopCodes"].append("T-09"),
             "sop 改 Owner": lambda g: g["sop"][0].__setitem__("owner", "x"),
             "assessment 改結果": lambda g: g["assessment"]["verify"][0].__setitem__("result", "x"),

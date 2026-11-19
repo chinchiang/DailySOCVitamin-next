@@ -53,7 +53,16 @@
    "independentConfirmation": true,
    "unverifiedClaim": false,
    "confirmationRetractions": [],
-   "corroboration": 2
+   "corroboration": 2,
+   "transitionStatus": "ESCALATED",
+   "transition": {
+    "fromPriority": "P0",
+    "toPriority": "P0",
+    "fromConfidence": "credible",
+    "toConfidence": "confirmed",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": false
   },
   {
    "id": "pend0",
@@ -86,7 +95,16 @@
    ],
    "independentConfirmation": false,
    "unverifiedClaim": true,
-   "confirmationRetractions": []
+   "confirmationRetractions": [],
+   "transitionStatus": "NEW",
+   "transition": {
+    "fromPriority": null,
+    "toPriority": "P0",
+    "fromConfidence": null,
+    "toConfidence": "unverified",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": true
   },
   {
    "id": "p1b",
@@ -118,7 +136,16 @@
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
-   "confirmationRetractions": []
+   "confirmationRetractions": [],
+   "transitionStatus": "NEW",
+   "transition": {
+    "fromPriority": null,
+    "toPriority": "P1",
+    "fromConfidence": null,
+    "toConfidence": "credible",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": true
   },
   {
    "id": "p1a",
@@ -162,7 +189,16 @@
      "confirmedBy": "SOC-L2",
      "status": "confirmed"
     }
-   ]
+   ],
+   "transitionStatus": "ESCALATED",
+   "transition": {
+    "fromPriority": "P2",
+    "toPriority": "P1",
+    "fromConfidence": "credible",
+    "toConfidence": "credible",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": false
   },
   {
    "id": "p1new",
@@ -199,7 +235,16 @@
    "assets": "Acme VPN",
    "kevRansom": true,
    "kevDueDate": "2026-12-01",
-   "kevRequiredAction": "依原廠指示修補"
+   "kevRequiredAction": "依原廠指示修補",
+   "transitionStatus": "NEW",
+   "transition": {
+    "fromPriority": null,
+    "toPriority": "P1",
+    "fromConfidence": null,
+    "toConfidence": "confirmed",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": true
   },
   {
    "id": "retr1",
@@ -237,7 +282,16 @@
      "retractedAt": "2026-11-12T20:00:00+00:00",
      "auditIncomplete": false
     }
-   ]
+   ],
+   "transitionStatus": "DE-ESCALATED",
+   "transition": {
+    "fromPriority": "P0",
+    "toPriority": "P1",
+    "fromConfidence": "credible",
+    "toConfidence": "credible",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": false
   },
   {
    "id": "p1old",
@@ -269,7 +323,16 @@
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
-   "confirmationRetractions": []
+   "confirmationRetractions": [],
+   "transitionStatus": "ONGOING",
+   "transition": {
+    "fromPriority": "P1",
+    "toPriority": "P1",
+    "fromConfidence": "credible",
+    "toConfidence": "credible",
+    "changedAt": "2026-11-19T09:00:00+08:00"
+   },
+   "isNew": false
   },
   {
    "id": "p3x",

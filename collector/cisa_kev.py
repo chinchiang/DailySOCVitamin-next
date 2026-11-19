@@ -29,7 +29,7 @@ PENDING_FIELDS = (
     "cvss", "epss", "epssMeta",                                                          # 第 3 層來源(M2)
     "admiralty", "admiraltyBasis", "confidence", "priority", "priorityRule",             # 判定層(judge_chain)
     "action", "owner", "sla", "assessment",                                              # 第 13 張
-    "transitionStatus", "transition", "isNew",                                           # M2
+    "transitionStatus", "transition", "isNew",                                           # 主流程(transition.py)
     "independentConfirmation", "confirmationSources", "claimStatus", "confirmationRetractions",  # 第 8 張
     "unverifiedClaim",
 )
