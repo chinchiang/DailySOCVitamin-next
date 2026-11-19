@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import history, http_fetch, transition, write_gate
+from collector import history, http_fetch, rejudge, transition, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -256,13 +256,14 @@ def _load_history(root):
     return hist, warnings, legacy_freshness
 
 
-def _write_archive(stored, full, now, *, root, write, remove):
+def _write_archive(stored, full, now, *, root, write, remove, rejudged=()):
     """第 17 步:本輪完整清單併入月封存(INV-24),寫出有變動的月份、刪除過期月份、寫出索引。
+    `rejudged` 是封存重判(§7.2)改寫過的月份,即使沒有本輪項目進來也要寫出。
 
     回傳寫出時因遮蔽失敗而丟棄的筆數(既有紀錄不經 `screen()`,寫出時才第一次遮蔽)。"""
     merged = archive.merge(stored, full, now)
     dropped = 0
-    for month in sorted(merged.dirty):
+    for month in sorted(merged.dirty | set(rejudged)):
         month_report = write(root / DOCS / archive.month_path(month), {"items": merged.months[month]})
         dropped += month_report.dropped
         for reason in month_report.drop_reasons:          # 記的是字典鍵:沒寫出的紀錄也不算進索引
@@ -318,6 +319,12 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     book = confirmations.ConfirmationBook(confirmation_set, ctx)
     status = {k: h.status for k, h in run.health.items()}
     judged = [judge_chain.judge_item(item, ctx, status, book) for item in items]   # 第 12 步
+    # 第 13 步(§6.11):監控名單廠商的漏洞本輪沒列出時,自上一輪與封存延續 30 天;用本輪的 book 判定,
+    # 加回者的確認命中才計入本輪。重判的是副本,上一輪物件不動(它是升降級的比較基準)
+    def judge_with(this_book):
+        return lambda it, keep: judge_chain.judge_item(it, ctx, status, this_book, keep_attribution=keep)
+    judged += rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
+                              probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)))
     judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
     run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),
@@ -331,9 +338,16 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 第 17 步的 isNew 移到排序前算:它只看 id,與排序無關;排序後再算就得同時改 full 與 shown
     judged = transition.mark_new(judged, set(archived) | set(previous.by_id))
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
-    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove)   # 第 17 步
+    # §7.2:封存 120 天內的紀錄以現行規則重判(在升降級之後:比較基準是重判前的封存)。確認清單照常套用,
+    # 但用另一本 book,命中不計入本輪診斷(§6.11 只有加回本輪清單者才算)
+    months, rejudged, recent = rejudge.archive(stored, {i["id"] for i in ranked.full},
+                                               judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)), now)
+    stored = archive.Loaded(months, stored.unreadable, stored.warnings)
+    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
+                                     rejudged=rejudged)
     latest = build_latest(run, ranked, now, watchlist)
-    hist = {**hist, "events": events.update(hist["events"], ranked.full, ctx, now)}   # 第 18 步:完整清單(INV-24)
+    # 第 18 步:以重判後的封存重驗歷史事件(§7.2),並以本輪完整清單(INV-24)更新;重判的封存紀錄已排除本輪的 id
+    hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now)}
     latest["kpis"] = events.count(hist["events"], _kpi_keys(watchlist), now)
     hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
     latest["runsSummary"] = history.runs_summary(hist)

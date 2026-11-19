@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
+from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 
 UTC = timezone.utc
@@ -1108,6 +1109,131 @@ class KpiRoundTest(unittest.TestCase):
         self.assertEqual([str(f) for f in findings], [])
         from test_committed_data import history_violations
         self.assertEqual(history_violations(self.repo.root / "docs", self.repo.read("docs/data/latest.json")), [])
+
+
+
+def with_company(wl, group_id, company):
+    """名單多一家公司(模擬名單變更)。"""
+    data = wl.data
+    return Watchlist({**data, "groups": [{**g, "companies": [*g["companies"], company]} if g["id"] == group_id else g
+                                         for g in data["groups"]]})
+
+
+ACME = {"id": "acmechip", "zh": "艾克米晶片", "en": "Acme Chip Works", "sub": "foundry", "aliases_zh": ["艾克米晶片"],
+        "aliases_en": ["acme chip works"], "domains": []}
+
+
+class RejudgeRoundTest(unittest.TestCase):
+    """一整輪的封存重判與延續(M2 第 06 張;§7.2、§6.11、INV-12、決議 N-7)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.folder = self.repo.root / "docs/data/archive"
+        self.folder.mkdir(parents=True)
+
+    def record(self, iid, title, date, wl=WL, **extra):
+        """一筆用現行規則(與這個暫存庫的私有輸入)判過的已封存新聞紀錄。"""
+        ledger = source_ledger.load_ledger(self.repo.root / pipeline.LEDGER_MANUAL, self.repo.root / pipeline.LEDGER_AUTO)
+        ctx = judgment.JudgmentContext(wl, ledger)
+        book = confirmations.ConfirmationBook(confirmations.load_confirmations(self.repo.root / CONFIRMATIONS, NOW), ctx)
+        item = {"id": iid, "title": title, "summary": "", "url": f"https://example.com/{iid}", "assets": "", "tags": [],
+                "sourceTags": [], "sourceKey": "news_ithome", "tier": 4, "date": date, "dateInferred": False,
+                "corroboration": 1, "sources": [{"name": "iThome", "url": f"https://example.com/{iid}"}], **extra}
+        return {**judge_chain.judge_item(item, ctx, {}, book), "firstSeen": date, "lastSeen": date}
+
+    def seed(self, month, *records):
+        (self.folder / f"{month}.json").write_text(json.dumps({"items": {r["id"]: r for r in records}}, ensure_ascii=False),
+                                                   encoding="utf-8")
+
+    def archived(self, month):
+        return self.repo.read(f"docs/data/archive/{month}.json")["items"]
+
+    def test_a_company_added_to_the_watchlist_is_attributed_in_the_archive_and_untouched_months_are_not_rewritten(self):
+        self.seed("2026-09", self.record("q1", "Quanta hit by ransomware attack", "2026-09-20T01:00:00+00:00"))
+        self.seed("2026-10", self.record("a1", "Acme Chip Works hit by ransomware attack", "2026-10-20T01:00:00+00:00"))
+        self.repo.run(watchlist=with_company(WL, "semiconductor", ACME))
+        self.assertEqual([c["id"] for c in self.archived("2026-10")["a1"]["matchedCompanies"]], ["acmechip"])   # INV-12
+        self.assertIn("docs/data/archive/2026-10.json", self.repo.writes)
+        self.assertNotIn("docs/data/archive/2026-09.json", self.repo.writes, "判定沒變的月份不改寫(決議 R3、D6)")
+
+    def test_old_judgements_within_120_days_are_rewritten_and_older_ones_are_left_alone(self):   # §7.2
+        def stale(iid, date):   # 舊規則的結果:多一個衍生標籤 vuln、優先序 P3
+            rec = self.record(iid, "Quanta hit by ransomware attack", date)
+            return {**rec, "tags": [*rec["tags"], "vuln"], "priority": "P3", "priorityRule": "R-RESEARCH"}
+        # NOW(11-10 04:00Z)往回 120 天 = 07-13 04:00Z:old 在邊界外 1 秒
+        old, recent = stale("old", "2026-07-13T03:59:59+00:00"), stale("new", "2026-08-10T01:00:00+00:00")
+        self.seed("2026-07", old)
+        self.seed("2026-08", recent)
+        self.repo.run()
+        self.assertEqual(self.archived("2026-08")["new"]["priority"], "P1")
+        self.assertNotIn("vuln", self.archived("2026-08")["new"]["tags"])
+        self.assertNotIn("docs/data/archive/2026-07.json", self.repo.writes)
+        self.assertEqual(self.archived("2026-07")["old"], old)
+
+    def vuln_world(self, present):
+        feed = one_item_feed("Quanta server BMC vulnerability CVE-2026-1234 patched", "https://example.com/quanta-bmc",
+                             "Mon, 09 Nov 2026 08:00:00 GMT")
+        return world(**{news_rss.SOURCES[0].urls[0]: feed if present else EMPTY_RSS})
+
+    def vendor_vuln(self):
+        return [i for i in self.repo.read("docs/data/latest.json")["items"] if i["url"] == "https://example.com/quanta-bmc"]
+
+    def test_a_vendor_vulnerability_gone_from_the_feed_is_carried_for_30_days_and_not_flagged_new(self):   # §6.11
+        self.repo.run(self.vuln_world(True), now=NOW)
+        [first] = self.vendor_vuln()
+        self.assertEqual(("vuln" in first["tags"], [c["id"] for c in first["matchedCompanies"]]), (True, ["quanta"]), "前提")
+        self.repo.run(self.vuln_world(False), now=NOW + timedelta(days=1))
+        [carried] = self.vendor_vuln()
+        self.assertEqual((carried["id"], carried["isNew"], carried["transitionStatus"]), (first["id"], False, "ONGOING"))
+        self.repo.run(self.vuln_world(False), now=NOW + timedelta(days=31))        # 項目日期 11-09:已超過 30 天
+        self.assertEqual(self.vendor_vuln(), [])
+
+    def test_only_carried_items_count_their_confirmation_hits_this_round(self):   # §6.11
+        self.repo.run(self.vuln_world(True), now=NOW)
+        [vuln] = self.vendor_vuln()
+        self.seed("2026-10", self.record("q1", "Quanta hit by ransomware attack", "2026-10-20T01:00:00+00:00"))
+        path = self.repo.root / CONFIRMATIONS
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["confirmations"] = [dict(PublicGateRoundTest.BASE, match={"id": vuln["id"]}),
+                                 dict(PublicGateRoundTest.BASE, match={"id": "q1"})]
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        self.repo.run(self.vuln_world(False), now=NOW + timedelta(days=1))
+        [carried] = self.vendor_vuln()
+        self.assertTrue(carried["independentConfirmation"], "前提:加回的項目套用了確認")
+        self.assertTrue(self.archived("2026-10")["q1"]["independentConfirmation"], "封存重判也照常套用確認")
+        unmatched = [u.get("match") for u in self.repo.read(DIAGNOSTICS)["unmatched"]]
+        self.assertEqual(unmatched, [{"id": "q1"}], "只在封存命中的不算本輪命中")
+
+    def test_history_events_are_revalidated_against_the_rejudged_archive(self):   # §7.2;第 06 張決議 R2
+        self.seed("2026-10", self.record("q1", "Quanta hit by ransomware attack", "2026-10-20T01:00:00+00:00"),
+                  self.record("m1", "Quanta announces new AI server lineup", "2026-10-21T01:00:00+00:00"))
+        wrong = {"date": "2026-10-21", "kinds": ["big5"], "title": "舊規則誤判的事件", "priority": "P1", "companies": ["quanta"]}
+        (self.repo.root / "docs/data/history.json").write_text(json.dumps(
+            {"schemaVersion": 1, "runs": [], "events": {"m1": wrong}, "sourceLastKept": {}, "sourceFirstSeen": {}},
+            ensure_ascii=False), encoding="utf-8")
+        self.repo.run()
+        events = self.repo.read("docs/data/history.json")["events"]
+        self.assertNotIn("m1", events, "重判後不是事件:移除")
+        self.assertEqual((events["q1"]["date"], events["q1"]["kinds"]), ("2026-10-20", ["big5", "ransomLeak"]), "補回漏判的事件")
+
+    def test_an_archived_darkweb_record_keeps_its_victims_through_a_round(self):   # §7.2 暗網例外、決議 N-7
+        masked = "[受害者 已遮蔽#abc123]"
+        rec = {"id": "leak-1", "title": f"{masked} — claimed by qilin", "summary": "", "assets": "",
+               "url": "https://www.ransomware.live", "tags": ["darkweb", "ransom", "leak"], "sourceTags": ["darkweb", "ransom", "leak"],
+               "sourceKey": "ransomware_live", "victimName": masked, "group": "qilin", "date": "2026-10-20T01:00:00+00:00",
+               "corroboration": 1, "sources": [], "firstSeen": "2026-10-20T09:00:00+08:00", "lastSeen": "2026-10-20T09:00:00+08:00",
+               "matchedCompanies": [{"sector": "big5", "id": "inventec", "zh": "英業達", "en": "Inventec"}], "sectors": ["big5"],
+               "priority": "P3", "priorityRule": "R-RESEARCH"}                       # 舊判定
+        self.seed("2026-10", rec)
+        ctx = judgment.JudgmentContext(WL, source_ledger.load_ledger(self.repo.root / pipeline.LEDGER_MANUAL,
+                                                                     self.repo.root / pipeline.LEDGER_AUTO))
+        self.assertEqual(judgment.attribute_companies(rec, ctx), [], "前提:遮罩後的名稱比對不到名單")
+        self.repo.run()
+        out = self.archived("2026-10")["leak-1"]
+        self.assertEqual(([c["id"] for c in out["matchedCompanies"]], out["sectors"]), (["inventec"], ["big5"]))
+        self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"), "其餘判定照常重算")
+        self.assertEqual(self.repo.read("docs/data/history.json")["events"]["leak-1"]["kinds"], ["unverified"])
 
 
 if __name__ == "__main__":
