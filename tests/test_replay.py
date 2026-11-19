@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +52,10 @@ class DiffItemsTest(unittest.TestCase):
             after["a"]["assessment"][key] = "X"
             got = replay.diff_items({"a": out_item()}, after)
             self.assertEqual([list(d["changes"]) for d in got], [[f"assessment.{key}"]], key)
+
+    def test_transition_status_is_compared_when_present(self):              # §6.13 差異欄位含 transitionStatus;M2 第 16 張
+        got = replay.diff_items({"a": out_item(transitionStatus="ONGOING")}, {"a": out_item(transitionStatus="ESCALATED")})
+        self.assertEqual(got, [{"id": "a", "changes": {"transitionStatus": ["ONGOING", "ESCALATED"]}}])
 
     def test_a_new_assessment_key_is_compared_too(self):
         after = {"a": out_item()}
@@ -205,6 +210,176 @@ class ReplayTwoVersionsTest(unittest.TestCase):
         self.assertEqual(sorted(both["unavailable"]), ["base", "head"])
 
 
+class ReadArchiveTest(unittest.TestCase):
+    """封存輸入(`docs/data/archive/` 形狀的目錄;M2 第 16 張)。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def month(self, name, items):
+        (self.dir / f"{name}.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+
+    def test_every_record_of_every_month_is_read_in_month_then_id_order(self):
+        self.month("2026-10", {"b": {"id": "b"}, "a": {"id": "a"}})
+        self.month("2026-09", {"z": {"id": "z"}})
+        (self.dir / "index.json").write_text("{}", encoding="utf-8")               # 索引不是月份
+        self.assertEqual([r["id"] for r in replay.read_archive(self.dir)], ["z", "a", "b"])
+
+    def test_many_months_come_out_in_month_order_whatever_the_file_order(self):
+        for name in ("2026-07", "2026-11", "2026-05", "2026-09", "2026-06", "2026-10", "2026-08"):   # 刻意打亂寫入順序
+            self.month(name, {name: {"id": name}})
+        self.assertEqual([r["id"] for r in replay.read_archive(self.dir)],
+                         ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"])
+
+    def test_items_that_are_not_an_id_keyed_dict_fail_loudly(self):
+        self.month("2026-10", [{"id": "a"}])
+        with self.assertRaises(replay.ArchiveError):
+            replay.read_archive(self.dir)
+
+    def test_an_unreadable_month_or_record_fails_loudly(self):                # 不得默默當成「沒有差異」
+        self.month("2026-10", {"a": {"id": "a"}})
+        (self.dir / "2026-11.json").write_text("{broken", encoding="utf-8")
+        with self.assertRaises(replay.ArchiveError) as caught:
+            replay.read_archive(self.dir)
+        self.assertIn("2026-11", str(caught.exception))
+        (self.dir / "2026-11.json").write_text(json.dumps({"items": {"x": {"id": "y"}}}), encoding="utf-8")
+        with self.assertRaises(replay.ArchiveError):
+            replay.read_archive(self.dir)
+
+    def test_an_empty_or_missing_directory_fails_loudly(self):
+        with self.assertRaises(replay.ArchiveError):
+            replay.read_archive(self.dir)
+        with self.assertRaises(replay.ArchiveError):
+            replay.read_archive(self.dir / "nope")
+
+
+class DiffKpisTest(unittest.TestCase):
+    """KPI 鍵與數值的差異(AC-C02;M2 第 16 張)。"""
+
+    def test_only_keys_whose_values_differ_are_listed_sorted_by_key(self):
+        got = replay.diff_kpis({"unverified": 2, "big5": 1, "semi": 0}, {"unverified": 3, "big5": 1, "semi": 0})
+        self.assertEqual(got, [{"key": "unverified", "before": 2, "after": 3}])
+
+    def test_many_keys_come_out_sorted_whatever_the_input_order(self):     # 決定性(§13.11 第 2 點)
+        keys = ["zeta", "alpha", "mu", "beta", "omega", "kappa", "delta", "eta"]
+        got = replay.diff_kpis({k: 0 for k in keys}, {k: 1 for k in reversed(keys)})
+        self.assertEqual([d["key"] for d in got], sorted(keys))
+
+    def test_a_key_on_one_side_only_is_listed_with_none_on_the_other(self):   # 名單改了群組
+        got = replay.diff_kpis({"ems": 1, "big5": 0}, {"big5": 0, "pcb": 2})
+        self.assertEqual(got, [{"key": "ems", "before": 1, "after": None}, {"key": "pcb", "before": None, "after": 2}])
+
+
+def archived_records():
+    """封存回放的輸入:固定輸入以現行規則判過一次(不含確認清單),再加一筆監控名單公司遭勒索的新聞(讓 KPI 有數字)。"""
+    inputs = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    quanta = {"id": "quanta-hit", "title": "Quanta hit by ransomware attack", "summary": "", "url": "https://example.com/q",
+              "assets": "", "tags": [], "sourceTags": [], "sourceKey": "news_ithome", "tier": 4,
+              "date": "2026-08-10T01:00:00+00:00", "corroboration": 1, "sources": []}
+    judged = judge_chain.judge_batch({**inputs, "confirmations": [], "items": [*inputs["items"], quanta]})
+    return [{**it, "firstSeen": it["date"], "lastSeen": it["date"]} for _, it in sorted(judged.items())]
+
+
+class ReplayArchiveTest(unittest.TestCase):
+    """以月封存為輸入的回放(M2 第 16 張;§6.13、AC-C02;第 06 張第 5 項)。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.records = archived_records()
+
+    def test_two_identical_versions_have_no_item_or_kpi_differences(self):
+        got = replay.replay_archive(self.records, ROOT, copy_tree(self.tmp / "same"))
+        self.assertEqual(got, {"count": 0, "diffs": [], "kpis": []})
+
+    def test_records_a_rule_change_would_rewrite_are_listed_with_their_transition(self):   # 第 06 張第 5 項、§6.13
+        # epssHigh 0.5 → 0.9:封存裡 epss = 0.6 的 `epss-high` 重判後 P2 → P3(同固定輸入模式的案例);
+        # 舊版重判結果與封存原判定相同(ONGOING),新版是降級(DE-ESCALATED)
+        head = copy_tree(self.tmp / "head", edit=("rules_table.py", '"epssHigh": 0.5', '"epssHigh": 0.9'))
+        got = replay.replay_archive(self.records, ROOT, head)
+        self.assertEqual((got["count"], got["kpis"]), (1, []))
+        self.assertEqual(got["diffs"], [{"id": "epss-high", "changes": {
+            "priority": ["P2", "P3"], "priorityRule": ["R-EPSS-HIGH", "R-RESEARCH"],
+            "assessment.action": ["需交叉驗證", "僅記錄"], "transitionStatus": ["ONGOING", "DE-ESCALATED"]}}])
+
+
+ACME = {"id": "acmechip", "zh": "艾克米晶片", "en": "Acme Chip Works", "sub": "foundry", "aliases_zh": ["艾克米晶片"],
+        "aliases_en": ["acme chip works"], "domains": []}
+
+
+def with_acme(watchlist):
+    return {**watchlist, "groups": [{**g, "companies": [*g["companies"], ACME]} if g["id"] == "semiconductor" else g
+                                    for g in watchlist["groups"]]}
+
+
+class ReplayArchiveKpiAndWatchlistTest(unittest.TestCase):
+    """封存回放的 KPI 差異與名單注入(AC-C02;票第 2、3 項)。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        acme = {"id": "acme-hit", "title": "Acme Chip Works hit by ransomware attack", "summary": "", "url": "https://example.com/a",
+                "assets": "", "tags": ["ransom"], "sourceTags": [], "sourceKey": "news_ithome", "tier": 4,
+                "date": "2026-08-09T01:00:00+00:00", "corroboration": 1, "sources": [], "priority": "P3",
+                "priorityRule": "R-RESEARCH", "confidence": "credible", "firstSeen": "x", "lastSeen": "x"}
+        self.records = [*archived_records(), acme]
+        self.default = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
+
+    def test_records_are_rejudged_the_way_the_archive_is_not_judged_as_stored(self):   # 同 rejudge.record:剝衍生標籤、暗網沿用歸屬
+        # 新版把 R-WATCH-HIT、R-COMPANY-VERIFY 都降成 P2。正確重判時:
+        # - stale-vuln(廣達遭勒索,封存帶著舊規則的 vuln)剝掉 vuln 後走 R-WATCH-HIT → 出現差異
+        # - masked-claim(遮罩的暗網宣稱,封存記著英業達)沿用歸屬後走 R-COMPANY-VERIFY → 出現差異
+        quanta = next(r for r in self.records if r["id"] == "quanta-hit")
+        stale = {**quanta, "id": "stale-vuln", "tags": [*quanta["tags"], "vuln"]}
+        masked = "[受害者 已遮蔽#abc123]"
+        claim = {"id": "masked-claim", "title": f"{masked} — claimed by qilin", "summary": "", "assets": "",
+                 "url": "https://www.ransomware.live", "tags": ["darkweb", "ransom", "leak", "taiwan"],
+                 "sourceTags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomware_live", "victimName": masked,
+                 "group": "qilin", "date": "2026-08-10T01:00:00+00:00", "corroboration": 1, "sources": [],
+                 "matchedCompanies": [{"sector": "big5", "id": "inventec", "zh": "英業達", "en": "Inventec"}], "sectors": ["big5"],
+                 "priority": "P1", "priorityRule": "R-COMPANY-VERIFY", "confidence": "unverified", "firstSeen": "x", "lastSeen": "x"}
+        head = copy_tree(self.tmp / "head", edit=("rules_table.py", '"R-WATCH-HIT", "P1"', '"R-WATCH-HIT", "P2"'))
+        rules = head / "collector" / "rules_table.py"
+        rules.write_text(rules.read_text(encoding="utf-8").replace('"R-COMPANY-VERIFY", "P1"', '"R-COMPANY-VERIFY", "P2"', 1),
+                         encoding="utf-8")
+        got = replay.replay_archive([stale, claim], ROOT, head)
+        self.assertEqual({d["id"]: d["changes"].get("priority") for d in got["diffs"]},
+                         {"stale-vuln": ["P1", "P2"], "masked-claim": ["P1", "P2"]})
+
+    def test_a_kpi_that_changes_between_versions_is_listed(self):
+        # 新版不再把勒索/外洩標籤計入 ransomLeak。封存裡的 ransomLeak 事件:incident-confirmed(英業達)、
+        # watch-hit(鴻海)、quanta-hit(廣達),三家公司各一件 → 3 變 0
+        head = copy_tree(self.tmp / "head", edit=("events.py", 'kinds = {RANSOM_LEAK} if tags & {"ransom", "leak"} else set()',
+                                                   "kinds = set()"))
+        got = replay.replay_archive(self.records, ROOT, head)
+        self.assertEqual(got["kpis"], [{"key": "ransomLeak", "before": 3, "after": 0}])
+
+    def test_the_kpi_window_ends_at_the_given_now(self):                     # 第 16 張決議 P1
+        head = copy_tree(self.tmp / "head", edit=("events.py", 'kinds = {RANSOM_LEAK} if tags & {"ransom", "leak"} else set()',
+                                                   "kinds = set()"))
+        self.assertTrue(replay.replay_archive(self.records, ROOT, head)["kpis"], "前提:預設窗口(最新項目日期)有 KPI 差異")
+        later = datetime(2026, 10, 19, 4, 0, tzinfo=timezone.utc)                   # 封存的項目都在 8 月:窗口外
+        self.assertEqual(replay.replay_archive(self.records, ROOT, head, now=later)["kpis"], [])
+
+    def test_a_version_missing_the_modules_cannot_be_compared(self):
+        base = copy_tree(self.tmp / "base", drop=("rejudge.py",))
+        got = replay.replay_archive(self.records, base, ROOT)
+        self.assertEqual(list(got), ["unavailable"])
+        self.assertIn("rejudge", got["unavailable"]["base"])
+
+    def test_each_version_uses_its_own_watchlist_unless_one_is_given(self):   # 票第 3 項
+        head = copy_tree(self.tmp / "head")
+        (head / "collector" / "watchlist.json").write_text(json.dumps(with_acme(self.default), ensure_ascii=False), encoding="utf-8")
+        own = replay.replay_archive(self.records, ROOT, head)
+        self.assertEqual([d["id"] for d in own["diffs"]], ["acme-hit"], "前提:新版的名單多一家公司,重判結果不同")
+        given = replay.replay_archive(self.records, ROOT, head, watchlist=with_acme(self.default))
+        self.assertEqual((given["count"], given["kpis"]), (0, []), "指定名單時兩版都用它")
+
+
 class FormatReportTest(unittest.TestCase):
     def test_count_line_comes_first_and_each_item_has_one_line(self):
         result = {"count": 2, "diffs": [
@@ -214,6 +389,19 @@ class FormatReportTest(unittest.TestCase):
                          "回放差異筆數:2\n"
                          "- a: assessment.action 需交叉驗證 → 僅記錄; priority P2 → P3\n"
                          "- b: (項目) 有 → 無; sla (無) → 24h\n")
+
+    def test_kpi_differences_follow_the_items_and_do_not_change_the_count(self):   # AC-C02;M2 第 16 張
+        result = {"count": 1, "diffs": [{"id": "a", "changes": {"priority": ["P2", "P1"]}}],
+                  "kpis": [{"key": "big5", "before": 1, "after": 2}, {"key": "pcb", "before": None, "after": 3}]}
+        self.assertEqual(replay.format_report(result),
+                         "回放差異筆數:1\n"
+                         "- a: priority P2 → P1\n"
+                         "KPI 差異:2\n"
+                         "- big5: 1 → 2\n"
+                         "- pcb: (無) → 3\n")
+
+    def test_archive_mode_always_states_the_kpi_count_even_when_zero(self):   # 審查後:分得出「比過沒差」與「沒比」
+        self.assertEqual(replay.format_report({"count": 0, "diffs": [], "kpis": []}), "回放差異筆數:0\nKPI 差異:0\n")
 
     def test_zero_differences_is_a_single_line(self):
         self.assertEqual(replay.format_report({"count": 0, "diffs": []}), "回放差異筆數:0\n")
@@ -310,6 +498,67 @@ class ReplayCliTest(unittest.TestCase):
             base = copy_tree(Path(tmp) / "base")
             done = cli(ROOT, "--base-root", str(base))
             self.assertEqual((done.returncode, done.stdout), (0, "回放差異筆數:0\n"), done.stderr)
+
+    def archive_dir(self):
+        folder = Path(tempfile.mkdtemp(dir=self.repo.parent))
+        self.addCleanup(shutil.rmtree, folder, True)
+        records = archived_records()
+        (folder / "2026-08.json").write_text(json.dumps({"items": {r["id"]: r for r in records}}, ensure_ascii=False),
+                                             encoding="utf-8")
+        return folder
+
+    def test_archive_mode_lists_rewritten_records_and_is_byte_identical_across_runs(self):   # 票第 1、4 項;第 06 張第 5 項
+        folder = self.archive_dir()
+        first = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD~1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, "回放差異筆數:1\n"
+                                       "- epss-high: assessment.action 需交叉驗證 → 僅記錄; priority P2 → P3; "
+                                       "priorityRule R-EPSS-HIGH → R-RESEARCH; transitionStatus ONGOING → DE-ESCALATED\n"
+                                       "KPI 差異:0\n")
+        again = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD~1")
+        self.assertEqual(again.stdout.encode("utf-8"), first.stdout.encode("utf-8"))
+
+    def test_archive_mode_hands_the_watchlist_file_to_both_versions(self):   # 票第 3 項
+        folder = self.archive_dir()
+        wl = folder / "watchlist.json"
+        wl.write_text((self.repo / "collector" / "watchlist.json").read_text(encoding="utf-8"), encoding="utf-8")
+        same = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD~1", "--watchlist", str(wl))
+        self.assertEqual(same.returncode, 0, same.stderr)
+        self.assertTrue(same.stdout.startswith("回放差異筆數:1\n"), "同一份名單:結果同預設")
+        wl.write_text("{}", encoding="utf-8")                                   # 兩版都拿到這份壞名單 → 都無法判定
+        broken = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD~1", "--watchlist", str(wl))
+        self.assertEqual(broken.returncode, 3, broken.stdout)
+        self.assertTrue(broken.stdout.startswith("回放差異筆數:無法比對\n- 基準版:"), broken.stdout)
+        self.assertIn("- 新版:", broken.stdout)
+
+    def test_archive_mode_uses_the_given_now_for_the_kpi_window(self):      # 決議 P1
+        folder = Path(tempfile.mkdtemp(dir=self.repo.parent))
+        self.addCleanup(shutil.rmtree, folder, True)
+        undated = [{**r, "date": None} for r in archived_records()]             # 沒有日期:只能靠 --now 決定窗口
+        (folder / "2026-08.json").write_text(json.dumps({"items": {r["id"]: r for r in undated}}, ensure_ascii=False),
+                                             encoding="utf-8")
+        self.assertEqual(cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD").returncode, 2, "前提:沒有 --now 時失敗")
+        done = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD", "--now", "2026-10-19T12:00:00+08:00")
+        self.assertEqual((done.returncode, done.stdout), (0, "回放差異筆數:0\nKPI 差異:0\n"), done.stderr)
+
+    def test_archive_mode_usage_errors_exit_with_2(self):
+        folder = self.archive_dir()
+        for args in (["--watchlist", "x.json"], ["--now", "2026-10-19T00:00:00+08:00"]):             # 只有封存模式才能用
+            with self.subTest(args=args):
+                self.assertEqual(cli(self.repo, "--inputs", self.inputs, "--base-ref", "HEAD", *args).returncode, 2)
+        bad_now = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD", "--now", "昨天")
+        self.assertEqual(bad_now.returncode, 2)
+        (folder / "2026-09.json").write_text("{broken", encoding="utf-8")
+        broken = cli(self.repo, "--archive", str(folder), "--base-ref", "HEAD")
+        self.assertEqual(broken.returncode, 2)
+        self.assertIn("2026-09", broken.stderr)
+        self.assertEqual(broken.stdout, "", "讀不了的封存不得印出看似正常的報告")
+        undated = Path(tempfile.mkdtemp(dir=self.repo.parent))
+        self.addCleanup(shutil.rmtree, undated, True)
+        (undated / "2026-08.json").write_text(json.dumps({"items": {"a": {"id": "a", "date": None}}}), encoding="utf-8")
+        nodate = cli(self.repo, "--archive", str(undated), "--base-ref", "HEAD")
+        self.assertEqual((nodate.returncode, nodate.stdout), (2, ""))
+        self.assertIn("--now", nodate.stderr)
 
     def test_usage_errors_exit_with_2(self):
         self.assertEqual(cli(self.repo, "--inputs", self.inputs).returncode, 2)                      # 沒給基準
