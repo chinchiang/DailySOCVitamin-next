@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "runs": [
+    {
+      "ts": "2026-11-19T13:48:28+08:00",
+      "kpis": {
+        "ransomLeak": 0,
+        "unverified": 1,
+        "big5": 0,
+        "semi": 0,
+        "ems": 0
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 7
+      },
+      "prioCounts": {
+        "P0": 0,
+        "P1": 71,
+        "P2": 3,
+        "P3": 61
+      },
+      "confCounts": {
+        "confirmed": 70,
+        "credible": 47,
+        "unverified": 18
+      },
+      "ok": 11,
+      "total": 14
+    }
+  ],
+  "events": {
+    "fbe3ef35b9a9d0c8": {
+      "date": "2026-11-19",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#15c3c4] — 遭 the gentlemen 勒索集團公布於 leak site",
+      "priority": "P1",
+      "companies": [
+        "mic"
+      ],
+      "group": "thegentlemen"
+    }
+  },
+  "sourceLastKept": {
+    "cisa_kev": "2026-11-19T05:48:28.344968+00:00",
+    "twcert_news": "2026-11-11T07:38:01.742391+00:00",
+    "ransomware_live": "2026-11-19T05:48:28.344968+00:00",
+    "ransomlook": "2026-11-19T05:48:28.344968+00:00",
+    "news_bleeping": "2026-11-19T05:48:28.344968+00:00",
+    "news_hackernews": "2026-11-19T05:48:28.344968+00:00",
+    "news_databreaches": "2026-11-19T05:48:28.344968+00:00",
+    "community": "2026-11-19T05:48:28.344968+00:00",
+    "news_securityweek": "2026-11-18T00:45:34.789955+00:00",
+    "news_therecord": "2026-11-18T11:28:09.436173+00:00"
+  },
+  "sourceFirstSeen": {
+    "cisa_kev": "2026-11-11T07:38:01.742391+00:00",
+    "twcert": "2026-11-11T07:38:01.742391+00:00",
+    "twcert_news": "2026-11-11T07:38:01.742391+00:00",
+    "ransomware_live": "2026-11-11T07:38:01.742391+00:00",
+    "ransomlook": "2026-11-11T07:38:01.742391+00:00",
+    "news_bleeping": "2026-11-11T07:38:01.742391+00:00",
+    "news_therecord": "2026-11-11T07:38:01.742391+00:00",
+    "news_hackernews": "2026-11-11T07:38:01.742391+00:00",
+    "news_securityweek": "2026-11-11T07:38:01.742391+00:00",
+    "news_databreaches": "2026-11-11T07:38:01.742391+00:00",
+    "threatfox": "2026-11-11T07:38:01.742391+00:00",
+    "otx": "2026-11-11T07:38:01.742391+00:00",
+    "greynoise": "2026-11-11T07:38:01.742391+00:00",
+    "community": "2026-11-11T07:38:01.742391+00:00"
+  }
+}
