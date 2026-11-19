@@ -65,6 +65,8 @@ function everyStringField(value) {
   }
   for (const k of ['zh', 'en', 'kpiKey']) { const d = clone(FIX); d.watchlistMeta[0][k] = value; out.push(d); }   // KPI 磚(M2 第 07 張)
   { const d = clone(FIX); d.kpiWindowDays = value; out.push(d); }
+  { const d = clone(FIX); d.trend.days[0] = value; out.push(d); }                     // 走勢(M2 第 08 張)
+  for (const k of ['ransomLeak', 'big5']) { const d = clone(FIX); d.trend.series[k][0] = value; out.push(d); }
   for (const [grp, k] of [['prioCounts', 'P0'], ['confCounts', 'confirmed'], ['newCounts', 'total'], ['kpis', 'ransomLeak'], ['kpis', 'big5']]) {
     const d = clone(FIX); d[grp][k] = value; out.push(d);
   }

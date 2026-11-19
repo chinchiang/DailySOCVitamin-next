@@ -231,5 +231,39 @@ class CountTest(unittest.TestCase):
                                ev("2026-11-09", ["unverified"], group="qilin"))["unverified"], 2)
 
 
+class TrendTest(unittest.TestCase):
+    """KPI 走勢(§5.3、§6.8「每件記在其首則報導日」、AC-K07;M2 第 08 張)。臺北今天 2026-11-19。"""
+
+    def trend(self, *evs, now=NOW):
+        return events.trend({f"e{n}": e for n, e in enumerate(evs)}, KEYS, now)
+
+    def test_the_days_are_the_thirty_taipei_days_of_the_kpi_window_oldest_first(self):
+        got = self.trend()
+        self.assertEqual(len(got["days"]), 30)
+        self.assertEqual((got["days"][0], got["days"][-1]), ("2026-10-21", "2026-11-19"))
+        self.assertEqual(got["series"], {k: [0] * 30 for k in KEYS})
+
+    def test_today_is_the_taipei_date(self):                                  # 臺北 11-19 01:00 = UTC 11-18 17:00
+        got = self.trend(now=datetime(2026, 11, 18, 17, 0, tzinfo=UTC))
+        self.assertEqual(got["days"][-1], "2026-11-19")
+
+    def test_each_incident_is_on_its_first_report_day_and_merged_reports_are_not_counted_again(self):   # §6.8
+        got = self.trend(ev("2026-11-10"), ev("2026-11-12"), ev("2026-11-15"),            # 一件(AC-K01)
+                         ev("2026-11-19", ["semi"], []))                                   # 沒有公司:各自計件
+        day = got["days"].index
+        self.assertEqual([n for n in got["series"]["big5"] if n], [1])
+        self.assertEqual(got["series"]["big5"][day("2026-11-10")], 1)
+        self.assertEqual(got["series"]["semi"][day("2026-11-19")], 1)
+
+    def test_each_series_sums_to_its_kpi_and_days_outside_the_window_are_left_out(self):   # AC-K07、AC-K06
+        evs = [ev("2026-10-20"), ev("2026-10-21"), ev("2026-11-01"), ev("2026-11-20"),      # 窗口外、首日、另一件、未來
+               ev("2026-11-05", ["unverified"], group="qilin"), ev("2026-11-06", ["unverified"], group=""),
+               ev("2026-11-18", ["gone"], [])]                                              # 名單外的類別
+        got = self.trend(*evs)
+        sums = {k: sum(v) for k, v in got["series"].items()}
+        self.assertEqual(sums, {"ransomLeak": 0, "unverified": 1, "big5": 2, "semi": 0, "ems": 0})
+        self.assertEqual(sums, count(*evs))
+
+
 if __name__ == "__main__":
     unittest.main()

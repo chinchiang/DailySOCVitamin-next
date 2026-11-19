@@ -11,7 +11,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,33 @@ TOP_LEVEL = {"schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCat
 ITEM_FIELDS = {"id", "date", "title", "url", "tier", "sourceKey", "sources", "tags", "priority", "priorityRule"}
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 TRANSITION_KEYS = {"fromPriority", "toPriority", "fromConfidence", "toConfidence", "changedAt"}
+
+
+TREND_DAYS = 30                                                                    # §6.8「今天往回 29 天,共 30 天」
+
+
+def _trend_violations(latest, generated):
+    """§5.3 `trend`:天數非空時,必須是 KPI 窗口的 30 個連續臺北日、序列與 `kpis` 同鍵且加總相等(AC-K07)。
+    天數為空是 M2 第 08 張之前的資料,不檢查。"""
+    trend = latest.get("trend")
+    if not isinstance(trend, dict) or not trend.get("days"):
+        return []
+    days, series, kpis = trend["days"], trend.get("series"), latest.get("kpis") or {}
+    try:
+        parsed = [date.fromisoformat(d) for d in days]
+    except (TypeError, ValueError):
+        return ["trend.days 必須是 YYYY-MM-DD 日期"]
+    want = [generated.date() - timedelta(days=n) for n in range(TREND_DAYS - 1, -1, -1)]
+    if parsed != want:
+        return [f"trend.days 必須是到 generatedAt 當天為止的 {TREND_DAYS} 個連續臺北日"]
+    if not isinstance(series, dict) or set(series) != set(kpis):
+        return ["trend.series 的鍵必須等於 kpis 的鍵"]
+    bad = [k for k, s in series.items()
+           if not isinstance(s, list) or len(s) != TREND_DAYS or not all(type(n) is int and n >= 0 for n in s)]
+    if bad:
+        return [f"trend.series 的 {sorted(bad)} 必須是 {TREND_DAYS} 個 ≥0 的整數"]
+    off = sorted(k for k, s in series.items() if sum(s) != kpis.get(k))
+    return [f"trend.series 的 {off} 加總不等於 kpis(AC-K07)"] if off else []
 
 
 def _transition_violations(ident, it):
@@ -108,6 +135,7 @@ def contract_violations(latest, latest_text, run_status=None):
         kpis = latest["kpis"]
         if not isinstance(kpis, dict) or set(kpis) != keys or not all(type(n) is int and n >= 0 for n in kpis.values()):
             v.append(f"kpis 必須是 {sorted(keys)} 各一個 ≥0 的整數,實際 {kpis!r}")
+    v += _trend_violations(latest, generated)
     fresh = [i for i in items if i.get("isNew") is True]
     new_counts = {"P0": sum(1 for i in fresh if i.get("priority") == "P0"),
                   "P1": sum(1 for i in fresh if i.get("priority") == "P1"), "total": len(fresh)}
@@ -412,6 +440,40 @@ class ContractCatchesViolationsTest(unittest.TestCase):
                               ("字串", lambda k: k.__setitem__("big5", "1"))]:
             with self.subTest(label):
                 d = self.fresh(); damage(d["kpis"]); self.caught(d, "kpis")
+
+    def with_trend(self):
+        """快照補上合法的走勢:30 個連續臺北日、最後一天是 generatedAt 當天,各 KPI 的件數都記在最後一天。"""
+        d = self.fresh()
+        last = datetime.fromisoformat(d["generatedAt"]).date()
+        d["trend"] = {"days": [(last - timedelta(days=n)).isoformat() for n in range(29, -1, -1)],
+                      "series": {k: [0] * 29 + [v] for k, v in d["kpis"].items()}}
+        return d
+
+    def test_a_trend_when_present_must_be_thirty_days_matching_the_kpis(self):   # §5.3、AC-K07;M2 第 08 張
+        good = self.with_trend()
+        self.assertEqual(contract_violations(good, json.dumps(good, ensure_ascii=False, indent=2) + "\n"), [])
+        key = next(iter(good["kpis"]))
+        for label, damage, expect in [
+            ("少一天", lambda d: (d["trend"]["days"].pop(0), [s.pop(0) for s in d["trend"]["series"].values()]), "trend.days"),
+            ("日期不連續", lambda d: d["trend"]["days"].__setitem__(5, d["trend"]["days"][4]), "trend.days"),
+            ("最後一天不是本輪", lambda d: d["trend"].__setitem__("days", [
+                (datetime.fromisoformat(x) - timedelta(days=1)).date().isoformat() for x in d["trend"]["days"]]), "trend.days"),
+            ("序列的鍵不同", lambda d: d["trend"]["series"].pop(key), "鍵必須等於"),
+            ("序列長度不同", lambda d: d["trend"]["series"][key].pop(0), "≥0 的整數"),
+            ("負數", lambda d: d["trend"]["series"][key].__setitem__(0, -1), "≥0 的整數"),
+            ("布林", lambda d: d["trend"]["series"][key].__setitem__(0, True), "≥0 的整數"),
+            ("總和不等於 KPI", lambda d: d["trend"]["series"][key].__setitem__(0, 1), "AC-K07"),
+        ]:
+            with self.subTest(label):
+                d = self.with_trend()
+                damage(d)
+                found = contract_violations(d, json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(expect, found[0])
+
+    def test_an_empty_trend_is_accepted_before_the_first_round_with_trends(self):   # 合併後、第一份資料 PR 之前
+        d = self.fresh(); d["trend"] = {"days": [], "series": {k: [] for k in d["kpis"]}}
+        self.assertEqual(contract_violations(d, json.dumps(d, ensure_ascii=False, indent=2) + "\n"), [])
 
     def test_without_new_items_new_counts_must_be_zero(self):   # 合併後、第一份資料 PR 之前的 main
         d = self.fresh(); d["newCounts"] = {"P0": 0, "P1": 1, "total": 1}; self.caught(d, "newCounts")
