@@ -52,6 +52,19 @@ class ReadHistoryTest(unittest.TestCase):
                 with self.assertRaises(history.HistoryCorrupt):
                     history.read_history(self.path)
 
+    def test_events_the_kpi_count_cannot_read_are_dropped_with_one_warning(self):   # §5.2、M2 第 07 張
+        good = {"date": "2026-11-17", "kinds": ["semi"], "title": "t", "priority": "P1", "companies": ["tsmc"], "group": ""}
+        bad = {"不是物件": "x", "日期不是字串": {**good, "date": 20261117}, "日期無法解析": {**good, "date": "昨天"},
+               "日期帶時間": {**good, "date": "2026-11-17T08:00:00+08:00"}, "日期是基本格式": {**good, "date": "20261117"},
+               "kinds 不是清單": {**good, "kinds": "semi"},
+               "kinds 有非字串": {**good, "kinds": ["semi", 1]}, "companies 不是清單": {**good, "companies": "tsmc"},
+               "companies 有非字串": {**good, "companies": [None]}}
+        self.path.write_text(json.dumps({**LEGACY, "events": {"ok": good, **bad}}), encoding="utf-8")
+        data, warnings = history.read_history(self.path)
+        self.assertEqual(data["events"], {"ok": good})
+        self.assertEqual(len(warnings), 1)
+        self.assertIn(f"{len(bad)} 筆", warnings[0])
+
     def test_run_entries_that_are_not_objects_are_dropped_with_a_warning(self):   # INV-29:型別錯誤不中止
         good = LEGACY["runs"][0]
         self.path.write_text(json.dumps({**LEGACY, "runs": [good, "x", None, 3, good]}), encoding="utf-8")

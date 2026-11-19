@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-19a"
+RULES_VERSION = "2026-11-19b"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -994,6 +994,57 @@ CONFIRMATION = {
     ],
 }
 
+# 附錄 E `kpiClassification`(§6.8 KPI 事件分類)。各列依 `order` 由 `collector/events.py` 的 `classify` 執行
+# (第 1～4 列命中即定案;第 5～7 列累加後再剔除);探針注入衍生量 `isIncident`、`victimGroups`、`keywordSectors`。
+KPI_CLASSIFICATION = [{'order': 1,
+  'when': 'vuln',
+  'result': [],
+  'probe': {'tags': ['vuln'], 'matchedCompanies': ['c1'], 'sectors': ['semiconductor']}},
+ {'order': 2,
+  'when': 'no sectors AND no matchedCompanies',
+  'result': [],
+  'probe': {'tags': [], 'sectors': [], 'matchedCompanies': []}},
+ {'order': 3,
+  'when': 'confidence = unverified OR unverifiedClaim',
+  'result': ['unverified'],
+  'probe': {'tags': ['darkweb'], 'sectors': ['semiconductor'], 'confidence': 'unverified'}},
+ {'order': 4,
+  'when': 'NOT is_incident',
+  'result': [],
+  'probe': {'tags': ['ransom'], 'sectors': ['semiconductor'], 'confidence': 'credible', 'isIncident': False}},
+ {'order': 5,
+  'when': 'ransom OR leak → add ransomLeak',
+  'result': ['ransomLeak', 'semi'],
+  'probe': {'tags': ['ransom'],
+            'sectors': ['semiconductor'],
+            'victimGroups': ['semiconductor'],
+            'confidence': 'confirmed',
+            'isIncident': True}},
+ {'order': 6,
+  'when': 'add kpiKey of victim groups and keyword sectors',
+  'result': ['ems'],
+  'probe': {'tags': [],
+            'sectors': ['electronics'],
+            'victimGroups': ['electronics'],
+            'confidence': 'confirmed',
+            'isIncident': True}},
+ {'order': 7,
+  'when': 'group A suppressKeywordOnly B AND victims only in A AND B only by keyword → drop B',
+  'result': ['big5'],
+  'probe': {'tags': [],
+            'sectors': ['big5'],
+            'victimGroups': ['big5'],
+            'keywordSectors': ['electronics'],
+            'confidence': 'confirmed',
+            'isIncident': True},
+  'negativeProbes': [{'probe': {'tags': [],
+                                'sectors': ['big5', 'electronics'],
+                                'victimGroups': ['big5', 'electronics'],
+                                'confidence': 'confirmed',
+                                'isIncident': True},
+                      'expect': ['big5', 'ems']}]}]
+
+
 # 附錄 E `transition`(§6.9 升降級)。以(優先序順位, 信心順位)元組比較;`cases` 由黃金檔驅動測試逐例經
 # `collector/transition.py` 的 `status` 執行。
 TRANSITION = {
@@ -1012,7 +1063,7 @@ TRANSITION = {
 }
 
 TABLES = {"priorityRules": PRIORITY_RULES, "admiralty": ADMIRALTY, "assessment": ASSESSMENT, "sop": SOP,
-          "kpiClassification": [], "transition": TRANSITION, "confirmation": CONFIRMATION}
+          "kpiClassification": KPI_CLASSIFICATION, "transition": TRANSITION, "confirmation": CONFIRMATION}
 
 
 def evaluate_priority(item, table=None, conditions=None, params=None):

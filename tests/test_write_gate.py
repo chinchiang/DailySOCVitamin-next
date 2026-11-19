@@ -158,6 +158,22 @@ class KeyedItemsTest(unittest.TestCase):
         self.assertEqual(list(json.loads(self.landed())["items"]), ["k-good"])
         self.assertNotIn(RAW_EMAIL, self.landed())
 
+    def test_screen_takes_an_id_keyed_dict_and_reports_what_writing_it_would(self):   # M2 第 07 張(承接第 02 張)
+        real = pii.mask_item
+
+        def flaky(item):
+            if item["id"] == "bad":
+                raise RuntimeError("boom")
+            return real(item)
+
+        keyed = {"k-bad": dirty("bad"), "k-good": dirty("good")}
+        with mock.patch.object(pii, "mask_item", flaky):
+            kept, screened = write_gate.screen(keyed)
+            written = self.write({"items": keyed})
+        self.assertEqual(kept, {"k-good": keyed["k-good"]}, "回傳遮得了的原始項目,鍵不變")
+        self.assertEqual((screened.written, screened.dropped, screened.drop_reasons),
+                         (written.written, written.dropped, written.drop_reasons))
+
     def test_input_dict_not_mutated(self):
         payload = {"items": {"d1": dirty("d1")}}
         snapshot = json.dumps(payload)

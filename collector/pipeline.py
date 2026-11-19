@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, judge_chain, judgment, news_rss
+from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import history, http_fetch, transition, write_gate
 from collector.watchlist import Watchlist
@@ -90,7 +90,7 @@ def build_latest(run, ranked, now, watchlist):
         "timezone": TIMEZONE,
         "rulesVersion": rt.RULES_VERSION,
         "kevCatalogTotal": kev.raw if kev and kev.raw is not None else 0,
-        "kpis": dict.fromkeys(kpi_keys, 0),                                   # M2(§6.8)
+        "kpis": dict.fromkeys(kpi_keys, 0),                                   # run_round 以 events.count 填入(§6.8)
         "trend": {"days": [], "series": {k: [] for k in kpi_keys}},           # M2
         "prioCounts": {p: sum(1 for i in items if i.get("priority") == p) for p in PRIORITIES},
         "confCounts": {c: sum(1 for i in items if i.get("confidence") == c) for c in CONFIDENCES},
@@ -164,23 +164,28 @@ def _parsed(value):
     return dates.parse_date(value, now=_FAR_FUTURE) if isinstance(value, str) else None
 
 
-def prepare_items(items, previous_by_id):
+def prepare_items(items, previous_by_id, archived_by_id=None):
     """記錄 `sourceTags`(來源預設標籤的副本);沒有 `corroboration` 的項目補 1(單一來源,§5.2),已有值(如暗網
     交叉比對的 1 或 2)不覆寫;無日期項目以上一輪同 id 的已知日期回填,取最早者(S-6)。
 
     `previous_by_id` 是 `Previous.by_id`(上一輪依 id 建的索引)。上一輪有重複 id 時取第一筆,第一筆的日期無效就不回填;
     M1 版本取的是「最後一筆有效日期」。這是有意的語意變更(M2 第 01 張),只在重複 id 時才有差別,
-    而提交資料契約已擋下重複 id。"""
+    而提交資料契約已擋下重複 id。
+
+    `archived_by_id` 是合併前封存的最後判定(`archive.last_judgements`):上一輪沒有的無日期項目(來源失敗一輪、
+    被暗網上限截掉)也回填封存裡的日期,上一輪與封存都有時取最早者,不因每輪蓋上當下時間而無限期留在 KPI 時間窗
+    (INV-27;M2 第 07 張)。"""
+    archived_by_id = archived_by_id or {}
     out = []
     for item in items:
         tags = item.get("tags") or []
         it = {"corroboration": 1, **item, "tags": list(tags), "sourceTags": tags}
-        prev = previous_by_id.get(it["id"]) if it.get("dateInferred") else None
-        known_date = _parsed(prev.get("date")) if prev else None
-        if known_date is not None:
-            current = _parsed(it.get("date"))
-            if current is None or known_date < current:
-                it["date"] = prev["date"]
+        if it.get("dateInferred"):
+            for known in (previous_by_id.get(it["id"]), archived_by_id.get(it["id"])):
+                known_date = _parsed(known.get("date")) if known else None
+                current = _parsed(it.get("date"))
+                if known_date is not None and (current is None or known_date < current):
+                    it["date"] = known["date"]
         out.append(it)
     return out
 
@@ -295,6 +300,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     warnings += history_warnings                                          # 欄位型別錯誤:略過並警示,整輪照常
     stored = archive.read_months(root / DOCS)                             # 第 5 步
     warnings += stored.warnings
+    archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
     items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now)))   # 第 6 步
     for src in twcert.SOURCES:
@@ -307,7 +313,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
         run.record_health(key, tier, zh, en, "unconfigured", error=UNCONFIGURED_ERROR)
 
-    items = prepare_items(items, previous.by_id)                          # 第 9、10 步
+    items = prepare_items(items, previous.by_id, archived)                # 第 9、10 步
     ctx = judgment.JudgmentContext(watchlist, ledger)                     # 第 11 步:只建立一次
     book = confirmations.ConfirmationBook(confirmation_set, ctx)
     status = {k: h.status for k, h in run.health.items()}
@@ -321,13 +327,14 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     state = {"lastKept": dict(hist["sourceLastKept"]), "firstSeen": dict(hist["sourceFirstSeen"])}
     stale = sc.update_stale(state, list(run.health.values()), now)
     hist = {**hist, "sourceLastKept": state["lastKept"], "sourceFirstSeen": state["firstSeen"]}
-    archived = archive.last_judgements(stored)                            # 合併前的封存:升降級與 isNew 的基準
     judged = transition.apply(judged, previous.by_id, archived, now)      # 第 15 步
     # 第 17 步的 isNew 移到排序前算:它只看 id,與排序無關;排序後再算就得同時改 full 與 shown
     judged = transition.mark_new(judged, set(archived) | set(previous.by_id))
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
     archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove)   # 第 17 步
     latest = build_latest(run, ranked, now, watchlist)
+    hist = {**hist, "events": events.update(hist["events"], ranked.full, ctx, now)}   # 第 18 步:完整清單(INV-24)
+    latest["kpis"] = events.count(hist["events"], _kpi_keys(watchlist), now)
     hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
     latest["runsSummary"] = history.runs_summary(hist)
     report = write(root / LATEST, latest)                                 # 第 19 步

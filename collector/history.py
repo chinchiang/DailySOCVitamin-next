@@ -1,9 +1,10 @@
 """歷史檔 `docs/data/history.json`(SPEC §5.1、§5.7、S-10、INV-22、INV-29;只用標準函式庫)。
 
 本模組只做讀回與不碰檔案的計算;寫出在主流程,一律經 `write_gate`。
-頂層:`{schemaVersion, runs, events, sourceLastKept, sourceFirstSeen}`(決議 H5);`events` 由第 07 張填。
+頂層:`{schemaVersion, runs, events, sourceLastKept, sourceFirstSeen}`(決議 H5);`events` 由 `collector/events.py` 更新(M2 第 07 張)。
 """
 import json
+from datetime import date
 
 SCHEMA_VERSION = 1
 RUNS_KEEP = 180      # §5.1、附錄 B:輪次摘要保留筆數(筆數不是門檻或天數,不進 PARAMS)
@@ -25,7 +26,8 @@ def read_history(path):
 
     不是 JSON、頂層不是字典、`runs` 不是清單或 `events` 不是字典時拋 `HistoryCorrupt`(決議 H6)。
     更細的型別錯誤不中止(INV-29):不是物件、或 `ts` 不是字串的 `runs` 項目捨棄,記一條警示;`sourceLastKept`、`sourceFirstSeen`
-    缺少時當成空物件(舊檔可能沒有),不是物件時也當成空物件並警示;其中的值不是字串時捨棄該鍵,每個物件一條警示。"""
+    缺少時當成空物件(舊檔可能沒有),不是物件時也當成空物件並警示;其中的值不是字串時捨棄該鍵,每個物件一條警示。
+    KPI 計數讀不了的事件(見 `_countable`)整筆捨棄,一條警示記筆數(M2 第 07 張)。"""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -40,7 +42,11 @@ def read_history(path):
     runs = [r for r in data["runs"] if isinstance(r, dict) and isinstance(r.get("ts"), str)]
     if len(runs) < len(data["runs"]):
         warnings.append(f"history.json 有 {len(data['runs']) - len(runs)} 筆輪次摘要格式錯誤(不是物件或 ts 不是字串),已略過")
-    out = {**data, "runs": runs, "schemaVersion": SCHEMA_VERSION}
+    events = {k: e for k, e in data["events"].items() if _countable(e)}
+    if len(events) < len(data["events"]):
+        warnings.append(f"history.json 有 {len(data['events']) - len(events)} 筆事件格式錯誤"
+                        "(日期不是 YYYY-MM-DD,或 kinds、companies 不是字串清單),已略過")
+    out = {**data, "runs": runs, "events": events, "schemaVersion": SCHEMA_VERSION}
     for key in FRESHNESS_KEYS:
         raw = data.get(key, {})
         if not isinstance(raw, dict):
@@ -50,6 +56,22 @@ def read_history(path):
         if len(out[key]) < len(raw):
             warnings.append(f"history.json 的 {key} 有 {len(raw) - len(out[key])} 筆不是時間字串,已略過")
     return out, warnings
+
+
+def _strings(value):
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
+def _countable(event):
+    """KPI 計數讀得了的事件(§5.7):日期是 `YYYY-MM-DD`,`kinds`、`companies` 是字串清單。"""
+    if not isinstance(event, dict) or not isinstance(event.get("date"), str):
+        return False
+    try:
+        if date.fromisoformat(event["date"]).isoformat() != event["date"]:
+            return False
+    except ValueError:
+        return False
+    return _strings(event.get("kinds")) and _strings(event.get("companies"))
 
 
 def record_run(hist, entry):

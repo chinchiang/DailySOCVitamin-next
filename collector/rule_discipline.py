@@ -85,7 +85,7 @@ def version_problems(base_text, head_text):
 JUDGMENT_FILES = frozenset({
     "collector/rules_table.py", "collector/admiralty.py", "collector/priority.py", "collector/sop.py",
     "collector/assessment.py", "collector/confirmations.py", "collector/judgment.py", "collector/claims.py",
-    "collector/judge_chain.py", "collector/transition.py", "tests/golden/rules-table.json",
+    "collector/judge_chain.py", "collector/transition.py", "collector/events.py", "tests/golden/rules-table.json",
 })
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 COUNT_PREFIX = "回放差異筆數"
