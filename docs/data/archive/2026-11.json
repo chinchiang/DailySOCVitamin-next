@@ -1327,7 +1327,8 @@
       "tags": [
         "darkweb",
         "ransom",
-        "leak"
+        "leak",
+        "taiwan"
       ],
       "victimName": "[受害者 已遮蔽#f41b48]",
       "group": "hyflock",
@@ -1357,14 +1358,14 @@
       "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
-      "owner": "CSIRT(人工複核)",
+      "owner": "CSIRT",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
         "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
+        "twLevel": "中",
+        "twNoteZh": "內文含臺灣關鍵字",
+        "twNoteEn": "Content mentions Taiwan keywords",
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },

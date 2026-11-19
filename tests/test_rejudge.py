@@ -84,6 +84,44 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(([c["id"] for c in out["matchedCompanies"]], out["sectors"]), (["inventec"], ["big5"]))
         self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"))
 
+    def masked_claim(self, tags, **extra):
+        masked = "[受害者 已遮蔽#f41b48]"
+        return {"id": "leak-2", "title": f"{masked} — claimed by hyflock", "summary": "", "assets": "",
+                "url": "https://www.ransomlook.io/recent", "tags": ["darkweb", "ransom", "leak", *tags],
+                "sourceTags": ["darkweb", "ransom", "leak"], "sourceKey": "ransomlook", "victimName": masked, "group": "hyflock",
+                "date": "2026-11-18T09:16:37+00:00", "corroboration": 1, "sources": [], "matchedCompanies": [], "sectors": [],
+                **extra}
+
+    def test_an_archived_darkweb_record_keeps_keyword_tags_judged_before_masking(self):   # §7.2 暗網例外;#110 發現
+        # 不在監控名單、但收集當時由遮蔽前的受害者名稱判出 taiwan/msft/ot;遮罩後的文字已無從重算
+        rec = self.masked_claim(["taiwan", "msft", "ot"])
+        self.assertEqual(judge(judgment.strip_derived_tags(rec), True)["tags"], ["darkweb", "ransom", "leak"],
+                         "前提:遮罩後的文字判不出這三個標籤")
+        out, _ = rejudge.record(rec, judge)
+        self.assertTrue({"taiwan", "msft", "ot"} <= set(out["tags"]))
+
+    def test_keeping_the_keyword_tags_is_stable_across_rounds(self):
+        first, _ = rejudge.record(self.masked_claim(["taiwan"]), judge)
+        self.assertEqual(rejudge.record(first, judge), (first, False))
+
+    def test_a_darkweb_record_without_those_tags_does_not_gain_them(self):
+        out, _ = rejudge.record(self.masked_claim([]), judge)
+        self.assertFalse({"taiwan", "msft", "ot"} & set(out["tags"]))
+
+    def test_a_kept_tag_that_is_also_a_source_tag_is_not_duplicated(self):
+        # 帶一個舊規則留下的 vuln,讓標籤集合真的改變、新判定的標籤整份寫回(集合相同時沿用原清單)
+        rec = self.masked_claim(["taiwan", "vuln"], sourceTags=["darkweb", "ransom", "leak", "taiwan"])
+        out, changed = rejudge.record(rec, judge)
+        self.assertTrue(changed and "vuln" not in out["tags"], "前提:標籤由新判定寫回")
+        self.assertEqual(out["tags"].count("taiwan"), 1)
+
+    def test_a_stale_taiwan_tag_on_a_news_record_is_still_stripped(self):      # 只有暗網紀錄沿用 taiwan
+        rec = archived("Acme Corp hit by ransomware attack")
+        self.assertNotIn("taiwan", rec["tags"], "前提:現行規則判不出臺灣")
+        out, changed = rejudge.record({**rec, "tags": [*rec["tags"], "taiwan"]}, judge)
+        self.assertTrue(changed)
+        self.assertNotIn("taiwan", out["tags"])
+
     def test_a_company_added_to_the_watchlist_is_attributed_on_rejudge(self):   # INV-12 延後部分
         rec = archived("Acme Chip Works hit by ransomware attack")
         self.assertEqual(rec["matchedCompanies"], [], "前提:原名單沒有這家公司")

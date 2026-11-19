@@ -10,6 +10,9 @@ REJUDGE_DAYS = rt.PARAMS["eventRetentionDays"]       # §7.2:封存 120 天內�
 CARRY_DAYS = rt.PARAMS["carryDays"]                  # §6.11:監控名單廠商漏洞延續 30 天
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 
+# 暗網紀錄重判時沿用的衍生標籤:由文字關鍵字判出,遮罩後無從重算(§7.2 暗網例外)
+DARKWEB_KEPT_TAGS = ("taiwan", "msft", "ot")
+
 # §7.2 重判後回寫的判定欄位(`assessment`、`admiraltyBasis` 另有口徑,見 `record`)
 JUDGMENT_FIELDS = ("tags", "sourceTags", "matchedCompanies", "sectors", "claimGroup", "admiralty", "confidence",
                    "priority", "priorityRule", "action", "owner", "sla", "unverifiedClaim", "independentConfirmation",
@@ -18,7 +21,14 @@ JUDGMENT_FIELDS = ("tags", "sourceTags", "matchedCompanies", "sectors", "claimGr
 
 def record(rec, judge):
     """以現行規則重判一筆封存紀錄(先剝衍生標籤)。回傳 `(紀錄, 是否改變)`;只改判定欄位,其他欄位照舊。"""
-    fresh = judge(judgment.strip_derived_tags(rec), pii.is_darkweb_item(rec))
+    darkweb = pii.is_darkweb_item(rec)
+    base = judgment.strip_derived_tags(rec)
+    if darkweb:
+        # 這幾個標籤由文字關鍵字判出,暗網紀錄的可能來自遮蔽前的受害者名稱;遮罩後無從重算,與受害歸屬一樣沿用
+        # (§7.2 暗網例外;資料 PR #110 發現)
+        kept = [t for t in DARKWEB_KEPT_TAGS if t in (rec.get("tags") or []) and t not in base["tags"]]   # 來源標籤已有的不重複加
+        base = {**base, "tags": [*base["tags"], *kept]}
+    fresh = judge(base, darkweb)
     out = dict(rec)
     for key in JUDGMENT_FIELDS:
         if key in fresh and not _same(key, rec.get(key), fresh[key]):
