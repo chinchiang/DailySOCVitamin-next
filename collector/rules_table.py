@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-18a"
+RULES_VERSION = "2026-11-19a"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -994,8 +994,25 @@ CONFIRMATION = {
     ],
 }
 
+# 附錄 E `transition`(§6.9 升降級)。以(優先序順位, 信心順位)元組比較;`cases` 由黃金檔驅動測試逐例經
+# `collector/transition.py` 的 `status` 執行。
+TRANSITION = {
+    "priorityRank": {"P3": 0, "P2": 1, "P1": 2, "P0": 3},
+    "confidenceRank": {"unverified": 0, "credible": 1, "confirmed": 2},
+    "compare": "tuple(priorityRank, confidenceRank)",
+    "status": {"greater": "ESCALATED", "less": "DE-ESCALATED", "equal": "ONGOING", "noPrevious": "NEW"},
+    "cases": [
+        {"from": ["P2", "credible"], "to": ["P1", "credible"], "expect": "ESCALATED"},
+        {"from": ["P1", "credible"], "to": ["P1", "confirmed"], "expect": "ESCALATED"},
+        {"from": ["P1", "confirmed"], "to": ["P1", "confirmed"], "expect": "ONGOING"},
+        {"from": ["P1", "confirmed"], "to": ["P2", "confirmed"], "expect": "DE-ESCALATED"},
+        {"from": ["P1", "confirmed"], "to": ["P1", "credible"], "expect": "DE-ESCALATED"},
+        {"from": None, "to": ["P3", "credible"], "expect": "NEW"},
+    ],
+}
+
 TABLES = {"priorityRules": PRIORITY_RULES, "admiralty": ADMIRALTY, "assessment": ASSESSMENT, "sop": SOP,
-          "kpiClassification": [], "transition": [], "confirmation": CONFIRMATION}
+          "kpiClassification": [], "transition": TRANSITION, "confirmation": CONFIRMATION}
 
 
 def evaluate_priority(item, table=None, conditions=None, params=None):

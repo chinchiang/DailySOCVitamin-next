@@ -265,6 +265,8 @@
     unverified: { cls: 'unverified', icon: '?', labelKey: 'confUnverified' }
   };
   var CONFIDENCE_UNKNOWN = { cls: 'unknown', icon: '·', labelKey: 'confUnknown' };
+  // 升降級(F-7、§6.9):狀態 → class、箭頭與字串表的鍵。ONGOING、NEW 與表外的值不顯示
+  var TREND = { ESCALATED: { cls: 'up', arrow: '▲', labelKey: 'trendUp' }, 'DE-ESCALATED': { cls: 'down', arrow: '▼', labelKey: 'trendDown' } };
 
   var OVERVIEW_TOP = 5;
 
@@ -308,6 +310,9 @@
       confUnverified: '未核實',
       confUnknown: '信心未知',
       newThisRound: '本輪新增',
+      trendUp: '升級',
+      trendDown: '降級',
+      newBadge: 'NEW 新增',
       statusOk: '正常',
       statusError: '失敗',
       statusUnconfigured: '未設定',
@@ -402,6 +407,9 @@
       confUnverified: 'Unverified',
       confUnknown: 'Confidence unknown',
       newThisRound: 'New this run',
+      trendUp: 'Escalated',
+      trendDown: 'De-escalated',
+      newBadge: 'NEW',
       statusOk: 'OK',
       statusError: 'Error',
       statusUnconfigured: 'Not configured',
@@ -614,6 +622,24 @@
           fmt(s.retractedLbl, { dates: dates })) + '</p>';
       }
 
+      // 升降級的前後值:優先序有變就顯示優先序,否則顯示信心。只取自固定的表;任一邊不在表裡回空字串(不顯示資料原文)
+      function trendPair(tr) {
+        var from = own(PRIORITY_CLASS, tr.fromPriority) && tr.fromPriority, to = own(PRIORITY_CLASS, tr.toPriority) && tr.toPriority;
+        if (!from || !to) return '';
+        if (from !== to) return from + '→' + to;
+        var fromConf = own(CONFIDENCE, tr.fromConfidence), toConf = own(CONFIDENCE, tr.toConfidence);
+        return fromConf && toConf ? s[fromConf.labelKey] + '→' + s[toConf.labelKey] : '';
+      }
+
+      function trendBadge(it) {
+        var fresh = it.isNew === true ? ' <span class="new-badge">' + s.newBadge + '</span>' : '';   // 流量旗標(§6.9),只認布林 true
+        var trend = own(TREND, it.transitionStatus);
+        if (!trend) return fresh;
+        var pair = trendPair(obj(it.transition));
+        return fresh + ' <span class="trend ' + trend.cls + '"><span aria-hidden="true">' + trend.arrow + '</span> ' +
+          s[trend.labelKey] + (pair ? ' ' + pair : '') + '</span>';
+      }
+
       function renderCard(it) {
         it = it && typeof it === 'object' ? it : {};
         var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
@@ -622,7 +648,7 @@
         var badge = pending ? ' <span class="pending">' + s.pending + '</span>' :
           isFire(it) ? ' <span class="fire" aria-label="' + s.fireLabel + '">🔥</span>' : '';
         return '<article class="card ' + (own(PRIORITY_CLASS, it.priority) || 'p9') + ' conf-' + conf.cls + '" data-id="' + e(it.id) + '">' +
-          '<h3><span class="prio">' + e(it.priority) + '</span> <span class="rule">' + e(it.priorityRule) + '</span>' + badge +
+          '<h3><span class="prio">' + e(it.priority) + '</span> <span class="rule">' + e(it.priorityRule) + '</span>' + badge + trendBadge(it) +
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +

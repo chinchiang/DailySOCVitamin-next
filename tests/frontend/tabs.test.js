@@ -247,6 +247,59 @@ test('renderCard:🔥 只給已獨立確認的 P0 勒索;待驗證標記且不�
   assert.ok(!card({ unverifiedClaim: 'true' }).includes('待驗證'));
 });
 
+// 升降級與 NEW(F-7、§6.9;M2 第 05 張決議 T3):箭頭＋文字＋前後值,不只靠顏色
+const moved = (status, from, to) => ({ transitionStatus: status, transition: { fromPriority: from[0], toPriority: to[0],
+  fromConfidence: from[1], toConfidence: to[1], changedAt: '2026-11-19T09:00:00+08:00' } });
+
+test('renderCard:升級顯示箭頭、文字與優先序的前後值', () => {
+  const html = card({ priority: 'P1', ...moved('ESCALATED', ['P2', 'credible'], ['P1', 'credible']) });
+  assertSafeHtml(html, CARD_OPTS);
+  assert.ok(html.includes('<span class="trend up"><span aria-hidden="true">▲</span> 升級 P2→P1</span>'), html);
+});
+
+test('renderCard:優先序沒變時顯示信心的前後值;降級用 ▼(AC-T02 與降級對稱)', () => {
+  const up = card({ confidence: 'confirmed', ...moved('ESCALATED', ['P1', 'credible'], ['P1', 'confirmed']) });
+  assert.ok(up.includes('<span class="trend up"><span aria-hidden="true">▲</span> 升級 可能→已證實</span>'), up);
+  const down = card({ priority: 'P2', ...moved('DE-ESCALATED', ['P1', 'confirmed'], ['P2', 'confirmed']) });
+  assert.ok(down.includes('<span class="trend down"><span aria-hidden="true">▼</span> 降級 P1→P2</span>'), down);
+});
+
+test('renderCard:ONGOING、NEW 與表外的狀態不顯示升降級;前後值異常時只顯示箭頭與文字', () => {
+  for (const st of ['ONGOING', 'NEW', 'UP', 'constructor', '__proto__', undefined, 5]) {
+    assert.ok(!card(moved(st, ['P2', 'credible'], ['P1', 'credible'])).includes('class="trend'), String(st));
+  }
+  const bare = '<span class="trend up"><span aria-hidden="true">▲</span> 升級</span>';
+  for (const tr of [undefined, null, 'x', {}, { fromPriority: null, toPriority: 'P1' }, { fromPriority: 'P9', toPriority: 'P1' },
+    { fromPriority: 'P1', toPriority: 'P1', fromConfidence: 'rumour', toConfidence: 'confirmed' },
+    { fromPriority: 'P1', toPriority: 'P1', fromConfidence: null, toConfidence: 'confirmed' }]) {
+    const html = card({ transitionStatus: 'ESCALATED', transition: tr });
+    assert.ok(html.includes(bare), JSON.stringify(tr) + ' ' + html);
+  }
+});
+
+test('renderCard:isNew 為真才顯示 NEW 徽章;第一輪(NEW 但 isNew 為假)不顯示', () => {
+  const fresh = card({ isNew: true, ...moved('NEW', [null, null], ['P1', 'credible']) });
+  assertSafeHtml(fresh, CARD_OPTS);
+  assert.ok(fresh.includes('<span class="new-badge">NEW 新增</span>'), fresh);
+  for (const v of [false, 'true', 1, undefined]) {
+    assert.ok(!card({ isNew: v, ...moved('NEW', [null, null], ['P1', 'credible']) }).includes('new-badge'), String(v));
+  }
+  // 前端不信任資料:兩個旗標矛盾(isNew 卻有升級)時兩個都照實顯示,不互相吃掉
+  const both = card({ isNew: true, ...moved('ESCALATED', ['P2', 'credible'], ['P1', 'credible']) });
+  assert.ok(both.includes('new-badge') && both.includes('class="trend up"'), both);
+});
+
+test('英文版:卡片的升降級與 NEW 用英文字串', () => {
+  const items = [
+    { ...cardItem({ id: 'up' }), ...moved('ESCALATED', ['P2', 'credible'], ['P1', 'credible']) },
+    { ...cardItem({ id: 'conf', confidence: 'credible' }), ...moved('DE-ESCALATED', ['P1', 'confirmed'], ['P1', 'credible']) },
+    { ...cardItem({ id: 'fresh', isNew: true }), ...moved('NEW', [null, null], ['P1', 'credible']) },
+  ];
+  const text = textContent(app.renderView('p1', { items }, DUTY, 'en'));
+  for (const sub of ['Escalated P2→P1', 'De-escalated Confirmed→Probable', 'NEW']) assert.ok(text.includes(sub), sub);
+  for (const sub of ['升級', '降級', '新增']) assert.ok(!text.includes(sub), sub);
+});
+
 test('renderCard:撤回紀錄顯示一行「確認已撤回」與台北日期,不顯示原因', () => {
   const html = card({ confirmationRetractions: [{ status: 'retracted', retractedAt: '2026-11-01T16:30:00+00:00', auditIncomplete: false }] });
   assert.ok(textContent(html).includes('確認已撤回(2026-11-02)'));
@@ -335,6 +388,10 @@ test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', 
       card({ confirmationRetractions: [{ retractedAt: h.value }] }),
       ...['type', 'confirmedAt', 'confirmedBy'].map((k) => card({ confirmationSources: [{ ...CONFIRMED, [k]: h.value }] })),
       card({ confirmationSources: [{ ...CONFIRMED, urls: [h.value] }] }),
+      card({ isNew: h.value, transitionStatus: h.value, transition: { fromPriority: h.value, toPriority: h.value,
+        fromConfidence: h.value, toConfidence: h.value, changedAt: h.value } }),
+      ...['ESCALATED', 'DE-ESCALATED'].map((st) => card({ isNew: true, transitionStatus: st, transition: { fromPriority: h.value,
+        toPriority: 'P1', fromConfidence: h.value, toConfidence: h.value, changedAt: h.value } })),
     ]) assert.deepEqual(findProblems(html, CARD_OPTS), [], JSON.stringify(h.value));
   }
 });

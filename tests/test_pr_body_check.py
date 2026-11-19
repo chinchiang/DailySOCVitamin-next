@@ -21,7 +21,7 @@ SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 JUDGMENT_FILES = [
     "collector/rules_table.py", "collector/admiralty.py", "collector/priority.py", "collector/sop.py",
     "collector/assessment.py", "collector/confirmations.py", "collector/judgment.py", "collector/claims.py",
-    "collector/judge_chain.py", "tests/golden/rules-table.json",
+    "collector/judge_chain.py", "collector/transition.py", "tests/golden/rules-table.json",   # transition:M2 第 05 張決議 T2
 ]
 NEIGHBOURS = ["collector/replay.py", "collector/rule_discipline.py", "collector/rules_table.py.bak", "docs/data/latest.json",
               "tests/test_priority.py", "tools/mutrun.py", "AGENTS.md", "collector/judgment.json"]
