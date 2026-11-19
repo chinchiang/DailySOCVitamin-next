@@ -18,12 +18,24 @@ from collector.watchlist import Watchlist
 FIXED_NOW = datetime(2026, 11, 2, 12, 0, tzinfo=timezone.utc)
 
 
-def judge_item(item, ctx, source_status, book):
+def _stored_attribution(judged, item):
+    out = {**judged, "matchedCompanies": list(item.get("matchedCompanies") or []), "sectors": list(item.get("sectors") or [])}
+    if out["matchedCompanies"] and "taiwan" not in out["tags"]:
+        out["tags"] = [*out["tags"], "taiwan"]
+    return out
+
+
+def judge_item(item, ctx, source_status, book, *, keep_attribution=False):
     """回傳補齊判定欄位的新項目。
 
     `source_status` 是這一輪各來源的狀態 `{sourceKey: 狀態}`(必傳,漏傳會讓失敗的來源顯示成 OK);
-    `book` 是這一輪的 `confirmations.ConfirmationBook`(沒有確認時傳空清單的 book)。"""
+    `book` 是這一輪的 `confirmations.ConfirmationBook`(沒有確認時傳空清單的 book)。
+
+    `keep_attribution=True`:重判封存的暗網紀錄用(§7.2、決議 N-7)。受害者名稱已遮罩、無法再比對名單,
+    沿用紀錄裡的 `matchedCompanies`、`sectors`(與它們帶出的 `taiwan` 標籤),其餘判定照常重算。"""
     judged = judgment.judge_tags(item, ctx)
+    if keep_attribution:
+        judged = _stored_attribution(judged, item)
     judged = book.apply(judged)
     judged = admiralty.rate(judged, ctx)
     judged = priority.judge_priority(judged, ctx)

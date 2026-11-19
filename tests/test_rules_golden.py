@@ -421,6 +421,7 @@ SPEC_PARAMS = {
     "aggregatorDateToleranceDays": 2,
     "aggregatorVictimSubstringMinLen": 6,
     "eventRetentionDays": 120,
+    "carryDays": 30,
 }
 
 
@@ -451,6 +452,11 @@ class ParamsTest(unittest.TestCase):
         from collector import archive
         self.assertIs(archive.RETENTION_DAYS, rt.PARAMS["eventRetentionDays"])
         self.assertEqual(archive.RETENTION_DAYS, SPEC_PARAMS["eventRetentionDays"])
+
+    def test_the_carry_window_is_taken_from_the_params(self):               # §6.11;M2 第 06 張決議 R7
+        from collector import rejudge
+        self.assertIs(rejudge.CARRY_DAYS, rt.PARAMS["carryDays"])
+        self.assertEqual(rejudge.CARRY_DAYS, SPEC_PARAMS["carryDays"])
 
 
 # 附錄 E `confirmation` 一節的字面值(規格是獨立來源)

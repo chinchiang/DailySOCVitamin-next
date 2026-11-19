@@ -63,6 +63,17 @@ class JudgeItemTest(unittest.TestCase):
         self.assertEqual((out["action"], out["owner"], out["sla"]), ("T-05-VERIFY", "CSIRT / CTI 分析師", "2h 複查"))
         self.assertEqual(out["assessment"]["action"], "2h 內複查(不得宣告遭入侵)")
 
+    def test_an_archived_darkweb_record_keeps_its_stored_attribution_when_asked(self):   # §7.2、決議 N-7;M2 第 06 張 R6
+        masked = leak_claim(victimName="[受害者 已遮蔽#abc123]", title="[受害者 已遮蔽#abc123] — claimed by qilin",
+                            tags=["darkweb", "ransom", "leak"], sourceTags=["darkweb", "ransom", "leak"],
+                            matchedCompanies=[{"sector": "big5", "id": "inventec", "zh": "英業達", "en": "Inventec"}],
+                            sectors=["big5"])
+        self.assertEqual(judge_item(masked, CTX, {}, book())["matchedCompanies"], [], "前提:遮罩後的名稱比對不到名單")
+        out = judge_item(masked, CTX, {}, book(), keep_attribution=True)
+        self.assertEqual(([c["id"] for c in out["matchedCompanies"]], out["sectors"]), (["inventec"], ["big5"]))
+        self.assertIn("taiwan", out["tags"])                                     # 監控名單公司 → 臺灣相關
+        self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"))
+
     def test_ioc_card_gets_the_assigned_actions(self):
         out = judge_item(ioc_card(), CTX, {}, book())
         self.assertEqual((out["action"], out["owner"], out["sla"]), ("T-06", "SOC L2(Detection Queue)", "24h"))

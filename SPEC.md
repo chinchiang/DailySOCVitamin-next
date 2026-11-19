@@ -696,7 +696,7 @@
 
 ### 6.11 保留機制
 
-監控名單廠商的**產品漏洞**（`vuln` ∧ 有 `matchedCompanies`），若滾出來源視窗，自上一輪與封存延續保留 30 天；延續前必須先以現行規則重判（重判副本不得改動上一輪項目，因其為升降級比較基準），且只有被加回 `latest.json` 者的確認命中計入本輪。
+監控名單廠商的**產品漏洞**（`vuln` ∧ 有 `matchedCompanies`），若滾出來源視窗，自上一輪與封存延續保留 30 天（`carryDays`）；延續前必須先以現行規則重判（重判副本不得改動上一輪項目，因其為升降級比較基準），且只有被加回 `latest.json` 者的確認命中計入本輪。
 
 ### 6.12 暗網顯示上限與降噪
 
@@ -1377,6 +1377,7 @@
 | `NEWS_WINDOW_DAYS` | 4 | 新聞／研究預設視窗 |
 | `KPI_WINDOW_DAYS` | 30 | KPI 滾動視窗 |
 | `EVENT_RETENTION_DAYS` | 120 | 歷史與封存保留（附錄 E `params.eventRetentionDays`） |
+| `CARRY_DAYS` | 30 | 監控名單廠商漏洞自上一輪與封存延續的天數（§6.11；附錄 E `params.carryDays`） |
 | `DAILY_KEEP_DAYS` | 120 | `preempt/` 日檔保留 |
 | `INCIDENT_MERGE_DAYS` | 7 | 同一件事件合併天數 |
 | `CONFIRMATION_LOOKBACK_DAYS` | 30 | 確認前窗 |
@@ -1442,7 +1443,8 @@
     "confirmationGroupReachDays": 45,
     "aggregatorDateToleranceDays": 2,
     "aggregatorVictimSubstringMinLen": 6,
-    "eventRetentionDays": 120
+    "eventRetentionDays": 120,
+    "carryDays": 30
   },
   "priorityRules": [
     {
