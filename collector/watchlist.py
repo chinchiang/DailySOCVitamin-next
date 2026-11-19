@@ -1,7 +1,9 @@
 """監控名單載入與公司比對(SPEC §5.8、§6.2;只用標準函式庫,INV-70)。
 
-監控名單是組態(`collector/watchlist.json`),不是程式。M1 使用靜態的預設資料集(電子五哥、半導體 18 家、
-電子製造 18 家);可設定的群組屬 M2。**一輪只有一份監控名單**:收集器的預先過濾與判定共用同一個
+監控名單是組態(`collector/watchlist.json`),不是程式。群組數量不限,每個群組對應一項 KPI(`kpiKey`);
+預設資料集是電子五哥、半導體 18 家、電子製造 18 家。增刪公司與群組由擁有者決定;名單與本檔屬判定層
+(`rule_discipline.JUDGMENT_FILES`),改動的拉取請求要附三節與回放差異筆數,但不遞增 `RULES_VERSION`
+(M2 第 09 張,決議 M2-Q4～Q6)。**一輪只有一份監控名單**:收集器的預先過濾與判定共用同一個
 `Watchlist` 物件(由 `judgment.JudgmentContext` 持有)。
 
 比對規則(沿用既有行為,A 級):
@@ -140,9 +142,15 @@ def validate(data):
                     problems.append(f"{cid}:{field} 必須是字串清單")
     for g in groups:
         if isinstance(g, dict):
-            for target in g.get("suppressKeywordOnly", []):
-                if target not in group_ids:
-                    problems.append(f"{g.get('id')}:suppressKeywordOnly 指向不存在的群組 {target}")
+            gid, targets = g.get("id"), g.get("suppressKeywordOnly", [])
+            if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+                problems.append(f"{gid}:suppressKeywordOnly 必須是字串清單")
+                continue
+            for target in targets:
+                if target == gid:
+                    problems.append(f"{gid}:suppressKeywordOnly 不得指向自己")
+                elif target not in group_ids:
+                    problems.append(f"{gid}:suppressKeywordOnly 指向不存在的群組 {target}")
     kw = data.get("keywords")
     if not isinstance(kw, dict):
         return problems + ["keywords 必須是物件"]

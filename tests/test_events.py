@@ -118,6 +118,51 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(got, ["big5", "ems"])
 
 
+def custom_watchlist(*groups):
+    """只有指定群組的名單(群組 id、`kpiKey` 刻意與預設資料集不同,證明分類讀名單而非寫死)。"""
+    keywords = {"sector": {}, "msft": [], "taiwan": [], "ransom": [], "ot": [], "edge": []}
+    return Watchlist({"schemaVersion": 1, "keywords": keywords, "groups": [
+        {"id": gid, "kpiKey": kpi, "zh": gid, "en": gid, "companies": [{"id": f"{gid}-co", "zh": gid, "en": gid}],
+         **({"suppressKeywordOnly": list(suppress)} if suppress else {})} for gid, kpi, suppress in groups]})
+
+
+BANK_GROUP = {"id": "bank", "kpiKey": "bank", "zh": "銀行業", "en": "Banking",
+              "subsectors": [{"id": "retail", "zh": "零售銀行", "en": "Retail banking"}],
+              "companies": [{"id": "acmebank", "zh": "甲乙銀行", "en": "Acme Bank", "aliases_en": ["Acme Bank"]}]}
+
+
+def bank_watchlist():
+    """AC-W01 的名單:只有 bank 一個群組;關鍵字表沿用預設名單(勒索等標籤才判得出來),不帶產業關鍵字。"""
+    return Watchlist({"schemaVersion": 1, "keywords": {**CTX.watchlist.data["keywords"], "sector": {}},
+                      "groups": [BANK_GROUP]})
+
+
+class CustomGroupsTest(unittest.TestCase):
+    """AC-W03:群組 A 宣告 `suppressKeywordOnly: [B]`(§5.8、§6.8 第 7 步;M2 第 09 張)。"""
+
+    WL = custom_watchlist(("bankA", "kpiA", ["insB"]), ("insB", "kpiB", []), ("telC", "kpiC", []))
+    BASE = {"tags": [], "sectors": ["bankA"], "confidence": "confirmed", "isIncident": True}
+
+    def kinds(self, victims, keyword_sectors):
+        return events.classify({**self.BASE, "victimGroups": victims, "keywordSectors": keyword_sectors}, self.WL)
+
+    def test_b_brought_in_only_by_keyword_is_dropped_when_the_victims_are_only_in_a(self):
+        self.assertEqual(self.kinds(["bankA"], ["insB"]), ["kpiA"])
+
+    def test_b_counts_when_a_victim_company_of_b_is_also_hit(self):
+        self.assertEqual(self.kinds(["bankA", "insB"], ["insB"]), ["kpiA", "kpiB"])
+
+    def test_a_group_that_a_does_not_suppress_is_still_counted(self):
+        self.assertEqual(self.kinds(["bankA"], ["insB", "telC"]), ["kpiA", "kpiC"])
+
+    def test_suppression_is_one_way_b_victims_do_not_drop_a_keyword(self):
+        self.assertEqual(self.kinds(["insB"], ["bankA"]), ["kpiA", "kpiB"])
+
+    def test_a_single_group_list_counts_its_own_kpi_key(self):                 # AC-W01 的分類部分
+        got = events.classify({**self.BASE, "tags": ["ransom"], "victimGroups": ["bank"]}, bank_watchlist())
+        self.assertEqual(got, ["bank", "ransomLeak"])
+
+
 class UpdateTest(unittest.TestCase):
     """`history.events` 的更新(§5.7、INV-28、AC-K08)。"""
 

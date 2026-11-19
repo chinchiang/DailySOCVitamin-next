@@ -20,6 +20,7 @@ from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_g
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
+from test_events import bank_watchlist  # noqa: E402
 
 UTC = timezone.utc
 NOW = datetime(2026, 11, 10, 4, 0, tzinfo=UTC)
@@ -1055,6 +1056,17 @@ class KpiRoundTest(unittest.TestCase):
         trend = latest["trend"]                                                     # M2 第 08 張
         self.assertEqual((len(trend["days"]), trend["days"][-1]), (30, latest["generatedAt"][:10]))
         self.assertEqual({k: sum(v) for k, v in trend["series"].items()}, latest["kpis"])
+
+    def test_ac_w01_a_single_bank_group_list_gives_exactly_its_kpi_keys(self):   # §5.8、M2 第 09 張
+        self.repo.run(self.news_world("Acme Bank hit by ransomware attack"), watchlist=bank_watchlist())
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual(latest["kpis"], {"ransomLeak": 1, "unverified": 0, "bank": 1})
+        self.assertEqual(sorted(latest["trend"]["series"]), ["bank", "ransomLeak", "unverified"])
+        self.assertEqual(latest["watchlistMeta"], [{
+            "id": "bank", "kpiKey": "bank", "zh": "銀行業", "en": "Banking",
+            "subsectors": [{"id": "retail", "zh": "零售銀行", "en": "Retail banking"}], "companies": 1}])
+        [event] = self.repo.read("docs/data/history.json")["events"].values()
+        self.assertEqual((event["kinds"], event["companies"]), (["bank", "ransomLeak"], ["acmebank"]))
 
     def test_a_watchlist_claim_cut_from_the_display_still_counts(self):         # INV-24:KPI 用完整清單
         # 61 個不同集團宣稱廣達(AC-K04:不同集團是不同宣稱);同為 P1、同樣命中,最舊的一筆被暗網上限截掉
