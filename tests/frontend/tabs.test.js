@@ -459,6 +459,27 @@ test('renderView overview:KPI 磚有勒索外洩、未核實宣稱與名單各�
   for (const s of ['電子五哥 1', '半導體(臺灣上市櫃) 0', '電子製造(臺灣上市櫃) 1']) assert.ok(real.includes(s), s);
 });
 
+// AC-W01、F-15(§5.8;M2 第 09 張):名單只有 bank 一個群組時,每個分頁、中英文都只出現名單給的群組名稱。
+// 預設群組與子產業名稱取自 collector/watchlist.json(獨立來源),固定資料裡唯一帶這些名稱的 watchlistMeta 換成 bank。
+const DEFAULT_GROUP_NAMES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'collector', 'watchlist.json'), 'utf8'))
+  .groups.flatMap((g) => [g.zh, g.en, ...(g.subsectors || []).flatMap((x) => [x.zh, x.en])]);
+const BANK_DATA = { ...FIX, kpis: { ransomLeak: 1, unverified: 0, bank: 3 },
+  trend: { days: FIX.trend.days, series: { ransomLeak: FIX.trend.days.map(() => 0), unverified: FIX.trend.days.map(() => 0),
+    bank: FIX.trend.days.map((_, n) => (n === 0 ? 3 : 0)) } },
+  watchlistMeta: [{ id: 'bank', kpiKey: 'bank', zh: '銀行業', en: 'Banking', subsectors: [{ id: 'retail', zh: '零售銀行', en: 'Retail banking' }], companies: 1 }] };
+
+test('AC-W01:只有 bank 群組時 KPI 磚的群組標籤取自名單,各分頁、中英文都沒有預設群組字樣', () => {
+  assert.ok(DEFAULT_GROUP_NAMES.includes('電子五哥'), '前提:讀到預設名單');
+  for (const lang of ['zh', 'en']) {
+    const overview = textContent(app.renderView('overview', BANK_DATA, DUTY, lang));
+    assert.ok(overview.includes(lang === 'zh' ? '銀行業 3' : 'Banking 3'), lang);
+    for (const v of app.VIEWS.map((x) => x.id)) {
+      const text = textContent(app.renderView(v, BANK_DATA, DUTY, lang));
+      for (const name of DEFAULT_GROUP_NAMES) assert.ok(!text.includes(name), `${lang} ${v}:${name}`);
+    }
+  }
+});
+
 // KPI 走勢(§5.3、§6.8、AC-K07;M2 第 08 張決議 W1):每塊 KPI 磚附 30 根迷你長條,高度類別對應當天件數
 const TREND_DAYS = Array.from({ length: 30 }, (_, n) => {
   const d = new Date(Date.UTC(2026, 9, 21 + n));

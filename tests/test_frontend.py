@@ -125,3 +125,44 @@ class ZeroDependencyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def default_group_names():
+    """預設名單的群組與子產業名稱(zh/en);前端不得寫死這些字樣(F-15、AC-W01;M2 第 09 張)。"""
+    import json
+    data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
+    return sorted({n for g in data["groups"]
+                   for n in [g["zh"], g["en"], *(x for s in g.get("subsectors", []) for x in (s["zh"], s["en"]))]})
+
+
+def hardcoded_names(text, names):
+    return [n for n in names if n in text]
+
+
+def frontend_sources(docs):
+    """前端原始碼(docs 最上層的 js/html/css);`docs/data/` 是收集器產出的資料,本來就帶名單名稱。"""
+    return sorted(p for p in docs.glob("*") if p.suffix in (".js", ".html", ".css"))
+
+
+class NoHardcodedGroupNamesTest(unittest.TestCase):
+    """群組名稱、KPI 標籤、子產業標籤一律讀 `watchlistMeta`(§5.8、F-15、AC-W01)。"""
+
+    def test_frontend_sources_do_not_spell_out_default_group_names(self):
+        files = frontend_sources(ROOT / "docs")
+        self.assertLessEqual({"app.js", "index.html", "style.css"}, {p.name for p in files}, "前提:掃到前端原始碼")
+        names = default_group_names()
+        self.assertIn("電子五哥", names, "前提:讀到預設名單")
+        for p in files:
+            with self.subTest(p.name):
+                self.assertEqual(hardcoded_names(p.read_text(encoding="utf-8"), names), [])
+
+    def test_the_detector_finds_a_name_spelt_out_in_source(self):
+        self.assertEqual(hardcoded_names("var t = '晶圓代工';", ["電子五哥", "晶圓代工"]), ["晶圓代工"])
+        self.assertEqual(hardcoded_names("var t = s.kpiGroup;", ["電子五哥"]), [])
+
+    def test_only_top_level_frontend_sources_are_scanned(self):
+        with tempfile.TemporaryDirectory() as d:
+            for rel in ("app.js", "index.html", "style.css", "notes.md", "data/latest.json"):
+                Path(d, rel).parent.mkdir(parents=True, exist_ok=True)
+                Path(d, rel).write_text("x", encoding="utf-8")
+            self.assertEqual([p.name for p in frontend_sources(Path(d))], ["app.js", "index.html", "style.css"])

@@ -259,6 +259,8 @@ class ValidateTest(unittest.TestCase):
             "quanta:aliases_en 必須是字串清單": lambda d: d["groups"][0]["companies"][0].__setitem__("aliases_en", "quanta"),
             "quanta:domains 必須是字串清單": lambda d: d["groups"][0]["companies"][0].__setitem__("domains", [1]),
             "big5:suppressKeywordOnly 指向不存在的群組 nope": lambda d: d["groups"][0].__setitem__("suppressKeywordOnly", ["nope"]),
+            "big5:suppressKeywordOnly 必須是字串清單": lambda d: d["groups"][0].__setitem__("suppressKeywordOnly", "electronics"),
+            "big5:suppressKeywordOnly 不得指向自己": lambda d: d["groups"][0].__setitem__("suppressKeywordOnly", ["big5"]),
             "keywords 必須是物件": lambda d: d.__setitem__("keywords", []),
             "keywords 缺少 edge": lambda d: d["keywords"].pop("edge"),
             "keywords.taiwan 必須是字串清單": lambda d: d["keywords"].__setitem__("taiwan", "taiwan"),

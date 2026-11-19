@@ -86,6 +86,7 @@ JUDGMENT_FILES = frozenset({
     "collector/rules_table.py", "collector/admiralty.py", "collector/priority.py", "collector/sop.py",
     "collector/assessment.py", "collector/confirmations.py", "collector/judgment.py", "collector/claims.py",
     "collector/judge_chain.py", "collector/transition.py", "collector/events.py", "tests/golden/rules-table.json",
+    "collector/watchlist.json", "collector/watchlist.py",       # 監控名單與比對邏輯(M2 第 09 張,決議 M2-Q5)
 })
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 COUNT_PREFIX = "回放差異筆數"
