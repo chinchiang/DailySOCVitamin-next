@@ -219,9 +219,14 @@ class Watchlist:
 
     @property
     def meta(self):
-        """供 `watchlistMeta` 使用:群組、KPI 鍵、子產業與名稱;前端文字一律讀這裡,不寫死。"""
+        """供 `watchlistMeta` 使用:群組、KPI 鍵、子產業與名稱;前端文字一律讀這裡,不寫死。
+
+        `members` 是群組分頁「監控範圍」的公司名單(M2 第 10 張):只帶 id、中英名稱與子產業,
+        別名、排除詞、網域等比對用欄位不外流。"""
         return [{"id": g["id"], "kpiKey": g["kpiKey"], "zh": g["zh"], "en": g["en"],
-                 "subsectors": list(g.get("subsectors", [])), "companies": len(g["companies"])}
+                 "subsectors": list(g.get("subsectors", [])), "companies": len(g["companies"]),
+                 "members": [{"id": c["id"], "zh": c["zh"], "en": c["en"], **({"sub": c["sub"]} if c.get("sub") else {})}
+                             for c in g["companies"]]}
                 for g in self.data["groups"]]
 
     def match(self, text, victim=False):

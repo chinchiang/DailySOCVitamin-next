@@ -59,9 +59,16 @@ class DefaultDatasetTest(unittest.TestCase):
     def test_meta_is_what_the_frontend_reads(self):
         meta = W.meta
         self.assertEqual([m["id"] for m in meta], ["big5", "semiconductor", "electronics"])
-        self.assertEqual(meta[0], {"id": "big5", "kpiKey": "big5", "zh": "電子五哥", "en": "Big Five ODMs",
-                                   "subsectors": [], "companies": 5})
+        self.assertEqual({k: v for k, v in meta[0].items() if k != "members"},
+                         {"id": "big5", "kpiKey": "big5", "zh": "電子五哥", "en": "Big Five ODMs", "subsectors": [], "companies": 5})
         self.assertEqual(meta[1]["subsectors"][0], {"id": "foundry", "zh": "晶圓代工", "en": "Foundry"})
+
+    def test_meta_lists_each_group_s_members_in_list_order_with_names_and_subsector_only(self):   # 第 10 張 D3
+        meta = W.meta
+        self.assertEqual([m["id"] for m in meta[0]["members"]], ["quanta", "compal", "wistron", "inventec", "pegatron"])
+        self.assertEqual(meta[0]["members"][0], {"id": "quanta", "zh": "廣達電腦", "en": "Quanta Computer"})   # 五哥沒有子產業
+        self.assertEqual(meta[1]["members"][0], {"id": "tsmc", "zh": "台積電", "en": "TSMC", "sub": "foundry"})
+        self.assertEqual([len(m["members"]) for m in meta], [m["companies"] for m in meta])
 
     def test_only_one_default_path_and_load_equals_constructor(self):
         self.assertEqual(wl.DEFAULT_PATH.name, "watchlist.json")
@@ -298,7 +305,8 @@ class GenericGroupsTest(unittest.TestCase):
         self.assertEqual(ids(other.match("ACM", victim=True)), ["acme"])
         self.assertEqual(ids(other.match("acme.example", victim=True)), ["acme"])
         self.assertEqual(other.match("Quanta"), [])
-        self.assertEqual(other.meta, [{"id": "g", "kpiKey": "k", "zh": "群", "en": "G", "subsectors": [], "companies": 1}])
+        self.assertEqual(other.meta, [{"id": "g", "kpiKey": "k", "zh": "群", "en": "G", "subsectors": [], "companies": 1,
+                                       "members": [{"id": "acme", "zh": "艾克美", "en": "Acme"}]}])   # 別名、網域不外流
         self.assertEqual(other.match("Acme")[0]["sector"], "g")
 
     def test_english_aliases_match_case_insensitively_even_if_written_in_capitals(self):

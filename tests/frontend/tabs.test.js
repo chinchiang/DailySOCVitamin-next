@@ -633,7 +633,7 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
   const html = shell('p1');
   assertSafeHtml(html, VIEW_OPTS);
   const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
-  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['dark', false], ['sources', false]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['sector', false], ['dark', false], ['sources', false]]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /href="#p1" aria-current="page"/);
 });
@@ -830,7 +830,7 @@ test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
     assert.equal(typeof v.render, 'function', v.id);
     assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
   }
-  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'dark', 'sources']);
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'sector', 'dark', 'sources']);
   assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
 });
 
@@ -952,6 +952,7 @@ test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 2
   const html = view('overview');
   assert.ok(html.includes('<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
     '<li class="tile zone"><a href="#tw"><span>臺灣專區</span> <strong>4</strong></a></li>' +
+    '<li class="tile zone"><a href="#sector"><span>監控群組</span> <strong>3</strong></a></li>' +
     '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
@@ -1202,9 +1203,9 @@ test('renderShell:導覽列每項都有完整可及名稱(含筆數)與短名稱
   const navOf = (html) => [...html.matchAll(/<a class="nav-item[^"]*" href="#([a-z0-9-]+)"[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<span class="nav-short" aria-hidden="true">([^<]+)<\/span>/g)]
     .map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(navOf(shell('overview')), [['overview', '總覽', '總覽'], ['p1', 'P0/P1 情資,7 筆', 'P0/P1'],
-    ['tw', '臺灣專區', '臺灣'], ['dark', '暗網', '暗網'], ['sources', '來源健康', '來源']]);
+    ['tw', '臺灣專區', '臺灣'], ['sector', '監控群組', '群組'], ['dark', '暗網', '暗網'], ['sources', '來源健康', '來源']]);
   assert.deepEqual(navOf(app.renderShell('overview', FIX, DUTY, 'en')), [['overview', 'Overview', 'Overview'],
-    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['dark', 'Dark web', 'Dark web'], ['sources', 'Source health', 'Sources']]);
+    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['sector', 'Watch groups', 'Groups'], ['dark', 'Dark web', 'Dark web'], ['sources', 'Source health', 'Sources']]);
   assert.match(shell('overview', { items: [] }), /href="#p1" aria-label="P0\/P1 情資"/, '0 筆時名稱不帶筆數');
 });
 
@@ -1423,4 +1424,113 @@ test('CSS:信心線型 已證實實線、可能點線、未核實虛線,關掉�
   const style = (cls) => (ruleOf(CSS, `.conf.conf-${cls}`).match(/border-style:\s*(\w+)/) || [])[1];
   assert.deepEqual(['confirmed', 'credible', 'unverified'].map(style), ['solid', 'dotted', 'dashed']);
   assert.equal(new Set(['confirmed', 'credible', 'unverified'].map(style)).size, 3, '三種線型互不相同');
+});
+
+// 群組分頁(§9.1 sector、F-8、F-15;M2 第 10 張決議 D5):群組成員 = 命中該群組公司或 sectors 含該群組,且不是產品漏洞
+test('groupItems:命中公司或 sectors 屬於該群組、排除 vuln;🔥 最前,再來帶 ransom 的 P0/P1,其餘照 sortItems', () => {
+  const co = (sector) => [{ sector, id: sector + '-co', zh: '公司', en: 'Co' }];
+  const items = [
+    { id: 'p2', priority: 'P2', date: '2026-11-18T00:00:00Z', tags: [], matchedCompanies: co('a') },
+    { id: 'p0', priority: 'P0', date: '2026-11-10T00:00:00Z', tags: [], sectors: ['a'] },
+    { id: 'p1ransom', priority: 'P1', date: '2026-11-01T00:00:00Z', tags: ['ransom'], matchedCompanies: co('a') },
+    { id: 'fire', priority: 'P0', date: '2026-10-01T00:00:00Z', tags: ['ransom'], independentConfirmation: true, matchedCompanies: co('a') },
+    { id: 'p2ransom', priority: 'P2', date: '2026-11-19T00:00:00Z', tags: ['ransom'], sectors: ['a'] },
+    { id: 'vuln', priority: 'P0', date: '2026-11-19T00:00:00Z', tags: ['vuln'], matchedCompanies: co('a') },
+    { id: 'other', priority: 'P0', date: '2026-11-19T00:00:00Z', tags: [], matchedCompanies: co('b'), sectors: ['b'] },
+    { id: 'p0ransom', priority: 'P0', date: '2026-11-02T00:00:00Z', tags: ['ransom'], sectors: ['a', 'b'] },
+    null, 'x',
+  ];
+  assert.deepEqual(app.groupItems(items, 'a').map((i) => i.id), ['fire', 'p0ransom', 'p1ransom', 'p0', 'p2ransom', 'p2']);
+  assert.deepEqual(app.groupItems(items, 'b').map((i) => i.id), ['p0ransom', 'other'], '同一則可屬多個群組');
+  assert.deepEqual(app.groupItems(items, 'c'), []);
+  for (const v of [undefined, null, {}, 'x']) assert.deepEqual(app.groupItems(v, 'a'), []);
+  assert.deepEqual(app.groupItems([{ id: 'odd', matchedCompanies: [null, 'a', { sector: 'a' }], sectors: 'a' }], 'a').map((i) => i.id), ['odd'],
+    '非物件的命中列略過,sectors 不是陣列時不看');
+});
+
+// 群組分頁本體(§9.1 sector、F-15;M2 第 10 張決議 D1～D7)。段落以 class 切開,各段只看自己的卡片
+const sectionsOf = (html, cls) => html.split('<section class="' + cls + '">').slice(1).map((x) => x.split('</section>')[0]);
+
+test('sector:三個群組各一段,KPI 磚附走勢、監控範圍列子產業與公司、清單卡片標出子產業', () => {
+  const html = app.renderView('sector', FIX, DUTY);
+  assertSafeHtml(html, VIEW_OPTS);
+  const groups = sectionsOf(html, 'group');
+  assert.deepEqual(groups.map((g) => textContent(g.split('</h2>')[0])), ['電子五哥', '半導體(臺灣上市櫃)', '電子製造(臺灣上市櫃)']);
+  assert.deepEqual(groups.map(cardIds), [['dwHit'], ['twHigh'], ['grpRansom']]);
+  assert.deepEqual(groups.map((g) => (g.match(/class="spark"/g) || []).length), [1, 1, 1], '每段一塊 KPI 磚附走勢');
+  const [big5, semi, ems] = groups.map(textContent);
+  assert.ok(big5.includes('近 30 天事件 1') && ems.includes('近 30 天事件 1') && semi.includes('近 30 天事件 0'));
+  assert.ok(!big5.includes('子產業'), '沒有子產業的群組不列子產業');
+  assert.ok(big5.includes('公司:廣達電腦、仁寶電腦、緯創資通、英業達、和碩聯合科技') && big5.includes('共 5 家'));
+  assert.ok(semi.includes('子產業:晶圓代工、IC 設計、封裝測試、記憶體、設備／材料') && semi.includes('共 18 家'));
+  assert.ok(semi.includes('監控名單:台積電（晶圓代工）'), '卡片在命中公司旁標子產業');
+  assert.ok(ems.includes('監控名單:光寶科技（EMS／ODM）'));
+  const en = sectionsOf(app.renderView('sector', FIX, DUTY, 'en'), 'group').map(textContent);
+  assert.ok(en[1].includes('Subsectors: Foundry, IC Design') && en[1].includes('18 companies') && en[1].includes('TSMC (Foundry)'));
+  assert.ok(en[0].includes('Coverage') && en[0].includes('Incidents, last 30 days 1'));
+});
+
+test('sector:勒索面板先列已確認、待驗證另列一段;廠商產品漏洞另列;其他分頁的卡片不標子產業', () => {
+  const html = app.renderView('sector', FIX, DUTY);
+  const [ransom] = sectionsOf(html, 'ransom-panel');
+  const [firm, pending] = ransom.split('<h3 class="pending-head">');
+  assert.deepEqual([cardIds(firm), cardIds(pending)], [['grpRansom'], ['dwHit']]);
+  assert.ok(textContent(pending).startsWith('待驗證宣稱'));
+  assert.deepEqual(cardIds(sectionsOf(html, 'watch-vuln')[0]), ['grpVuln']);
+  assert.ok(textContent(html).includes(app.STR.zh.claimNotice), 'leak site 宣稱提示(F-14)');
+  assert.ok(textContent(view('tw')).includes('監控名單:台積電') && !textContent(view('tw')).includes('台積電（晶圓代工）'));
+});
+
+test('sector:沒有任何相關項目時,每一區都顯示空狀態', () => {
+  const text = textContent(app.renderView('sector', { ...FIX, items: [] }, DUTY));
+  assert.equal(text.split('目前沒有此群組的相關情資').length - 1, 3);
+  for (const s of ['目前沒有監控群組的勒索事件', '目前沒有監控名單廠商的產品漏洞']) assert.ok(text.includes(s), s);
+});
+
+test('sector:名單只有一個群組或有五個群組時,段落數等於群組數且沒有預設群組字樣(F-15)', () => {
+  const five = [1, 2, 3, 4, 5].map((n) => ({ id: 'g' + n, kpiKey: 'k' + n, zh: '群組' + n, en: 'Group ' + n, subsectors: [], companies: 1,
+    members: [{ id: 'm' + n, zh: '公司' + n, en: 'Co ' + n }] }));
+  for (const [meta, want] of [[BANK_DATA.watchlistMeta, ['銀行業']], [five, five.map((g) => g.zh)]]) {
+    const html = app.renderView('sector', { ...FIX, watchlistMeta: meta }, DUTY);
+    assertSafeHtml(html, VIEW_OPTS);
+    assert.deepEqual(sectionsOf(html, 'group').map((g) => textContent(g.split('</h2>')[0])), want);
+    const text = textContent(html);
+    for (const name of DEFAULT_GROUP_NAMES) assert.ok(!text.includes(name), name);
+  }
+});
+
+test('sector:watchlistMeta 形狀錯誤時不壞;沒有可用群組時說明名單沒有群組', () => {
+  for (const meta of [undefined, null, {}, 'x', [], [null, 'x', 5, { id: 7 }, { zh: '沒有 id' }]]) {
+    const html = app.renderView('sector', { ...FIX, watchlistMeta: meta }, DUTY);
+    assertSafeHtml(html, VIEW_OPTS);
+    assert.equal(sectionsOf(html, 'group').length, 0, JSON.stringify(meta));
+    assert.ok(textContent(html).includes('監控名單沒有群組'), JSON.stringify(meta));
+  }
+  const odd = app.renderView('sector', { ...FIX, watchlistMeta: [{ id: 'big5', subsectors: 'x', members: {}, companies: 'x' }] }, DUTY);
+  assert.deepEqual(sectionsOf(odd, 'group').map((g) => textContent(g.split('</h2>')[0])), ['big5'], '沒有名稱時退回 id');
+  assert.ok(!textContent(odd).includes('共 x 家'), '家數不是數字時不顯示');
+});
+
+test('overview:分區磚有「監控群組」,連到 #sector,值是任一群組清單內的項目數(去重)', () => {
+  const html = view('overview');
+  assert.ok(html.includes('<a href="#sector"><span>監控群組</span> <strong>3</strong></a>'));
+  const twoGroups = { ...FIX, items: [{ id: 'x', priority: 'P2', tags: [], sectors: ['big5', 'semiconductor'] }] };
+  assert.ok(view('overview', twoGroups).includes('<a href="#sector"><span>監控群組</span> <strong>1</strong></a>'));
+});
+
+test('sector:勒索面板只收 P0/P1 或有 claimStatus 的勒索項目;信心未核實者即使不是宣稱也列待驗證', () => {
+  const g = (id, extra) => ({ id, priority: 'P2', date: '2026-11-10T00:00:00Z', tags: ['ransom'], confidence: 'credible', sectors: ['big5'], ...extra });
+  const items = [g('p2plain'), g('p3claim', { priority: 'P3', claimStatus: 'Unverified-CompanySpecific', unverifiedClaim: true }),
+    g('p1unv', { priority: 'P1', confidence: 'unverified', unverifiedClaim: false }), g('p0firm', { priority: 'P0' })];
+  const [ransom] = sectionsOf(app.renderView('sector', { ...FIX, items }, DUTY), 'ransom-panel');
+  const [firm, pending] = ransom.split('<h3 class="pending-head">');
+  assert.deepEqual([cardIds(firm), cardIds(pending)], [['p0firm'], ['p1unv', 'p3claim']]);
+});
+
+test('sector:子產業標籤依「群組＋子產業」查,不同群組同 id 的子產業各用自己的名稱', () => {
+  const meta = [{ id: 'a', kpiKey: 'ka', zh: '甲', en: 'A', subsectors: [{ id: 'x', zh: '甲子產業', en: 'A sub' }] },
+    { id: 'b', kpiKey: 'kb', zh: '乙', en: 'B', subsectors: [{ id: 'x', zh: '乙子產業', en: 'B sub' }] }];
+  const items = [{ id: 'hit', priority: 'P2', tags: [], matchedCompanies: [{ sector: 'b', sub: 'x', id: 'c', zh: '某公司', en: 'Co' }] }];
+  const text = textContent(app.renderView('sector', { ...FIX, watchlistMeta: meta, items }, DUTY));
+  assert.ok(text.includes('監控名單:某公司（乙子產業）') && !text.includes('甲子產業）'));
 });

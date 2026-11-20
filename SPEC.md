@@ -473,6 +473,7 @@
 |---|---|
 | 群組數量 | 不限（≥ 1）；每個群組對應一項 KPI（`kpiKey` 全域唯一，且不得為 `ransomLeak`、`unverified`） |
 | 前端文字 | 分頁標題、KPI 名稱、子產業標籤一律讀取 `watchlistMeta`，不得在前端寫死「電子五哥」等字樣 |
+| `watchlistMeta` | 每個群組帶 `id`、`kpiKey`、`zh`、`en`、`subsectors`、`companies`（家數）、`members`（`id`、`zh`、`en`、可選 `sub`；供群組分頁的監控範圍，不含別名、排除詞與網域） |
 | 預設資料集 | 電子五哥（廣達、仁寶、緯創、英業達、和碩）、半導體 18 家（子產業：晶圓代工、IC 設計、封測、記憶體、設備材料）、電子製造 18 家（子產業：EMS／ODM、品牌／系統、零組件／PCB、工業電腦） |
 | 公司欄位 | `id`、`zh`、`en`、`ticker`、中英別名、`zh_exclude`（排除誤中，如「美國巨頭」不是國巨）、`domains`（官方網域）、`victim_aliases`（整名相符的簡稱，如 UMC、MSI） |
 | 關鍵字表 | `sector`（群組或子產業的產業關鍵字）、`msft`、`taiwan`、`ransom`、`ot`、`edge`（邊界資產片語，如 vpn／ssl／email／secure web gateway） |

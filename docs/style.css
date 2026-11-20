@@ -146,6 +146,16 @@ main h2 { font-size: 17px; margin: 20px 0 10px; }
 .spark .bar.h1 { height: 6px; } .spark .bar.h2 { height: 12px; } .spark .bar.h3 { height: 18px; }
 .spark .bar.h4 { height: 24px; } .spark .bar.h5 { height: 30px; }
 .trend-table { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+
+/* 群組分頁(§9.1 sector;M2 第 10 張):每個群組一段,段與段之間以分隔線區隔;群組數量不同只是段落多寡 */
+.group { border-top: 1px solid var(--border); margin-top: 18px; }
+.group:first-of-type { border-top: 0; margin-top: 0; }
+.group .tiles { max-width: 360px; }
+.group > h3, .ransom-panel > h3 { font-size: 14px; margin: 14px 0 8px; color: var(--ink-2); }
+.scope-box { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.scope-box h3 { margin: 0 0 6px; }
+.scope-box p { margin: 4px 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.scope-box .count { color: var(--ink-3); }
 .trend-table table { border-collapse: collapse; margin-top: 6px; }
 .trend-table th, .trend-table td { padding: 2px 8px; text-align: right; border-bottom: 1px solid var(--border); }
 .trend-table th:first-child, .trend-table td:first-child { text-align: left; }
@@ -232,7 +242,7 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 
 /* ── ≤900px:黏性頁首 + 橫向分頁列(底部導覽留給第 27 張)── */
 @media (max-width: 900px) {
-  /* 側欄 → 固定在底部的導覽列(AC-F12):5 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
+  /* 側欄 → 固定在底部的導覽列(AC-F12):6 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
   .layout { display: block; padding-top: 52px; }
   .content { width: 100%; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .side {
@@ -293,7 +303,8 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   .card { break-inside: avoid; page-break-inside: avoid; }
   /* 這些文字的顏色是為深色背景設計的,白紙上幾乎看不見 */
   .notice, .adm summary, span.adm, .watch, .retracted, .kicker, .pending, .rule, .trend, .new-badge, .generated, .meta, .summary, .sources,
-  .action, .disclaimer, .empty, .tile span { color: #000 !important; -webkit-text-fill-color: #000; }
+  .action, .disclaimer, .empty, .tile span, .scope-box p, .group > h3, .ransom-panel > h3 { color: #000 !important; -webkit-text-fill-color: #000; }
+  .scope-box { background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
   .notice, .adm summary, span.adm, .pending, .rule, .trend, .new-badge { border-color: #666 !important; background: #fff !important; }
   .health { overflow: visible; }
   .health table { min-width: 0; font-size: 11px; }
