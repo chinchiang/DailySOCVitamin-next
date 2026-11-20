@@ -14,8 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from collector import rule_discipline as rd  # noqa: E402
+from test_replay import archived_records  # noqa: E402
 
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 JUDGMENT_FILES = [
@@ -32,7 +34,7 @@ NEIGHBOURS = ["collector/replay.py", "collector/rule_discipline.py", "collector/
               "tests/test_watchlist.py", "collector/watchlist.json.bak"]
 
 
-def make_body(*, omit=(), empty=(), count="1", level="##", extra=""):
+def make_body(*, omit=(), empty=(), count="1", kpi="0", level="##", extra=""):
     parts = ["## 摘要\n\n一些說明\n"]
     for name in SECTIONS:
         if name in omit:
@@ -41,6 +43,8 @@ def make_body(*, omit=(), empty=(), count="1", level="##", extra=""):
         parts.append(f"{level} {name}\n{content}")
     if count is not None:
         parts.append(f"回放差異筆數:{count}\n")
+    if kpi is not None:
+        parts.append(f"KPI 差異:{kpi}\n")
     return "\n".join(parts) + extra
 
 
@@ -48,17 +52,24 @@ def replay_of(count):
     return {"count": count, "diffs": []}
 
 
+def archive_of(kpi_count):
+    """封存回放的結果:`kpi_count` 個 KPI 鍵有差異(項目差異筆數不影響 KPI 核對)。"""
+    return {"count": 7, "diffs": [], "kpis": [{"key": f"k{i}", "before": 0, "after": 1} for i in range(kpi_count)]}
+
+
 UNAVAILABLE = {"unavailable": {"base": "沒有可用的 collector.judge_chain.judge_batch"}}
 
 
-def problems(body, changed=("collector/rules_table.py",), result=None):
-    return rd.body_problems(body, list(changed), lambda: result if result is not None else replay_of(1))
+def problems(body, changed=("collector/rules_table.py",), result=None, kpis=None):
+    return rd.body_problems(body, list(changed), lambda: result if result is not None else replay_of(1),
+                            lambda: kpis if kpis is not None else archive_of(0))
 
 
 class ApplicabilityTest(unittest.TestCase):
     def test_no_judgment_file_changed_means_not_applicable_and_replay_is_never_run(self):
         called = []
-        got = rd.body_problems("", ["docs/data/latest.json", "collector/replay.py"], lambda: called.append(1))
+        got = rd.body_problems("", ["docs/data/latest.json", "collector/replay.py"], lambda: called.append("固定"),
+                               lambda: called.append("封存"))
         self.assertEqual((got, called), ([], []))
 
     def test_every_judgment_file_makes_the_check_apply(self):
@@ -80,10 +91,14 @@ class ApplicabilityTest(unittest.TestCase):
         called = []
 
         def get():
-            called.append(1)
+            called.append("固定")
             return replay_of(1)
-        rd.body_problems(make_body(), ["collector/sop.py"], get)
-        self.assertEqual(called, [1])
+
+        def get_kpis():
+            called.append("封存")
+            return archive_of(0)
+        rd.body_problems(make_body(), ["collector/sop.py"], get, get_kpis)
+        self.assertEqual(sorted(called), ["固定", "封存"])
 
 
 class SectionsTest(unittest.TestCase):
@@ -118,7 +133,7 @@ class SectionsTest(unittest.TestCase):
         self.assertIn("缺少「還原方式」", got[0])
 
     def test_a_repeated_heading_adds_to_the_same_section(self):
-        body = ("## 變更內容\n有內容\n## 還原方式\n還原\n## 連帶影響的項目\n無\n## 還原方式\n\n回放差異筆數:1\n")
+        body = ("## 變更內容\n有內容\n## 還原方式\n還原\n## 連帶影響的項目\n無\n## 還原方式\n\n回放差異筆數:1\nKPI 差異:0\n")
         self.assertEqual(problems(body), [])
 
     def test_headings_inside_a_code_fence_do_not_count(self):
@@ -129,11 +144,11 @@ class SectionsTest(unittest.TestCase):
 
     def test_hash_lines_inside_a_fence_do_not_end_a_section(self):
         body = ("## 變更內容\n```bash\n# 這是 shell 註解\ngit revert HEAD\n```\n"
-                "## 還原方式\n還原\n## 連帶影響的項目\n無\n回放差異筆數:1\n")
+                "## 還原方式\n還原\n## 連帶影響的項目\n無\n回放差異筆數:1\nKPI 差異:0\n")
         self.assertEqual(problems(body), [])
 
     def test_a_section_ends_at_the_next_heading(self):
-        body = "## 變更內容\n## 還原方式\n還原\n## 連帶影響的項目\n無\n回放差異筆數:1\n"
+        body = "## 變更內容\n## 還原方式\n還原\n## 連帶影響的項目\n無\n回放差異筆數:1\nKPI 差異:0\n"
         got = problems(body)
         self.assertEqual(len(got), 1, got)
         self.assertIn("「變更內容」一節沒有內容", got[0])
@@ -141,7 +156,56 @@ class SectionsTest(unittest.TestCase):
     def test_none_and_empty_bodies_report_every_problem(self):
         for body in (None, ""):
             with self.subTest(body=body):
-                self.assertEqual(len(problems(body)), 4)               # 三節 + 回放差異筆數
+                self.assertEqual(len(problems(body)), 5)               # 三節 + 回放差異筆數 + KPI 差異
+
+
+class KpiLineTest(unittest.TestCase):
+    """`KPI 差異:N`:N 等於封存回放的 KPI 差異鍵數(M2 第 20 張;§6.13、AC-C09)。"""
+
+    def test_matching_kpi_count_passes_including_zero(self):
+        self.assertEqual(problems(make_body(kpi="2"), kpis=archive_of(2)), [])
+        self.assertEqual(problems(make_body(kpi="0"), kpis=archive_of(0)), [])
+
+    def test_kpi_mismatch_names_both_numbers(self):
+        got = problems(make_body(kpi="0"), kpis=archive_of(10))
+        # 封存取自基準參照(決議 Q1):本機要先跟上 origin/main
+        self.assertEqual(got, ["說明內文宣告的 KPI 差異是 0,工具實際輸出 10(封存取自基準參照:本機先 git fetch、分支跟上 origin/main 再重跑)"])
+
+    def test_missing_kpi_line_names_the_command_that_prints_it(self):
+        got = problems(make_body(kpi=None))
+        self.assertEqual(got, ["說明內文缺少 `KPI 差異:N` 這一行(工具實際輸出 0;也可貼上 "
+                               "`python3 -B -m collector.replay --archive docs/data/archive --base-ref origin/main` 輸出的那一行)"])
+
+    def test_two_kpi_lines_are_a_problem(self):
+        got = problems(make_body(extra="\nKPI 差異:0\n"))
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("`KPI 差異` 出現 2 行", got[0])
+
+    def test_malformed_kpi_line_is_a_problem(self):
+        for bad in ("abc", "", "-1", "一"):
+            with self.subTest(bad=bad):
+                got = problems(make_body(kpi=bad))
+                self.assertEqual(len(got), 1, got)
+                self.assertIn("`KPI 差異` 這一行格式不合法", got[0])
+
+    def test_fullwidth_colon_is_accepted(self):
+        self.assertEqual(problems(make_body(kpi=None, extra="\nKPI 差異：0\n")), [])
+
+    def test_per_key_lines_of_the_replay_report_are_not_the_kpi_line(self):    # 貼整段報告也可以
+        body = make_body(kpi=None, extra="\n```text\nKPI 差異:1\n- big5: 0 → 2\n```\n")
+        self.assertEqual(problems(body, kpis=archive_of(1)), [])
+
+    def test_unavailable_archive_replay_must_be_declared_as_such(self):
+        self.assertEqual(problems(make_body(kpi="無法比對"), kpis=UNAVAILABLE), [])
+        got = problems(make_body(kpi="0"), kpis=UNAVAILABLE)
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("實際輸出 無法比對", got[0])
+        got = problems(make_body(kpi="無法比對"), kpis=archive_of(0))
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("宣告的 KPI 差異是 無法比對", got[0])
+
+    def test_the_item_count_line_still_comes_from_the_fixed_inputs(self):     # 封存回放的項目筆數不算
+        self.assertEqual(problems(make_body(count="1", kpi="0"), result=replay_of(1), kpis=archive_of(0)), [])
 
 
 class CountLineTest(unittest.TestCase):
@@ -155,10 +219,10 @@ class CountLineTest(unittest.TestCase):
         self.assertIn("宣告的回放差異筆數是 0", got[0])
         self.assertIn("實際輸出 2", got[0])
 
-    def test_missing_line_is_a_problem(self):
+    def test_missing_line_is_a_problem_and_names_the_actual_count(self):
         got = problems(make_body(count=None))
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("缺少 `回放差異筆數:N`", got[0])
+        self.assertEqual(got, ["說明內文缺少 `回放差異筆數:N` 這一行(工具實際輸出 1;也可貼上 "
+                               "`python3 -B -m collector.replay --base-ref origin/main` 輸出的那一行)"])
 
     def test_two_lines_are_a_problem_even_if_both_are_right(self):
         got = problems(make_body(extra="\n回放差異筆數:1\n"))
@@ -214,8 +278,22 @@ def edit(repo, name, old, new):
     path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
 
+def legacy_archive():
+    """封存回放的輸入(M2 第 20 張):固定輸入判過一次的紀錄,加一筆「受害者是五哥、電子業只靠產業關鍵字帶入」的新聞。
+    預設名單的 big5 宣告 `suppressKeywordOnly: [electronics]`,所以這筆不算 ems;拿掉抑制就多算一件 ems(KPI 差異 1 鍵)。"""
+    records = archived_records()
+    quanta = next(r for r in records if r["id"] == "quanta-hit")
+    records.append({**quanta, "id": "quanta-ems", "url": "https://example.com/q2",
+                    "title": "Taiwanese electronics manufacturer Quanta hit by ransomware attack"})
+    return {"items": {r["id"]: r for r in records}}
+
+
+SUPPRESSION = ('"suppressKeywordOnly": [\n        "electronics"\n      ]', '"suppressKeywordOnly": []')
+
+
 class BodyCliTest(unittest.TestCase):
-    """基準提交是 `collector/` 的複本;各測試再加一個提交代表「這個 PR 的變更」,以 `--base-ref HEAD~1` 比對。"""
+    """基準提交是 `collector/` 的複本加一份封存(`docs/data/archive/`);各測試再加一個提交代表「這個 PR 的變更」,
+    以 `--base-ref HEAD~1` 比對。"""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -224,9 +302,69 @@ class BodyCliTest(unittest.TestCase):
         self.repo.mkdir()
         git(self.repo, "init", "-q", "-b", "main")
         shutil.copytree(ROOT / "collector", self.repo / "collector", ignore=shutil.ignore_patterns("__pycache__"))
+        self.archive = self.repo / "docs" / "data" / "archive"
+        self.archive.mkdir(parents=True)
+        (self.archive / "2026-08.json").write_text(json.dumps(legacy_archive(), ensure_ascii=False), encoding="utf-8")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "基準")
         self.event = Path(self._tmp.name) / "event.json"
+
+    def commit_suppression_change(self):
+        edit(self.repo, "watchlist.json", *SUPPRESSION)                                  # 名單:只改抑制,KPI 差異 1 鍵
+        git(self.repo, "commit", "-qam", "big5 不再抑制 electronics")
+
+    def test_a_watchlist_change_that_moves_a_kpi_fails_when_the_body_says_no_kpi_difference(self):   # 票第 2 項
+        self.commit_suppression_change()
+        bad = self.run_cli(make_body(count="0", kpi="0"))
+        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+        self.assertIn("\n- 說明內文宣告的 KPI 差異是 0,工具實際輸出 1(封存取自基準參照:本機先 git fetch、分支跟上 origin/main 再重跑)\n", bad.stdout)
+        ok = self.run_cli(make_body(count="0", kpi="1"))
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertIn("KPI 差異:1", ok.stdout)
+
+    def test_the_archive_is_read_from_the_base_ref_not_the_pr_branch(self):        # 決議 Q1
+        (self.archive / "2026-08.json").write_text(json.dumps({"items": {}}), encoding="utf-8")   # PR 清空封存
+        self.commit_suppression_change()
+        done = self.run_cli(make_body(count="0", kpi="1"))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_base_ref_without_an_archive_is_a_usage_error(self):
+        git(self.repo, "rm", "-rq", "docs")
+        git(self.repo, "commit", "-qm", "基準:沒有封存")
+        self.commit_suppression_change()
+        done = self.run_cli(make_body(count="0", kpi="1"))
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 沒有封存 docs/data/archive(先 fetch 再重跑,或檢查基準參照)\n")
+
+    def test_a_corrupt_archive_on_the_base_ref_is_a_usage_error(self):
+        (self.archive / "2026-09.json").write_text("{", encoding="utf-8")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "基準:封存損毀")
+        self.commit_suppression_change()
+        done = self.run_cli(make_body(count="0", kpi="1"))
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 的封存讀不了:封存 2026-09 無法讀取(JSONDecodeError)\n")
+
+    def test_a_base_archive_without_any_dated_item_is_a_usage_error(self):     # 審查後:不能以 traceback 結束
+        (self.archive / "2026-08.json").write_text(json.dumps({"items": {}}), encoding="utf-8")
+        git(self.repo, "commit", "-qam", "基準:封存是空的")
+        self.commit_suppression_change()
+        done = self.run_cli(make_body(count="0", kpi="0"))
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 的封存沒有讀得到的項目日期,無法決定 KPI 窗口\n")
+
+    def test_when_only_the_archive_replay_cannot_compare_the_kpi_line_must_say_so(self):   # 票第 3 項
+        (self.repo / "collector" / "rejudge.py").unlink()                    # 基準版還沒有封存驅動要用的 rejudge
+        git(self.repo, "commit", "-qam", "基準:還沒有 rejudge")
+        shutil.copy(ROOT / "collector" / "rejudge.py", self.repo / "collector" / "rejudge.py")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "加入 rejudge")
+        self.commit_rule_change()
+        ok = self.run_cli(make_body(count="1", kpi="無法比對"), ref="HEAD~2")
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        bad = self.run_cli(make_body(count="1", kpi="0"), ref="HEAD~2")
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("宣告的 KPI 差異是 0,工具實際輸出 無法比對", bad.stdout)
 
     def commit_rule_change(self):
         edit(self.repo, "rules_table.py", '"epssHigh": 0.5', '"epssHigh": 0.9')          # 恰 1 筆回放差異
@@ -262,7 +400,7 @@ class BodyCliTest(unittest.TestCase):
         self.commit_rule_change()
         done = self.run_cli(None)
         self.assertEqual(done.returncode, 1)
-        self.assertEqual(done.stdout.count("\n- "), 4)
+        self.assertEqual(done.stdout.count("\n- "), 5)                      # 三節 + 回放差異筆數 + KPI 差異
 
     def test_changes_outside_the_judgment_layer_are_not_applicable_even_with_a_null_body(self):
         edit(self.repo, "replay.py", "REPLAY_FIELDS = (", "# 只是註解,不影響判定\nREPLAY_FIELDS = (")
@@ -280,9 +418,9 @@ class BodyCliTest(unittest.TestCase):
         shutil.copy(ROOT / "collector" / "judge_chain.py", self.repo / "collector" / "judge_chain.py")
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "加入 judge_chain(判定層檔案)")
-        ok = self.run_cli(make_body(count="無法比對"))
+        ok = self.run_cli(make_body(count="無法比對", kpi="無法比對"))
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
-        bad = self.run_cli(make_body(count="0"))
+        bad = self.run_cli(make_body(count="0", kpi="無法比對"))
         self.assertEqual(bad.returncode, 1)
         self.assertIn("實際輸出 無法比對", bad.stdout)
 

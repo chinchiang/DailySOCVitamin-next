@@ -126,7 +126,7 @@ def replay_archive(records, base_root, head_root, *, watchlist=None, now=None):
     base, head = (rejudge_tree(records, root, watchlist=watchlist, now=now) for root in (base_root, head_root))
     unavailable = {side: result["unavailable"] for side, result in (("base", base), ("head", head)) if "unavailable" in result}
     if unavailable:
-        return {"unavailable": unavailable}
+        return {"unavailable": unavailable, "kpis": None}           # "kpis" 標明封存模式:報告也寫 KPI 無法比對
     diffs = diff_items(base["items"], head["items"])
     return {"count": len(diffs), "diffs": diffs, "kpis": diff_kpis(base["kpis"], head["kpis"])}
 
@@ -212,6 +212,8 @@ def format_report(result):
         names = {"base": "基準版", "head": "新版"}
         lines = ["回放差異筆數:無法比對"]
         lines += [f"- {names[side]}:{reason}" for side, reason in sorted(result["unavailable"].items())]
+        if "kpis" in result:                                    # 封存模式(M2 第 20 張審查):作者照抄 KPI 行到說明內文
+            lines.append("KPI 差異:無法比對")
         return "\n".join(lines) + "\n"
     lines = [f"回放差異筆數:{result['count']}"]
     for entry in result["diffs"]:
