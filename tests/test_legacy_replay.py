@@ -40,7 +40,7 @@ class ClassifyTest(unittest.TestCase):
                 got = legacy_replay.classify(entry("x", CHANGES_A), {"id": "x", "sourceKey": source})
                 self.assertEqual(got, legacy_replay.EXPECTED_A)
 
-    def test_threatfox_card_with_other_changes_is_not_expected_but_m4_source(self):
+    def test_threatfox_card_with_other_changes_needs_explaining(self):    # 決議 Q4(inventory 第 4 點)
         extra = {**CHANGES_A, "priority": ["P3", "P2"]}
         wrong_value = {**CHANGES_A, "sla": ["本週", "72h"]}
         missing = {k: v for k, v in CHANGES_A.items() if k != "owner"}
@@ -48,7 +48,7 @@ class ClassifyTest(unittest.TestCase):
         for changes in (extra, wrong_value, missing, wrong_old):
             with self.subTest(changes=sorted(changes)):
                 got = legacy_replay.classify(entry("x", changes), {"id": "x", "sourceKey": "threatfox"})
-                self.assertEqual(got, legacy_replay.M4_SOURCE)
+                self.assertEqual(got, legacy_replay.EXPLAIN)
 
     def test_intron_with_exactly_the_listed_changes_is_expected_difference_b(self):
         got = legacy_replay.classify(entry(INTRON, CHANGES_B), {"id": INTRON, "sourceKey": "ransomware_live"})
@@ -83,18 +83,18 @@ class ClassifyTest(unittest.TestCase):
                 self.assertEqual(got, legacy_replay.EXPLAIN)
 
 
-class LegacySideTest(unittest.TestCase):
+class ComparedFieldsTest(unittest.TestCase):
     def test_compared_fields_are_the_judgment_fields_and_assessment_keys_without_transition_status(self):
         record = {"id": "x", "title": "t", "sourceKey": "cisa_kev", "tags": ["vuln"], "priority": "P1",
                   "priorityRule": "R-KEV", "admiralty": "A2", "confidence": "confirmed", "action": "T-01",
                   "owner": "SOC → IT 基礎架構", "sla": "24h", "transitionStatus": "升級",
                   "assessment": {"confLevel": "高", "twLevel": "無"}}
-        self.assertEqual(legacy_replay.legacy_side(record), {
+        self.assertEqual(legacy_replay.compared_fields(record), {
             "priority": "P1", "priorityRule": "R-KEV", "admiralty": "A2", "confidence": "confirmed", "action": "T-01",
             "owner": "SOC → IT 基礎架構", "sla": "24h", "assessment.confLevel": "高", "assessment.twLevel": "無"})
 
     def test_missing_fields_are_compared_as_none(self):
-        self.assertEqual(legacy_replay.legacy_side({"id": "x"}), {
+        self.assertEqual(legacy_replay.compared_fields({"id": "x"}), {
             "priority": None, "priorityRule": None, "admiralty": None, "confidence": None, "action": None,
             "owner": None, "sla": None})
 
@@ -155,9 +155,11 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("- kev-edge [cisa_kev]: priority P3 → P1", lines)
         self.assertNotIn("leak-verify", done.stdout)
         self.assertNotIn("ot-advisory", done.stdout)
-        self.assertIn("補上 sourceTags:19 筆", lines)          # 固定資料 20 筆裡只有 quanta-hit 帶 sourceTags
+        self.assertIn("補上 sourceTags:20 筆", lines)          # 固定資料 20 筆都沒有或是空的 sourceTags(quanta-hit 是 [])
         kpi = lines.index(next(line for line in lines if line.startswith("KPI 差異:")))
-        self.assertTrue(any(line.startswith("- ransomLeak: 99 → ") for line in lines[kpi + 1:]), lines[kpi:])
+        # 窗口內遭勒索的監控名單公司:英業達(incident-confirmed、leak-confirmed)、鴻海精密(watch-hit、leak-verify)、
+        # 廣達電腦(quanta-hit);同一公司在合併天數內算一件 → 3
+        self.assertIn("- ransomLeak: 99 → 3", lines[kpi + 1:])
 
     def test_kpi_window_ends_at_the_legacy_generated_at_unless_now_is_given(self):
         def ransom_leak(done):

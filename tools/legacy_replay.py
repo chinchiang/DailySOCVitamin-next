@@ -2,8 +2,8 @@
 
 「之前」是舊系統寫在月封存裡的判定,「之後」是新系統以 `rejudge.record` 重判同一批紀錄;KPI「之前」取舊系統同一輪的
 `latest.json` 的 `kpis`。每筆差異歸成一類(先比對先贏):
-- §13.11 預期差異 (a):ThreatFox/OTX 彙總卡,變動欄位與值**正好**是 (a) 列的那幾欄(留待 M4)。
-- §13.11 預期差異 (b):`5787050de02e8b8b`,變動欄位與值正好是 (b) 列的那幾欄(`twNote*` 清空)。
+- §13.11 預期差異 (a):ThreatFox/OTX 彙總卡,變動欄位與值**正好**是 (a) 列的那幾欄(留待 M4);不符的歸「需說明」。
+- §13.11 預期差異 (b):`5787050de02e8b8b`,變動欄位與值正好是 (b) 列的那幾欄(`twNote*` 清空);不符的歸「需說明」。
 - 屬 M3/M4 來源:`sourceKey` 不是新系統目前收集的來源。
 - 需說明:其餘(核心來源),原因寫在回放報告。
 
@@ -53,10 +53,11 @@ def _matches(changes, expected):
 def classify(entry, record):
     """一筆差異 `{"id", "changes": {欄位: [舊, 新]}}` 與其封存紀錄 → 類別(本模組的四個常數之一)。"""
     source = record.get("sourceKey")
-    if source in _A_SOURCES and _matches(entry["changes"], _A_CHANGES):
-        return EXPECTED_A
-    if entry["id"] == _B_ID and _matches(entry["changes"], _B_CHANGES):
-        return EXPECTED_B
+    # (a)/(b) 的來源或 id 對上、但欄位或值不符:違反 §13.11「其餘欄位不變」,要說明(決議 Q4)
+    if source in _A_SOURCES:
+        return EXPECTED_A if _matches(entry["changes"], _A_CHANGES) else EXPLAIN
+    if entry["id"] == _B_ID:
+        return EXPECTED_B if _matches(entry["changes"], _B_CHANGES) else EXPLAIN
     if source not in CORE_SOURCES:
         return M4_SOURCE
     return EXPLAIN
@@ -66,14 +67,14 @@ def classify(entry, record):
 NOT_COMPARED = ("transitionStatus",)
 
 
-def legacy_side(item):
+def compared_fields(item):
     """紀錄或重判結果 → 要比對的欄位 `{欄位: 值}`(同 `replay.replay_fields`,去掉 `NOT_COMPARED`)。"""
     return {k: v for k, v in replay.replay_fields(item).items() if k not in NOT_COMPARED}
 
 
 CLASSES = (EXPECTED_A, EXPECTED_B, M4_SOURCE, EXPLAIN)
 
-# 舊封存有些紀錄寫入時還沒有 `sourceTags` 欄位(2026-10-19 的封存 5694 筆中 4386 筆)。新版重判會剝掉衍生標籤,
+# 舊封存有些紀錄寫入時還沒有 `sourceTags` 欄位(2026-10-19 的封存 5694 筆中 4386 筆;另有 137 筆是空串列)。新版重判會剝掉衍生標籤,
 # 來源預設的 ot/taiwan 也跟著不見;舊系統這時以 `_source_default_tags` 推回來源預設(第 17 張決議 Q5)。
 # 照抄舊庫 30874a0 的 `collector/collect.py::_source_default_tags`(含 `RSS_SOURCES` 的預設標籤);沒列到的來源是空集合。
 _LEGACY_DEFAULT_TAGS = {
@@ -86,17 +87,18 @@ _LEGACY_DEFAULT_TAGS = {
 
 
 def legacy_source_tags(record):
-    """舊系統對沒有 `sourceTags` 的紀錄推回的來源預設標籤(排序後的串列)。"""
+    """舊系統對沒有(或空的)`sourceTags` 的紀錄推回的來源預設標籤(排序後的串列)。"""
     key = str(record.get("sourceKey") or "")
     tags = ("vuln",) if key.startswith("psirt_") else _LEGACY_DEFAULT_TAGS.get(key, ())
     return sorted(tags)
 
 
 def backfill_source_tags(records):
-    """沒有 `sourceTags` 的紀錄補上舊系統的來源預設 → `(紀錄串列, 補了幾筆)`;原物件不改。"""
+    """`sourceTags` 沒有或是空的紀錄補上舊系統的來源預設 → `(紀錄串列, 補了幾筆)`;原物件不改。
+    照抄舊系統 `set(sourceTags or []) or _source_default_tags(rec)` 的語意:空串列也退回預設(決議 Q5、審查 Spec 2)。"""
     out, filled = [], 0
     for rec in records:
-        if rec.get("sourceTags") is None:
+        if not rec.get("sourceTags"):
             rec, filled = {**rec, "sourceTags": legacy_source_tags(rec)}, filled + 1
         out.append(rec)
     return out, filled
@@ -104,11 +106,10 @@ def backfill_source_tags(records):
 
 def diff_legacy(records, rejudged):
     """封存紀錄(舊系統的判定)對新版重判結果(`{id: 紀錄}`,每個 id 都有)→ `[{"id", "changes"}]`,依 id 排序;
-    只比 `legacy_side` 的欄位。"""
+    只比 `compared_fields` 的欄位。"""
     out = []
     for rec in sorted(records, key=lambda r: r["id"]):
-        old, after = legacy_side(rec), legacy_side(rejudged[rec["id"]])     # 重判逐筆回傳,每個 id 都在
-        changes = {k: [old.get(k), after.get(k)] for k in {**old, **after} if old.get(k) != after.get(k)}
+        changes = replay.field_changes(compared_fields(rec), compared_fields(rejudged[rec["id"]]))   # 重判逐筆回傳,每個 id 都在
         if changes:
             out.append({"id": rec["id"], "changes": changes})
     return out

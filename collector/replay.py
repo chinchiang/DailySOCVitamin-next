@@ -174,6 +174,11 @@ def replay_fields(item):
     return fields
 
 
+def field_changes(old, new):
+    """兩邊的比對欄位 `{欄位: 值}` → 有差異的欄位 `{欄位: [舊, 新]}`;只在一邊有的欄位,另一邊記 None。"""
+    return {name: [old.get(name), new.get(name)] for name in {**old, **new} if old.get(name) != new.get(name)}
+
+
 def diff_items(before, after):
     """`{id: 判定後項目}` 兩邊比對 → `[{"id", "changes": {欄位: [舊, 新]}}]`,依 id 排序;沒有差異的項目不列。
 
@@ -185,8 +190,7 @@ def diff_items(before, after):
         elif item_id not in before:
             out.append({"id": item_id, "changes": {"(項目)": ["無", "有"]}})
         else:
-            old, new = replay_fields(before[item_id]), replay_fields(after[item_id])
-            changes = {name: [old.get(name), new.get(name)] for name in {**old, **new} if old.get(name) != new.get(name)}
+            changes = field_changes(replay_fields(before[item_id]), replay_fields(after[item_id]))
             if changes:
                 out.append({"id": item_id, "changes": changes})
     return out

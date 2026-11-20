@@ -7,8 +7,9 @@
 
 - 5694 筆封存紀錄中,舊系統判定與新系統重判**不同的有 264 筆**:
   §13.11 預期差異 (a) 258 筆(ThreatFox/OTX,留待 M4)、(b) 1 筆;其餘 **5 筆逐筆說明如下**,都是舊封存自身前後不一致所致,不是判定規則的差異。
-- 屬 M3/M4 來源的差異:**0 筆**(補上舊封存缺漏的 `sourceTags` 之後;見「輸入處理」)。
+- 屬 M3/M4 來源的差異:**0 筆**(補上舊封存缺漏或空的 `sourceTags` 之後;見「輸入處理」)。
 - **AC-W02:通過。** 預設三群組回放 2026-10 封存,KPI 鍵(`ransomLeak`、`big5`、`semi`、`ems`、`unverified`)與數值和舊系統一致,**KPI 差異 0**。
+  兩邊都是 ransomLeak 0、big5 0、semi 0、ems 0、unverified 2;三個群組鍵都是 0,群組比對只驗到「窗口內都沒有命中」(見「KPI 口徑」)。
 - §13.11 第 2 點:同一組輸入跑兩次,輸出位元組相同(`cmp` 無差異)。
 - L1-01 的核心來源回放完成;最終一致性(預期差異 (a) 的 ThreatFox/OTX 來源)在 M4 依 §13.11 驗收。
 
@@ -38,7 +39,7 @@ git -C 舊庫 show 30874a0:docs/data/latest.json > .scratch/m2-17/legacy-latest.
 python3 -B tools/legacy_replay.py --archive .scratch/m2-17/legacy-archive --legacy-latest .scratch/m2-17/legacy-latest.json
 ```
 
-指令原始輸出:`reports/evidence/m2-17/replay-output.txt`(277 行,SHA-256 `da6112e4dc9d800507a69e6371caecf1630b623c2edfd12a90a45beb06ec5f57`)。
+指令原始輸出:`reports/evidence/m2-17/replay-output.txt`(277 行,SHA-256 `0234a66a2f54dc4323296a086a757ae0f36fd177eef9309a14ad8adb92798935`)。
 
 ## 比法
 
@@ -51,14 +52,23 @@ python3 -B tools/legacy_replay.py --archive .scratch/m2-17/legacy-archive --lega
 - 名單:新版預設 `collector/watchlist.json`。與舊庫同一提交的 `docs/data/watchlist.json` 逐欄比對:41 家公司的中英別名、排除詞、網域、
   股票代號相同(只是欄位改名 `en_aliases` → `aliases_en`、`zh_aliases` → `aliases_zh`),六組關鍵字表與兩組子產業也相同。
 
-## 輸入處理:補上 `sourceTags`(4386 筆)
+## 輸入處理:補上 `sourceTags`(4523 筆)
 
-舊封存 5694 筆中有 4386 筆寫入時還沒有 `sourceTags` 欄位。新版重判會依 SPEC §6.1 剝掉衍生標籤,沒有 `sourceTags` 時,
+舊封存 5694 筆中有 4386 筆寫入時還沒有 `sourceTags` 欄位,另有 137 筆是空串列。新版重判會依 SPEC §6.1 剝掉衍生標籤,沒有 `sourceTags` 時,
 來源預設的 `ot`/`taiwan` 也被剝掉;舊系統在這種情況下以 `_source_default_tags` 推回來源預設。
-工具重判前照抄舊庫 `30874a0` 的這張表補上(決議 Q5)。不補的話會多出 319 筆假差異:
+工具重判前照抄舊庫 `30874a0` 的這張表與語意(`set(sourceTags or []) or _source_default_tags(rec)`,空串列也退回預設)補上(決議 Q5)。
+137 筆空串列的來源,舊預設都是空集合,補了也不改變結果。不補的話會多出 319 筆假差異:
 318 筆 OT 來源(`ot_industrialcyber`、`cisa_ics`、`research_*`、`ot_*`)`T-02 → HUNT`,以及 1 筆 `444f7cb3ee1cb5b7`(TWCERT 轉載的 Gunra 預警,`T-05 → HUNT`)。
 
 新庫自己的封存(451 筆)每筆都有 `sourceTags`,正式運作不受影響。
+
+## KPI 口徑
+
+- 舊 KPI:舊系統 `compute_kpis(history)`,吃 `docs/data/history.json` 的事件。該提交的 `history.json` 只有 5 個事件,窗口內 2 個(都是 `unverified`)。
+- 新 KPI:新版以全部重判後的封存紀錄建事件、計數(同第 16 張的封存模式)。
+- 兩者來源不同,但結果相同:窗口內新版也只建出 2 件 `unverified`,三個群組鍵與 `ransomLeak` 都是 0。
+  因為窗口內(2026-09-20～10-19)沒有監控名單公司的事件,這次的 AC-W02 驗到的是「鍵相同、都沒有命中」,
+  群組命中後的計數要靠單元測試(`tests/test_events.py`)與日後有命中時的回放。
 
 ## 差異歸類
 
@@ -71,6 +81,10 @@ python3 -B tools/legacy_replay.py --archive .scratch/m2-17/legacy-archive --lega
 
 歸類規則(`tools/legacy_replay.classify`,先比對先贏):(a)/(b) 要變動欄位與新舊值**完全相符**才算預期差異,來源或 id 對上但欄位不符的不算;
 `sourceKey` 不是新系統目前收集的來源(取自各來源模組的規格)歸「屬 M3/M4 來源」;其餘歸「需說明」。
+
+核心來源取自新系統實際註冊的來源:`cisa_kev`、`twcert`、`twcert_news`、`ransomware_live`、`ransomlook` 與 5 個新聞 RSS
+(`news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches`)。
+盤點時一度把 `news_csn`、`news_reuters` 列為核心,實作時發現新系統 M1 沒有收這兩個,屬 §15.1 M4 的「其餘 RSS」,改歸 M4;它們在本次回放沒有差異。
 
 ## 需說明(5 筆)
 

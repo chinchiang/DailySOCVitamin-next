@@ -33,6 +33,13 @@ class DiffItemsTest(unittest.TestCase):
         side = {"a": out_item()}
         self.assertEqual(replay.diff_items(side, copy.deepcopy(side)), [])
 
+    def test_an_assessment_key_on_one_side_only_is_listed_with_none_on_the_other(self):   # 新版拿掉或新增評估鍵
+        before, after = {"a": out_item()}, {"a": out_item()}
+        del after["a"]["assessment"]["srcHealth"]
+        after["a"]["assessment"]["newKey"] = "x"
+        self.assertEqual(replay.diff_items(before, after), [
+            {"id": "a", "changes": {"assessment.srcHealth": ["OK", None], "assessment.newKey": [None, "x"]}}])
+
     def test_changed_fields_are_listed_per_field_with_before_and_after(self):
         before = {"a": out_item()}
         after = {"a": out_item(priority="P3", priorityRule="R-RESEARCH")}
