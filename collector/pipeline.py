@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import dedupe, history, http_fetch, kev_flags, rejudge, transition, write_gate
+from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -243,6 +243,23 @@ def _run_entry(latest, summary):
             "ok": summary["sourcesOk"], "total": summary["sourcesTotal"]}
 
 
+def _migrate_previous(previous):
+    """上一輪項目的宣稱 id 遷到現行 id(M2 第 13 張)→ `(新 Previous, {舊 id: 新 id})`。"""
+    items, aliases = id_migration.migrate_records(previous.items)
+    if not aliases:
+        return previous, {}
+    by_id = {}
+    for it in items:
+        by_id.setdefault(it["id"], it)
+    return Previous(items, by_id, previous.generated_at), aliases
+
+
+def _with_aliases(hist, aliases):
+    """歷史的 `idAliases`:有要留的別名就設定,沒有就移除這個鍵(§5.7 可選)。"""
+    out = {k: v for k, v in hist.items() if k != history.ID_ALIASES}
+    return {**out, history.ID_ALIASES: aliases} if aliases else out
+
+
 def _load_history(root):
     """第 3 步:讀歷史檔並遷入 M1 暫存的新鮮度(決議 H2)。歷史檔損毀時拋 `Abort`(INV-29、決議 H1)。
 
@@ -302,6 +319,12 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     warnings += history_warnings                                          # 欄位型別錯誤:略過並警示,整輪照常
     stored = archive.read_months(root / DOCS)                             # 第 5 步
     warnings += stored.warnings
+    # 第 4 步(M2 第 13 張;§6.1、INV-26):上一輪、封存、歷史裡以舊規則產生的宣稱 id 遷到現行 id。要在封存的最後判定、
+    # 升降級與 isNew 之前,否則規則一改,整批宣稱被判 NEW、同一宣稱在封存裡新舊兩筆
+    previous, id_aliases = _migrate_previous(previous)
+    stored, migrated_months, archive_aliases = id_migration.migrate_archive(stored)
+    id_aliases = {**hist.get(history.ID_ALIASES, {}), **id_aliases, **archive_aliases}
+    hist = {**hist, "events": id_migration.migrate_events(hist["events"], id_aliases)}
     archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
     kev_round = cisa_kev.KevFlagRound(*kev_flags.read(root / KEV_FLAGS), archived)    # §6.5.1:快照讀回(損毀當首次)
@@ -322,7 +345,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
     items = prepare_items(items, previous.by_id, archived)                # 第 9、10 步
     ctx = judgment.JudgmentContext(watchlist, ledger)                     # 第 11 步:只建立一次
-    book = confirmations.ConfirmationBook(confirmation_set, ctx)
+    book = confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)
     status = {k: h.status for k, h in run.health.items()}
     judged = [judge_chain.judge_item(item, ctx, status, book) for item in items]   # 第 12 步
     # 第 13 步(§6.11):監控名單廠商的漏洞本輪沒列出時,自上一輪與封存延續 30 天;用本輪的 book 判定,
@@ -330,7 +353,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     def judge_with(this_book):
         return lambda it, keep: judge_chain.judge_item(it, ctx, status, this_book, keep_attribution=keep)
     judged += rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
-                              probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)))
+                              probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)))
     # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡以本輪 book 重判(決議 E1)
     judged = dedupe.dedupe(judged, lambda it: judge_with(book)(it, False))
     judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
@@ -349,10 +372,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # §7.2:封存 120 天內的紀錄以現行規則重判(在升降級之後:比較基準是重判前的封存)。確認清單照常套用,
     # 但用另一本 book,命中不計入本輪診斷(§6.11 只有加回本輪清單者才算)
     months, rejudged, recent = rejudge.archive(stored, {i["id"] for i in ranked.full},
-                                               judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)), now)
+                                               judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)), now)
     stored = archive.Loaded(months, stored.unreadable, stored.warnings)
     archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
-                                     rejudged=rejudged)
+                                     rejudged=rejudged | migrated_months)
     latest = build_latest(run, ranked, now, watchlist)
     # 第 18 步:以重判後的封存重驗歷史事件(§7.2),並以本輪完整清單(INV-24)更新;重判的封存紀錄已排除本輪的 id
     hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now)}
@@ -360,6 +383,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     latest["trend"] = events.trend(hist["events"], _kpi_keys(watchlist), now)          # 與 KPI 同一個窗口(AC-K07)
     hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
     latest["runsSummary"] = history.runs_summary(hist)
+    hist = _with_aliases(hist, id_migration.persisted_aliases(id_aliases, confirmation_set))   # §5.7:只留確認引用的舊 id
     report = write(root / LATEST, latest)                                 # 第 19 步
     _write_history(hist, root=root, write=write, remove_state=remove_state,   # 第 21 步
                    legacy_freshness=legacy_freshness)

@@ -105,6 +105,19 @@ class ReadHistoryTest(unittest.TestCase):
         self.assertTrue("sourceLastKept" in warnings[0] and "2 筆" in warnings[0], warnings)
         self.assertTrue("sourceFirstSeen" in warnings[1] and "1 筆" in warnings[1], warnings)
 
+    def test_id_aliases_read_back_and_entries_that_are_not_string_pairs_are_dropped(self):   # §5.7;M2 第 13 張
+        self.path.write_text(json.dumps({**LEGACY, "idAliases": {"old": "new", "a": 1, "b": None, "c": ["x"]}}),
+                             encoding="utf-8")
+        data, warnings = history.read_history(self.path)
+        self.assertEqual(data["idAliases"], {"old": "new"})
+        self.assertEqual(warnings, ["history.json 的 idAliases 有 3 筆不是「舊 id → 新 id」字串,已略過"])
+
+    def test_id_aliases_that_are_not_an_object_are_dropped_with_a_warning(self):
+        self.path.write_text(json.dumps({**LEGACY, "idAliases": ["old"]}), encoding="utf-8")
+        data, warnings = history.read_history(self.path)
+        self.assertNotIn("idAliases", data)
+        self.assertEqual(warnings, ["history.json 的 idAliases 不是物件,本輪當成沒有別名"])
+
 
 
 class RecordRunTest(unittest.TestCase):

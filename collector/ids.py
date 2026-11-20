@@ -11,6 +11,8 @@
 - `archive.merge`、`archive.last_judgements`:同 id 留在原月份;`mergedIds` 取聯集。
 - `rejudge.archive`、`rejudge.carried`:本輪 id 不重判;延續以 id 去重。
 - `claims.claim_id`:leak-site 宣稱的 id 不分聚合器(`make_id("rlive", 集團, 受害者)`),兩個聚合器才對得上。
+- `id_migration`:正規化規則改變時,上一輪、封存、歷史的宣稱 id 遷到 `claims.claim_id_of`;別名表供確認清單以舊 id 命中,
+  `history.idAliases` 只留確認引用的舊 id(M2 第 13 張)。改 `claim_id` 的組法就會觸發這裡的遷移。
 - `darkweb_cross.cross`:同一輪以 id 把兩個聚合器的同一宣稱合成一張;`prior_corroboration`:隔輪以 id 與 `mergedIds` 延續佐證。
 - `cisa_kev.KevFlagRound`:翻轉補進以 `make_id("kev", cve)` 找上一輪與封存的原項目。
 - `dedupe`:產生 `mergedIds`。
