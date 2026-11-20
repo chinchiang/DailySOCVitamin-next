@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-20T08:43:06+08:00",
+  "generatedAt": "2026-11-20T09:18:00+08:00",
   "timezone": "Asia/Taipei",
   "rulesVersion": "2026-11-19c",
   "kevCatalogTotal": 1786,
@@ -221,7 +221,7 @@
   "newCounts": {
     "P0": 0,
     "P1": 0,
-    "total": 45
+    "total": 0
   },
   "runsSummary": [
     {
@@ -349,6 +349,34 @@
         "P0": 0,
         "P1": 0,
         "total": 45
+      },
+      "prioCounts": {
+        "P0": 0,
+        "P1": 70,
+        "P2": 4,
+        "P3": 66
+      },
+      "confCounts": {
+        "confirmed": 69,
+        "credible": 35,
+        "unverified": 36
+      },
+      "ok": 11,
+      "total": 14
+    },
+    {
+      "ts": "2026-11-20T09:18:00+08:00",
+      "kpis": {
+        "ransomLeak": 0,
+        "unverified": 1,
+        "big5": 0,
+        "semi": 0,
+        "ems": 0
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 0
       },
       "prioCounts": {
         "P0": 0,
@@ -5417,15 +5445,15 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P2",
         "toPriority": "P2",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -5718,15 +5746,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -5788,15 +5816,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -5858,15 +5886,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -5921,15 +5949,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -5991,15 +6019,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6061,15 +6089,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6131,15 +6159,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6193,15 +6221,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6264,15 +6292,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -6339,15 +6367,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -6414,15 +6442,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -6489,15 +6517,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6551,15 +6579,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6622,15 +6650,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -6697,15 +6725,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6759,15 +6787,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6830,15 +6858,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6901,15 +6929,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6972,15 +7000,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7043,15 +7071,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7114,15 +7142,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7185,15 +7213,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7256,15 +7284,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7327,15 +7355,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7398,15 +7426,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7469,15 +7497,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7540,15 +7568,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7611,15 +7639,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -7686,15 +7714,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7757,15 +7785,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7828,15 +7856,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -7906,15 +7934,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7977,15 +8005,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8048,15 +8076,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8119,15 +8147,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8190,15 +8218,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8261,15 +8289,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8332,15 +8360,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8403,15 +8431,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8474,15 +8502,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8545,15 +8573,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8616,15 +8644,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -8762,11 +8790,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -8832,15 +8860,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -8907,11 +8935,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -8982,11 +9010,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9057,11 +9085,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9136,15 +9164,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -9211,11 +9239,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9286,11 +9314,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9362,11 +9390,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9438,11 +9466,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9514,11 +9542,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9590,11 +9618,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9666,11 +9694,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9742,11 +9770,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9818,11 +9846,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -9894,11 +9922,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-20T08:43:06+08:00"
       },
@@ -10358,12 +10386,12 @@
       "items": 69,
       "raw": 1786,
       "truncated": null,
-      "ms": 140,
+      "ms": 684,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "twcert",
@@ -10374,7 +10402,7 @@
       "items": 0,
       "raw": 20,
       "truncated": null,
-      "ms": 1220,
+      "ms": 1117,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -10390,7 +10418,7 @@
       "items": 0,
       "raw": 20,
       "truncated": null,
-      "ms": 1539,
+      "ms": 1597,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -10406,12 +10434,12 @@
       "items": 102,
       "raw": 103,
       "truncated": null,
-      "ms": 1223,
+      "ms": 1938,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "ransomlook",
@@ -10422,12 +10450,12 @@
       "items": 200,
       "raw": 200,
       "truncated": null,
-      "ms": 847,
+      "ms": 1057,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "news_bleeping",
@@ -10438,12 +10466,12 @@
       "items": 6,
       "raw": 15,
       "truncated": null,
-      "ms": 92,
+      "ms": 177,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "news_therecord",
@@ -10454,7 +10482,7 @@
       "items": 0,
       "raw": 5,
       "truncated": null,
-      "ms": 56,
+      "ms": 156,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -10470,12 +10498,12 @@
       "items": 3,
       "raw": 50,
       "truncated": null,
-      "ms": 162,
+      "ms": 364,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "news_securityweek",
@@ -10486,12 +10514,12 @@
       "items": 2,
       "raw": 10,
       "truncated": null,
-      "ms": 93,
+      "ms": 130,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     },
     {
       "key": "news_databreaches",
@@ -10502,7 +10530,7 @@
       "items": 0,
       "raw": 10,
       "truncated": null,
-      "ms": 84,
+      "ms": 118,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -10571,7 +10599,7 @@
       "error": "單一來源未核實宣稱自動轉入本層人工複核",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-20T00:43:06.427815+00:00"
+      "lastData": "2026-11-20T01:18:00.734214+00:00"
     }
   ],
   "nextRuns": [],
@@ -10583,7 +10611,34 @@
       "zh": "電子五哥",
       "en": "Big Five ODMs",
       "subsectors": [],
-      "companies": 5
+      "companies": 5,
+      "members": [
+        {
+          "id": "quanta",
+          "zh": "廣達電腦",
+          "en": "Quanta Computer"
+        },
+        {
+          "id": "compal",
+          "zh": "仁寶電腦",
+          "en": "Compal Electronics"
+        },
+        {
+          "id": "wistron",
+          "zh": "緯創資通",
+          "en": "Wistron"
+        },
+        {
+          "id": "inventec",
+          "zh": "英業達",
+          "en": "Inventec"
+        },
+        {
+          "id": "pegatron",
+          "zh": "和碩聯合科技",
+          "en": "Pegatron"
+        }
+      ]
     },
     {
       "id": "semiconductor",
@@ -10617,7 +10672,117 @@
           "en": "Equipment / Materials"
         }
       ],
-      "companies": 18
+      "companies": 18,
+      "members": [
+        {
+          "id": "tsmc",
+          "zh": "台積電",
+          "en": "TSMC",
+          "sub": "foundry"
+        },
+        {
+          "id": "umc",
+          "zh": "聯電",
+          "en": "UMC",
+          "sub": "foundry"
+        },
+        {
+          "id": "psmc",
+          "zh": "力積電",
+          "en": "Powerchip (PSMC)",
+          "sub": "foundry"
+        },
+        {
+          "id": "vis",
+          "zh": "世界先進",
+          "en": "Vanguard (VIS)",
+          "sub": "foundry"
+        },
+        {
+          "id": "mediatek",
+          "zh": "聯發科",
+          "en": "MediaTek",
+          "sub": "icdesign"
+        },
+        {
+          "id": "realtek",
+          "zh": "瑞昱半導體",
+          "en": "Realtek",
+          "sub": "icdesign"
+        },
+        {
+          "id": "novatek",
+          "zh": "聯詠科技",
+          "en": "Novatek",
+          "sub": "icdesign"
+        },
+        {
+          "id": "himax",
+          "zh": "奇景光電",
+          "en": "Himax",
+          "sub": "icdesign"
+        },
+        {
+          "id": "ase",
+          "zh": "日月光投控",
+          "en": "ASE Technology",
+          "sub": "osat"
+        },
+        {
+          "id": "pti",
+          "zh": "力成科技",
+          "en": "Powertech (PTI)",
+          "sub": "osat"
+        },
+        {
+          "id": "kyec",
+          "zh": "京元電子",
+          "en": "KYEC",
+          "sub": "osat"
+        },
+        {
+          "id": "chipbond",
+          "zh": "頎邦科技",
+          "en": "Chipbond",
+          "sub": "osat"
+        },
+        {
+          "id": "nanya",
+          "zh": "南亞科技",
+          "en": "Nanya Technology",
+          "sub": "memory"
+        },
+        {
+          "id": "winbond",
+          "zh": "華邦電子",
+          "en": "Winbond",
+          "sub": "memory"
+        },
+        {
+          "id": "macronix",
+          "zh": "旺宏電子",
+          "en": "Macronix",
+          "sub": "memory"
+        },
+        {
+          "id": "foxsemicon",
+          "zh": "京鼎精密",
+          "en": "Foxsemicon",
+          "sub": "equipment"
+        },
+        {
+          "id": "gudeng",
+          "zh": "家登精密",
+          "en": "Gudeng Precision",
+          "sub": "equipment"
+        },
+        {
+          "id": "mic",
+          "zh": "帆宣系統",
+          "en": "Marketech (MIC)",
+          "sub": "equipment"
+        }
+      ]
     },
     {
       "id": "electronics",
@@ -10646,7 +10811,117 @@
           "en": "Industrial PC"
         }
       ],
-      "companies": 18
+      "companies": 18,
+      "members": [
+        {
+          "id": "foxconn",
+          "zh": "鴻海精密",
+          "en": "Foxconn (Hon Hai)",
+          "sub": "ems"
+        },
+        {
+          "id": "wiwynn",
+          "zh": "緯穎科技",
+          "en": "Wiwynn",
+          "sub": "ems"
+        },
+        {
+          "id": "qisda",
+          "zh": "佳世達",
+          "en": "Qisda",
+          "sub": "ems"
+        },
+        {
+          "id": "mitac",
+          "zh": "神達電腦",
+          "en": "MiTAC",
+          "sub": "ems"
+        },
+        {
+          "id": "liteon",
+          "zh": "光寶科技",
+          "en": "Lite-On",
+          "sub": "ems"
+        },
+        {
+          "id": "asus",
+          "zh": "華碩電腦",
+          "en": "ASUS",
+          "sub": "brand"
+        },
+        {
+          "id": "acer",
+          "zh": "宏碁",
+          "en": "Acer",
+          "sub": "brand"
+        },
+        {
+          "id": "msi",
+          "zh": "微星科技",
+          "en": "MSI",
+          "sub": "brand"
+        },
+        {
+          "id": "gigabyte",
+          "zh": "技嘉科技",
+          "en": "GIGABYTE",
+          "sub": "brand"
+        },
+        {
+          "id": "delta",
+          "zh": "台達電子",
+          "en": "Delta Electronics",
+          "sub": "components"
+        },
+        {
+          "id": "chicony",
+          "zh": "群光電子",
+          "en": "Chicony",
+          "sub": "components"
+        },
+        {
+          "id": "yageo",
+          "zh": "國巨",
+          "en": "Yageo",
+          "sub": "components"
+        },
+        {
+          "id": "unimicron",
+          "zh": "欣興電子",
+          "en": "Unimicron",
+          "sub": "components"
+        },
+        {
+          "id": "zdt",
+          "zh": "臻鼎科技",
+          "en": "Zhen Ding (ZDT)",
+          "sub": "components"
+        },
+        {
+          "id": "tripod",
+          "zh": "健鼎科技",
+          "en": "Tripod Technology",
+          "sub": "components"
+        },
+        {
+          "id": "compeq",
+          "zh": "華通電腦",
+          "en": "Compeq",
+          "sub": "components"
+        },
+        {
+          "id": "advantech",
+          "zh": "研華科技",
+          "en": "Advantech",
+          "sub": "ipc"
+        },
+        {
+          "id": "ennoconn",
+          "zh": "樺漢科技",
+          "en": "Ennoconn",
+          "sub": "ipc"
+        }
+      ]
     }
   ]
 }
