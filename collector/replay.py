@@ -112,12 +112,18 @@ def latest_date(records):
     return max(found)
 
 
+def rejudge_tree(records, root, *, watchlist, now):
+    """在程式碼樹 `root` 裡重判封存紀錄並算 KPI。回傳 `{"items": {id: 重判結果}, "kpis": {鍵: 件數}}`,
+    或 `{"unavailable": 原因}`。`watchlist` 為 None 時用該版自己的名單;`now` 是 KPI 窗口的「今天」。"""
+    payload = json.dumps({"records": records, "watchlist": watchlist, "now": now.isoformat()}, ensure_ascii=False)
+    return _run_driver(_ARCHIVE_DRIVER, root, stdin=payload)
+
+
 def replay_archive(records, base_root, head_root, *, watchlist=None, now=None):
     """同一批封存紀錄分別在舊、新兩版重判,回傳 `{"count", "diffs", "kpis"}`;任一版無法執行時回傳 `{"unavailable": ...}`。
     `watchlist` 是名單資料(兩版都用它;None 表示各版用自己的),`now` 是 KPI 窗口的「今天」(None 表示封存裡最新的項目日期)。"""
     now = now or latest_date(records)
-    payload = json.dumps({"records": records, "watchlist": watchlist, "now": now.isoformat()}, ensure_ascii=False)
-    base, head = _run_driver(_ARCHIVE_DRIVER, base_root, stdin=payload), _run_driver(_ARCHIVE_DRIVER, head_root, stdin=payload)
+    base, head = (rejudge_tree(records, root, watchlist=watchlist, now=now) for root in (base_root, head_root))
     unavailable = {side: result["unavailable"] for side, result in (("base", base), ("head", head)) if "unavailable" in result}
     if unavailable:
         return {"unavailable": unavailable}
@@ -168,6 +174,11 @@ def replay_fields(item):
     return fields
 
 
+def field_changes(old, new):
+    """兩邊的比對欄位 `{欄位: 值}` → 有差異的欄位 `{欄位: [舊, 新]}`;只在一邊有的欄位,另一邊記 None。"""
+    return {name: [old.get(name), new.get(name)] for name in {**old, **new} if old.get(name) != new.get(name)}
+
+
 def diff_items(before, after):
     """`{id: 判定後項目}` 兩邊比對 → `[{"id", "changes": {欄位: [舊, 新]}}]`,依 id 排序;沒有差異的項目不列。
 
@@ -179,8 +190,7 @@ def diff_items(before, after):
         elif item_id not in before:
             out.append({"id": item_id, "changes": {"(項目)": ["無", "有"]}})
         else:
-            old, new = replay_fields(before[item_id]), replay_fields(after[item_id])
-            changes = {name: [old.get(name), new.get(name)] for name in {**old, **new} if old.get(name) != new.get(name)}
+            changes = field_changes(replay_fields(before[item_id]), replay_fields(after[item_id]))
             if changes:
                 out.append({"id": item_id, "changes": changes})
     return out
