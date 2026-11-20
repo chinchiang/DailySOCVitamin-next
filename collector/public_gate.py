@@ -55,7 +55,10 @@ _MONTH = r"\d{4}-(?:0[1-9]|1[0-2])"
 _DAY = _MONTH + r"-(?:0[1-9]|[12]\d|3[01])"
 # 月份、日期的檔名樣式;寫檔出口的保留天數刪檔(write_gate.remove_public_file)共用同一組,樣式只有一個來源
 MONTH_PATTERN, DAY_PATTERN = _MONTH, _DAY
-ALLOWED_PATHS = [re.compile(p) for p in (
+# re.ASCII(M2 第 19 張):沒有它,`\d` 也命中全形等 Unicode 數字(`data/archive/２０２６-11.json` 會被放行),
+# `\w` 也命中中文與全形字母。整條都加,`assets` 檔名也只收 ASCII 英數字、`_`、`-`、`.`(決議 Q1):公開白名單越窄越好,
+# 全形字母看起來像半形、容易混淆;目前 docs/ 的檔名全是 ASCII。日後要發布非 ASCII 檔名,在這裡明確放寬。
+ALLOWED_PATHS = [re.compile(p, re.ASCII) for p in (
     r"index\.html", r"style\.css", r"app\.js",
     rf"assets(?:/{_SEG})+",
     r"data/(?:latest|history|watchlist|run-status|preempt-latest)\.json",
