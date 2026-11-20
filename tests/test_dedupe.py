@@ -90,15 +90,25 @@ class UrlTest(unittest.TestCase):
         self.assertEqual(len(run(*hostless)), 2, "沒有主機的網址不當鍵")
 
 
+DAY = "2026-11-10T08:00:00+00:00"
+
+
 class TitleTest(unittest.TestCase):
     def test_the_same_title_merges_within_one_source_only(self):
-        a = item("a", "news_bleeping", title="Acme hit by ransomware!")
-        b = item("b", "news_bleeping", title="  acme HIT by — ransomware ")
-        c = item("c", "news_hackernews", title="Acme hit by ransomware")
+        a = item("a", "news_bleeping", title="Acme hit by ransomware!", date=DAY)
+        b = item("b", "news_bleeping", title="  acme HIT by — ransomware ", date=DAY)
+        c = item("c", "news_hackernews", title="Acme hit by ransomware", date=DAY)
         self.assertEqual([i["id"] for i in run(a, b, c)], ["a", "c"])
 
     def test_an_empty_title_is_not_a_key(self):
-        self.assertEqual(len(run(item("a", "news_bleeping", title="!!"), item("b", "news_bleeping", title="  "))), 2)
+        self.assertEqual(len(run(item("a", "news_bleeping", title="!!", date=DAY), item("b", "news_bleeping", title="  ", date=DAY))), 2)
+
+    def test_the_title_key_only_joins_cards_within_seven_days(self):            # 決議 E6、PARAMS.incidentMergeDays
+        self.assertEqual(dedupe.TITLE_WINDOW.days, 7)
+        weekly = lambda iid, day: item(iid, "news_bleeping", title="Week in review", date=f"2026-11-{day:02d}T08:00:00+00:00")
+        self.assertEqual([i["id"] for i in run(weekly("a", 1), weekly("b", 8), weekly("c", 9))], ["a", "c"],
+                         "7 天整的併、8 天的另起一張")
+        self.assertEqual(len(run(weekly("a", 1), item("u", "news_bleeping", title="Week in review"))), 2, "日期讀不到不用標題鍵")
 
 
 class MergeTest(unittest.TestCase):
@@ -124,7 +134,7 @@ class MergeTest(unittest.TestCase):
         a = item("a", "news_bleeping", url=url, tags=["vuln"], sourceTags=[])
         b = item("b", "ot_securityweek", url=url, tags=["ot", "exploited", "taiwan"], sourceTags=["ot"])
         [card] = run(a, b)
-        self.assertEqual(sorted(card["tags"]), ["exploited", "ot", "taiwan", "vuln"])
+        self.assertEqual(sorted(card["tags"]), ["exploited", "ot"], "聯集後剝衍生標籤(vuln、taiwan 由判定重算)")
         self.assertEqual(card["sourceTags"], ["exploited", "ot"], "被併入者的來源標籤與非衍生標籤;衍生標籤由重判重算")
 
     def test_merged_ids_append_to_existing_ones_and_bring_the_merged_card_s_own(self):
@@ -158,6 +168,16 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(repr((a, b)), before)
 
 
+class StripTest(unittest.TestCase):
+    def test_the_judge_gets_the_merged_card_without_derived_tags(self):          # 決議 E7:呼叫端不必自己剝
+        seen = []
+        url = "https://example.com/same"
+        a = item("a", "news_bleeping", url=url, tags=["taiwan", "exploited"], sourceTags=["exploited"])
+        b = item("b", "news_hackernews", url=url, tags=["ransom"], sourceTags=[])
+        dedupe.dedupe([a, b], lambda it: seen.append(sorted(it["tags"])) or it)
+        self.assertEqual(seen, [["exploited"]], "衍生標籤(taiwan、ransom)交給判定重算")
+
+
 class RejudgeTest(unittest.TestCase):
     """AC-D03:用真實判定鏈。"""
 
@@ -177,14 +197,22 @@ class RejudgeTest(unittest.TestCase):
         euvd, nvd = self.raw("e", "euvd", ["vuln"]), self.raw("n", "nvd", ["vuln", "exploited"])
         before = self.judge(euvd)
         self.assertNotEqual(before["priorityRule"], "R-EXPLOITED-AUTH", "前提:EUVD 卡單獨判定時不是遭利用")
-        [card] = dedupe.dedupe([before, self.judge(nvd)], lambda it: self.judge(judgment.strip_derived_tags(it)))
+        [card] = dedupe.dedupe([before, self.judge(nvd)], self.judge)
         self.assertEqual((card["priority"], card["priorityRule"]), ("P1", "R-EXPLOITED-AUTH"))
         merged_raw = {**euvd, "tags": ["vuln", "exploited"], "sourceTags": ["exploited", "vuln"],
                       "sources": euvd["sources"] + nvd["sources"], "mergedIds": ["n"]}
         direct = self.judge(merged_raw)
-        for key in ("tags", "priority", "priorityRule", "confidence", "admiralty", "action", "owner", "sla", "assessment"):
-            self.assertEqual(sorted(card[key]) if key == "tags" else card[key],
-                             sorted(direct[key]) if key == "tags" else direct[key], key)
+        self.assertEqual(sorted(card["tags"]), sorted(direct["tags"]))
+        for key in ("priority", "priorityRule", "confidence", "admiralty", "action", "owner", "sla", "assessment"):
+            self.assertEqual(card[key], direct[key], key)
+
+    def test_ac_d01_kev_and_euvd_on_one_cve_count_as_one_p1(self):
+        euvd = self.judge(self.raw("e", "euvd", ["vuln", "exploited"]))       # EUVD 標了已遭利用(舊系統 2026-09 的灌水情境)
+        kev = self.judge({**self.raw("k", "cisa_kev", ["kev", "vuln"]), "kevRansom": False})
+        self.assertEqual(euvd["priority"], "P1", "前提:EUVD 卡單獨判定也是 P1,不去重就會算兩張")
+        self.assertEqual(kev["priority"], "P1", "前提:KEV 卡是 P1")
+        out = dedupe.dedupe([euvd, kev], self.judge)
+        self.assertEqual([i["priority"] for i in out].count("P1"), 1, "P1 計數不灌水")
 
 
 if __name__ == "__main__":

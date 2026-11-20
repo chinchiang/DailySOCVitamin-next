@@ -36,12 +36,22 @@ def _earlier_change(old):
     return changed_at if isinstance(changed_at, str) else None
 
 
+def _ids(item):
+    """項目自己的 id 在前,再來是去重時併入的 id(`mergedIds`,§6.10;M2 第 12 張決議 E5②)。"""
+    merged = item.get("mergedIds")
+    return [item["id"], *(merged if isinstance(merged, list) else [])]
+
+
+def _known(item, by_id):
+    return next((by_id[i] for i in _ids(item) if i in by_id), None)
+
+
 def apply(items, previous_by_id, archived_by_id, now):
     """§7.1 第 15 步:每個項目與上一輪比較,上一輪沒有再與封存的最後判定比較。回傳新清單,不改呼叫端的物件。"""
     stamp = dates.to_taipei(now).isoformat(timespec="seconds")
     out = []
     for it in items:
-        old = previous_by_id.get(it["id"]) or archived_by_id.get(it["id"])
+        old = _known(it, previous_by_id) or _known(it, archived_by_id)
         before = _baseline(old) if old else None
         after = (it["priority"], it["confidence"])
         state = status(before, after)
@@ -55,4 +65,4 @@ def apply(items, previous_by_id, archived_by_id, now):
 
 def mark_new(items, known_ids):
     """§7.1 第 17 步:`known_ids` 是(封存 ∪ 上一輪)的 id。回傳新清單,不改呼叫端的物件。"""
-    return [{**it, "isNew": bool(known_ids) and it["id"] not in known_ids} for it in items]
+    return [{**it, "isNew": bool(known_ids) and not any(i in known_ids for i in _ids(it))} for it in items]

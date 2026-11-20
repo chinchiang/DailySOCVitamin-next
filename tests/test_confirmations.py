@@ -483,6 +483,13 @@ class IdAliasTest(unittest.TestCase):
         b.apply(leak())
         self.assertEqual((b.hits, b.warnings()), ({0: None}, []))
 
+    def test_an_id_absorbed_by_dedupe_hits_the_card_it_was_merged_into(self):   # §6.10;M2 第 12 張決議 E5①
+        b = book(row(match={"id": "leak-merged"}, confirmed_at=None))
+        out = b.apply(leak(mergedIds=["leak-merged"]))
+        self.assertTrue(out["independentConfirmation"])
+        self.assertEqual(b.hits, {0: "leak-1"})
+        self.assertIn("leak-1", b.warnings()[0], "提醒分析師改用現行 id")
+
     def test_alias_chains_are_followed_but_bounded(self):
         chain = {f"id{i}": f"id{i + 1}" for i in range(5)}
         chain["id5"] = "leak-1"

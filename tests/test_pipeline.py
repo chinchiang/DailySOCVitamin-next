@@ -985,9 +985,15 @@ class DedupeRoundTest(unittest.TestCase):
         feeds = {news_rss.SOURCES[0].urls[0]: one_item_feed("Acme hit by ransomware attack", link, "Mon, 09 Nov 2026 08:00:00 GMT"),
                  news_rss.SOURCES[1].urls[0]: one_item_feed("Taiwan maker Acme hit by ransomware attack", link,
                                                             "Mon, 09 Nov 2026 08:00:00 GMT")}
+        alone = Repo()
+        self.addCleanup(alone.close)
+        alone.run(world(**{news_rss.SOURCES[1].urls[0]: feeds[news_rss.SOURCES[1].urls[0]]}))
+        [b] = [i for i in alone.read("docs/data/latest.json")["items"] if i["url"] == link]
+        self.assertIn("taiwan", b["tags"], "前提:第二張卡單獨判定時帶 taiwan")
         self.repo.run(world(**feeds))
         [card] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["url"] == link]
-        self.assertEqual(card["title"], "Acme hit by ransomware attack", "前提:留下先收集的那張")
+        self.assertEqual((card["title"], len(card["sources"]), card["mergedIds"]), ("Acme hit by ransomware attack", 2, [b["id"]]),
+                         "前提:留下先收集的那張,第二張確實併進來")
         self.assertNotIn("taiwan", card["tags"])
 
     def test_dedupe_runs_before_transition_so_the_merged_card_is_not_new(self):
@@ -995,8 +1001,21 @@ class DedupeRoundTest(unittest.TestCase):
         self.repo.run(self.feeds(0, 1), now=NOW + timedelta(hours=1))
         latest = self.repo.read("docs/data/latest.json")
         [card] = [i for i in latest["items"] if i["url"] == "https://example.com/quanta-story"]
+        self.assertEqual((len(card["sources"]), len(card["mergedIds"])), (2, 1), "前提:第二輪確實發生合併")
         self.assertEqual(card["transitionStatus"], "ONGOING")
         self.assertEqual(latest["newCounts"]["total"], 0)
+
+    def test_a_card_absorbed_after_standing_alone_last_round_is_neither_new_nor_counted_twice(self):   # 決議 E5
+        self.repo.run(self.feeds(1))                                         # 上一輪只有第二個來源:它自己成卡
+        [alone] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["url"] == "https://example.com/quanta-story"]
+        self.repo.run(self.feeds(0, 1), now=NOW + timedelta(hours=1))      # 這一輪先收集的來源也有:它被併入新主卡
+        latest = self.repo.read("docs/data/latest.json")
+        [card] = [i for i in latest["items"] if i["url"] == "https://example.com/quanta-story"]
+        self.assertEqual((card["mergedIds"], card["id"] != alone["id"]), ([alone["id"]], True), "前提:主卡是新 id")
+        self.assertEqual((card["transitionStatus"], card["isNew"], latest["newCounts"]["total"]), ("ONGOING", False, 0))
+        events = self.repo.read("docs/data/history.json")["events"]
+        self.assertEqual(sorted(events), [card["id"]], "被併入者的事件移除,同一事實只算一件")
+        self.assertEqual(latest["kpis"]["big5"], 1)
 
 
 def kev_rows(*rows):

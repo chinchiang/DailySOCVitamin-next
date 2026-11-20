@@ -114,11 +114,15 @@ def _seen(old, stamp, pick):
 def _merged(old, it, stamp):
     """同 id 的既有紀錄與本輪項目合併(§7.2、決議 D5):欄位以本輪為準,只有既有紀錄才有的欄位保留(同舊系統);
     `firstSeen` 取較早、`lastSeen` 取較晚(與本輪時間比)、
-    `corroboration` 取歷史最大值、`sources` 合併、`date` 取較早者(無日期項目的推定日期不往後漂)。"""
-    return {**old, **it, "date": _earlier_date(old.get("date"), it["date"]),
+    `corroboration` 取歷史最大值、`sources` 合併、`mergedIds` 取聯集、`date` 取較早者(無日期項目的推定日期不往後漂)。"""
+    out = {**old, **it, "date": _earlier_date(old.get("date"), it["date"]),
             "corroboration": max(old.get("corroboration") or 1, it.get("corroboration") or 1),
             "sources": _merge_sources(old.get("sources"), it.get("sources")),
             "firstSeen": _seen(old.get("firstSeen"), stamp, min), "lastSeen": _seen(old.get("lastSeen"), stamp, max)}
+    merged_ids = [*(old.get("mergedIds") or []), *(it.get("mergedIds") or [])]
+    if merged_ids:                                      # 去重併入的 id 隔輪仍要找得到(§6.10;M2 第 12 張決議 E5④)
+        out["mergedIds"] = list(dict.fromkeys(merged_ids))
+    return out
 
 
 def _home_months(months):

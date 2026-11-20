@@ -331,8 +331,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         return lambda it, keep: judge_chain.judge_item(it, ctx, status, this_book, keep_attribution=keep)
     judged += rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
                               probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)))
-    # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡先剝衍生標籤再以本輪 book 重判(決議 E1)
-    judged = dedupe.dedupe(judged, lambda it: judge_with(book)(judgment.strip_derived_tags(it), False))
+    # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡以本輪 book 重判(決議 E1)
+    judged = dedupe.dedupe(judged, lambda it: judge_with(book)(it, False))
     judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
     run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),

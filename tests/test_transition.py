@@ -21,6 +21,23 @@ def item(iid="a", priority="P1", confidence="credible", **extra):
 
 
 class ApplyTest(unittest.TestCase):
+    def test_a_card_found_only_through_its_merged_ids_is_compared_with_that_baseline(self):   # 決議 E5②
+        prev = {"b": item("b", priority="P2")}
+        [got] = transition.apply([item("a", priority="P1", mergedIds=["x", "b"])], prev, {}, NOW)
+        self.assertEqual((got["transitionStatus"], got["transition"]["fromPriority"]), ("ESCALATED", "P2"))
+        [arch] = transition.apply([item("a", mergedIds=["b"])], {}, {"b": item("b")}, NOW)
+        self.assertEqual(arch["transitionStatus"], "ONGOING", "上一輪沒有就看封存")
+        [own] = transition.apply([item("a", priority="P1", mergedIds=["b"])], {"a": item("a", priority="P1")},
+                                 {"b": item("b", priority="P3")}, NOW)
+        self.assertEqual(own["transitionStatus"], "ONGOING", "自己的 id 優先")
+        [both] = transition.apply([item("a", priority="P1", mergedIds=["b"])],
+                                  {"b": item("b", priority="P3"), "a": item("a", priority="P1")}, {}, NOW)
+        self.assertEqual(both["transitionStatus"], "ONGOING", "上一輪兩個 id 都在時用自己的")
+
+    def test_a_card_whose_merged_id_is_known_is_not_new(self):
+        got = transition.mark_new([item("a", mergedIds=["b"]), item("c")], {"b", "z"})
+        self.assertEqual([i["isNew"] for i in got], [False, True])
+
     def test_a_higher_priority_than_last_round_is_escalated(self):           # AC-T01
         [got] = transition.apply([item(priority="P1")], {"a": item(priority="P2")}, {}, NOW)
         self.assertEqual(got["transitionStatus"], "ESCALATED")
