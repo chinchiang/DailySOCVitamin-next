@@ -88,6 +88,7 @@ JUDGMENT_FILES = frozenset({
     "collector/judge_chain.py", "collector/transition.py", "collector/events.py", "tests/golden/rules-table.json",
     "collector/watchlist.json", "collector/watchlist.py",       # 監控名單與比對邏輯(M2 第 09 張,決議 M2-Q5)
     "collector/kev_flags.py",                                   # KEV 勒索旗標翻轉(M2 第 11 張,決議 F2)
+    "collector/dedupe.py",                                      # 跨來源去重(M2 第 12 張,決議 E3)
 })
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 COUNT_PREFIX = "回放差異筆數"
