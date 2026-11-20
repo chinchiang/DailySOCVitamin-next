@@ -422,6 +422,8 @@ SPEC_PARAMS = {
     "aggregatorVictimSubstringMinLen": 6,
     "eventRetentionDays": 120,
     "carryDays": 30,
+    "kevFlipSuspect": 20,
+    "kevFlipDays": 60,
 }
 
 
@@ -457,6 +459,13 @@ class ParamsTest(unittest.TestCase):
         from collector import rejudge
         self.assertIs(rejudge.CARRY_DAYS, rt.PARAMS["carryDays"])
         self.assertEqual(rejudge.CARRY_DAYS, SPEC_PARAMS["carryDays"])
+
+
+    def test_the_kev_flip_threshold_and_days_are_taken_from_the_params(self):   # §6.5.1;M2 第 11 張決議 F4
+        from collector import kev_flags
+        self.assertIs(kev_flags.SUSPECT_THRESHOLD, rt.PARAMS["kevFlipSuspect"])
+        self.assertIs(kev_flags.FLIP_DAYS, rt.PARAMS["kevFlipDays"])
+        self.assertEqual((kev_flags.SUSPECT_THRESHOLD, kev_flags.FLIP_DAYS), (SPEC_PARAMS["kevFlipSuspect"], SPEC_PARAMS["kevFlipDays"]))
 
 
 # 附錄 E `confirmation` 一節的字面值(規格是獨立來源)

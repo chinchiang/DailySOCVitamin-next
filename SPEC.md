@@ -382,6 +382,7 @@
 | `cve`／`cvss`／`epss`／`epssMeta` | | 弱點資料 |
 | `iocStats` | object | 僅 `threatfox` 彙總卡：`{total, byType, c2HighConfidence}`（§4.2） |
 | `kevDueDate`／`kevRequiredAction`／`kevRansom` | | KEV 資料 |
+| `kevRansomFlip` | | 只有勒索旗標翻轉補進的 KEV 項目才有：`{detectedAt, dateAdded}`（偵測時點、原收錄日；§6.5.1） |
 | `victimName`／`victimCountry`／`group`／`claimGroup` | | 宣稱資料；`group` 為正規化集團名；暗網項目的 `victimName` 為遮罩（§10.3），公司身分見 `matchedCompanies` |
 | `independentConfirmation`／`confirmationSources`／`claimStatus`／`confirmationRetractions` | | 確認資料，**只由確認清單導出** |
 | `unverifiedClaim` | bool | 是否為未核實宣稱（先制簡報只讀此欄位） |
@@ -622,10 +623,11 @@
 
 - 以私有快照 `state/kev-ransom-flags.json`（`{updatedAt, flags{cve:flag}, flips{cve:偵測時間}}`）與本輪 KEV 目錄比對；既有條目 `knownRansomwareCampaignUse` 由非 `Known` → `Known`，視為新事實：自偵測起補回 60 天（`flips` 保留 60 天且基準仍為 `Known` 者）並依 #1 升 P0。補進的項目沿用原 id（封存中的原卡片就地升級），日期取偵測時點，原收錄日另記於 `kevRansomFlip`。
 - **首次執行**（無基準）不回報翻轉：無從得知旗標何時改變，不得把整份目錄既有的 `Known` 當成新翻轉。
-- 本輪 KEV 取得失敗（目錄為空）時**不得**動快照，否則下一輪會把全目錄當成首次執行。
+- 本輪 KEV 取得失敗（目錄為空）時**不得**動快照，否則下一輪會把全目錄當成首次執行；快照中仍有效的翻轉自上一輪 `latest.json`（優先）或封存帶回原項目，不讓 P0 消失一輪。
+- 快照損毀（無法解析、或 `flags`／`flips` 型別不符）視同首次執行（只建基準、不判翻轉），並如下記降級與警示；KEV 同時失敗時改記整輪警示。
 - **結構異常**（`kev_flag_anomaly`）：目錄無有效條目；欄位缺失超過一半；或上一輪基準有 `Known` 而本輪全目錄 `Known` 為 0。此時保留上一輪基準、本輪不判定翻轉，且 60 天視窗內條目的勒索旗標沿用上一輪（否則 P0 整批降 P1、下一輪又整批升回）。
-- **數量異常**：單輪翻轉數 > 20（`KEV_FLIP_SUSPECT_THRESHOLD`，嚴格大於）視為疑似目錄或基準異常：不補進 P0、保留上一輪基準。
-- 以上兩種異常都要：來源 `cisa_kev` 記降級備註並在 `run-status` 加入警示（`run_warning("source","cisa_kev",…)`）。若確屬 CISA 大量改標，由人刪除快照檔以當輪目錄為新基準（不補進）。
+- **數量異常**：單輪翻轉數 > 20（`KEV_FLIP_SUSPECT_THRESHOLD`，嚴格大於）視為疑似目錄或基準異常：不補進 P0、保留上一輪基準；60 天視窗內條目的勒索旗標同樣沿用上一輪（兩種異常都雙向沿用：上一輪有紀錄者照上一輪，本輪新收錄者照目錄）。
+- 以上兩種異常都要：來源 `cisa_kev` 記降級備註並在 `run-status` 加入警示（`run_warning("source","cisa_kev",…)`）。若確屬 CISA 大量改標，由人刪除快照檔以當輪目錄為新基準（不補進）；這個操作指示不寫進公開的 `run-status` 警示，警示也不帶私有路徑。
 
 ### 6.6 處置對映（SOP T-01～T-08）
 
@@ -1388,7 +1390,8 @@
 | `RUN_BUDGET_SEC` | 540 | 整輪時限 |
 | `MAX_RESPONSE_BYTES` | 10 MiB | 回應大小上限 |
 | `EPSS_MIN_COVERAGE` | 0.5 | EPSS 覆蓋率下限 |
-| `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻 |
+| `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻（§6.5.1，嚴格大於；附錄 E `params.kevFlipSuspect`） |
+| `KEV_FLIP_DAYS` | 60 | 翻轉紀錄保留與舊條目補進的天數（§6.5.1；附錄 E `params.kevFlipDays`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1445,7 +1448,9 @@
     "aggregatorDateToleranceDays": 2,
     "aggregatorVictimSubstringMinLen": 6,
     "eventRetentionDays": 120,
-    "carryDays": 30
+    "carryDays": 30,
+    "kevFlipSuspect": 20,
+    "kevFlipDays": 60
   },
   "priorityRules": [
     {

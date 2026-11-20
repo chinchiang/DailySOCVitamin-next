@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from collector import cisa_kev as kev, confirmations as cf, http_fetch, judge_chain, judgment as jd  # noqa: E402
-from collector import rules_table, source_contract as sc  # noqa: E402
+from collector import kev_flags, rules_table, source_contract as sc  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -242,6 +242,7 @@ class ItemShapeTest(unittest.TestCase):
                 spec_fields |= set(re.findall(r"`([A-Za-z]+)`", first_column))
         implemented = set(self.one())
         not_applicable = {"iocStats", "victimName", "victimCountry", "group", "claimGroup"}     # 別的來源才有
+        not_applicable.add("kevRansomFlip")                          # 只有翻轉補進的項目才有(RansomFlipTest;M2 第 11 張)
         self.assertIn("`sourceTags`", section)                       # 這個欄位寫在 tags 那一列的說明欄,不在欄位欄
         spec_fields.add("sourceTags")
         self.assertTrue({"mergedIds", "epssMeta", "isNew", "assessment"} <= spec_fields)       # 解析確實讀到規格表
@@ -310,3 +311,117 @@ class RealShapeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ── 勒索旗標翻轉(§6.5.1;AC-V01、V05、V06;M2 第 11 張決議 F1、F3、F5)────────────────────────
+FILLER = [row(f"CVE-2020-{i:04d}", day(-300)) for i in range(30)]       # 讓目錄夠大,不碰到「缺欄位過半」
+FILLER_FLAGS = {r["cveID"]: "Unknown" for r in FILLER}
+
+
+def snapshot(flags, flips=None):
+    return kev_flags.Snapshot("2026-10-30T12:00:00+00:00", {**FILLER_FLAGS, **flags}, dict(flips or {}))
+
+
+def collect_with(rows, previous=None, *, problem=None, archived=None, fetch=None):
+    flags = kev.KevFlagRound(previous, problem, archived or {})
+    run = sc.Run()
+    fetch = fetch or fetcher({OFFICIAL: catalog(*FILLER, *rows)})
+    items = run.collect(kev.SPEC, lambda ctx: kev.collect(ctx, fetch, NOW, flags=flags))
+    return items, run.health["cisa_kev"], flags
+
+
+class RansomFlipTest(unittest.TestCase):
+    OLD = "CVE-2025-0100"
+
+    def by_cve(self, items):
+        return {i["cve"]: i for i in items}
+
+    def test_an_old_entry_flipped_to_known_is_rebuilt_from_the_catalog_with_its_own_id(self):   # AC-V01、決議 F1
+        items, health, flags = collect_with([row(self.OLD, day(-200), "Known")], snapshot({self.OLD: "Unknown"}))
+        it = self.by_cve(items)[self.OLD]
+        self.assertEqual(it["id"], make_id("kev", self.OLD))
+        self.assertEqual((it["date"], it["kevRansom"]), (NOW.isoformat(), True))
+        self.assertEqual(it["kevRansomFlip"], {"detectedAt": NOW.isoformat(), "dateAdded": day(-200)})
+        self.assertEqual(it["summary"], f"【KEV 勒索旗標翻轉】CISA 已將此漏洞改標為「已知遭勒索活動利用」"
+                                        f"(偵測於 2026-10-31;原收錄 {day(-200)})。desc")
+        self.assertEqual((judged(it)["priority"], judged(it)["priorityRule"]), ("P0", "R-KEV-RANSOM"))
+        self.assertEqual(flags.snapshot.flips, {self.OLD: NOW.isoformat()})
+        self.assertEqual(health.items, len(items), "補進的項目計入健康列")
+
+    def test_an_archived_original_is_the_base_and_only_kev_fields_come_from_the_catalog(self):   # 決議 F1
+        rec = {**kev.build_item(row(self.OLD, day(-100)), NOW - timedelta(days=100)), "title": "封存的標題", "corroboration": 2,
+               "sourceTags": ["kev", "vuln"], "tags": ["kev", "vuln", "taiwan"], "priority": "P1", "kevDueDate": "2026-01-01",
+               "firstSeen": "2026-07-23T12:00:00+08:00", "lastSeen": "2026-08-01T12:00:00+08:00"}
+        items, _, _ = collect_with([row(self.OLD, day(-100), "Known", dueDate="2026-12-31")], snapshot({self.OLD: "Unknown"}),
+                                   archived={rec["id"]: rec})
+        it = self.by_cve(items)[self.OLD]
+        self.assertEqual((it["title"], it["corroboration"], it["kevDueDate"]), ("封存的標題", 2, "2026-12-31"))
+        self.assertEqual((it["date"], it["kevRansom"]), (NOW.isoformat(), True))
+        self.assertNotIn("firstSeen", it)
+        self.assertNotIn("lastSeen", it)
+        self.assertNotIn("taiwan", it["tags"], "衍生標籤先剝除,判定時再重算")
+        self.assertTrue(it["summary"].startswith("【KEV 勒索旗標翻轉】"))
+
+    def test_a_flip_inside_the_window_only_gets_the_flip_record(self):
+        items, _, _ = collect_with([row("CVE-2026-0200", day(-5), "Known")], snapshot({"CVE-2026-0200": "Unknown"}))
+        [it] = [i for i in items if i["cve"] == "CVE-2026-0200"]
+        self.assertNotEqual(it["date"], NOW.isoformat(), "窗內條目的日期仍是收錄日")
+        self.assertEqual(it["kevRansomFlip"], {"detectedAt": NOW.isoformat(), "dateAdded": day(-5)})
+        self.assertFalse(it["summary"].startswith("【"), "窗內條目照原樣,只多翻轉紀錄")
+        self.assertEqual(len(items), 1)
+
+    def test_a_flip_detected_earlier_keeps_being_added_with_its_detection_time(self):
+        at = (NOW - timedelta(days=10)).isoformat()
+        items, _, _ = collect_with([row(self.OLD, day(-200), "Known")], snapshot({self.OLD: "Known"}, {self.OLD: at}))
+        it = self.by_cve(items)[self.OLD]
+        self.assertEqual((it["date"], it["kevRansomFlip"]["detectedAt"]), (at, at))
+
+    def test_a_structural_anomaly_keeps_last_round_s_known_flags_for_window_entries(self):   # AC-V06
+        prev = snapshot({"CVE-2026-0300": "Known", "CVE-2026-0301": "Unknown"})
+        rows = [row("CVE-2026-0300", day(-3), "Unknown"), row("CVE-2026-0301", day(-3), "Unknown")]   # 本輪 Known 為 0
+        items, health, flags = collect_with(rows, prev)
+        got = {c: self.by_cve(items)[c]["kevRansom"] for c in ("CVE-2026-0300", "CVE-2026-0301")}
+        self.assertEqual(got, {"CVE-2026-0300": True, "CVE-2026-0301": False})
+        self.assertEqual(flags.snapshot.flags, prev.flags)
+        self.assertIn("KEV 勒索旗標結構異常", health.to_dict()["degraded"])
+
+    def test_too_many_flips_add_nothing_and_are_noted(self):                                 # AC-V03
+        olds = [row(f"CVE-2024-{i:04d}", day(-200), "Known") for i in range(21)]
+        items, health, flags = collect_with(olds, snapshot({r["cveID"]: "Unknown" for r in olds}))
+        self.assertEqual(items, [])
+        self.assertIn("單輪翻轉 21 筆", health.to_dict()["degraded"])
+        self.assertEqual(flags.snapshot.flips, {})
+
+    def test_too_many_flips_do_not_raise_window_entries_either(self):                        # AC-V03「不補進 P0」
+        news = [row(f"CVE-2026-{i:04d}", day(-3), "Known") for i in range(21)]
+        items, _, _ = collect_with(news, snapshot({r["cveID"]: "Unknown" for r in news}))
+        self.assertEqual({i["kevRansom"] for i in items}, {False})
+
+    def test_a_damaged_snapshot_is_noted_and_only_a_new_basis_is_built(self):              # 決議 F3
+        items, health, flags = collect_with([row(self.OLD, day(-200), "Known")], None, problem="KEV 勒索旗標快照無法解析")
+        self.assertEqual(items, [])
+        self.assertIn("KEV 勒索旗標快照無法解析", health.to_dict()["degraded"])
+        self.assertEqual(flags.snapshot.flags[self.OLD], "Known")
+
+    def test_a_failed_catalog_leaves_no_new_snapshot(self):                                  # AC-V02
+        fail = fetcher({OFFICIAL: http_fetch.FetchError("network", "x"), MIRROR: http_fetch.FetchError("network", "y")})
+        _, health, flags = collect_with([], snapshot({}), fetch=fail)
+        self.assertEqual((health.status, flags.snapshot), ("error", None))
+
+    def test_a_failed_round_carries_known_flips_from_the_previous_round_or_the_archive(self):   # §6.5.1「自偵測起補回」
+        at, old = (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=70)).isoformat()
+        prev = snapshot({self.OLD: "Known", "CVE-2025-0101": "Known", "CVE-2025-0102": "Known", "CVE-2025-0103": "Known"},
+                        {self.OLD: at, "CVE-2025-0101": at, "CVE-2025-0102": old, "CVE-2025-0103": at})
+        last = {make_id("kev", self.OLD): {"id": make_id("kev", self.OLD), "cve": self.OLD, "tags": ["kev", "vuln", "taiwan"],
+                                            "sourceTags": ["kev", "vuln"], "priority": "P0"}}
+        archived = {make_id("kev", c): {"id": make_id("kev", c), "cve": c, "tags": ["kev"], "firstSeen": "x", "lastSeen": "y"}
+                    for c in ("CVE-2025-0101", "CVE-2025-0102")}                # 0102 有原項目但翻轉紀錄已過期
+        got = kev.KevFlagRound(prev, None, archived).carried(last, NOW)
+        self.assertEqual([i["cve"] for i in got], [self.OLD, "CVE-2025-0101"], "過期的與找不到原項目的不帶")
+        self.assertNotIn("taiwan", got[0]["tags"])
+        self.assertNotIn("firstSeen", got[1])
+        self.assertEqual(kev.KevFlagRound(None, None, archived).carried(last, NOW), [])
+
+    def test_without_a_flag_round_nothing_changes(self):
+        run, items = run_collect(fetcher({OFFICIAL: GOOD}))
+        self.assertTrue(all("kevRansomFlip" not in i for i in items))

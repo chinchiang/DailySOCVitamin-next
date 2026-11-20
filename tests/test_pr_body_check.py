@@ -23,6 +23,7 @@ JUDGMENT_FILES = [
     "collector/assessment.py", "collector/confirmations.py", "collector/judgment.py", "collector/claims.py",
     "collector/judge_chain.py", "collector/transition.py", "collector/events.py",   # M2 第 05 張 T2、第 07 張
     "collector/watchlist.json", "collector/watchlist.py",                           # M2 第 09 張(決議 M2-Q5)
+    "collector/kev_flags.py",                                                       # M2 第 11 張(決議 F2)
     "tests/golden/rules-table.json",
 ]
 NEIGHBOURS = ["collector/replay.py", "collector/rule_discipline.py", "collector/rules_table.py.bak", "docs/data/latest.json",

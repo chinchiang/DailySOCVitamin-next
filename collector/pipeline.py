@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import history, http_fetch, rejudge, transition, write_gate
+from collector import history, http_fetch, kev_flags, rejudge, transition, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -198,6 +198,7 @@ LATEST = "docs/data/latest.json"
 HISTORY = "docs/data/history.json"
 RUN_STATUS = "docs/data/run-status.json"
 FRESHNESS = "state/source-freshness.json"                 # M1 暫存的 S-10 新鮮度(lastKept、firstSeen);M2 起遷入歷史檔
+KEV_FLAGS = "state/kev-ransom-flags.json"                 # KEV 勒索旗標快照(私有,§6.5.1;M2 第 11 張)
 DIAGNOSTICS = "state/confirmation-diagnostics.json"       # 確認清單診斷(私有,§7.1 第 22 步)
 CONFIRMATIONS = "confirmations/confirmed_incidents.json"
 LEDGER_MANUAL = "state/source-ledger-manual.json"
@@ -303,7 +304,12 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     warnings += stored.warnings
     archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
-    items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now)))   # 第 6 步
+    kev_round = cisa_kev.KevFlagRound(*kev_flags.read(root / KEV_FLAGS), archived)    # §6.5.1:快照讀回(損毀當首次)
+    items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now, flags=kev_round)))   # 第 6 步
+    if kev_round.snapshot is None:                   # KEV 取得失敗:快照不動,已知翻轉自上一輪帶回,損毀警示改記整輪
+        items += kev_round.carried(previous.by_id, now)
+        if kev_round.problem:
+            warnings.append(f"cisa_kev: {kev_round.problem}")
     for src in twcert.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, fetch, now))
     live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, fetch, now))
@@ -355,6 +361,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     report = write(root / LATEST, latest)                                 # 第 19 步
     _write_history(hist, root=root, write=write, remove_state=remove_state,   # 第 21 步
                    legacy_freshness=legacy_freshness)
+    if kev_round.snapshot is not None:                                    # KEV 取得失敗時快照不動(AC-V02)
+        write(root / KEV_FLAGS, kev_round.snapshot.to_json())
     dropped = screened.dropped + archive_dropped + report.dropped
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
