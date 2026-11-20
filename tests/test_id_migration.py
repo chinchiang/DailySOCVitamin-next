@@ -20,6 +20,10 @@ OLD = make_id("rlive", "threeam", KEY)          # 舊規則:集團名照原樣
 NEW = make_id("rlive", "3am", KEY)              # 現行規則:threeam → 3am
 
 
+A = {"name": "Ransomware.live", "url": "https://www.ransomware.live/a"}
+B = {"name": "RansomLook", "url": "https://www.ransomlook.io/b"}
+
+
 def leak(iid=OLD, **kw):
     return {"id": iid, "title": f"{VICTIM} — 遭 threeam 勒索集團公布於 leak site", "tags": ["darkweb", "ransom", "leak"],
             "victimName": VICTIM, "group": "threeam", "sourceKey": "ransomware_live", **kw}
@@ -43,13 +47,15 @@ class MigrateRecordsTest(unittest.TestCase):
         id_migration.migrate_records([original])
         self.assertEqual(original["id"], OLD)
 
+    def test_old_and_new_records_of_the_same_claim_become_one(self):              # 審查 Spec 1;INV-26
+        old = leak(firstSeen="2026-10-01T08:00:00+08:00", corroboration=2, sources=[A])
+        new = leak(NEW, group="3am", firstSeen="2026-10-02T08:00:00+08:00", corroboration=1, sources=[B])
+        records, _ = id_migration.migrate_records([new, old])
+        self.assertEqual([(r["id"], r["corroboration"], r["sources"]) for r in records], [(NEW, 2, [A, B])])
+
 
 def stored(months):
     return archive.Loaded(months, set(), [])
-
-
-A = {"name": "Ransomware.live", "url": "https://www.ransomware.live/a"}
-B = {"name": "RansomLook", "url": "https://www.ransomlook.io/b"}
 
 
 class MigrateArchiveTest(unittest.TestCase):
@@ -150,6 +156,38 @@ class PersistedAliasesTest(unittest.TestCase):
 
     def test_nothing_referenced_means_an_empty_table(self):
         self.assertEqual(id_migration.persisted_aliases({OLD: NEW}, confirmation_set()), {})
+
+
+class MigrateTest(unittest.TestCase):
+    """整輪的入口 `migrate`:最終別名表確定後,`mergedIds` 與歷史事件都沿它遷移(審查 Spec 2、3)。"""
+
+    def test_merged_ids_in_the_previous_round_and_the_archive_follow_the_aliases(self):
+        card = {"id": "news-1", "title": "x", "tags": [], "mergedIds": [OLD, "other"]}   # 去重時併入了舊 id 的宣稱
+        got = id_migration.migrate([dict(card)], stored({"2026-09": {"news-1": dict(card)}, "2026-10": {OLD: leak()}}),
+                                   {}, {})
+        self.assertEqual(got.items[0]["mergedIds"], [NEW, "other"])
+        self.assertEqual(got.stored.months["2026-09"]["news-1"]["mergedIds"], [NEW, "other"])
+        self.assertEqual(got.changed_months, {"2026-09", "2026-10"})
+
+    def test_a_rule_reverted_to_an_earlier_one_leaves_no_alias_cycle(self):
+        # 上一次遷移是 NEW → OLD(記在歷史的 idAliases),這次規則改回來:OLD → NEW
+        got = id_migration.migrate([], stored({"2026-10": {OLD: leak()}}), {OLD: event("2026-10-02")}, {NEW: OLD})
+        self.assertEqual(got.aliases, {OLD: NEW})
+        self.assertEqual(list(got.events), [NEW])
+
+    def test_a_self_referencing_alias_read_back_from_history_is_dropped(self):    # 不把 {x: x} 寫回去
+        got = id_migration.migrate([], stored({}), {}, {"x": "x", OLD: NEW})
+        self.assertEqual(got.aliases, {OLD: NEW})
+
+    def test_existing_alias_chains_are_kept(self):
+        got = id_migration.migrate([], stored({"2026-10": {OLD: leak()}}), {}, {"oldest": OLD})
+        self.assertEqual(got.aliases, {"oldest": OLD, OLD: NEW})
+
+    def test_state_already_on_current_ids_is_unchanged(self):                      # 冪等
+        months = {"2026-10": {NEW: leak(NEW, group="3am", mergedIds=["x"])}}
+        got = id_migration.migrate([leak(NEW, group="3am")], stored(months), {NEW: event("2026-10-02")}, {OLD: NEW})
+        self.assertEqual((got.stored.months, got.changed_months, list(got.events), got.aliases),
+                         (months, set(), [NEW], {OLD: NEW}))
 
 
 if __name__ == "__main__":

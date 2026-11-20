@@ -4,17 +4,71 @@ leak-site 宣稱的 id 由 `claims.claim_id_of` 依現行正規化規則產生�
 在讀回後遷到現行 id,別名表(舊 id → 新 id)記下對應,讓以舊 id 登錄的確認仍然命中(INV-32)。
 本模組不定規則,也不碰檔案:規則在 `claims`,讀寫在主流程。
 """
+from dataclasses import dataclass
+
 from collector import archive, claims, confirmations
 
 
+@dataclass(frozen=True)
+class Migrated:
+    """`migrate()` 的結果:遷移後的上一輪項目、封存(`archive.Loaded`)、改到的月份、歷史事件與整輪別名表。"""
+    items: list
+    stored: object
+    changed_months: set
+    events: dict
+    aliases: dict
+
+
+def migrate(previous_items, stored, events, known_aliases):
+    """整輪的遷移(主流程第 3～5 步讀回之後呼叫)。`known_aliases` 是歷史的 `idAliases`。
+
+    先遷上一輪與封存的 id,得出最終別名表後,再以它遷移 `mergedIds` 與歷史事件鍵:去重併入的舊 id
+    也要對得上新 id,`events.update` 才剔除得到被併入卡的事件(審查 Spec 3)。"""
+    items, found = migrate_records(previous_items)
+    stored, changed, archive_found = migrate_archive(stored)
+    aliases = combine_aliases(known_aliases, {**found, **archive_found})
+    items = [_remap_merged(rec, aliases) for rec in items]
+    months = {}
+    for month, recs in stored.months.items():
+        months[month] = {iid: _remap_merged(rec, aliases) for iid, rec in recs.items()}
+        if any(months[month][iid] is not rec for iid, rec in recs.items()):
+            changed.add(month)
+    stored = archive.Loaded(months, stored.unreadable, stored.warnings)
+    return Migrated(items, stored, changed, migrate_events(events, aliases), aliases)
+
+
+def combine_aliases(known, found):
+    """既有別名表加上本輪遷移出的別名。本輪的現行 id 不再是「舊 id」:規則改回先前的寫法時,舊表裡以它為鍵的條目
+    會與本輪的方向相反而成環,要拿掉(審查 Spec 2);自己指向自己的條目也拿掉。"""
+    current = set(found.values())
+    out = {old: new for old, new in known.items() if old not in current}
+    out.update(found)
+    return {old: new for old, new in out.items() if old != new}
+
+
+def _remap_merged(rec, aliases):
+    merged = rec.get("mergedIds")
+    if not merged:
+        return rec
+    remapped = list(dict.fromkeys(confirmations.resolve_alias(i, aliases) for i in merged))
+    return rec if remapped == merged else {**rec, "mergedIds": remapped}
+
+
 def migrate_records(records):
-    """紀錄串列 → `(新串列, {舊 id: 新 id})`。leak-site 宣稱的 id 不等於現行規則的 id 時改成現行 id;原物件不改。"""
-    out, aliases = [], {}
+    """紀錄串列 → `(新串列, {舊 id: 新 id})`。leak-site 宣稱的 id 不等於現行規則的 id 時改成現行 id;原物件不改。
+    遷移後同 id 的兩筆(同一宣稱新舊兩筆都在)以 `archive.combine` 合成一筆,放在先出現的位置(INV-26)。"""
+    out, aliases, at = [], {}, {}
     for rec in records:
         new = claims.claim_id_of(rec)
         if new and rec.get("id") and new != rec["id"]:
             aliases[rec["id"]] = new
             rec = {**rec, "id": new}
+        iid = rec.get("id")
+        if iid and iid in at:
+            out[at[iid]] = archive.combine(out[at[iid]], rec)
+            continue
+        if iid:
+            at[iid] = len(out)
         out.append(rec)
     return out, aliases
 

@@ -595,7 +595,7 @@ class ClaimIdMigrationRoundTest(unittest.TestCase):
         other = dict(november["items"][self.old], victimName="[受害者 已遮蔽#0f0f0f]", title="另一筆宣稱",
                      date="2026-10-20T01:00:00+00:00")
         other_old = make_id("rlive", "threeam", claims.victim_key(other["victimName"]))
-        other_new = claims.claim_id("threeam", other["victimName"])
+        other_new = make_id("rlive", "3am", claims.victim_key(other["victimName"]))     # 現行規則:threeam → 3am(手寫)
         # 放在沒有本輪項目的月份:本輪 feed 沒有、確認也沒引用,只有遷移會讓這個月份寫出
         (self.repo.root / "docs/data/archive/2026-10.json").write_text(
             json.dumps({"items": {other_old: {**other, "id": other_old}}}, ensure_ascii=False), encoding="utf-8")
@@ -607,6 +607,8 @@ class ClaimIdMigrationRoundTest(unittest.TestCase):
     def test_without_a_confirmation_on_an_old_id_no_alias_table_is_written(self):        # §5.7 可選
         (self.repo.root / CONFIRMATIONS).write_text(json.dumps({"schemaVersion": 1, "confirmations": []}), encoding="utf-8")
         self.later()
+        archive_ids = set(self.repo.read("docs/data/archive/2026-11.json")["items"])
+        self.assertEqual((self.new in archive_ids, self.old in archive_ids), (True, False), "前提:這一輪確實遷移了")
         self.assertNotIn("idAliases", self.repo.read("docs/data/history.json"))
 
     def test_migration_is_idempotent(self):                                       # 票第 3 項

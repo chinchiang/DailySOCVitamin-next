@@ -243,15 +243,14 @@ def _run_entry(latest, summary):
             "ok": summary["sourcesOk"], "total": summary["sourcesTotal"]}
 
 
-def _migrate_previous(previous):
-    """上一輪項目的宣稱 id 遷到現行 id(M2 第 13 張)→ `(新 Previous, {舊 id: 新 id})`。"""
-    items, aliases = id_migration.migrate_records(previous.items)
-    if not aliases:
-        return previous, {}
+def _previous_of(previous, items):
+    """遷移後的上一輪項目換回 `Previous`(M2 第 13 張);沒有改動時原物件照用。"""
+    if items == previous.items:
+        return previous
     by_id = {}
     for it in items:
         by_id.setdefault(it["id"], it)
-    return Previous(items, by_id, previous.generated_at), aliases
+    return Previous(items, by_id, previous.generated_at)
 
 
 def _with_aliases(hist, aliases):
@@ -321,10 +320,12 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     warnings += stored.warnings
     # 第 4 步(M2 第 13 張;§6.1、INV-26):上一輪、封存、歷史裡以舊規則產生的宣稱 id 遷到現行 id。要在封存的最後判定、
     # 升降級與 isNew 之前,否則規則一改,整批宣稱被判 NEW、同一宣稱在封存裡新舊兩筆
-    previous, id_aliases = _migrate_previous(previous)
-    stored, migrated_months, archive_aliases = id_migration.migrate_archive(stored)
-    id_aliases = {**hist.get(history.ID_ALIASES, {}), **id_aliases, **archive_aliases}
-    hist = {**hist, "events": id_migration.migrate_events(hist["events"], id_aliases)}
+    # (§7.1 的字面把封存與歷史的遷移寫在第 17、18 步;提前到這裡是 §6.1 所需,決議見 .scratch/m2-13/decisions.md)
+    # 已知限制:讀不了的月份不遷移(同舊系統),修復後下一輪才遷
+    migrated = id_migration.migrate(previous.items, stored, hist["events"], hist.get(history.ID_ALIASES, {}))
+    previous, stored, migrated_months = _previous_of(previous, migrated.items), migrated.stored, migrated.changed_months
+    id_aliases = migrated.aliases
+    hist = {**hist, "events": migrated.events}
     archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
     kev_round = cisa_kev.KevFlagRound(*kev_flags.read(root / KEV_FLAGS), archived)    # §6.5.1:快照讀回(損毀當首次)
