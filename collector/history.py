@@ -1,7 +1,7 @@
 """歷史檔 `docs/data/history.json`(SPEC §5.1、§5.7、S-10、INV-22、INV-29;只用標準函式庫)。
 
 本模組只做讀回與不碰檔案的計算;寫出在主流程,一律經 `write_gate`。
-頂層:`{schemaVersion, runs, events, sourceLastKept, sourceFirstSeen}`(決議 H5);`events` 由 `collector/events.py` 更新(M2 第 07 張)。
+頂層:`{schemaVersion, runs, events, sourceLastKept, sourceFirstSeen}`(決議 H5),可選 `idAliases`(M2 第 13 張);`events` 由 `collector/events.py` 更新(M2 第 07 張)。
 """
 import json
 from datetime import date
@@ -10,6 +10,7 @@ SCHEMA_VERSION = 1
 RUNS_KEEP = 180      # §5.1、附錄 B:輪次摘要保留筆數(筆數不是門檻或天數,不進 PARAMS)
 RUNS_SUMMARY = 12    # 附錄 B:`latest.json` 的 `runsSummary` 筆數
 FRESHNESS_KEYS = ("sourceLastKept", "sourceFirstSeen")   # S-10 的計算依據(M1 暫存於 state/source-freshness.json)
+ID_ALIASES = "idAliases"     # §5.7 可選:確認/撤回列引用的舊 id → 現行 id(M2 第 13 張)
 
 
 class HistoryCorrupt(Exception):
@@ -55,6 +56,15 @@ def read_history(path):
         out[key] = _times(raw)
         if len(out[key]) < len(raw):
             warnings.append(f"history.json 的 {key} 有 {len(raw) - len(out[key])} 筆不是時間字串,已略過")
+    if ID_ALIASES in data:                          # 可選(§5.7;M2 第 13 張):沒有就不加這個鍵
+        raw = data[ID_ALIASES]
+        if not isinstance(raw, dict):
+            warnings.append(f"history.json 的 {ID_ALIASES} 不是物件,本輪當成沒有別名")
+            out.pop(ID_ALIASES)
+        else:
+            out[ID_ALIASES] = {k: v for k, v in raw.items() if isinstance(v, str)}
+            if len(out[ID_ALIASES]) < len(raw):
+                warnings.append(f"history.json 的 {ID_ALIASES} 有 {len(raw) - len(out[ID_ALIASES])} 筆不是「舊 id → 新 id」字串,已略過")
     return out, warnings
 
 

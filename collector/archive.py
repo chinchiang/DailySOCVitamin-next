@@ -125,6 +125,34 @@ def _merged(old, it, stamp):
     return out
 
 
+def _first_seen_key(rec):
+    try:
+        return datetime.fromisoformat(rec.get("firstSeen")).timestamp()
+    except (TypeError, ValueError):
+        return float("inf")                              # 沒有首見時間的排在後面
+
+
+def combine(a, b):
+    """同一宣稱的兩筆封存紀錄合併成一筆(宣稱 id 遷移;M2 第 13 張決議 Q2)。規則比照 `_merged`:
+    `corroboration` 取最大、`sources` 合併、`firstSeen` 取早、`lastSeen` 取晚、`date` 取早、`mergedIds` 取聯集;
+    其餘欄位以首見較早的那筆為準(判定欄位之後由 §7.2 封存重判依合併後的佐證重算)。"""
+    first, second = sorted((a, b), key=_first_seen_key)
+    out = {**first, "corroboration": max(first.get("corroboration") or 1, second.get("corroboration") or 1),
+           "sources": _merge_sources(first.get("sources"), second.get("sources"))}
+    for key, pick in (("firstSeen", min), ("lastSeen", max)):
+        mine, theirs = first.get(key), second.get(key)
+        if isinstance(mine, str) and isinstance(theirs, str):
+            out[key] = _seen(mine, theirs, pick)        # 解析不了時取另一筆的值
+        elif isinstance(theirs, str):
+            out[key] = theirs
+    if isinstance(first.get("date"), str) and isinstance(second.get("date"), str):
+        out["date"] = _earlier_date(first["date"], second["date"])
+    merged_ids = [*(first.get("mergedIds") or []), *(second.get("mergedIds") or [])]
+    if merged_ids:
+        out["mergedIds"] = list(dict.fromkeys(merged_ids))
+    return out
+
+
 def _home_months(months):
     """`{月份: {id: 紀錄}}` → `{id: 月份}`。同 id 在多個月份時取最早月份(INV-27):`merge()` 把已封存的 id
     併進這個月份,所以這裡的紀錄也是最後判定。`merge()` 與 `last_judgements()` 共用這條規則。"""

@@ -535,6 +535,94 @@ class AcrossRoundsTest(unittest.TestCase):
         self.assertEqual(self.repo.read("docs/data/run-status.json")["warnings"], result.run_status["warnings"])
 
 
+class ClaimIdMigrationRoundTest(unittest.TestCase):
+    """M2 第 13 張(INV-26、INV-32、§5.7、§6.1):上一輪、封存、歷史裡以舊規則產生的宣稱 id 遷到現行 id。
+    第一輪以現行規則寫出,再把狀態檔裡的 id 改寫成舊規則的 id(集團名沒有正規化:threeam),模擬「正規化規則改了」。"""
+
+    VICTIM = "Inventec"                                                        # 監控名單公司:才有歷史事件
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.table = world(**{rlive.RECENT_API_URL: json.dumps(
+            [{"victim": self.VICTIM, "group": "threeam", "discovered": "2026-11-09 08:00:00"}]).encode()})
+        self.repo.run(self.table, now=NOW)
+        self.new = next(i["id"] for i in self.repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "ransomware_live")
+        self.old = make_id("rlive", "threeam", claims.victim_key(self.VICTIM))
+        assert self.old != self.new, "測試前提:舊規則與現行規則的 id 不同"
+        for rel in ("docs/data/latest.json", "docs/data/history.json", "docs/data/archive/2026-11.json"):
+            path = self.repo.root / rel
+            text = path.read_text(encoding="utf-8")
+            assert self.new in text, f"測試前提:{rel} 有這筆宣稱"
+            path.write_text(text.replace(self.new, self.old), encoding="utf-8")
+        confirmation = {"match": {"id": self.old}, "status": "confirmed", "evidence_type": "VICTIM_STATEMENT",
+                        "evidence_urls": ["https://example.com/statement"], "confirmed_at": "2026-11-09T12:00:00+08:00",
+                        "confirmed_by": "CSIRT-A1"}
+        (self.repo.root / CONFIRMATIONS).write_text(json.dumps({"schemaVersion": 1, "confirmations": [confirmation]}),
+                                                     encoding="utf-8")
+
+    def later(self, hours=12):
+        self.repo.writes.clear()
+        return self.repo.run(self.table, now=NOW + timedelta(hours=hours))
+
+    def test_a_confirmation_registered_with_the_old_id_still_hits(self):          # 票第 1 項、INV-32
+        self.later()
+        card = {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}[self.new]
+        self.assertTrue(card["independentConfirmation"])
+
+    def test_archive_history_and_previous_move_to_the_new_id_and_the_claim_is_not_new(self):   # 票第 2 項、INV-26
+        self.later()
+        archive_ids = list(self.repo.read("docs/data/archive/2026-11.json")["items"])
+        hist = self.repo.read("docs/data/history.json")
+        card = {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}[self.new]
+        self.assertEqual((archive_ids.count(self.new), self.old in archive_ids), (1, False))
+        self.assertEqual((self.new in hist["events"], self.old in hist["events"]), (True, False))
+        self.assertFalse(card["isNew"], "遷移前的 id 不得讓宣稱被判 NEW(§6.1)")
+
+    def test_the_referenced_old_id_is_written_through_the_write_gate_as_an_alias(self):   # 票第 4 項、§5.7
+        self.later()
+        self.assertIn("docs/data/history.json", self.repo.writes)
+        self.assertEqual(self.repo.read("docs/data/history.json")["idAliases"], {self.old: self.new})
+
+    def test_the_previous_round_alone_is_migrated_when_the_archive_lacks_the_claim(self):   # §6.1:上一輪也要遷移
+        (self.repo.root / "docs/data/archive/2026-11.json").unlink()
+        self.later()
+        card = {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}[self.new]
+        self.assertFalse(card["isNew"])
+
+    def test_an_archived_claim_absent_this_round_is_rewritten_and_unreferenced_aliases_are_not_kept(self):
+        november = json.loads((self.repo.root / "docs/data/archive/2026-11.json").read_text(encoding="utf-8"))
+        other = dict(november["items"][self.old], victimName="[受害者 已遮蔽#0f0f0f]", title="另一筆宣稱",
+                     date="2026-10-20T01:00:00+00:00")
+        other_old = make_id("rlive", "threeam", claims.victim_key(other["victimName"]))
+        other_new = make_id("rlive", "3am", claims.victim_key(other["victimName"]))     # 現行規則:threeam → 3am(手寫)
+        # 放在沒有本輪項目的月份:本輪 feed 沒有、確認也沒引用,只有遷移會讓這個月份寫出
+        (self.repo.root / "docs/data/archive/2026-10.json").write_text(
+            json.dumps({"items": {other_old: {**other, "id": other_old}}}, ensure_ascii=False), encoding="utf-8")
+        self.later()
+        archive_ids = set(self.repo.read("docs/data/archive/2026-10.json")["items"])
+        self.assertEqual((other_new in archive_ids, other_old in archive_ids), (True, False))
+        self.assertEqual(self.repo.read("docs/data/history.json")["idAliases"], {self.old: self.new})
+
+    def test_without_a_confirmation_on_an_old_id_no_alias_table_is_written(self):        # §5.7 可選
+        (self.repo.root / CONFIRMATIONS).write_text(json.dumps({"schemaVersion": 1, "confirmations": []}), encoding="utf-8")
+        self.later()
+        archive_ids = set(self.repo.read("docs/data/archive/2026-11.json")["items"])
+        self.assertEqual((self.new in archive_ids, self.old in archive_ids), (True, False), "前提:這一輪確實遷移了")
+        self.assertNotIn("idAliases", self.repo.read("docs/data/history.json"))
+
+    def test_migration_is_idempotent(self):                                       # 票第 3 項
+        self.later()
+        first = (list(self.repo.read("docs/data/archive/2026-11.json")["items"]),
+                 sorted(self.repo.read("docs/data/history.json")["events"]),
+                 self.repo.read("docs/data/history.json")["idAliases"])
+        self.later(hours=24)
+        again = (list(self.repo.read("docs/data/archive/2026-11.json")["items"]),
+                 sorted(self.repo.read("docs/data/history.json")["events"]),
+                 self.repo.read("docs/data/history.json")["idAliases"])
+        self.assertEqual(again, first)
+
+
 # ── 暗網遮蔽接進主流程(票 21;§10.3、決議 N-7、INV-44)────────────────────────
 
 POSTED = "2026-11-09 08:00:00"
@@ -1383,7 +1471,8 @@ class RejudgeRoundTest(unittest.TestCase):
 
     def test_an_archived_darkweb_record_keeps_its_victims_through_a_round(self):   # §7.2 暗網例外、決議 N-7
         masked = "[受害者 已遮蔽#abc123]"
-        rec = {"id": "leak-1", "title": f"{masked} — claimed by qilin", "summary": "", "assets": "",
+        iid = claims.claim_id("qilin", masked)                          # 現行規則的宣稱 id(M2 第 13 張起舊 id 會被遷移)
+        rec = {"id": iid, "title": f"{masked} — claimed by qilin", "summary": "", "assets": "",
                "url": "https://www.ransomware.live", "tags": ["darkweb", "ransom", "leak"], "sourceTags": ["darkweb", "ransom", "leak"],
                "sourceKey": "ransomware_live", "victimName": masked, "group": "qilin", "date": "2026-10-20T01:00:00+00:00",
                "corroboration": 1, "sources": [], "firstSeen": "2026-10-20T09:00:00+08:00", "lastSeen": "2026-10-20T09:00:00+08:00",
@@ -1394,10 +1483,10 @@ class RejudgeRoundTest(unittest.TestCase):
                                                                      self.repo.root / pipeline.LEDGER_AUTO))
         self.assertEqual(judgment.attribute_companies(rec, ctx), [], "前提:遮罩後的名稱比對不到名單")
         self.repo.run()
-        out = self.archived("2026-10")["leak-1"]
+        out = self.archived("2026-10")[iid]
         self.assertEqual(([c["id"] for c in out["matchedCompanies"]], out["sectors"]), (["inventec"], ["big5"]))
         self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"), "其餘判定照常重算")
-        self.assertEqual(self.repo.read("docs/data/history.json")["events"]["leak-1"]["kinds"], ["unverified"])
+        self.assertEqual(self.repo.read("docs/data/history.json")["events"][iid]["kinds"], ["unverified"])
 
 
 if __name__ == "__main__":
