@@ -2,6 +2,19 @@
 
 沿用現行系統的雜湊(SHA-1 取前 16 個十六進位字元),使重製後的 id 與舊封存一致,
 回放比對(§13.11)才不會把「id 不同」當成差異。這裡的雜湊只用來產生穩定識別碼,不涉及安全性。
+
+**以項目 id 比對的模組**(改動 id 的產生方式、或新增合併規則時逐一檢查;去重被併入的 id 記在 `mergedIds`):
+- `pipeline`:上一輪索引 `Previous.by_id`、無日期項目回填(`prepare_items`)。
+- `confirmations.ConfirmationBook._applies`:`match.id`、舊 id 別名表、`mergedIds`。
+- `transition`:升降級的比較基準與 `isNew`(自己的 id 優先,再查 `mergedIds`)。
+- `events.update`:歷史事件以 id 為鍵;移除 `mergedIds` 的事件。
+- `archive.merge`、`archive.last_judgements`:同 id 留在原月份;`mergedIds` 取聯集。
+- `rejudge.archive`、`rejudge.carried`:本輪 id 不重判;延續以 id 去重。
+- `claims.claim_id`:leak-site 宣稱的 id 不分聚合器(`make_id("rlive", 集團, 受害者)`),兩個聚合器才對得上。
+- `darkweb_cross.cross`:同一輪以 id 把兩個聚合器的同一宣稱合成一張;`prior_corroboration`:隔輪以 id 與 `mergedIds` 延續佐證。
+- `cisa_kev.KevFlagRound`:翻轉補進以 `make_id("kev", cve)` 找上一輪與封存的原項目。
+- `dedupe`:產生 `mergedIds`。
+- `judge_chain.judge_batch`、`replay`:判定結果以 id 為鍵,回放輸入與差異以 id 對齊。
 """
 import hashlib
 

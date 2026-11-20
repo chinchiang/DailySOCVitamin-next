@@ -25,7 +25,9 @@ TEST_USES_HELPER = (
 )
 
 
-class MutrunImportPathTest(unittest.TestCase):
+class TempRepoCase(unittest.TestCase):
+    """暫存 git 庫與執行 mutrun 的共用設定(本類別沒有測試)。"""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self.tmp.name) / "repo"
@@ -50,11 +52,13 @@ class MutrunImportPathTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", str(MUTRUN), "tests/helper.py", "tests.test_uses_helper", "spec.json"],
                               cwd=self.repo, env=env, capture_output=True, text=True)
 
+
+class MutrunImportPathTest(TempRepoCase):
     def test_bare_import_of_a_sibling_test_module_passes_the_baseline(self):
         self.write_test()
         r = self.mutrun()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("殺死 1 存活 0 找不到 0", r.stdout)
+        self.assertIn("殺死 1 存活 0", r.stdout)
         self.assertEqual((self.repo / "tests" / "helper.py").read_text(encoding="utf-8"), "def f():\n    return 2\n",
                          "跑完要還原被變異檔")
 
@@ -66,7 +70,28 @@ class MutrunImportPathTest(unittest.TestCase):
         self.write_test("from extra_mod import G\n", "    def test_g(self):\n        self.assertEqual(G, 5)\n")
         r = self.mutrun(pythonpath=str(extra))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("殺死 1 存活 0 找不到 0", r.stdout)
+        self.assertIn("殺死 1 存活 0", r.stdout)
+
+
+
+class MutrunAnchorPreflightTest(TempRepoCase):
+    """跑基線前預檢:每個原字串在被變異檔裡必須剛好出現一次(回顧改善 R1)。"""
+
+    HELPER = "def f():\n    return 2\n\n\ndef g():\n    return 2\n"
+
+    def test_an_anchor_missing_or_repeated_stops_the_batch_before_the_baseline(self):
+        (self.repo / "tests" / "helper.py").write_text(self.HELPER, encoding="utf-8")       # "return 2" 出現兩次
+        self.write_test(extra_test="    def test_baseline_fails(self):\n        self.fail('基線會失敗')\n")
+        spec = [["twice", "return 2", "return 3"], ["absent", "return 9", "return 3"], ["ok", "def g", "def h"]]
+        (self.repo / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
+        r = self.mutrun()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        out = r.stdout + r.stderr
+        self.assertNotIn("基線未通過", out, "預檢在基線之前")
+        self.assertIn("錨點須剛好出現一次 twice:出現 2 次", out)
+        self.assertIn("錨點須剛好出現一次 absent:出現 0 次", out)
+        self.assertNotIn("ok:", out)
+        self.assertEqual((self.repo / "tests" / "helper.py").read_text(encoding="utf-8"), self.HELPER, "不動被變異檔")
 
 
 if __name__ == "__main__":

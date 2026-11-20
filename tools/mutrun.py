@@ -5,15 +5,16 @@
     python3 -B tools/mutrun.py <被變異檔> <測試模組,逗號分隔> <規格.json>
     例: python3 -B tools/mutrun.py collector/confirmations.py tests.test_rules_golden,tests.test_confirmations spec.json
 
-規格是 `[名稱, 原字串, 新字串]` 的清單;每個變異只取代原字串的第一處。
-流程: 先確認基線通過 → 逐一變異並跑指定測試模組 → 最後還原檔案並印出結果。
-    殺死 N 存活 N 找不到 N
+規格是 `[名稱, 原字串, 新字串]` 的清單;每個原字串必須在被變異檔裡剛好出現一次。
+流程: 預檢原字串 → 確認基線通過 → 逐一變異並跑指定測試模組 → 最後還原檔案並印出結果。
+    殺死 N 存活 N
     存活: <名稱>        ← 每個存活的變異各一行
 
 怎麼解讀:
   - 存活 = 測試抓不到。先分類:真缺口就補測試;等價變異(例如被前面規則先收走的多餘子條件)就刪多餘程式或重構,
     然後**整批**重跑。
-  - 「找不到」不算殺死:原字串在檔案裡不存在(多半是重構後寫法變了),必須改寫規格並重跑那一批。
+  - 結束碼 2、印出「錨點須剛好出現一次 <名稱>:出現 N 次」:預檢沒過,整批沒跑、檔案沒動。0 次多半是重構後寫法變了;
+    多次就把原字串加長到唯一。改寫規格後重跑。
   - 只跑新測試模組時存活的變異,先加上既有的測試模組重跑,確認是被既有測試覆蓋的,再判定是否為缺口。
 
 使用坑(都踩過):
@@ -72,16 +73,19 @@ def run():
                           env=TEST_ENV).returncode
 
 
+spec = json.load(open(specf, encoding="utf-8"))
+# 預檢:每個原字串必須剛好出現一次。0 次是寫法變了,多次會默默變異到第一處(測錯地方);不符就整批不跑、不動檔案
+bad = [(name, orig.count(old)) for name, old, _ in spec if orig.count(old) != 1]
+if bad:
+    for name, n in bad:
+        print(f"錨點須剛好出現一次 {name}:出現 {n} 次")
+    print(f"{len(bad)} 個變異的原字串不是剛好出現一次,整批未執行;改寫規格(加長原字串使其唯一)後重跑")
+    sys.exit(2)
 open(target, "w", encoding="utf-8").write(orig)
 assert run() == 0, "基線未通過"
-spec = json.load(open(specf, encoding="utf-8"))
-killed = surv = missing = 0
+killed = surv = 0
 survivors = []
 for name, old, new in spec:
-    if orig.count(old) == 0:
-        missing += 1
-        print("找不到:", name)
-        continue
     open(target, "w", encoding="utf-8").write(orig.replace(old, new, 1))
     if run() != 0:
         killed += 1
@@ -90,6 +94,6 @@ for name, old, new in spec:
         survivors.append(name)
 open(target, "w", encoding="utf-8").write(orig)
 clean()
-print(f"殺死 {killed} 存活 {surv} 找不到 {missing}")
+print(f"殺死 {killed} 存活 {surv}")
 for name in survivors:
     print("存活:", name)

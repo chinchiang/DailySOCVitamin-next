@@ -313,6 +313,41 @@ class BodyCliTest(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 2)
 
+    def body_cmd(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "collector.rule_discipline", "body", *args], cwd=self.repo,
+                              capture_output=True, text=True, encoding="utf-8")
+
+    def run_file(self, body):
+        path = Path(self._tmp.name) / "body.md"
+        path.write_text(body, encoding="utf-8")
+        return self.body_cmd("--body-file", str(path), "--base-ref", "HEAD~1", "--inputs", str(FIXTURE))
+
+    def test_a_body_file_is_checked_against_the_real_replay(self):              # 回顧改善 R2:本機與 CI 同一條路徑
+        self.commit_rule_change()                                                 # 實際回放差異 1 筆
+        ok = self.run_file(make_body(count="1"))
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertIn("說明內文檢查通過", ok.stdout)
+        wrong = self.run_file(make_body(count="0"))
+        self.assertEqual(wrong.returncode, 1, "寫 0 但實際 1:證明跑的是真實回放")
+        self.assertIn("說明內文宣告的回放差異筆數是 0,工具實際輸出 1", wrong.stdout)
+
+    def test_a_missing_body_file_is_a_usage_error(self):
+        self.commit_rule_change()
+        done = self.body_cmd("--body-file", str(Path(self._tmp.name) / "nope.md"), "--base-ref", "HEAD~1")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("nope.md", done.stderr)
+
+    def test_exactly_one_of_event_and_body_file_is_required(self):
+        path = Path(self._tmp.name) / "body.md"
+        path.write_text("x", encoding="utf-8")
+        self.event.write_text("{}", encoding="utf-8")
+        both = self.body_cmd("--event", str(self.event), "--body-file", str(path), "--base-ref", "HEAD")
+        neither = self.body_cmd("--base-ref", "HEAD")
+        for done in (both, neither):                     # 只看結束碼與旗標名稱:argparse 的英文措辭會隨 Python 版本變
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("--event", done.stderr)
+            self.assertIn("--body-file", done.stderr)
+
     def test_changes_that_landed_on_the_base_meanwhile_are_not_counted_as_this_prs(self):
         git(self.repo, "checkout", "-q", "-b", "pr")
         edit(self.repo, "replay.py", "REPLAY_FIELDS = (", "# 只是註解\\nREPLAY_FIELDS = (")

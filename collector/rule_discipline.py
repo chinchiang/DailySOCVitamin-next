@@ -7,13 +7,13 @@
 用法(在儲存庫根目錄執行):
     python3 -B -m collector.rule_discipline golden --base-ref origin/main [--golden tests/golden/rules-table.json]
     python3 -B -m collector.rule_discipline body --event "$GITHUB_EVENT_PATH" --base-ref origin/main
-結束碼: 0 通過(或不適用); 1 有問題(逐行印在標準輸出); 2 用法錯誤、檔案不存在、事件檔不是拉取請求事件,或基準參照不存在。
+結束碼: 0 通過(或不適用); 1 有問題(逐行印在標準輸出); 2 用法錯誤、檔案不存在(事件檔或說明內文檔)、事件檔不是拉取請求事件,或基準參照不存在。
 基準參照裡沒有黃金檔視為「首次加入」,只檢查新版的版本格式。
 
 說明內文檢查(`body`)只在改動判定層檔案(`JUDGMENT_FILES`)時適用:說明內文要有「變更內容」「還原方式」
 「連帶影響的項目」三節,並附一行 `回放差異筆數:N`(N 等於 `collector.replay` 實際輸出;基準版無法比對時寫
-`回放差異筆數:無法比對`)。說明內文取自事件內容檔,不經過 API、也不經過 shell 表達式,所以不需要任何權限
-且沒有指令注入的風險。
+`回放差異筆數:無法比對`)。說明內文在持續整合取自事件內容檔(`--event`),本機開 PR 前取自說明內文檔
+(`--body-file`),兩者跑同一套真實回放;不經過 API、也不經過 shell 表達式,所以不需要任何權限且沒有指令注入的風險。
 """
 import argparse
 import json
@@ -184,15 +184,33 @@ def _golden_command(args):
     return 0
 
 
-def _body_command(args):
+class BodyUnavailable(Exception):
+    """讀不到說明內文(檔案不存在、事件檔損毀或不是拉取請求事件);訊息說明原因。"""
+
+
+def _read_body(args):
+    """說明內文:`--body-file` 直接讀檔(本機開 PR 前用);`--event` 取 GitHub 事件內容的 pull_request.body(CI 用)。
+    PR 沒寫說明時 GitHub 給 null,回傳 None(由 `body_problems` 判定缺漏)。讀不到時拋 `BodyUnavailable`。"""
+    if args.body_file:
+        try:
+            return Path(args.body_file).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise BodyUnavailable(f"讀不到說明內文檔 {args.body_file}:{exc}") from exc
     try:
         event = json.loads(Path(args.event).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        print(f"讀不到事件檔 {args.event}:{exc}", file=sys.stderr)
-        return 2
+        raise BodyUnavailable(f"讀不到事件檔 {args.event}:{exc}") from exc
     pull_request = event.get("pull_request") if isinstance(event, dict) else None
     if not isinstance(pull_request, dict):
-        print("事件內容沒有 pull_request:這個檢查只用於拉取請求事件(工作流程步驟要加 if 守衛)", file=sys.stderr)
+        raise BodyUnavailable("事件內容沒有 pull_request:這個檢查只用於拉取請求事件(工作流程步驟要加 if 守衛)")
+    return pull_request.get("body")
+
+
+def _body_command(args):
+    try:
+        body = _read_body(args)
+    except BodyUnavailable as exc:
+        print(exc, file=sys.stderr)
         return 2
     if not _ref_exists(args.base_ref):
         print(f"基準參照 {args.base_ref!r} 不存在(持續整合要先 fetch,或檢查名稱)", file=sys.stderr)
@@ -213,7 +231,7 @@ def _body_command(args):
         shown["report"] = replay.format_report(result).splitlines()[0]
         return result
 
-    problems = body_problems(pull_request.get("body"), changed, get_replay)
+    problems = body_problems(body, changed, get_replay)
     if problems:
         print("說明內文檢查失敗:")
         for problem in problems:
@@ -233,7 +251,9 @@ def main(argv=None):
     golden.add_argument("--base-ref", required=True, help="基準 git 參照(例如 origin/main)")
     golden.add_argument("--golden", default=DEFAULT_GOLDEN, help="黃金檔路徑(相對於目前目錄)")
     body = sub.add_parser("body", help="規則變更的拉取請求說明內文(AC-C01、AC-C09)")
-    body.add_argument("--event", required=True, help="GitHub 事件內容檔(工作流程的 $GITHUB_EVENT_PATH)")
+    source = body.add_mutually_exclusive_group(required=True)
+    source.add_argument("--event", help="GitHub 事件內容檔(工作流程的 $GITHUB_EVENT_PATH)")
+    source.add_argument("--body-file", help="說明內文檔(本機開 PR 前檢查;跑的是同一套真實回放)")
     body.add_argument("--base-ref", required=True, help="基準 git 參照(例如 origin/main)")
     body.add_argument("--inputs", help="回放用的固定輸入(預設 tests/fixtures/replay_inputs.json)")
     args = parser.parse_args(argv)
