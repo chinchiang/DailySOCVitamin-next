@@ -1,0 +1,197 @@
+"""舊封存回放(M2 第 17 張;SPEC §13.11 第 1 點、AC-W02;M1 遺留 L1-01)。
+
+舊系統寫在封存裡的判定 → 新系統重判,逐筆歸類差異:§13.11 預期差異 (a)/(b)、屬 M3/M4 來源、需說明。
+"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import legacy_replay  # noqa: E402
+from test_replay import archived_records  # noqa: E402
+
+# §13.11 第 1 點 (a):ThreatFox/OTX 彙總卡
+CHANGES_A = {"action": ["HUNT", "T-04"], "owner": ["SOC L2(Detection Queue)", "SOC → IT 基礎架構"],
+             "sla": ["本週", "24h"], "assessment.action": ["僅記錄", "建議納入日報"]}
+# §13.11 第 1 點 (b):5787050de02e8b8b(Intron Technology Holdings)
+CHANGES_B = {"admiralty": ["D3", "D5"], "confidence": ["credible", "unverified"],
+             "priorityRule": ["R-RESEARCH", "R-UNVERIFIED"], "assessment.verify": ["需人工覆核", "未核實"],
+             "assessment.twLevel": ["高", "無"], "assessment.twNoteZh": ["來源標記受害者位於臺灣", ""],
+             "assessment.twNoteEn": ["Source tags victim located in Taiwan", ""],
+             "assessment.action": ["僅記錄", "需交叉驗證"]}
+INTRON = "5787050de02e8b8b"
+
+
+def entry(item_id, changes):
+    return {"id": item_id, "changes": {k: list(v) for k, v in changes.items()}}
+
+
+class ClassifyTest(unittest.TestCase):
+    def test_threatfox_and_otx_cards_with_exactly_the_listed_changes_are_expected_difference_a(self):
+        for source in ("threatfox", "otx"):
+            with self.subTest(source=source):
+                got = legacy_replay.classify(entry("x", CHANGES_A), {"id": "x", "sourceKey": source})
+                self.assertEqual(got, legacy_replay.EXPECTED_A)
+
+    def test_threatfox_card_with_other_changes_is_not_expected_but_m4_source(self):
+        extra = {**CHANGES_A, "priority": ["P3", "P2"]}
+        wrong_value = {**CHANGES_A, "sla": ["本週", "72h"]}
+        missing = {k: v for k, v in CHANGES_A.items() if k != "owner"}
+        wrong_old = {**CHANGES_A, "action": ["T-01", "T-04"]}
+        for changes in (extra, wrong_value, missing, wrong_old):
+            with self.subTest(changes=sorted(changes)):
+                got = legacy_replay.classify(entry("x", changes), {"id": "x", "sourceKey": "threatfox"})
+                self.assertEqual(got, legacy_replay.M4_SOURCE)
+
+    def test_intron_with_exactly_the_listed_changes_is_expected_difference_b(self):
+        got = legacy_replay.classify(entry(INTRON, CHANGES_B), {"id": INTRON, "sourceKey": "ransomware_live"})
+        self.assertEqual(got, legacy_replay.EXPECTED_B)
+
+    def test_intron_notes_must_be_cleared_and_other_fields_must_match(self):
+        not_cleared = {**CHANGES_B, "assessment.twNoteZh": ["來源標記受害者位於臺灣", "其他說明"]}
+        extra = {**CHANGES_B, "action": ["T-05", "T-03"]}
+        for changes in (not_cleared, extra):
+            with self.subTest(changes=sorted(changes)):
+                got = legacy_replay.classify(entry(INTRON, changes), {"id": INTRON, "sourceKey": "ransomware_live"})
+                self.assertEqual(got, legacy_replay.EXPLAIN)
+
+    def test_same_changes_on_another_core_card_need_explaining(self):
+        got = legacy_replay.classify(entry("y", CHANGES_B), {"id": "y", "sourceKey": "ransomware_live"})
+        self.assertEqual(got, legacy_replay.EXPLAIN)
+
+    def test_cards_from_sources_outside_m1_are_m4_sources(self):
+        # news_csn、news_reuters 是舊系統的「其餘 RSS」,新系統 M1 沒有收(§15.1 M4)
+        for source in ("nvd", "psirt_msrc", "euvd", "cisa_ics", "cert_jpcert", "research_unit42", "ot_securityweek",
+                       "news_csn", "news_reuters", None):
+            with self.subTest(source=source):
+                got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
+                self.assertEqual(got, legacy_replay.M4_SOURCE)
+
+    def test_cards_from_core_sources_need_explaining(self):
+        core = ("cisa_kev", "twcert", "twcert_news", "ransomware_live", "ransomlook", "news_bleeping", "news_therecord",
+                "news_hackernews", "news_securityweek", "news_databreaches")
+        for source in core:
+            with self.subTest(source=source):
+                got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
+                self.assertEqual(got, legacy_replay.EXPLAIN)
+
+
+class LegacySideTest(unittest.TestCase):
+    def test_compared_fields_are_the_judgment_fields_and_assessment_keys_without_transition_status(self):
+        record = {"id": "x", "title": "t", "sourceKey": "cisa_kev", "tags": ["vuln"], "priority": "P1",
+                  "priorityRule": "R-KEV", "admiralty": "A2", "confidence": "confirmed", "action": "T-01",
+                  "owner": "SOC → IT 基礎架構", "sla": "24h", "transitionStatus": "升級",
+                  "assessment": {"confLevel": "高", "twLevel": "無"}}
+        self.assertEqual(legacy_replay.legacy_side(record), {
+            "priority": "P1", "priorityRule": "R-KEV", "admiralty": "A2", "confidence": "confirmed", "action": "T-01",
+            "owner": "SOC → IT 基礎架構", "sla": "24h", "assessment.confLevel": "高", "assessment.twLevel": "無"})
+
+    def test_missing_fields_are_compared_as_none(self):
+        self.assertEqual(legacy_replay.legacy_side({"id": "x"}), {
+            "priority": None, "priorityRule": None, "admiralty": None, "confidence": None, "action": None,
+            "owner": None, "sla": None})
+
+
+def cli(*args):
+    return subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "legacy_replay.py"), *args],
+                          capture_output=True, text=True, encoding="utf-8", timeout=300)
+
+
+class CommandLineTest(unittest.TestCase):
+    """命令列端到端:小型封存＋舊系統 `latest.json`,在新庫自己的程式碼樹重判。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        # 現行規則判過一次的紀錄(重判沒有差異),再改寫成「舊系統」的判定
+        records = {r["id"]: r for r in archived_records()}
+        tf = records["ioc-threatfox"]
+        tf.pop("iocStats")                                      # 舊封存沒有 iocStats(§13.11:故不會出現 T-06)
+        tf.update(action="HUNT", owner="SOC L2(Detection Queue)", sla="本週")
+        tf["assessment"] = {**tf["assessment"], "action": "僅記錄"}
+        records["kev-edge"]["priority"] = "P3"                  # 核心來源 → 需說明
+        records["research"]["priority"] = "P1"                  # research_unit42 → 屬 M3/M4 來源
+        records["leak-verify"]["transitionStatus"] = "(舊系統的值)"   # 不比
+        # 舊封存缺 sourceTags:cisa_ics 的 ot 只能照舊系統的表補回(內文沒有 OT 字樣),補了就不產生差異
+        records["ot-advisory"].update(title="Vendor advisory 2026-001", summary="")
+        records["ot-advisory"].pop("sourceTags", None)
+        self.archive = self.tmp / "archive"
+        self.archive.mkdir()
+        (self.archive / "2026-08.json").write_text(json.dumps({"items": records}, ensure_ascii=False), encoding="utf-8")
+        self.latest = self.tmp / "latest.json"
+        self.latest.write_text(json.dumps({"generatedAt": "2026-08-11T12:00:00+08:00",
+                                           "kpis": {"ransomLeak": 99, "big5": 0, "semi": 0, "ems": 0, "unverified": 1}}),
+                               encoding="utf-8")
+
+    def run_tool(self):
+        return cli("--archive", str(self.archive), "--legacy-latest", str(self.latest))
+
+    def test_report_lists_each_difference_under_its_class_and_the_kpi_differences(self):
+        done = self.run_tool()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = done.stdout.splitlines()
+        self.assertEqual(lines[0], "回放差異筆數:3")
+        self.assertIn(f"- {legacy_replay.EXPECTED_A}:1", lines)
+        self.assertIn(f"- {legacy_replay.EXPECTED_B}:0", lines)
+        self.assertNotIn(f"## {legacy_replay.EXPECTED_B}", lines)          # 沒有差異的類別不列標題
+        self.assertIn(f"- {legacy_replay.M4_SOURCE}:1", lines)
+        self.assertIn(f"- {legacy_replay.EXPLAIN}:1", lines)
+        section = {}
+        for line in lines:
+            if line.startswith("## "):
+                current = line[3:]
+            elif line.startswith("- ") and ":" in line and "[" in line:
+                section.setdefault(current, []).append(line[2:].split(" ", 1)[0])
+        self.assertEqual(section, {legacy_replay.EXPECTED_A: ["ioc-threatfox"], legacy_replay.M4_SOURCE: ["research"],
+                                   legacy_replay.EXPLAIN: ["kev-edge"]})
+        self.assertIn("- kev-edge [cisa_kev]: priority P3 → P1", lines)
+        self.assertNotIn("leak-verify", done.stdout)
+        self.assertNotIn("ot-advisory", done.stdout)
+        self.assertIn("補上 sourceTags:19 筆", lines)          # 固定資料 20 筆裡只有 quanta-hit 帶 sourceTags
+        kpi = lines.index(next(line for line in lines if line.startswith("KPI 差異:")))
+        self.assertTrue(any(line.startswith("- ransomLeak: 99 → ") for line in lines[kpi + 1:]), lines[kpi:])
+
+    def test_kpi_window_ends_at_the_legacy_generated_at_unless_now_is_given(self):
+        def ransom_leak(done):
+            return next(line for line in done.stdout.splitlines() if line.startswith("- ransomLeak: "))
+        default = ransom_leak(self.run_tool())
+        later = ransom_leak(cli("--archive", str(self.archive), "--legacy-latest", str(self.latest),
+                                "--now", "2027-06-01T00:00:00+08:00"))
+        self.assertNotEqual(default, "- ransomLeak: 99 → 0", "前提:generatedAt 的窗口內有勒索外洩")
+        self.assertEqual(later, "- ransomLeak: 99 → 0")              # 窗口移到一年後,固定資料的事件都在窗口外
+
+    def test_head_tree_without_the_judgment_modules_fails_with_exit_code_3(self):
+        empty = self.tmp / "empty-tree"
+        (empty / "collector").mkdir(parents=True)
+        done = cli("--archive", str(self.archive), "--legacy-latest", str(self.latest), "--head-root", str(empty))
+        self.assertEqual(done.returncode, 3, done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_two_runs_are_byte_identical(self):              # §13.11 第 2 點
+        self.assertEqual(self.run_tool().stdout, self.run_tool().stdout)
+
+    def test_unreadable_archive_fails_with_exit_code_2(self):
+        (self.archive / "2026-09.json").write_text("{", encoding="utf-8")
+        self.assertEqual(self.run_tool().returncode, 2)
+        missing = cli("--archive", str(self.tmp / "nope"), "--legacy-latest", str(self.latest))
+        self.assertEqual(missing.returncode, 2)
+
+    def test_legacy_latest_without_a_kpi_dict_fails_with_exit_code_2(self):
+        no_kpis = self.tmp / "no-kpis.json"
+        no_kpis.write_text("{}", encoding="utf-8")
+        self.assertEqual(cli("--archive", str(self.archive), "--legacy-latest", str(no_kpis)).returncode, 2)
+        list_kpis = self.tmp / "list-kpis.json"
+        list_kpis.write_text(json.dumps({"generatedAt": "2026-08-11T12:00:00+08:00", "kpis": []}), encoding="utf-8")
+        self.assertEqual(cli("--archive", str(self.archive), "--legacy-latest", str(list_kpis)).returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -112,12 +112,18 @@ def latest_date(records):
     return max(found)
 
 
+def rejudge_tree(records, root, *, watchlist, now):
+    """在程式碼樹 `root` 裡重判封存紀錄並算 KPI。回傳 `{"items": {id: 重判結果}, "kpis": {鍵: 件數}}`,
+    或 `{"unavailable": 原因}`。`watchlist` 為 None 時用該版自己的名單;`now` 是 KPI 窗口的「今天」。"""
+    payload = json.dumps({"records": records, "watchlist": watchlist, "now": now.isoformat()}, ensure_ascii=False)
+    return _run_driver(_ARCHIVE_DRIVER, root, stdin=payload)
+
+
 def replay_archive(records, base_root, head_root, *, watchlist=None, now=None):
     """同一批封存紀錄分別在舊、新兩版重判,回傳 `{"count", "diffs", "kpis"}`;任一版無法執行時回傳 `{"unavailable": ...}`。
     `watchlist` 是名單資料(兩版都用它;None 表示各版用自己的),`now` 是 KPI 窗口的「今天」(None 表示封存裡最新的項目日期)。"""
     now = now or latest_date(records)
-    payload = json.dumps({"records": records, "watchlist": watchlist, "now": now.isoformat()}, ensure_ascii=False)
-    base, head = _run_driver(_ARCHIVE_DRIVER, base_root, stdin=payload), _run_driver(_ARCHIVE_DRIVER, head_root, stdin=payload)
+    base, head = (rejudge_tree(records, root, watchlist=watchlist, now=now) for root in (base_root, head_root))
     unavailable = {side: result["unavailable"] for side, result in (("base", base), ("head", head)) if "unavailable" in result}
     if unavailable:
         return {"unavailable": unavailable}
