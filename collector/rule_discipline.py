@@ -11,15 +11,18 @@
 基準參照裡沒有黃金檔視為「首次加入」,只檢查新版的版本格式。
 
 說明內文檢查(`body`)只在改動判定層檔案(`JUDGMENT_FILES`)時適用:說明內文要有「變更內容」「還原方式」
-「連帶影響的項目」三節,並附一行 `回放差異筆數:N`(N 等於 `collector.replay` 實際輸出;基準版無法比對時寫
-`回放差異筆數:無法比對`)。說明內文在持續整合取自事件內容檔(`--event`),本機開 PR 前取自說明內文檔
+「連帶影響的項目」三節,並附一行 `回放差異筆數:N`(N 等於 `collector.replay` 固定輸入回放的實際輸出;基準版無法比對時寫
+`回放差異筆數:無法比對`)與一行 `KPI 差異:N`(N 等於封存回放的 KPI 差異鍵數,封存取自基準參照的 `docs/data/archive/`;
+無法比對時寫 `KPI 差異:無法比對`;M2 第 20 張)。說明內文在持續整合取自事件內容檔(`--event`),本機開 PR 前取自說明內文檔
 (`--body-file`),兩者跑同一套真實回放;不經過 API、也不經過 shell 表達式,所以不需要任何權限且沒有指令注入的風險。
 """
 import argparse
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -92,9 +95,13 @@ JUDGMENT_FILES = frozenset({
 })
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 COUNT_PREFIX = "回放差異筆數"
+KPI_PREFIX = "KPI 差異"
 UNAVAILABLE_TEXT = "無法比對"
 _HEADING = re.compile(r"#{1,6}[ \t]+(\S.*?)[ \t]*")
-_COUNT_LINE = re.compile(COUNT_PREFIX + r"[:：][ \t]*(\d+|" + UNAVAILABLE_TEXT + r")[ \t]*")
+COUNT_COMMAND = "python3 -B -m collector.replay --base-ref origin/main"
+KPI_COMMAND = "python3 -B -m collector.replay --archive docs/data/archive --base-ref origin/main"
+# 封存取自基準參照(第 20 張決議 Q1);資料 PR 每天合併,本機與 CI 不同時多半是本機的 origin/main 舊了
+KPI_HINT = "(封存取自基準參照:本機先 git fetch、分支跟上 origin/main 再重跑)"
 
 
 def changed_judgment_files(paths):
@@ -119,18 +126,38 @@ def _sections(body):
     return sections
 
 
-def _content_without_count_line(content):
-    return "\n".join(line for line in content.splitlines() if not line.startswith(COUNT_PREFIX))
+def _content_without_count_lines(content):
+    return "\n".join(line for line in content.splitlines() if not line.startswith((COUNT_PREFIX, KPI_PREFIX)))
 
 
 def _actual_count(result):
     return UNAVAILABLE_TEXT if "unavailable" in result else str(result["count"])
 
 
-def body_problems(body, changed_files, get_replay):
+def _actual_kpis(result):
+    return UNAVAILABLE_TEXT if "unavailable" in result else str(len(result["kpis"]))
+
+
+def _line_problems(text, prefix, label, actual, command, mismatch_hint=""):
+    """說明內文裡 `prefix:N` 這一行(恰好一行、行首開始;N 是數字或「無法比對」)與實際值 `actual` 的核對。"""
+    lines = [line for line in text.splitlines() if line.startswith(prefix)]
+    if not lines:
+        return [f"說明內文缺少 `{prefix}:N` 這一行(貼上 `{command}` 輸出的那一行)"]
+    if len(lines) > 1:
+        return [f"`{prefix}` 出現 {len(lines)} 行,必須恰好一行"]
+    matched = re.fullmatch(prefix + r"[:：][ \t]*(\d+|" + UNAVAILABLE_TEXT + r")[ \t]*", lines[0])
+    if not matched:
+        return [f"`{prefix}` 這一行格式不合法:{lines[0]!r}(要寫成 {prefix}:數字 或 {prefix}:{UNAVAILABLE_TEXT})"]
+    if matched.group(1) != actual:
+        return [f"說明內文宣告的{label}是 {matched.group(1)},工具實際輸出 {actual}{mismatch_hint}"]
+    return []
+
+
+def body_problems(body, changed_files, get_replay, get_kpis):
     """拉取請求說明內文檢查(AC-C01、AC-C09)。沒改到判定層檔案就不適用(回傳空清單,也不執行回放)。
 
-    `get_replay` 是不帶參數的函式,回傳 `replay.replay()` 的結果;只在適用時才呼叫一次。"""
+    `get_replay` 是不帶參數的函式,回傳 `replay.replay()`(固定輸入)的結果;`get_kpis` 回傳 `replay.replay_archive()`
+    (封存)的結果,只取其中的 KPI 差異(M2 第 20 張)。兩者都只在適用時才各呼叫一次。"""
     if not changed_judgment_files(changed_files):
         return []
     text = body if isinstance(body, str) else ""
@@ -139,20 +166,10 @@ def body_problems(body, changed_files, get_replay):
     for name in SECTIONS:
         if name not in sections:
             problems.append(f"說明內文缺少「{name}」一節(標題要寫成 ## {name})")
-        elif not _content_without_count_line(sections[name]).strip():       # 緊接在最後一節下面的筆數行不算內容
+        elif not _content_without_count_lines(sections[name]).strip():      # 緊接在最後一節下面的兩行筆數不算內容
             problems.append(f"「{name}」一節沒有內容")
-    actual = _actual_count(get_replay())
-    lines = [line for line in text.splitlines() if line.startswith(COUNT_PREFIX)]
-    if not lines:
-        problems.append(f"說明內文缺少 `{COUNT_PREFIX}:N` 這一行(貼上 `python3 -B -m collector.replay --base-ref origin/main` 輸出的第一行)")
-    elif len(lines) > 1:
-        problems.append(f"`{COUNT_PREFIX}` 出現 {len(lines)} 行,必須恰好一行")
-    else:
-        matched = _COUNT_LINE.fullmatch(lines[0])
-        if not matched:
-            problems.append(f"`{COUNT_PREFIX}` 這一行格式不合法:{lines[0]!r}(要寫成 {COUNT_PREFIX}:數字 或 {COUNT_PREFIX}:{UNAVAILABLE_TEXT})")
-        elif matched.group(1) != actual:
-            problems.append(f"說明內文宣告的回放差異筆數是 {matched.group(1)},工具實際輸出 {actual}")
+    problems += _line_problems(text, COUNT_PREFIX, "回放差異筆數", _actual_count(get_replay()), COUNT_COMMAND)
+    problems += _line_problems(text, KPI_PREFIX, " KPI 差異", _actual_kpis(get_kpis()), KPI_COMMAND, KPI_HINT)
     return problems
 
 
@@ -182,6 +199,27 @@ def _golden_command(args):
         return 1
     print("黃金檔版本紀律檢查通過")
     return 0
+
+
+ARCHIVE_DIR = "docs/data/archive"
+
+
+class ArchiveUnavailable(Exception):
+    """基準參照的封存讀不了(沒有封存、月封存損毀)。必須明確失敗,不能默默當成沒有 KPI 差異。"""
+
+
+def read_base_archive(repo, ref, dest):
+    """git 參照 `ref` 的 `docs/data/archive/`(展開到 `dest`)→ 全部封存紀錄(`replay.read_archive` 的結果)。"""
+    from collector import replay
+    done = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", ref, ARCHIVE_DIR], capture_output=True)
+    if done.returncode != 0:
+        raise ArchiveUnavailable(f"基準參照 {ref} 沒有封存 {ARCHIVE_DIR}(先 fetch 再重跑,或檢查基準參照)")
+    with tarfile.TarFile(fileobj=io.BytesIO(done.stdout)) as tar:      # 只讀取:展開基準參照的封存
+        tar.extractall(dest, filter="data")
+    try:
+        return replay.read_archive(Path(dest) / ARCHIVE_DIR)
+    except replay.ArchiveError as exc:
+        raise ArchiveUnavailable(f"基準參照 {ref} 的封存讀不了:{exc}") from exc
 
 
 class BodyUnavailable(Exception):
@@ -223,15 +261,27 @@ def _body_command(args):
     head_root = Path.cwd()
     inputs = args.inputs or str(head_root / "tests" / "fixtures" / "replay_inputs.json")
     shown = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        def get_replay():
+            from collector import replay                # 延後匯入:只有適用時才需要,golden 子命令不依賴它
+            result = replay.replay(inputs, replay.export_ref(head_root, args.base_ref, Path(tmp) / "fixed"), head_root)
+            shown["count"] = replay.format_report(result).splitlines()[0]
+            return result
 
-    def get_replay():
-        from collector import replay                    # 延後匯入:只有適用時才需要,golden 子命令不依賴它
-        with tempfile.TemporaryDirectory() as tmp:
-            result = replay.replay(inputs, replay.export_ref(head_root, args.base_ref, tmp), head_root)
-        shown["report"] = replay.format_report(result).splitlines()[0]
-        return result
+        def get_kpis():
+            # 封存取自基準參照(第 20 張決議 Q1):與基準版程式碼同一個參照,本機 fetch 之後與 CI 用的是同一份
+            from collector import replay
+            records = read_base_archive(head_root, args.base_ref, Path(tmp) / "archive")
+            result = replay.replay_archive(records, replay.export_ref(head_root, args.base_ref, Path(tmp) / "archive-base"),
+                                           head_root)
+            shown["kpi"] = f"{KPI_PREFIX}:{_actual_kpis(result)}"
+            return result
 
-    problems = body_problems(body, changed, get_replay)
+        try:
+            problems = body_problems(body, changed, get_replay, get_kpis)
+        except ArchiveUnavailable as exc:
+            print(exc, file=sys.stderr)
+            return 2
     if problems:
         print("說明內文檢查失敗:")
         for problem in problems:
@@ -240,7 +290,7 @@ def _body_command(args):
     if not changed_judgment_files(changed):
         print("未改動判定層檔案,不適用說明內文檢查")
     else:
-        print(f"說明內文檢查通過({shown['report']})")
+        print(f"說明內文檢查通過({shown['count']};{shown['kpi']})")
     return 0
 
 
