@@ -382,6 +382,7 @@
 | `cve`／`cvss`／`epss`／`epssMeta` | | 弱點資料 |
 | `iocStats` | object | 僅 `threatfox` 彙總卡：`{total, byType, c2HighConfidence}`（§4.2） |
 | `kevDueDate`／`kevRequiredAction`／`kevRansom` | | KEV 資料 |
+| `kevRansomFlip` | | 只有勒索旗標翻轉補進的 KEV 項目才有：`{detectedAt, dateAdded}`（偵測時點、原收錄日；§6.5.1） |
 | `victimName`／`victimCountry`／`group`／`claimGroup` | | 宣稱資料；`group` 為正規化集團名；暗網項目的 `victimName` 為遮罩（§10.3），公司身分見 `matchedCompanies` |
 | `independentConfirmation`／`confirmationSources`／`claimStatus`／`confirmationRetractions` | | 確認資料，**只由確認清單導出** |
 | `unverifiedClaim` | bool | 是否為未核實宣稱（先制簡報只讀此欄位） |
@@ -1388,7 +1389,8 @@
 | `RUN_BUDGET_SEC` | 540 | 整輪時限 |
 | `MAX_RESPONSE_BYTES` | 10 MiB | 回應大小上限 |
 | `EPSS_MIN_COVERAGE` | 0.5 | EPSS 覆蓋率下限 |
-| `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻 |
+| `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻（§6.5.1，嚴格大於；附錄 E `params.kevFlipSuspect`） |
+| `KEV_FLIP_DAYS` | 60 | 翻轉紀錄保留與舊條目補進的天數（§6.5.1；附錄 E `params.kevFlipDays`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1445,7 +1447,9 @@
     "aggregatorDateToleranceDays": 2,
     "aggregatorVictimSubstringMinLen": 6,
     "eventRetentionDays": 120,
-    "carryDays": 30
+    "carryDays": 30,
+    "kevFlipSuspect": 20,
+    "kevFlipDays": 60
   },
   "priorityRules": [
     {

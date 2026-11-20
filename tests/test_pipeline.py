@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
+from collector.ids import make_id  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 from test_events import bank_watchlist  # noqa: E402
 
@@ -341,6 +342,7 @@ class RoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json",            # §7.1 第 17 步:先於 latest
                                             "docs/data/archive/index.json",
                                             "docs/data/latest.json", "docs/data/history.json",
+                                            "state/kev-ransom-flags.json",                     # 第 21 步(M2 第 11 張)
                                             "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
         latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
         self.assertEqual(status["generatedAt"], latest["generatedAt"])
@@ -949,12 +951,81 @@ class HistoryRoundTest(unittest.TestCase):
         self.repo.run()
         self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json", "docs/data/archive/index.json",
                                             "docs/data/latest.json", "docs/data/history.json",
-                                            "刪除 state/source-freshness.json",
+                                            "刪除 state/source-freshness.json", "state/kev-ransom-flags.json",
                                             "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
         findings = public_gate.check_public_tree(self.repo.root / "docs",
                                                  [self.repo.root / "confirmations", self.repo.root / "state"])
         self.assertEqual([str(f) for f in findings], [])
         self.assert_history_contract()
+
+
+def kev_rows(*rows):
+    """`(cve, dateAdded, 旗標)` → KEV 目錄回應(其他欄位固定)。"""
+    out = [{"cveID": c, "vendorProject": "Acme", "product": "Widget", "vulnerabilityName": f"{c} bug", "dateAdded": added,
+            "shortDescription": "desc", "requiredAction": "patch", "dueDate": "2026-12-31", "knownRansomwareCampaignUse": flag,
+            "notes": "", "cwes": []} for c, added, flag in rows]
+    return json.dumps({"title": "t", "catalogVersion": "v", "count": len(out), "vulnerabilities": out}).encode()
+
+
+class KevFlipRoundTest(unittest.TestCase):
+    """KEV 勒索旗標翻轉的一整輪(§6.5.1、§7.1 第 21 步;AC-V01、V02;M2 第 11 張)。"""
+    OLD = "CVE-2026-0800"
+    FLAGS = "state/kev-ransom-flags.json"
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def kev(self, *rows, now=NOW):
+        self.repo.writes.clear()
+        return self.repo.run(world(**{cisa_kev.KEV_URL: kev_rows(("CVE-2026-0001", "2026-11-08", "Unknown"), *rows)}), now=now)
+
+    def test_ac_v01_an_old_entry_flipped_to_known_is_back_as_p0_and_its_archived_card_is_upgraded_in_place(self):
+        self.kev((self.OLD, "2026-08-01", "Unknown"), now=datetime(2026, 8, 2, 4, 0, tzinfo=UTC))   # 收錄當時進封存
+        self.kev((self.OLD, "2026-08-01", "Unknown"))                                    # 已在 60 天外:只更新基準
+        oid = make_id("kev", self.OLD)
+        self.assertNotIn(oid, {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]})
+        later = NOW + timedelta(hours=1)
+        self.kev((self.OLD, "2026-08-01", "Known"), now=later)
+        [it] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["id"] == oid]
+        self.assertEqual((it["priority"], it["priorityRule"], it["transitionStatus"]), ("P0", "R-KEV-RANSOM", "ESCALATED"))
+        self.assertEqual(it["kevRansomFlip"], {"detectedAt": later.isoformat(), "dateAdded": "2026-08-01"})
+        self.assertEqual(self.repo.read("docs/data/archive/2026-08.json")["items"][oid]["priority"], "P0", "原月份就地升級")
+        self.assertNotIn(oid, self.repo.read("docs/data/archive/2026-11.json")["items"])
+        self.assertEqual(self.repo.read(self.FLAGS)["flips"], {self.OLD: later.isoformat()})
+
+    def test_the_snapshot_goes_through_the_write_gate_and_holds_the_whole_catalog(self):
+        self.kev((self.OLD, "2025-01-01", "Known"))
+        self.assertIn(self.FLAGS, self.repo.writes)
+        snap = self.repo.read(self.FLAGS)
+        self.assertEqual(snap, {"updatedAt": NOW.isoformat(), "flags": {"CVE-2026-0001": "Unknown", self.OLD: "Known"}, "flips": {}})
+
+    def test_ac_v02_a_failed_catalog_leaves_the_snapshot_untouched(self):
+        self.kev((self.OLD, "2025-01-01", "Known"))
+        before = (self.repo.root / self.FLAGS).read_bytes()
+        self.repo.writes.clear()
+        failed = http_fetch.FetchError("network", "x")
+        self.repo.run(world(**{cisa_kev.KEV_URL: failed, cisa_kev.KEV_MIRROR_URL: failed}), now=NOW + timedelta(hours=1))
+        self.assertNotIn(self.FLAGS, self.repo.writes)
+        self.assertEqual((self.repo.root / self.FLAGS).read_bytes(), before)
+
+    def test_an_anomaly_is_a_degraded_note_and_a_run_status_warning(self):                      # §6.5.1
+        self.kev((self.OLD, "2025-01-01", "Known"))
+        self.kev((self.OLD, "2025-01-01", "Unknown"), now=NOW + timedelta(hours=1))           # 上輪有 Known、本輪 0
+        status = self.repo.read("docs/data/run-status.json")
+        self.assertTrue(any(w.startswith("cisa_kev: KEV 勒索旗標結構異常") for w in status["warnings"]), status["warnings"])
+        [health] = [h for h in self.repo.read("docs/data/latest.json")["health"] if h["key"] == "cisa_kev"]
+        self.assertIn("KEV 勒索旗標結構異常", health["degraded"])
+        self.assertEqual(self.repo.read(self.FLAGS)["flags"][self.OLD], "Known", "保留上一輪基準")
+
+    def test_a_damaged_snapshot_is_warned_about_and_rebuilt(self):                             # 決議 F3
+        (self.repo.root / "state").mkdir(exist_ok=True)
+        (self.repo.root / self.FLAGS).write_text("{broken", encoding="utf-8")
+        self.kev((self.OLD, "2025-01-01", "Known"))
+        status = self.repo.read("docs/data/run-status.json")
+        self.assertTrue(any("kev-ransom-flags.json 無法解析" in w for w in status["warnings"]), status["warnings"])
+        self.assertEqual(self.repo.read(self.FLAGS)["flags"][self.OLD], "Known")
+        self.assertNotIn(make_id("kev", self.OLD), {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]})
 
 
 class TransitionRoundTest(unittest.TestCase):

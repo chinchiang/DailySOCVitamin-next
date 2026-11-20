@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-19c"
+RULES_VERSION = "2026-11-20a"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -25,8 +25,8 @@ PROBE_NOTE = ("probe 為判定函式的輸入快照(欄位名同 §5.2);衍生�
 
 # 規則用到的門檻與天數(附錄 E `params` 全部 13 項)。`kpiWindowDays`、`incidentMergeDays` 屬 M2 的 §6.8、§6.9,
 # 這裡只記錄數值;確認清單的三個天數由 `collector/confirmations.py`、雙聚合器交叉的容差由
-# `collector/darkweb_cross.py`、封存的保留天數由 `collector/archive.py`、§6.11 的延續天數由 `collector/rejudge.py`
-# 從這裡取值,不另寫一份。
+# `collector/darkweb_cross.py`、封存的保留天數由 `collector/archive.py`、§6.11 的延續天數由 `collector/rejudge.py`、
+# §6.5.1 的翻轉門檻與天數由 `collector/kev_flags.py` 從這裡取值,不另寫一份。
 PARAMS = {
     "epssHigh": 0.5,
     "cvssCritical": 9.0,
@@ -41,6 +41,8 @@ PARAMS = {
     "aggregatorVictimSubstringMinLen": 6,
     "eventRetentionDays": 120,
     "carryDays": 30,
+    "kevFlipSuspect": 20,        # §6.5.1:單輪翻轉數嚴格大於此值視為數量異常(附錄 B KEV_FLIP_SUSPECT_THRESHOLD)
+    "kevFlipDays": 60,           # §6.5.1:翻轉紀錄保留、舊條目補進的天數
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):
