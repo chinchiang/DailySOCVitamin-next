@@ -1459,7 +1459,10 @@ test('sector:三個群組各一段,KPI 磚附走勢、監控範圍列子產業�
   assert.deepEqual(groups.map(cardIds), [['dwHit'], ['twHigh'], ['grpRansom']]);
   assert.deepEqual(groups.map((g) => (g.match(/class="spark"/g) || []).length), [1, 1, 1], '每段一塊 KPI 磚附走勢');
   const [big5, semi, ems] = groups.map(textContent);
-  assert.ok(big5.includes('近 30 天事件 1') && ems.includes('近 30 天事件 1') && semi.includes('近 30 天事件 0'));
+  assert.ok(big5.includes('近 30 天事件電子五哥 1') && ems.includes('電子製造(臺灣上市櫃) 1') && semi.includes('半導體(臺灣上市櫃) 0'),
+    'KPI 磚標籤是群組名稱(F-15),上方是時間窗');
+  assert.deepEqual(groups.map((g) => (g.match(/<details class="trend-table">/g) || []).length), [1, 1, 1], '每段的走勢有表格檢視');
+  assert.ok(textContent(groups[0].split('<details class="trend-table">')[1]).startsWith('以表格檢視日期電子五哥'));
   assert.ok(!big5.includes('子產業'), '沒有子產業的群組不列子產業');
   assert.ok(big5.includes('公司:廣達電腦、仁寶電腦、緯創資通、英業達、和碩聯合科技') && big5.includes('共 5 家'));
   assert.ok(semi.includes('子產業:晶圓代工、IC 設計、封裝測試、記憶體、設備／材料') && semi.includes('共 18 家'));
@@ -1467,7 +1470,7 @@ test('sector:三個群組各一段,KPI 磚附走勢、監控範圍列子產業�
   assert.ok(ems.includes('監控名單:光寶科技（EMS／ODM）'));
   const en = sectionsOf(app.renderView('sector', FIX, DUTY, 'en'), 'group').map(textContent);
   assert.ok(en[1].includes('Subsectors: Foundry, IC Design') && en[1].includes('18 companies') && en[1].includes('TSMC (Foundry)'));
-  assert.ok(en[0].includes('Coverage') && en[0].includes('Incidents, last 30 days 1'));
+  assert.ok(en[0].includes('Coverage') && en[0].includes('Incidents, last 30 daysBig Five ODMs 1'));
 });
 
 test('sector:勒索面板先列已確認、待驗證另列一段;廠商產品漏洞另列;其他分頁的卡片不標子產業', () => {
@@ -1533,4 +1536,13 @@ test('sector:子產業標籤依「群組＋子產業」查,不同群組同 id �
   const items = [{ id: 'hit', priority: 'P2', tags: [], matchedCompanies: [{ sector: 'b', sub: 'x', id: 'c', zh: '某公司', en: 'Co' }] }];
   const text = textContent(app.renderView('sector', { ...FIX, watchlistMeta: meta, items }, DUTY));
   assert.ok(text.includes('監控名單:某公司（乙子產業）') && !text.includes('甲子產業）'));
+});
+
+test('sector:勒索面板已確認段也是 🔥 最前;廠商產品漏洞只看有沒有命中列(決議 D7)', () => {
+  const g = (id, extra) => ({ id, date: '2026-11-10T00:00:00Z', tags: ['ransom'], confidence: 'confirmed', sectors: ['big5'], ...extra });
+  const items = [g('p0', { priority: 'P0', date: '2026-11-18T00:00:00Z' }), g('fire', { priority: 'P0', independentConfirmation: true }),
+    { id: 'nameless', priority: 'P3', tags: ['vuln'], matchedCompanies: [{ sector: 'big5' }] }, { id: 'nohit', priority: 'P3', tags: ['vuln'], matchedCompanies: [] }];
+  const html = app.renderView('sector', { ...FIX, items }, DUTY);
+  assert.deepEqual(cardIds(sectionsOf(html, 'ransom-panel')[0]), ['fire', 'p0']);
+  assert.deepEqual(cardIds(sectionsOf(html, 'watch-vuln')[0]), ['nameless']);
 });

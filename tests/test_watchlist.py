@@ -68,7 +68,7 @@ class DefaultDatasetTest(unittest.TestCase):
         self.assertEqual([m["id"] for m in meta[0]["members"]], ["quanta", "compal", "wistron", "inventec", "pegatron"])
         self.assertEqual(meta[0]["members"][0], {"id": "quanta", "zh": "廣達電腦", "en": "Quanta Computer"})   # 五哥沒有子產業
         self.assertEqual(meta[1]["members"][0], {"id": "tsmc", "zh": "台積電", "en": "TSMC", "sub": "foundry"})
-        self.assertEqual([len(m["members"]) for m in meta], [m["companies"] for m in meta])
+        self.assertEqual([len(m["members"]) for m in meta], [5, 18, 18])
 
     def test_only_one_default_path_and_load_equals_constructor(self):
         self.assertEqual(wl.DEFAULT_PATH.name, "watchlist.json")
