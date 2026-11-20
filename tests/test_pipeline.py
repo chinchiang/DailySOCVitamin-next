@@ -1009,6 +1009,24 @@ class KevFlipRoundTest(unittest.TestCase):
         self.assertNotIn(self.FLAGS, self.repo.writes)
         self.assertEqual((self.repo.root / self.FLAGS).read_bytes(), before)
 
+    def test_a_failed_catalog_keeps_a_known_flip_on_the_board(self):                           # §6.5.1「自偵測起補回」
+        self.kev((self.OLD, "2026-08-01", "Unknown"), now=datetime(2026, 8, 2, 4, 0, tzinfo=UTC))
+        self.kev((self.OLD, "2026-08-01", "Unknown"))
+        self.kev((self.OLD, "2026-08-01", "Known"), now=NOW + timedelta(hours=1))
+        failed = http_fetch.FetchError("network", "x")
+        self.repo.run(world(**{cisa_kev.KEV_URL: failed, cisa_kev.KEV_MIRROR_URL: failed}), now=NOW + timedelta(hours=2))
+        [it] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["id"] == make_id("kev", self.OLD)]
+        self.assertEqual((it["priority"], it["transitionStatus"]), ("P0", "ONGOING"))
+
+    def test_a_damaged_snapshot_is_still_warned_about_when_the_catalog_fails(self):          # 決議 F3
+        (self.repo.root / "state").mkdir(exist_ok=True)
+        (self.repo.root / self.FLAGS).write_text("{broken", encoding="utf-8")
+        failed = http_fetch.FetchError("network", "x")
+        self.repo.run(world(**{cisa_kev.KEV_URL: failed, cisa_kev.KEV_MIRROR_URL: failed}))
+        status = self.repo.read("docs/data/run-status.json")
+        self.assertTrue(any(w.startswith("cisa_kev: KEV 勒索旗標快照無法解析") for w in status["warnings"]), status["warnings"])
+        self.assertEqual((self.repo.root / self.FLAGS).read_text(encoding="utf-8"), "{broken", "KEV 失敗時不動快照")
+
     def test_an_anomaly_is_a_degraded_note_and_a_run_status_warning(self):                      # §6.5.1
         self.kev((self.OLD, "2025-01-01", "Known"))
         self.kev((self.OLD, "2025-01-01", "Unknown"), now=NOW + timedelta(hours=1))           # 上輪有 Known、本輪 0
@@ -1023,7 +1041,7 @@ class KevFlipRoundTest(unittest.TestCase):
         (self.repo.root / self.FLAGS).write_text("{broken", encoding="utf-8")
         self.kev((self.OLD, "2025-01-01", "Known"))
         status = self.repo.read("docs/data/run-status.json")
-        self.assertTrue(any("kev-ransom-flags.json 無法解析" in w for w in status["warnings"]), status["warnings"])
+        self.assertTrue(any("KEV 勒索旗標快照無法解析" in w for w in status["warnings"]), status["warnings"])
         self.assertEqual(self.repo.read(self.FLAGS)["flags"][self.OLD], "Known")
         self.assertNotIn(make_id("kev", self.OLD), {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]})
 

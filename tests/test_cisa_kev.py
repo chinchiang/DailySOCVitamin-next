@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from collector import cisa_kev as kev, confirmations as cf, http_fetch, judge_chain, judgment as jd  # noqa: E402
-from collector import rules_table, source_contract as sc  # noqa: E402
+from collector import kev_flags, rules_table, source_contract as sc  # noqa: E402
 from collector.source_ledger import Ledger  # noqa: E402
 from collector.watchlist import Watchlist  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -319,11 +319,11 @@ FILLER_FLAGS = {r["cveID"]: "Unknown" for r in FILLER}
 
 
 def snapshot(flags, flips=None):
-    return {"updatedAt": "2026-10-30T12:00:00+00:00", "flags": {**FILLER_FLAGS, **flags}, "flips": dict(flips or {})}
+    return kev_flags.Snapshot("2026-10-30T12:00:00+00:00", {**FILLER_FLAGS, **flags}, dict(flips or {}))
 
 
 def collect_with(rows, previous=None, *, problem=None, archived=None, fetch=None):
-    flags = kev.FlagRound(previous, problem, archived or {})
+    flags = kev.KevFlagRound(previous, problem, archived or {})
     run = sc.Run()
     fetch = fetch or fetcher({OFFICIAL: catalog(*FILLER, *rows)})
     items = run.collect(kev.SPEC, lambda ctx: kev.collect(ctx, fetch, NOW, flags=flags))
@@ -345,7 +345,7 @@ class RansomFlipTest(unittest.TestCase):
         self.assertEqual(it["summary"], f"【KEV 勒索旗標翻轉】CISA 已將此漏洞改標為「已知遭勒索活動利用」"
                                         f"(偵測於 2026-10-31;原收錄 {day(-200)})。desc")
         self.assertEqual((judged(it)["priority"], judged(it)["priorityRule"]), ("P0", "R-KEV-RANSOM"))
-        self.assertEqual(flags.state["flips"], {self.OLD: NOW.isoformat()})
+        self.assertEqual(flags.snapshot.flips, {self.OLD: NOW.isoformat()})
         self.assertEqual(health.items, len(items), "補進的項目計入健康列")
 
     def test_an_archived_original_is_the_base_and_only_kev_fields_come_from_the_catalog(self):   # 決議 F1
@@ -378,10 +378,11 @@ class RansomFlipTest(unittest.TestCase):
 
     def test_a_structural_anomaly_keeps_last_round_s_known_flags_for_window_entries(self):   # AC-V06
         prev = snapshot({"CVE-2026-0300": "Known", "CVE-2026-0301": "Unknown"})
-        items, health, flags = collect_with([row("CVE-2026-0300", day(-3), "Unknown"), row("CVE-2026-0301", day(-3), "Unknown")], prev)
-        self.assertIs(self.by_cve(items)["CVE-2026-0300"]["kevRansom"], True)
-        self.assertIs(self.by_cve(items)["CVE-2026-0301"]["kevRansom"], False, "上一輪不是 Known 的不沿用")
-        self.assertEqual(flags.state["flags"], prev["flags"])
+        rows = [row("CVE-2026-0300", day(-3), "Unknown"), row("CVE-2026-0301", day(-3), "Unknown")]   # 本輪 Known 為 0
+        items, health, flags = collect_with(rows, prev)
+        got = {c: self.by_cve(items)[c]["kevRansom"] for c in ("CVE-2026-0300", "CVE-2026-0301")}
+        self.assertEqual(got, {"CVE-2026-0300": True, "CVE-2026-0301": False})
+        self.assertEqual(flags.snapshot.flags, prev.flags)
         self.assertIn("KEV 勒索旗標結構異常", health.to_dict()["degraded"])
 
     def test_too_many_flips_add_nothing_and_are_noted(self):                                 # AC-V03
@@ -389,18 +390,37 @@ class RansomFlipTest(unittest.TestCase):
         items, health, flags = collect_with(olds, snapshot({r["cveID"]: "Unknown" for r in olds}))
         self.assertEqual(items, [])
         self.assertIn("單輪翻轉 21 筆", health.to_dict()["degraded"])
-        self.assertEqual(flags.state["flips"], {})
+        self.assertEqual(flags.snapshot.flips, {})
+
+    def test_too_many_flips_do_not_raise_window_entries_either(self):                        # AC-V03「不補進 P0」
+        news = [row(f"CVE-2026-{i:04d}", day(-3), "Known") for i in range(21)]
+        items, _, _ = collect_with(news, snapshot({r["cveID"]: "Unknown" for r in news}))
+        self.assertEqual({i["kevRansom"] for i in items}, {False})
 
     def test_a_damaged_snapshot_is_noted_and_only_a_new_basis_is_built(self):              # 決議 F3
-        items, health, flags = collect_with([row(self.OLD, day(-200), "Known")], None, problem="kev-ransom-flags.json 無法解析")
+        items, health, flags = collect_with([row(self.OLD, day(-200), "Known")], None, problem="KEV 勒索旗標快照無法解析")
         self.assertEqual(items, [])
-        self.assertIn("kev-ransom-flags.json 無法解析", health.to_dict()["degraded"])
-        self.assertEqual(flags.state["flags"][self.OLD], "Known")
+        self.assertIn("KEV 勒索旗標快照無法解析", health.to_dict()["degraded"])
+        self.assertEqual(flags.snapshot.flags[self.OLD], "Known")
 
     def test_a_failed_catalog_leaves_no_new_snapshot(self):                                  # AC-V02
         fail = fetcher({OFFICIAL: http_fetch.FetchError("network", "x"), MIRROR: http_fetch.FetchError("network", "y")})
         _, health, flags = collect_with([], snapshot({}), fetch=fail)
-        self.assertEqual((health.status, flags.state), ("error", None))
+        self.assertEqual((health.status, flags.snapshot), ("error", None))
+
+    def test_a_failed_round_carries_known_flips_from_the_previous_round_or_the_archive(self):   # §6.5.1「自偵測起補回」
+        at, old = (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=70)).isoformat()
+        prev = snapshot({self.OLD: "Known", "CVE-2025-0101": "Known", "CVE-2025-0102": "Known", "CVE-2025-0103": "Known"},
+                        {self.OLD: at, "CVE-2025-0101": at, "CVE-2025-0102": old, "CVE-2025-0103": at})
+        last = {make_id("kev", self.OLD): {"id": make_id("kev", self.OLD), "cve": self.OLD, "tags": ["kev", "vuln", "taiwan"],
+                                            "sourceTags": ["kev", "vuln"], "priority": "P0"}}
+        archived = {make_id("kev", c): {"id": make_id("kev", c), "cve": c, "tags": ["kev"], "firstSeen": "x", "lastSeen": "y"}
+                    for c in ("CVE-2025-0101", "CVE-2025-0102")}                # 0102 有原項目但翻轉紀錄已過期
+        got = kev.KevFlagRound(prev, None, archived).carried(last, NOW)
+        self.assertEqual([i["cve"] for i in got], [self.OLD, "CVE-2025-0101"], "過期的與找不到原項目的不帶")
+        self.assertNotIn("taiwan", got[0]["tags"])
+        self.assertNotIn("firstSeen", got[1])
+        self.assertEqual(kev.KevFlagRound(None, None, archived).carried(last, NOW), [])
 
     def test_without_a_flag_round_nothing_changes(self):
         run, items = run_collect(fetcher({OFFICIAL: GOOD}))
