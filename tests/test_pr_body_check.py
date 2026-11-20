@@ -313,6 +313,43 @@ class BodyCliTest(unittest.TestCase):
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 2)
 
+    def run_file(self, body, *flags):
+        path = Path(self._tmp.name) / "body.md"
+        path.write_text(body, encoding="utf-8")
+        return subprocess.run([sys.executable, "-B", "-m", "collector.rule_discipline", "body", "--body-file", str(path),
+                               "--base-ref", "HEAD~1", "--inputs", str(FIXTURE), *flags], cwd=self.repo, capture_output=True,
+                              text=True, encoding="utf-8")
+
+    def test_a_body_file_is_checked_against_the_real_replay(self):              # 回顧改善 R2:本機與 CI 同一條路徑
+        self.commit_rule_change()                                                 # 實際回放差異 1 筆
+        ok = self.run_file(make_body(count="1"))
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertIn("說明內文檢查通過", ok.stdout)
+        wrong = self.run_file(make_body(count="0"))
+        self.assertEqual(wrong.returncode, 1, "寫 0 但實際 1:證明跑的是真實回放")
+        self.assertIn("1", wrong.stdout)
+
+    def test_a_missing_body_file_is_a_usage_error(self):
+        self.commit_rule_change()
+        done = subprocess.run([sys.executable, "-B", "-m", "collector.rule_discipline", "body", "--body-file",
+                               str(Path(self._tmp.name) / "nope.md"), "--base-ref", "HEAD~1"], cwd=self.repo,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("nope.md", done.stderr)
+
+    def test_exactly_one_of_event_and_body_file_is_required(self):
+        path = Path(self._tmp.name) / "body.md"
+        path.write_text("x", encoding="utf-8")
+        self.event.write_text("{}", encoding="utf-8")
+        both = subprocess.run([sys.executable, "-B", "-m", "collector.rule_discipline", "body", "--event", str(self.event),
+                               "--body-file", str(path), "--base-ref", "HEAD"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(both.returncode, 2)
+        self.assertIn("not allowed with", both.stderr)
+        neither = subprocess.run([sys.executable, "-B", "-m", "collector.rule_discipline", "body", "--base-ref", "HEAD"],
+                                 cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(neither.returncode, 2)
+        self.assertIn("one of the arguments --event --body-file is required", neither.stderr)
+
     def test_changes_that_landed_on_the_base_meanwhile_are_not_counted_as_this_prs(self):
         git(self.repo, "checkout", "-q", "-b", "pr")
         edit(self.repo, "replay.py", "REPLAY_FIELDS = (", "# 只是註解\\nREPLAY_FIELDS = (")

@@ -4,8 +4,10 @@
 
 ## 找東西
 
-- 票:`~/Documents/Github_local/DailySOCVitamin/.scratch/rebuild-m1/issues/NN-*.md`(在舊庫;依賴寫在每張票的 `Blocked by`)。
-- 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-m1-NN.md`,先比日期、同日再比票號 `NN`)。
+- 票:`~/Documents/Github_local/DailySOCVitamin/.scratch/rebuild-mN/issues/NN-*.md`(在舊庫;`N` 是里程碑序號;依賴寫在每張票的 `Blocked by`)。
+- 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-mN-NN.md`,先比日期、同日再比票號 `NN`)。
+- 盤點時對照 SPEC 附錄 D 的對應列(既有實作與要沿用的檔案),並查舊庫同名檔(含 `state/`)是否該帶過來。
+- 改動 id 或合併規則前:`collector/ids.py` 檔頭列出以項目 id 比對的模組。
 - 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。不要放 `/tmp`,關機就清掉了。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
 - 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
@@ -17,7 +19,8 @@
 - `RULES_VERSION` 只隨黃金檔內容遞增(AC-C08),以 `python3 -B -m collector.rule_discipline golden --base-ref origin/main` 為準。
 - 改動判定層檔案(清單是 `collector/rule_discipline.py` 的 `JUDGMENT_FILES`)的拉取請求（PR）:說明內文在原三段之外,另有
   「變更內容」「還原方式」「連帶影響的項目」三節,以及一行 `回放差異筆數:N`
-  (取自 `python3 -B -m collector.replay --base-ref origin/main` 的第一行)。持續整合（CI）會檢查,失敗訊息會說明缺什麼。
+  (取自 `python3 -B -m collector.replay --base-ref origin/main` 的第一行)。持續整合（CI）會檢查,失敗訊息會說明缺什麼;
+  開 PR 前先在本機跑同一套檢查:`python3 -B -m collector.rule_discipline body --body-file <說明內文檔> --base-ref origin/main`。
 - 門檻與天數只在 `rules_table.PARAMS` 定義,其他模組從這裡取值,黃金檔的 `params` 才保護得到。
 - 寫檔只經 `collector/write_gate.py`。
 - `docs/**` 的變動會觸發部署;與部署無關的票不要動它。
