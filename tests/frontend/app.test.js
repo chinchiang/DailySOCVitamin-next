@@ -64,6 +64,11 @@ function everyStringField(value) {
     const d = clone(FIX); d.health[0][k] = value; d.health[0].name_zh = k === 'name_zh' ? value : ''; out.push(d);
   }
   for (const k of ['zh', 'en', 'kpiKey']) { const d = clone(FIX); d.watchlistMeta[0][k] = value; out.push(d); }   // KPI 磚(M2 第 07 張)
+  for (const k of ['id', 'zh', 'en', 'companies']) { const d = clone(FIX); d.watchlistMeta[1][k] = value; d.watchlistMeta[1].zh = k === 'zh' || k === 'en' ? value : ''; out.push(d); }   // 群組分頁(M2 第 10 張)
+  for (const k of ['id', 'zh', 'en']) {
+    const d = clone(FIX); d.watchlistMeta[1].subsectors[0][k] = value; d.watchlistMeta[1].members[0][k] = value; out.push(d);
+  }
+  for (const k of ['sector', 'sub']) { const d = clone(FIX); d.items.find((i) => i.id === 'twHigh').matchedCompanies[0][k] = value; out.push(d); }
   { const d = clone(FIX); d.kpiWindowDays = value; out.push(d); }
   { const d = clone(FIX); d.trend.days[0] = value; out.push(d); }                     // 走勢(M2 第 08 張)
   for (const k of ['ransomLeak', 'big5']) { const d = clone(FIX); d.trend.series[k][0] = value; out.push(d); }
@@ -74,7 +79,7 @@ function everyStringField(value) {
 }
 
 test('VIEWS:整頁安全測試涵蓋所有分頁(前提)', () => {
-  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'dark', 'dark-all', 'sources']);
+  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'sector', 'dark', 'dark-all', 'sources']);
 });
 
 test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都安全', () => {
@@ -100,6 +105,13 @@ test('前提:監控名單的 en、id 退路確實畫在卡片上', () => {
     const d = clone(FIX); d.items.find((i) => i.id === 'dwHit').matchedCompanies = [{ [k]: '<b>y</b>' }];
     assert.ok(textContent(page('dark', d)).includes('監控名單:<b>y</b>'), k);
   }
+});
+
+test('前提:群組名稱、子產業標籤、公司名確實畫在群組分頁上', () => {
+  const d = clone(FIX);
+  d.watchlistMeta[1].zh = '<b>g</b>'; d.watchlistMeta[1].subsectors[0].zh = '<b>s</b>'; d.watchlistMeta[1].members[0].zh = '<b>m</b>';
+  const text = textContent(page('sector', d));
+  for (const x of ['<b>g</b>', '子產業:<b>s</b>', '公司:<b>m</b>', '台積電（<b>s</b>）']) assert.ok(text.includes(x), x);
 });
 
 test('惡意的 twLevel 不會讓項目被當成臺灣相關', () => {

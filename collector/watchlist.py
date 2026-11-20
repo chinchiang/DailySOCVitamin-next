@@ -193,6 +193,14 @@ def _compile(data):
     return companies
 
 
+def _member(company):
+    """`watchlistMeta.members` 的一筆:id、中英名稱與子產業(沒有子產業就不帶);比對用欄位不外流。"""
+    row = {"id": company["id"], "zh": company["zh"], "en": company["en"]}
+    if company.get("sub"):
+        row["sub"] = company["sub"]
+    return row
+
+
 class Watchlist:
     """監控名單與其比對規則。編譯結果與關鍵字快取屬於物件本身,以另一份名單建立的物件不會沿用本份的快取。"""
 
@@ -219,9 +227,13 @@ class Watchlist:
 
     @property
     def meta(self):
-        """供 `watchlistMeta` 使用:群組、KPI 鍵、子產業與名稱;前端文字一律讀這裡,不寫死。"""
+        """供 `watchlistMeta` 使用:群組、KPI 鍵、子產業與名稱;前端文字一律讀這裡,不寫死。
+
+        `members` 是群組分頁「監控範圍」的公司名單(M2 第 10 張):只帶 id、中英名稱與子產業,
+        別名、排除詞、網域等比對用欄位不外流。"""
         return [{"id": g["id"], "kpiKey": g["kpiKey"], "zh": g["zh"], "en": g["en"],
-                 "subsectors": list(g.get("subsectors", [])), "companies": len(g["companies"])}
+                 "subsectors": list(g.get("subsectors", [])), "companies": len(g["companies"]),
+                 "members": [_member(c) for c in g["companies"]]}
                 for g in self.data["groups"]]
 
     def match(self, text, victim=False):

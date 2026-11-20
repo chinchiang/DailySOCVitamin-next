@@ -402,7 +402,8 @@
      "id": "tsmc",
      "zh": "台積電",
      "en": "TSMC",
-     "sector": "semiconductor"
+     "sector": "semiconductor",
+     "sub": "foundry"
     }
    ],
    "assessment": {
@@ -564,7 +565,8 @@
     "twLevel": "高"
    },
    "victimName": "[受害者 已遮蔽#aa11bb]",
-   "corroboration": 2
+   "corroboration": 2,
+   "claimStatus": "Unverified-CompanySpecific"
   },
   {
    "id": "dwTw",
@@ -641,6 +643,94 @@
     "twLevel": "無"
    },
    "victimName": "[受害者 已遮蔽#ee33ff]"
+  },
+  {
+   "id": "grpRansom",
+   "date": "2026-11-14T00:00:00+00:00",
+   "title": "Electronics maker hit by ransomware",
+   "summary": "摘要 twLow",
+   "url": "https://example.com/twLow",
+   "priority": "P2",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "ransom"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "matchedCompanies": [
+    {
+     "sector": "electronics",
+     "id": "liteon",
+     "zh": "光寶科技",
+     "en": "Lite-On",
+     "sub": "ems"
+    }
+   ],
+   "sourceKey": "twcert_news",
+   "claimStatus": "Confirmed-CompanyCompromise",
+   "sectors": [
+    "electronics"
+   ]
+  },
+  {
+   "id": "grpVuln",
+   "date": "2026-11-14T00:00:00+00:00",
+   "title": "Vendor product vulnerability",
+   "summary": "摘要 twLow",
+   "url": "https://example.com/twLow",
+   "priority": "P3",
+   "priorityRule": "R-TEST",
+   "confidence": "credible",
+   "admiralty": "B3",
+   "admiraltyBasis": {
+    "rel": "B",
+    "relZh": "資安媒體",
+    "cred": 3,
+    "credZh": "未經獨立證實"
+   },
+   "sources": [
+    {
+     "name": "來源乙",
+     "url": "https://example.com/src2"
+    }
+   ],
+   "action": "T-05",
+   "owner": "CSIRT",
+   "sla": "24h",
+   "tags": [
+    "vuln"
+   ],
+   "independentConfirmation": false,
+   "unverifiedClaim": false,
+   "confirmationRetractions": [],
+   "matchedCompanies": [
+    {
+     "sector": "semiconductor",
+     "id": "tsmc",
+     "zh": "台積電",
+     "en": "TSMC",
+     "sub": "foundry"
+    }
+   ],
+   "sourceKey": "twcert_news"
   }
  ],
  "health": [
@@ -772,7 +862,34 @@
    "zh": "電子五哥",
    "en": "Big Five ODMs",
    "subsectors": [],
-   "companies": 5
+   "companies": 5,
+   "members": [
+    {
+     "id": "quanta",
+     "zh": "廣達電腦",
+     "en": "Quanta Computer"
+    },
+    {
+     "id": "compal",
+     "zh": "仁寶電腦",
+     "en": "Compal Electronics"
+    },
+    {
+     "id": "wistron",
+     "zh": "緯創資通",
+     "en": "Wistron"
+    },
+    {
+     "id": "inventec",
+     "zh": "英業達",
+     "en": "Inventec"
+    },
+    {
+     "id": "pegatron",
+     "zh": "和碩聯合科技",
+     "en": "Pegatron"
+    }
+   ]
   },
   {
    "id": "semiconductor",
@@ -806,7 +923,117 @@
      "en": "Equipment / Materials"
     }
    ],
-   "companies": 18
+   "companies": 18,
+   "members": [
+    {
+     "id": "tsmc",
+     "zh": "台積電",
+     "en": "TSMC",
+     "sub": "foundry"
+    },
+    {
+     "id": "umc",
+     "zh": "聯電",
+     "en": "UMC",
+     "sub": "foundry"
+    },
+    {
+     "id": "psmc",
+     "zh": "力積電",
+     "en": "Powerchip (PSMC)",
+     "sub": "foundry"
+    },
+    {
+     "id": "vis",
+     "zh": "世界先進",
+     "en": "Vanguard (VIS)",
+     "sub": "foundry"
+    },
+    {
+     "id": "mediatek",
+     "zh": "聯發科",
+     "en": "MediaTek",
+     "sub": "icdesign"
+    },
+    {
+     "id": "realtek",
+     "zh": "瑞昱半導體",
+     "en": "Realtek",
+     "sub": "icdesign"
+    },
+    {
+     "id": "novatek",
+     "zh": "聯詠科技",
+     "en": "Novatek",
+     "sub": "icdesign"
+    },
+    {
+     "id": "himax",
+     "zh": "奇景光電",
+     "en": "Himax",
+     "sub": "icdesign"
+    },
+    {
+     "id": "ase",
+     "zh": "日月光投控",
+     "en": "ASE Technology",
+     "sub": "osat"
+    },
+    {
+     "id": "pti",
+     "zh": "力成科技",
+     "en": "Powertech (PTI)",
+     "sub": "osat"
+    },
+    {
+     "id": "kyec",
+     "zh": "京元電子",
+     "en": "KYEC",
+     "sub": "osat"
+    },
+    {
+     "id": "chipbond",
+     "zh": "頎邦科技",
+     "en": "Chipbond",
+     "sub": "osat"
+    },
+    {
+     "id": "nanya",
+     "zh": "南亞科技",
+     "en": "Nanya Technology",
+     "sub": "memory"
+    },
+    {
+     "id": "winbond",
+     "zh": "華邦電子",
+     "en": "Winbond",
+     "sub": "memory"
+    },
+    {
+     "id": "macronix",
+     "zh": "旺宏電子",
+     "en": "Macronix",
+     "sub": "memory"
+    },
+    {
+     "id": "foxsemicon",
+     "zh": "京鼎精密",
+     "en": "Foxsemicon",
+     "sub": "equipment"
+    },
+    {
+     "id": "gudeng",
+     "zh": "家登精密",
+     "en": "Gudeng Precision",
+     "sub": "equipment"
+    },
+    {
+     "id": "mic",
+     "zh": "帆宣系統",
+     "en": "Marketech (MIC)",
+     "sub": "equipment"
+    }
+   ]
   },
   {
    "id": "electronics",
@@ -835,7 +1062,117 @@
      "en": "Industrial PC"
     }
    ],
-   "companies": 18
+   "companies": 18,
+   "members": [
+    {
+     "id": "foxconn",
+     "zh": "鴻海精密",
+     "en": "Foxconn (Hon Hai)",
+     "sub": "ems"
+    },
+    {
+     "id": "wiwynn",
+     "zh": "緯穎科技",
+     "en": "Wiwynn",
+     "sub": "ems"
+    },
+    {
+     "id": "qisda",
+     "zh": "佳世達",
+     "en": "Qisda",
+     "sub": "ems"
+    },
+    {
+     "id": "mitac",
+     "zh": "神達電腦",
+     "en": "MiTAC",
+     "sub": "ems"
+    },
+    {
+     "id": "liteon",
+     "zh": "光寶科技",
+     "en": "Lite-On",
+     "sub": "ems"
+    },
+    {
+     "id": "asus",
+     "zh": "華碩電腦",
+     "en": "ASUS",
+     "sub": "brand"
+    },
+    {
+     "id": "acer",
+     "zh": "宏碁",
+     "en": "Acer",
+     "sub": "brand"
+    },
+    {
+     "id": "msi",
+     "zh": "微星科技",
+     "en": "MSI",
+     "sub": "brand"
+    },
+    {
+     "id": "gigabyte",
+     "zh": "技嘉科技",
+     "en": "GIGABYTE",
+     "sub": "brand"
+    },
+    {
+     "id": "delta",
+     "zh": "台達電子",
+     "en": "Delta Electronics",
+     "sub": "components"
+    },
+    {
+     "id": "chicony",
+     "zh": "群光電子",
+     "en": "Chicony",
+     "sub": "components"
+    },
+    {
+     "id": "yageo",
+     "zh": "國巨",
+     "en": "Yageo",
+     "sub": "components"
+    },
+    {
+     "id": "unimicron",
+     "zh": "欣興電子",
+     "en": "Unimicron",
+     "sub": "components"
+    },
+    {
+     "id": "zdt",
+     "zh": "臻鼎科技",
+     "en": "Zhen Ding (ZDT)",
+     "sub": "components"
+    },
+    {
+     "id": "tripod",
+     "zh": "健鼎科技",
+     "en": "Tripod Technology",
+     "sub": "components"
+    },
+    {
+     "id": "compeq",
+     "zh": "華通電腦",
+     "en": "Compeq",
+     "sub": "components"
+    },
+    {
+     "id": "advantech",
+     "zh": "研華科技",
+     "en": "Advantech",
+     "sub": "ipc"
+    },
+    {
+     "id": "ennoconn",
+     "zh": "樺漢科技",
+     "en": "Ennoconn",
+     "sub": "ipc"
+    }
+   ]
   }
  ],
  "trend": {

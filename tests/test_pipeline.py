@@ -1064,7 +1064,8 @@ class KpiRoundTest(unittest.TestCase):
         self.assertEqual(sorted(latest["trend"]["series"]), ["bank", "ransomLeak", "unverified"])
         self.assertEqual(latest["watchlistMeta"], [{
             "id": "bank", "kpiKey": "bank", "zh": "銀行業", "en": "Banking",
-            "subsectors": [{"id": "retail", "zh": "零售銀行", "en": "Retail banking"}], "companies": 1}])
+            "subsectors": [{"id": "retail", "zh": "零售銀行", "en": "Retail banking"}], "companies": 1,
+            "members": [{"id": "acmebank", "zh": "甲乙銀行", "en": "Acme Bank"}]}])
         [event] = self.repo.read("docs/data/history.json")["events"].values()
         self.assertEqual((event["kinds"], event["companies"]), (["bank", "ransomLeak"], ["acmebank"]))
 

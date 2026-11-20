@@ -47,6 +47,7 @@
     { id: 'overview', icon: '⌂', labelKey: 'viewOverview', shortKey: 'shortOverview', render: overviewView },
     { id: 'p1', icon: '!', labelKey: 'viewP1', short: 'P0/P1', badge: true, render: p1View },
     { id: 'tw', iconKey: 'iconTw', labelKey: 'viewTw', shortKey: 'shortTw', render: twView },
+    { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
     { id: 'dark', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', render: function (kit, data) { return darkView(kit, data, false); } },
     { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
     { id: 'sources', icon: '◎', labelKey: 'viewSources', shortKey: 'shortSources', render: sourcesView }
@@ -64,9 +65,13 @@
       kit.tile('ok', s.statusOk, kit.countStatus(health, 'ok')) + kit.tile('err', s.statusError, kit.countStatus(health, 'error')) +
       kit.tile('unc', s.statusUnconfigured, kit.countStatus(health, 'unconfigured')) +
       '</ul></section>' + kpiTiles(kit, data) + zoneTiles(kit, data) + '<section class="latest"><h2>' + s.latestTitle + '</h2>' +
-      (high.length ? high.slice(0, OVERVIEW_TOP).map(kit.renderCard).join('') +
+      (high.length ? high.slice(0, OVERVIEW_TOP).map(function (it) { return kit.renderCard(it); }).join('') +
         '<a class="more" href="#p1">' + fmt(s.moreAll, { n: high.length }) + '</a>' : '<p class="empty">' + s.emptyHigh + '</p>') +
       '</section>';
+  }
+
+  function windowTitle(s, data) {
+    return typeof data.kpiWindowDays === 'number' ? fmt(s.kpiTitle, { n: data.kpiWindowDays }) : s.kpiTitleBare;
   }
 
   // KPI 磚(§6.8、§5.8;M2 第 07 張):勒索外洩、未核實宣稱,加上名單各群組。群組名稱與鍵一律讀 watchlistMeta(不寫死),
@@ -74,7 +79,7 @@
   function kpiTiles(kit, data) {
     var s = kit.s, kpis = kit.obj(data.kpis);
     var groups = kit.list(data.watchlistMeta).map(kit.obj).filter(function (g) { return typeof g.kpiKey === 'string'; });
-    var title = typeof data.kpiWindowDays === 'number' ? fmt(s.kpiTitle, { n: data.kpiWindowDays }) : s.kpiTitleBare;
+    var title = windowTitle(s, data);
     var trend = kit.obj(data.trend), days = kit.list(trend.days), series = kit.obj(trend.series);
     var drawn = [];                                             // 有畫出走勢的 [標籤, 序列],表格用同一批
     var tile = function (label, key) {
@@ -124,6 +129,7 @@
     var s = kit.s;
     return '<section class="zones"><h2>' + s.zonesTitle + '</h2><ul class="tiles zone-tiles">' +
       zone('#tw', s.viewTw, twItems(data.items).length) +
+      zone('#sector', s.viewSector, anyGroupItems(kit, data).length) +
       zone('#dark', s.viewDark, fmt(s.zoneDarkValue, { rel: darkItems(data.items, false).length, all: darkItems(data.items, true).length })) +
       '</ul></section>';
   }
@@ -142,7 +148,96 @@
     var hasClaims = rows.some(isDarkweb), s = kit.s;           // 含暗網宣稱時也要 leak site 提示
     return (hasClaims ? '<p class="notice">' + s.claimNotice + '</p>' : '') + '<section class="tw-list"><h2>' +
       fmt(s.twTitle, { n: rows.length }) + '</h2>' +
-      (rows.length ? rows.map(kit.renderCard).join('') : '<p class="empty">' + s.emptyTw + '</p>') + '</section>';
+      (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') : '<p class="empty">' + s.emptyTw + '</p>') + '</section>';
+  }
+
+  // 群組分頁(§9.1 sector、F-15;第 10 張決議 D1～D8):各群組一段(時間窗、以群組名稱為標籤的 KPI 磚與走勢、監控範圍、清單),
+  // 頁尾是共用的勒索面板與監控名單廠商產品漏洞。群組名稱、子產業、公司名全部讀 watchlistMeta,不寫死。
+  function metaGroups(kit, data) {
+    return kit.list(data.watchlistMeta).map(kit.obj).filter(function (g) { return typeof g.id === 'string' && g.id; });
+  }
+
+  // 名單裡的名稱(中文版 zh→en→id,英文版 en→zh→id),已跳脫
+  function nameOf(kit, x) {
+    return kit.e(pickByLang(kit.lang, x.en, x.zh, x.id));
+  }
+
+  // 任一群組清單內的項目(去重,保留 sortItems 順序)
+  function anyGroupItems(kit, data) {
+    var ids = metaGroups(kit, data).map(function (g) { return g.id; });
+    return sortItems(data.items).filter(function (it) {
+      return ids.some(function (gid) { return isGroupItem(it, gid); });
+    });
+  }
+
+  // 群組 id → 子產業 id → 已跳脫的子產業名稱;卡片在命中公司旁標示用
+  function subsectorLabels(kit, groups) {
+    var byGroup = {};
+    groups.forEach(function (g) {
+      var subs = {};
+      kit.list(g.subsectors).map(kit.obj).forEach(function (x) { if (typeof x.id === 'string') subs[x.id] = nameOf(kit, x); });
+      byGroup[g.id] = subs;
+    });
+    return function (c) {
+      var subs = own(byGroup, c.sector);
+      return (subs && own(subs, c.sub)) || '';
+    };
+  }
+
+  function groupScope(kit, g) {
+    var s = kit.s, named = function (x) { return nameOf(kit, x); };
+    var subs = kit.list(g.subsectors).map(kit.obj).map(named).filter(function (n) { return n; });
+    var members = kit.list(g.members).map(kit.obj).map(named).filter(function (n) { return n; });
+    return '<div class="scope-box"><h3>' + s.scopeTitle + '</h3>' +
+      (subs.length ? '<p>' + s.scopeSubsectors + subs.join(s.listSep) + '</p>' : '') +
+      (members.length ? '<p>' + s.scopeMembers + members.join(s.listSep) + '</p>' : '') +
+      (typeof g.companies === 'number' ? '<p class="count">' + fmt(s.scopeCount, { n: kit.e(g.companies) }) + '</p>' : '') + '</div>';
+  }
+
+  function cardList(kit, rows, opt) {
+    return rows.map(function (it) { return kit.renderCard(it, opt); }).join('');
+  }
+
+  function cardsOrEmpty(kit, rows, opt, emptyText) {
+    return rows.length ? cardList(kit, rows, opt) : '<p class="empty">' + emptyText + '</p>';
+  }
+
+  // 勒索面板的「待驗證」段(沿用舊站):信心未核實、或是 leak site 宣稱。卡片上的「待驗證」徽章只看 unverifiedClaim(F-8),
+  // 兩者刻意不同:面板分段要把未核實的新聞也放到待驗證,徽章只標宣稱本身
+  function isPendingClaim(item) {
+    return item.confidence === 'unverified' || item.unverifiedClaim === true;
+  }
+
+  function groupSection(kit, data, g, opt) {
+    var s = kit.s, name = nameOf(kit, g), rows = groupItems(data.items, g.id), key = typeof g.kpiKey === 'string' ? g.kpiKey : null;
+    var kpi = '';
+    if (key) {
+      var trend = kit.obj(data.trend), days = kit.list(trend.days), counts = own(kit.obj(trend.series), key);
+      var chart = spark(kit, days, counts);
+      kpi = '<h3>' + windowTitle(s, data) + '</h3><ul class="tiles">' + kit.tile('kpi', name, own(kit.obj(data.kpis), key), chart) + '</ul>' +
+        (chart ? trendTable(kit, days, [[name, counts]]) : '');
+    }
+    return '<section class="group"><h2>' + name + '</h2>' + kpi + groupScope(kit, g) +
+      '<h3>' + fmt(s.groupListTitle, { n: rows.length }) + '</h3>' + cardsOrEmpty(kit, rows, opt, s.emptyGroup) + '</section>';
+  }
+
+  function sectorView(kit, data) {
+    var s = kit.s, groups = metaGroups(kit, data), opt = { sub: subsectorLabels(kit, groups) };
+    var ransom = pinRansom(anyGroupItems(kit, data).filter(function (it) {
+      return hasTag(it, 'ransom') && (rankOf(it) <= 1 || !!it.claimStatus);
+    }));
+    var firm = ransom.filter(function (it) { return !isPendingClaim(it); }), pending = ransom.filter(isPendingClaim);
+    var vulns = sortItems(data.items).filter(function (it) {
+      return hasTag(it, 'vuln') && Array.isArray(it.matchedCompanies) && it.matchedCompanies.length > 0;
+    });
+    return '<p class="notice">' + s.claimNotice + '</p>' +
+      (groups.length ? groups.map(function (g) { return groupSection(kit, data, g, opt); }).join('') : '<p class="empty">' + s.emptyGroups + '</p>') +
+      '<section class="ransom-panel"><h2>' + fmt(s.ransomTitle, { n: ransom.length }) + '</h2>' +
+      (ransom.length ? cardList(kit, firm, opt) +
+        (pending.length ? '<h3 class="pending-head">' + s.ransomPending + '</h3>' + cardList(kit, pending, opt) : '')
+        : '<p class="empty">' + s.emptyRansom + '</p>') + '</section>' +
+      '<section class="watch-vuln"><h2>' + fmt(s.watchVulnTitle, { n: vulns.length }) + '</h2>' + cardsOrEmpty(kit, vulns, opt, s.emptyWatchVuln) +
+      '</section>';
   }
 
   // 暗網分頁(§6.12):預設只列臺灣或監控名單相關,#dark-all 列全部;以連結切換,可分享、重新整理也保留
@@ -158,7 +253,7 @@
     return '<p class="notice">' + s.claimNotice + '</p><nav class="scope" aria-label="' + s.darkScopeLabel + '">' +
       scopeLink('#dark', fmt(s.darkScopeRelated, { n: related.length }), !all) +
       scopeLink('#dark-all', fmt(s.darkScopeAll, { n: every.length }), all) +
-      '</nav><section class="dark-list">' + (rows.length ? rows.map(kit.renderCard).join('') : empty) + '</section>';
+      '</nav><section class="dark-list">' + (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') : empty) + '</section>';
   }
 
   function sourcesView(kit, data) {
@@ -220,15 +315,23 @@
   }
 
   // 監控名單命中的公司名(中文版 zh→en→id,英文版 en→zh→id)。「相關」判定與卡片顯示共用,兩邊不會不一致。
-  function watchNames(item, lang) {
+  function watchHits(item, lang) {
     var m = item && item.matchedCompanies;
     return (Array.isArray(m) ? m : []).map(function (c) {
-      return c ? pickByLang(lang, c.en, c.zh, c.id) : '';           // 非物件讀不到這些欄位,下一步濾掉
-    }).filter(function (n) { return n; });
+      return { company: c, name: c ? pickByLang(lang, c.en, c.zh, c.id) : '' };   // 非物件讀不到這些欄位,下一步濾掉
+    }).filter(function (h) { return h.name; });
+  }
+
+  function watchNames(item, lang) {
+    return watchHits(item, lang).map(function (h) { return h.name; });
+  }
+
+  function hasTag(item, tag) {
+    return Array.isArray(item.tags) && item.tags.indexOf(tag) >= 0;
   }
 
   function isDarkweb(item) {
-    return Array.isArray(item.tags) && item.tags.indexOf('darkweb') >= 0;
+    return hasTag(item, 'darkweb');
   }
 
   // 暗網分頁(§6.12、第 26 張決議 2):只取 darkweb 項目;預設只留監控名單命中或臺灣相關,all 時全部。
@@ -238,10 +341,31 @@
     });
   }
 
+  // 群組分頁的群組清單(§9.1 sector、第 10 張決議 D5):命中該群組的公司、或 sectors 含該群組,且不是產品漏洞
+  // (產品有漏洞 ≠ 公司遭駭,另列廠商漏洞區)。同一則可屬多個群組。
+  function isGroupItem(item, gid) {
+    if (hasTag(item, 'vuln')) return false;
+    var hit = Array.isArray(item.matchedCompanies) && item.matchedCompanies.some(function (c) { return !!c && c.sector === gid; });
+    return hit || (Array.isArray(item.sectors) && item.sectors.indexOf(gid) >= 0);
+  }
+
+  // 勒索置頂(F-8):🔥 → 帶 ransom 的 P0/P1 → 其餘。sort 是穩定排序,同一級維持輸入(sortItems)的順序
+  function ransomRank(item) {
+    if (isFire(item)) return 0;
+    return hasTag(item, 'ransom') && rankOf(item) <= 1 ? 1 : 2;
+  }
+
+  function pinRansom(rows) {
+    return rows.sort(function (x, y) { return ransomRank(x) - ransomRank(y); });
+  }
+
+  function groupItems(items, gid) {
+    return pinRansom(sortItems(items).filter(function (it) { return isGroupItem(it, gid); }));
+  }
+
   // 🔥 只用於已獨立確認的 P0 勒索事件(F-8)。「勒索事件」看 `ransom` 標籤,不看 `claimGroup`(第 25 張決議)。
   function isFire(item) {
-    return !!item && item.priority === 'P0' && item.independentConfirmation === true &&
-      Array.isArray(item.tags) && item.tags.indexOf('ransom') >= 0;
+    return !!item && item.priority === 'P0' && item.independentConfirmation === true && hasTag(item, 'ransom');
   }
 
   // 值班分析師(吉祥物)輪值(F-13、AC-F13):每次載入換下一位,首次造訪隨機起點,副值班是輪值序的下一位。
@@ -331,6 +455,7 @@
       viewOverview: '總覽',
       viewP1: 'P0/P1 情資',
       viewTw: '臺灣專區',
+      viewSector: '監控群組',
       viewDark: '暗網',
       viewSources: '來源健康',
       iconTw: '台',
@@ -340,6 +465,7 @@
       navNameCount: '{label},{n} 筆',
       shortOverview: '總覽',
       shortTw: '臺灣',
+      shortSector: '群組',
       shortDark: '暗網',
       shortSources: '來源',
       skip: '跳到主內容',
@@ -412,6 +538,19 @@
       listSep: '、',
       actionLbl: '處置 ',
       watchLbl: '監控名單:',
+      watchWithSub: '{name}（{sub}）',
+      scopeTitle: '監控範圍',
+      scopeSubsectors: '子產業:',
+      scopeMembers: '公司:',
+      scopeCount: '共 {n} 家',
+      groupListTitle: '相關情資({n})',
+      emptyGroup: '目前沒有此群組的相關情資',
+      emptyGroups: '監控名單沒有群組',
+      ransomTitle: '勒索面板({n})',
+      ransomPending: '待驗證宣稱',
+      emptyRansom: '目前沒有監控群組的勒索事件',
+      watchVulnTitle: '監控名單廠商產品漏洞({n})',
+      emptyWatchVuln: '目前沒有監控名單廠商的產品漏洞',
       retractedLbl: '確認已撤回({dates})',
       retractedOtherLbl: '另有 {n} 筆確認已撤回({dates})',
       confirmedLbl: '獨立確認:',
@@ -437,6 +576,7 @@
       viewOverview: 'Overview',
       viewP1: 'P0/P1 intel',
       viewTw: 'Taiwan',
+      viewSector: 'Watch groups',
       viewDark: 'Dark web',
       viewSources: 'Source health',
       iconTw: 'TW',
@@ -446,6 +586,7 @@
       navNameCount: '{label}, {n} items',
       shortOverview: 'Overview',
       shortTw: 'Taiwan',
+      shortSector: 'Groups',
       shortDark: 'Dark web',
       shortSources: 'Sources',
       skip: 'Skip to main content',
@@ -518,6 +659,19 @@
       listSep: ', ',
       actionLbl: 'Action ',
       watchLbl: 'Watchlist: ',
+      watchWithSub: '{name} ({sub})',
+      scopeTitle: 'Coverage',
+      scopeSubsectors: 'Subsectors: ',
+      scopeMembers: 'Companies: ',
+      scopeCount: '{n} companies',
+      groupListTitle: 'Related intel ({n})',
+      emptyGroup: 'No intel for this group right now',
+      emptyGroups: 'The watchlist has no groups',
+      ransomTitle: 'Ransomware panel ({n})',
+      ransomPending: 'Pending verification claims',
+      emptyRansom: 'No ransomware incidents in the watch groups right now',
+      watchVulnTitle: 'Watchlist vendor product vulnerabilities ({n})',
+      emptyWatchVuln: 'No watchlist vendor product vulnerabilities right now',
       retractedLbl: 'Confirmation retracted ({dates})',
       retractedOtherLbl: '{n} other confirmation(s) retracted ({dates})',
       confirmedLbl: 'Independent confirmation: ',
@@ -659,9 +813,13 @@
       }
 
       // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
-      function watchLine(it) {
-        var names = watchNames(it, lang);
-        return names.length ? '<p class="watch">' + s.watchLbl + names.map(e).join(s.listSep) + '</p>' : '';
+      function watchLine(it, opt) {
+        var sub = typeof opt.sub === 'function' ? opt.sub : null;          // 群組分頁:命中公司旁標子產業(第 10 張決議 D2)
+        var shown = watchHits(it, lang).map(function (h) {
+          var name = e(h.name), label = sub ? sub(h.company) : '';
+          return label ? fmt(s.watchWithSub, { name: name, sub: label }) : name;
+        });
+        return shown.length ? '<p class="watch">' + s.watchLbl + shown.join(s.listSep) + '</p>' : '';
       }
 
       // 確認清單的證據(AC-R05):只取 §10.4 白名單導出的四個欄位,每筆一行
@@ -706,7 +864,9 @@
           s[trend.labelKey] + (pair ? ' ' + pair : '') + '</span>';
       }
 
-      function renderCard(it) {
+      // `opt.sub`(可選):群組分頁傳入的子產業查表;其他分頁不傳
+      function renderCard(it, opt) {
+        opt = obj(opt);
         it = it && typeof it === 'object' ? it : {};
         var conf = own(CONFIDENCE, it.confidence) || CONFIDENCE_UNKNOWN;
         var pending = it.unverifiedClaim === true;
@@ -718,7 +878,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
+          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 
@@ -734,7 +894,7 @@
       function prioSection(items, prio) {
         var rows = items.filter(function (it) { return it.priority === prio; });
         return '<section class="prio-list"><h2>' + prio + '(' + rows.length + ')</h2>' +
-          (rows.length ? rows.map(renderCard).join('') : '<p class="empty">' + fmt(s.emptyPrio, { prio: prio }) + '</p>') + '</section>';
+          (rows.length ? rows.map(function (it) { return renderCard(it); }).join('') : '<p class="empty">' + fmt(s.emptyPrio, { prio: prio }) + '</p>') + '</section>';
       }
 
       function sourceRow(h) {
@@ -932,7 +1092,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
