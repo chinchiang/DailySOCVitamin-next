@@ -142,7 +142,7 @@ def _line_problems(text, prefix, label, actual, command, mismatch_hint=""):
     """說明內文裡 `prefix:N` 這一行(恰好一行、行首開始;N 是數字或「無法比對」)與實際值 `actual` 的核對。"""
     lines = [line for line in text.splitlines() if line.startswith(prefix)]
     if not lines:
-        return [f"說明內文缺少 `{prefix}:N` 這一行(貼上 `{command}` 輸出的那一行)"]
+        return [f"說明內文缺少 `{prefix}:N` 這一行(工具實際輸出 {actual};也可貼上 `{command}` 輸出的那一行)"]
     if len(lines) > 1:
         return [f"`{prefix}` 出現 {len(lines)} 行,必須恰好一行"]
     matched = re.fullmatch(prefix + r"[:：][ \t]*(\d+|" + UNAVAILABLE_TEXT + r")[ \t]*", lines[0])
@@ -272,8 +272,12 @@ def _body_command(args):
             # 封存取自基準參照(第 20 張決議 Q1):與基準版程式碼同一個參照,本機 fetch 之後與 CI 用的是同一份
             from collector import replay
             records = read_base_archive(head_root, args.base_ref, Path(tmp) / "archive")
+            try:
+                now = replay.latest_date(records)                # KPI 窗口:基準封存裡最新的項目日期
+            except replay.ArchiveError as exc:
+                raise ArchiveUnavailable(f"基準參照 {args.base_ref} 的封存沒有讀得到的項目日期,無法決定 KPI 窗口") from exc
             result = replay.replay_archive(records, replay.export_ref(head_root, args.base_ref, Path(tmp) / "archive-base"),
-                                           head_root)
+                                           head_root, now=now)
             shown["kpi"] = f"{KPI_PREFIX}:{_actual_kpis(result)}"
             return result
 

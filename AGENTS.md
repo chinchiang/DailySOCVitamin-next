@@ -17,11 +17,10 @@
 
 - `RULES_VERSION` 只隨黃金檔內容遞增(AC-C08),以 `python3 -B -m collector.rule_discipline golden --base-ref origin/main` 為準。
 - 改動判定層檔案(清單是 `collector/rule_discipline.py` 的 `JUDGMENT_FILES`)的拉取請求（PR）:說明內文在原三段之外,另有
-  「變更內容」「還原方式」「連帶影響的項目」三節,以及一行 `回放差異筆數:N`
-  (取自 `python3 -B -m collector.replay --base-ref origin/main` 的第一行)和一行 `KPI 差異:N`
-  (分支先跟上 `origin/main`,取自 `python3 -B -m collector.replay --archive docs/data/archive --base-ref origin/main` 的 `KPI 差異:` 那一行;
-  CI 用的是基準參照的封存)。持續整合（CI）會檢查,失敗訊息會說明缺什麼;
-  開 PR 前先在本機跑同一套檢查:`python3 -B -m collector.rule_discipline body --body-file <說明內文檔> --base-ref origin/main`。
+  「變更內容」「還原方式」「連帶影響的項目」三節,以及 `回放差異筆數:N`(固定輸入回放)、`KPI 差異:N`(基準參照的封存回放)各一行。
+  兩個 N 以本機檢查回報的實際值為準:先 `git fetch`,再跑 `python3 -B -m collector.rule_discipline body --body-file <說明內文檔> --base-ref origin/main`
+  (與持續整合（CI）同一段程式、同一份封存),照失敗訊息裡的「工具實際輸出」填。要附封存回放報告時,只貼它的 `KPI 差異:` 那一行與逐鍵列表,
+  不要貼它的第一行(封存的項目筆數,不是 `回放差異筆數` 要的數)。
 - 門檻與天數只在 `rules_table.PARAMS` 定義,其他模組從這裡取值,黃金檔的 `params` 才保護得到。
 - 寫檔只經 `collector/write_gate.py`。
 - `docs/**` 的變動會觸發部署;與部署無關的票不要動它。

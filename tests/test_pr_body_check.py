@@ -167,17 +167,14 @@ class KpiLineTest(unittest.TestCase):
         self.assertEqual(problems(make_body(kpi="0"), kpis=archive_of(0)), [])
 
     def test_kpi_mismatch_names_both_numbers(self):
-        got = problems(make_body(kpi="0"), kpis=archive_of(1))
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("宣告的 KPI 差異是 0", got[0])
-        self.assertIn("實際輸出 1", got[0])
-        self.assertIn("git fetch", got[0])                 # 封存取自基準參照(決議 Q1):本機要先跟上 origin/main
+        got = problems(make_body(kpi="0"), kpis=archive_of(10))
+        # 封存取自基準參照(決議 Q1):本機要先跟上 origin/main
+        self.assertEqual(got, ["說明內文宣告的 KPI 差異是 0,工具實際輸出 10(封存取自基準參照:本機先 git fetch、分支跟上 origin/main 再重跑)"])
 
     def test_missing_kpi_line_names_the_command_that_prints_it(self):
         got = problems(make_body(kpi=None))
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("缺少 `KPI 差異:N`", got[0])
-        self.assertIn("--archive", got[0])
+        self.assertEqual(got, ["說明內文缺少 `KPI 差異:N` 這一行(工具實際輸出 0;也可貼上 "
+                               "`python3 -B -m collector.replay --archive docs/data/archive --base-ref origin/main` 輸出的那一行)"])
 
     def test_two_kpi_lines_are_a_problem(self):
         got = problems(make_body(extra="\nKPI 差異:0\n"))
@@ -222,10 +219,10 @@ class CountLineTest(unittest.TestCase):
         self.assertIn("宣告的回放差異筆數是 0", got[0])
         self.assertIn("實際輸出 2", got[0])
 
-    def test_missing_line_is_a_problem(self):
+    def test_missing_line_is_a_problem_and_names_the_actual_count(self):
         got = problems(make_body(count=None))
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("缺少 `回放差異筆數:N`", got[0])
+        self.assertEqual(got, ["說明內文缺少 `回放差異筆數:N` 這一行(工具實際輸出 1;也可貼上 "
+                               "`python3 -B -m collector.replay --base-ref origin/main` 輸出的那一行)"])
 
     def test_two_lines_are_a_problem_even_if_both_are_right(self):
         got = problems(make_body(extra="\n回放差異筆數:1\n"))
@@ -320,7 +317,7 @@ class BodyCliTest(unittest.TestCase):
         self.commit_suppression_change()
         bad = self.run_cli(make_body(count="0", kpi="0"))
         self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
-        self.assertIn("說明內文宣告的 KPI 差異是 0,工具實際輸出 1", bad.stdout)
+        self.assertIn("\n- 說明內文宣告的 KPI 差異是 0,工具實際輸出 1(封存取自基準參照:本機先 git fetch、分支跟上 origin/main 再重跑)\n", bad.stdout)
         ok = self.run_cli(make_body(count="0", kpi="1"))
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
         self.assertIn("KPI 差異:1", ok.stdout)
@@ -336,8 +333,8 @@ class BodyCliTest(unittest.TestCase):
         git(self.repo, "commit", "-qm", "基準:沒有封存")
         self.commit_suppression_change()
         done = self.run_cli(make_body(count="0", kpi="1"))
-        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-        self.assertIn("封存", done.stderr)
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 沒有封存 docs/data/archive(先 fetch 再重跑,或檢查基準參照)\n")
 
     def test_a_corrupt_archive_on_the_base_ref_is_a_usage_error(self):
         (self.archive / "2026-09.json").write_text("{", encoding="utf-8")
@@ -345,8 +342,16 @@ class BodyCliTest(unittest.TestCase):
         git(self.repo, "commit", "-qm", "基準:封存損毀")
         self.commit_suppression_change()
         done = self.run_cli(make_body(count="0", kpi="1"))
-        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-        self.assertIn("封存讀不了", done.stderr)
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 的封存讀不了:封存 2026-09 無法讀取(JSONDecodeError)\n")
+
+    def test_a_base_archive_without_any_dated_item_is_a_usage_error(self):     # 審查後:不能以 traceback 結束
+        (self.archive / "2026-08.json").write_text(json.dumps({"items": {}}), encoding="utf-8")
+        git(self.repo, "commit", "-qam", "基準:封存是空的")
+        self.commit_suppression_change()
+        done = self.run_cli(make_body(count="0", kpi="0"))
+        self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+        self.assertEqual(done.stderr, "基準參照 HEAD~1 的封存沒有讀得到的項目日期,無法決定 KPI 窗口\n")
 
     def test_when_only_the_archive_replay_cannot_compare_the_kpi_line_must_say_so(self):   # 票第 3 項
         (self.repo / "collector" / "rejudge.py").unlink()                    # 基準版還沒有封存驅動要用的 rejudge

@@ -375,8 +375,10 @@ class ReplayArchiveKpiAndWatchlistTest(unittest.TestCase):
     def test_a_version_missing_the_modules_cannot_be_compared(self):
         base = copy_tree(self.tmp / "base", drop=("rejudge.py",))
         got = replay.replay_archive(self.records, base, ROOT)
-        self.assertEqual(list(got), ["unavailable"])
         self.assertIn("rejudge", got["unavailable"]["base"])
+        lines = replay.format_report(got).splitlines()
+        # 封存模式無法比對時,KPI 行也寫明無法比對(作者照抄這一行到說明內文;M2 第 20 張審查)
+        self.assertEqual((lines[0], lines[-1]), ("回放差異筆數:無法比對", "KPI 差異:無法比對"))
 
     def test_each_version_uses_its_own_watchlist_unless_one_is_given(self):   # 票第 3 項
         head = copy_tree(self.tmp / "head")
@@ -416,6 +418,10 @@ class FormatReportTest(unittest.TestCase):
     def test_unavailable_says_why_per_side(self):
         text = replay.format_report({"unavailable": {"base": "沒有 judge_chain"}})
         self.assertEqual(text, "回放差異筆數:無法比對\n- 基準版:沒有 judge_chain\n")
+
+    def test_unavailable_archive_mode_also_states_the_kpi_line(self):       # M2 第 20 張審查
+        text = replay.format_report({"unavailable": {"base": "沒有 rejudge"}, "kpis": None})
+        self.assertEqual(text, "回放差異筆數:無法比對\n- 基準版:沒有 rejudge\nKPI 差異:無法比對\n")
 
 
 def git(cwd, *args):
