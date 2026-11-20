@@ -10,10 +10,11 @@
 - `events.update`:歷史事件以 id 為鍵;移除 `mergedIds` 的事件。
 - `archive.merge`、`archive.last_judgements`:同 id 留在原月份;`mergedIds` 取聯集。
 - `rejudge.archive`、`rejudge.carried`:本輪 id 不重判;延續以 id 去重。
-- `darkweb_cross.prior_corroboration`:隔輪以 id 與 `mergedIds` 延續佐證。
+- `claims.claim_id`:leak-site 宣稱的 id 不分聚合器(`make_id("rlive", 集團, 受害者)`),兩個聚合器才對得上。
+- `darkweb_cross.cross`:同一輪以 id 把兩個聚合器的同一宣稱合成一張;`prior_corroboration`:隔輪以 id 與 `mergedIds` 延續佐證。
 - `cisa_kev.KevFlagRound`:翻轉補進以 `make_id("kev", cve)` 找上一輪與封存的原項目。
 - `dedupe`:產生 `mergedIds`。
-- `replay`:回放輸入與差異以 id 對齊。
+- `judge_chain.judge_batch`、`replay`:判定結果以 id 為鍵,回放輸入與差異以 id 對齊。
 """
 import hashlib
 

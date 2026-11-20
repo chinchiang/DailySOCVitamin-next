@@ -184,30 +184,33 @@ def _golden_command(args):
     return 0
 
 
+class BodyUnavailable(Exception):
+    """讀不到說明內文(檔案不存在、事件檔損毀或不是拉取請求事件);訊息說明原因。"""
+
+
 def _read_body(args):
     """說明內文:`--body-file` 直接讀檔(本機開 PR 前用);`--event` 取 GitHub 事件內容的 pull_request.body(CI 用)。
-    回傳 `(讀得到嗎, 內文)`;讀不到時印出原因。PR 沒寫說明時 GitHub 給 null,內文是 None 但算讀得到。"""
+    PR 沒寫說明時 GitHub 給 null,回傳 None(由 `body_problems` 判定缺漏)。讀不到時拋 `BodyUnavailable`。"""
     if args.body_file:
         try:
-            return True, Path(args.body_file).read_text(encoding="utf-8")
+            return Path(args.body_file).read_text(encoding="utf-8")
         except OSError as exc:
-            print(f"讀不到說明內文檔 {args.body_file}:{exc}", file=sys.stderr)
-            return False, None
+            raise BodyUnavailable(f"讀不到說明內文檔 {args.body_file}:{exc}") from exc
     try:
         event = json.loads(Path(args.event).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        print(f"讀不到事件檔 {args.event}:{exc}", file=sys.stderr)
-        return False, None
+        raise BodyUnavailable(f"讀不到事件檔 {args.event}:{exc}") from exc
     pull_request = event.get("pull_request") if isinstance(event, dict) else None
     if not isinstance(pull_request, dict):
-        print("事件內容沒有 pull_request:這個檢查只用於拉取請求事件(工作流程步驟要加 if 守衛)", file=sys.stderr)
-        return False, None
-    return True, pull_request.get("body")
+        raise BodyUnavailable("事件內容沒有 pull_request:這個檢查只用於拉取請求事件(工作流程步驟要加 if 守衛)")
+    return pull_request.get("body")
 
 
 def _body_command(args):
-    readable, body = _read_body(args)
-    if not readable:
+    try:
+        body = _read_body(args)
+    except BodyUnavailable as exc:
+        print(exc, file=sys.stderr)
         return 2
     if not _ref_exists(args.base_ref):
         print(f"基準參照 {args.base_ref!r} 不存在(持續整合要先 fetch,或檢查名稱)", file=sys.stderr)

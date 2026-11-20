@@ -53,7 +53,6 @@ class TempRepoCase(unittest.TestCase):
                               cwd=self.repo, env=env, capture_output=True, text=True)
 
 
-
 class MutrunImportPathTest(TempRepoCase):
     def test_bare_import_of_a_sibling_test_module_passes_the_baseline(self):
         self.write_test()
@@ -89,8 +88,8 @@ class MutrunAnchorPreflightTest(TempRepoCase):
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         out = r.stdout + r.stderr
         self.assertNotIn("基線未通過", out, "預檢在基線之前")
-        self.assertIn("twice:出現 2 次", out)
-        self.assertIn("absent:出現 0 次", out)
+        self.assertIn("錨點須剛好出現一次 twice:出現 2 次", out)
+        self.assertIn("錨點須剛好出現一次 absent:出現 0 次", out)
         self.assertNotIn("ok:", out)
         self.assertEqual((self.repo / "tests" / "helper.py").read_text(encoding="utf-8"), self.HELPER, "不動被變異檔")
 
