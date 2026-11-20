@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -88,6 +89,37 @@ class G1PathTest(TreeCase):
             with self.subTest(rel=rel):
                 self.put(rel, "x")
                 self.assertFails("G1")
+                (self.docs / rel).unlink()
+
+    def test_month_and_day_files_with_non_ascii_digits_fail(self):        # M2 第 19 張(§10.1 G1)
+        # 月份與日期的十位數本來就是字面的 0/1/2/3,樣式裡的 \d 只在年份四碼與日期個位數:那兩處才是缺口
+        for rel in ("data/archive/２０２６-11.json",              # 年份全形
+                    "data/archive/٢٠٢٦-10.json",                 # 年份阿拉伯－印度數字
+                    "data/preempt/२०२६-10-31.json",              # 年份天城文數字
+                    "data/preempt/2026-10-1５.json",             # 日期個位數全形
+                    "data/archive/２０２６-１１.json",            # 全形(月份字面本來就擋)
+                    "data/archive/٢٠٢٦-١١.json",                 # 阿拉伯－印度數字
+                    "data/archive/२०२६-११.json",                 # 天城文數字
+                    "data/archive/2026-１1.json",                # 半形與全形混用
+                    "data/preempt/2026-10-３1.json",             # 日期部分全形
+                    "data/preempt/２０２６-１０-３１.json"):
+            with self.subTest(rel=rel):
+                self.put(rel, "{}")
+                self.assertEqual([(f.check, f.path) for f in self.run_gate()], [("G1", rel)])
+                (self.docs / rel).unlink()
+
+    def test_shared_month_and_day_patterns_take_ascii_digits_even_without_the_ascii_flag(self):
+        # 寫檔出口、封存讀取也用這兩個樣式字串:使用端忘了 re.ASCII 也不能收 Unicode 數字(審查 Standards 2)
+        for pattern, ok, bad in ((gate.MONTH_PATTERN, "2026-11", "２０２６-11"), (gate.DAY_PATTERN, "2026-10-15", "2026-10-1５")):
+            with self.subTest(bad=bad):
+                self.assertIsNotNone(re.fullmatch(pattern, ok))
+                self.assertIsNone(re.fullmatch(pattern, bad))
+
+    def test_asset_names_with_non_ascii_characters_fail(self):           # 決議 Q1:assets 也只收 ASCII
+        for rel in ("assets/吉祥物.webp", "assets/ａｎｉｔａ.webp", "assets/fonts/字型.woff2"):
+            with self.subTest(rel=rel):
+                self.put(rel, "x")
+                self.assertEqual([(f.check, f.path) for f in self.run_gate()], [("G1", rel)])
                 (self.docs / rel).unlink()
 
     def test_symlink_file_fails(self):

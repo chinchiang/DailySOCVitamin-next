@@ -51,11 +51,13 @@ CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記�
 # 所有點開頭的檔案,.nojekyll 從未進過部署包。白名單不收點開頭的路徑,和工作流程的預設行為互相印證:
 # 部署包恰等於守門通過的樹(INV-51)。日後若改成推送到公開庫的發布器(§3.5),.nojekyll 屬發布器的責任。
 _SEG = r"[\w-][\w.-]*"
-_MONTH = r"\d{4}-(?:0[1-9]|1[0-2])"
-_DAY = _MONTH + r"-(?:0[1-9]|[12]\d|3[01])"
+_MONTH = r"[0-9]{4}-(?:0[1-9]|1[0-2])"           # [0-9] 而不是 \d:共用樣式本身只收半形,不靠使用端加 re.ASCII
+_DAY = _MONTH + r"-(?:0[1-9]|[12][0-9]|3[01])"
 # 月份、日期的檔名樣式;寫檔出口的保留天數刪檔(write_gate.remove_public_file)共用同一組,樣式只有一個來源
 MONTH_PATTERN, DAY_PATTERN = _MONTH, _DAY
-ALLOWED_PATHS = [re.compile(p) for p in (
+# re.ASCII(M2 第 19 張):沒有它,`\w` 也命中中文與全形字母(月份、日期已用 `[0-9]`,不受旗標影響)。整條都加,`assets` 檔名也只收 ASCII 英數字、`_`、`-`、`.`(決議 Q1):公開白名單越窄越好,
+# 全形字母看起來像半形、容易混淆;目前 docs/ 的檔名全是 ASCII。日後要發布非 ASCII 檔名,在這裡明確放寬。
+ALLOWED_PATHS = [re.compile(p, re.ASCII) for p in (
     r"index\.html", r"style\.css", r"app\.js",
     rf"assets(?:/{_SEG})+",
     r"data/(?:latest|history|watchlist|run-status|preempt-latest)\.json",
