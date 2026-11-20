@@ -180,6 +180,12 @@ class UpdateTest(unittest.TestCase):
         got = events.update({"news-1": stale, "old-1": other}, [mention], CTX, NOW)
         self.assertEqual(got, {"old-1": other})
 
+    def test_events_of_ids_merged_into_a_card_are_dropped_so_the_fact_counts_once(self):   # M2 第 12 張決議 E5③
+        absorbed = {"date": "2026-11-10", "kinds": ["big5"], "title": "被併入的卡", "priority": "P1", "companies": []}
+        card = judged(news("Quanta hit by ransomware attack"))
+        got = events.update({"news-0": absorbed, "keep": absorbed}, [{**card, "mergedIds": ["news-0"]}], CTX, NOW)
+        self.assertEqual(sorted(got), ["keep", "news-1"])
+
     def test_events_past_the_retention_are_dropped(self):                      # §5.1、eventRetentionDays = 120
         def ev(day):
             return {"date": day, "kinds": ["big5"], "title": day, "priority": "P1", "companies": ["quanta"]}

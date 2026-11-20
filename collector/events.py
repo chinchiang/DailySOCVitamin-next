@@ -80,6 +80,8 @@ def update(events, items, ctx, now):
     """§7.1 第 18 步:本輪項目逐一以 `event_kinds` 重算後寫回。回傳新字典,不改呼叫端的物件。"""
     out = dict(events)
     for it in items:
+        for absorbed in it.get("mergedIds") or []:      # 被併入的卡不另計一件(§6.10;M2 第 12 張決議 E5③)
+            out.pop(absorbed, None)
         kinds = event_kinds(it, ctx)
         if not kinds:
             out.pop(it["id"], None)              # 重判後不再構成事件者移除(AC-K08);不得再以標題字樣二次清除

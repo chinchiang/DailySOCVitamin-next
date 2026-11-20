@@ -57,6 +57,13 @@ class MergeTest(unittest.TestCase):
             "id": "x", "date": "2026-11-08T08:00:00+08:00", "title": "新標題", "priority": "P2",
             "corroboration": 2, "sources": [a, b, c], "firstSeen": earlier, "lastSeen": NOW_ISO})
 
+    def test_merged_ids_are_a_union_across_rounds(self):                      # M2 第 12 張決議 E5④
+        months = {"2026-11": {"x": {**item("x"), "mergedIds": ["a", "b"], "firstSeen": NOW_ISO, "lastSeen": NOW_ISO}}}
+        merged = archive.merge(stored(months), [{**item("x"), "mergedIds": ["b", "c"]}], NOW)
+        self.assertEqual(merged.months["2026-11"]["x"]["mergedIds"], ["a", "b", "c"])
+        plain = archive.merge(stored(months), [item("x")], NOW)
+        self.assertEqual(plain.months["2026-11"]["x"]["mergedIds"], ["a", "b"], "本輪沒有併入時保留既有的")
+
     def test_fields_only_the_archived_record_has_are_kept_and_this_round_overrides_the_rest(self):   # D5 補充
         earlier = "2026-11-09T12:00:00+08:00"
         months = {"2026-11": {"x": {**item("x", title="舊標題", mergedIds=["y"], kevDueDate="2026-11-30"),

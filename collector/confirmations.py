@@ -239,7 +239,9 @@ class ConfirmationBook:
         m = rec.match_dict
         if m.get("id"):
             current = item.get("id")
-            if not (m["id"] == current or resolve_alias(m["id"], self.id_aliases) == current):
+            # 舊 id(別名表)與去重時被併入的 id(`mergedIds`,§6.10)都指向現行這張卡
+            if not (m["id"] == current or resolve_alias(m["id"], self.id_aliases) == current
+                    or m["id"] in (item.get("mergedIds") or [])):
                 return False
         if m.get("cve") and m["cve"].upper() != str(item.get("cve") or "").upper():
             return False
@@ -299,7 +301,7 @@ class ConfirmationBook:
             out.append(f"有效確認 #{rec.index} 本輪未命中任何項目(company 須為監控名單公司的名稱/別名/id;事件可能已滾出保留視窗)")
         for rec in self.set.confirmed:
             if self.hits.get(rec.index):
-                out.append(f"有效確認 #{rec.index} 的 match.id 是遷移前的舊 id,仍已套用;建議改為現行 id {self.hits[rec.index]}")
+                out.append(f"有效確認 #{rec.index} 的 match.id 是舊 id(遷移前,或已在去重時併入其他卡),仍已套用;建議改為現行 id {self.hits[rec.index]}")
         return out
 
     def diagnostics(self, generated_at):

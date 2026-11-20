@@ -691,10 +691,10 @@
 
 ### 6.10 去重與合併
 
-- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題）。
-- 保留優先來源：`cisa_kev` > `euvd` > `nvd` > `twcert` > `psirt_msrc` > `psirt_fortinet` > `cisa_ics`。
-- 被併入者：其 `sources` 併入主項目；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
-- 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判。
+- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題，且日期距主項目（首則）在 `incidentMergeDays`（7）天內；日期讀不到者不用標題鍵）。網址正規化忽略協定、`www.`、主機大小寫、結尾斜線與片段，查詢字串與路徑大小寫保留；標題正規化為小寫、非文字字元轉空白。被併入者的鍵也指向主項目（遞移）。
+- 保留優先來源：`cisa_kev` > `euvd` > `nvd` > `twcert` > `psirt_msrc` > `psirt_fortinet` > `cisa_ics`；不在表裡的來源同級，先出現者保留。輸出維持原順序。
+- 被併入者：其 `sources` 併入主項目（名稱與網址都相同才視為同一筆）；`tags`、`sourceTags` 取聯集（被併入者的非衍生標籤進 `sourceTags`）；其 id 與自身的 `mergedIds` 記入主項目的 `mergedIds`（確認清單的 `match.id`、升降級與 `isNew` 的比較基準、歷史事件、封存重判都把 `mergedIds` 當主項目的別名：被併入者不另成 NEW、不另計一件；封存合併時取聯集）；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
+- 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判；實作上有任何併入的主項目一律先剝衍生標籤再重判，結果與直接以合併後內容判定相同（AC-D03）。
 - 通用網址（`ransomlook.io/recent`、`ransomware.live` 首頁）不得作為合併鍵。
 
 ### 6.11 保留機制
@@ -708,7 +708,7 @@
 
 ### 6.13 規則變更紀律【C】
 
-適用範圍：任何改變 §5.6（確認清單套用規則）、§6.4（Admiralty 表）、§6.5（優先序規則表）、§6.6（處置對映）、§6.7（評估欄位）、§6.8（KPI 分類）、§6.9（升降級）的變更。以上各表**全部**由黃金檔（附錄 E）機械保護（決議 V-3）。監控名單與比對規則（§5.8，`collector/watchlist.json`、`collector/watchlist.py`）的變更同樣要附三節與回放差異報告，但不在黃金檔內，不遞增 `rulesVersion`（決議 M2-Q5、M2-Q6）。
+適用範圍：任何改變 §5.6（確認清單套用規則）、§6.4（Admiralty 表）、§6.5（優先序規則表）、§6.6（處置對映）、§6.7（評估欄位）、§6.8（KPI 分類）、§6.9（升降級）、§6.10（去重與合併，`collector/dedupe.py`；不在黃金檔內）的變更。以上各表**全部**由黃金檔（附錄 E）機械保護（決議 V-3）。監控名單與比對規則（§5.8，`collector/watchlist.json`、`collector/watchlist.py`）的變更同樣要附三節與回放差異報告，但不在黃金檔內，不遞增 `rulesVersion`（決議 M2-Q5、M2-Q6）。
 
 - **一律經 PR**。說明內文（body）必須有三節：「變更內容」「還原方式」「連帶影響的項目」，並附**回放差異報告**。
 - **回放差異報告由工具產生**（決議 V-2）：同一批輸入分別跑舊、新兩版判定層，逐項列出差異。欄位涵蓋判定層全部輸出：`priority`、`priorityRule`、`admiralty`、`confidence`、`action`、`owner`、`sla`、`assessment.*`（含 `twNote*`）、`transitionStatus`，另列 KPI 鍵的數值差異。CI 核對說明內文所附的差異筆數等於工具實際輸出的筆數（AC-C09）。

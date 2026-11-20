@@ -17,7 +17,7 @@ from pathlib import Path
 
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import history, http_fetch, kev_flags, rejudge, transition, write_gate
+from collector import dedupe, history, http_fetch, kev_flags, rejudge, transition, write_gate
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -331,6 +331,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         return lambda it, keep: judge_chain.judge_item(it, ctx, status, this_book, keep_attribution=keep)
     judged += rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
                               probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx)))
+    # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡以本輪 book 重判(決議 E1)
+    judged = dedupe.dedupe(judged, lambda it: judge_with(book)(it, False))
     judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
     run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),
