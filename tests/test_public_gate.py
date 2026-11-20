@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -106,6 +107,13 @@ class G1PathTest(TreeCase):
                 self.put(rel, "{}")
                 self.assertEqual([(f.check, f.path) for f in self.run_gate()], [("G1", rel)])
                 (self.docs / rel).unlink()
+
+    def test_shared_month_and_day_patterns_take_ascii_digits_even_without_the_ascii_flag(self):
+        # 寫檔出口、封存讀取也用這兩個樣式字串:使用端忘了 re.ASCII 也不能收 Unicode 數字(審查 Standards 2)
+        for pattern, ok, bad in ((gate.MONTH_PATTERN, "2026-11", "２０２６-11"), (gate.DAY_PATTERN, "2026-10-15", "2026-10-1５")):
+            with self.subTest(bad=bad):
+                self.assertIsNotNone(re.fullmatch(pattern, ok))
+                self.assertIsNone(re.fullmatch(pattern, bad))
 
     def test_asset_names_with_non_ascii_characters_fail(self):           # 決議 Q1:assets 也只收 ASCII
         for rel in ("assets/吉祥物.webp", "assets/ａｎｉｔａ.webp", "assets/fonts/字型.woff2"):
