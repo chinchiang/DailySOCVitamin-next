@@ -272,10 +272,11 @@
   var ARCH_PRIOS = ['P0', 'P1', 'P2', 'P3'];
   var ARCH_CONFS = [['all', 'archAll'], ['confirmed', 'confConfirmed'], ['credible', 'confCredible'], ['unverified', 'confUnverified']];
 
-  function indexMonths(kit, index) {
-    var seen = {};
-    return kit.list(kit.obj(index).months).map(kit.obj).filter(function (m) {
-      if (typeof m.month !== 'string' || !MONTH.test(m.month) || own(seen, m.month)) return false;
+  // 索引的月份(畫面與 start() 共用這一處):只收 YYYY-MM、不重複,新到舊
+  function indexMonths(index) {
+    var seen = {}, months = index && typeof index === 'object' && Array.isArray(index.months) ? index.months : [];
+    return months.filter(function (m) {
+      if (!m || typeof m !== 'object' || typeof m.month !== 'string' || !MONTH.test(m.month) || own(seen, m.month)) return false;
       seen[m.month] = true;
       return true;
     }).sort(function (a, b) { return a.month < b.month ? 1 : -1; });
@@ -287,15 +288,15 @@
     var head = '<section class="archive"><h2>' + s.viewArchive + '</h2><p>' + s.archIntro + '</p>';
     if (arch.indexFailed) return head + archError(s, s.archIndexFail, 'index') + '</section>';
     if (!arch.index) return head + '<p class="empty">' + s.archLoading + '</p></section>';
-    var months = indexMonths(kit, arch.index);
+    var months = indexMonths(arch.index);
     if (!months.length) return head + '<p class="empty">' + s.archNone + '</p></section>';
     var month = typeof arch.month === 'string' && MONTH.test(arch.month) ? arch.month : months[0].month;
     var nav = '<nav class="arch-months" aria-label="' + s.archMonths + '">' + months.map(function (m) {
       var on = m.month === month, n = m.count;
-      return '<a class="arch-month' + (on ? ' active' : '') + '" href="#archive/' + m.month + '"' + (on ? ' aria-current="page"' : '') +
-        '>' + m.month + '<span class="cnt">' + (typeof n === 'number' && n >= 0 && Math.floor(n) === n ? n : '—') + '</span></a>';
+      return '<a class="arch-month' + (on ? ' active' : '') + '" href="#archive/' + kit.e(m.month) + '"' + (on ? ' aria-current="page"' : '') +
+        '>' + kit.e(m.month) + '<span class="cnt">' + (typeof n === 'number' && n >= 0 && Math.floor(n) === n ? kit.e(n) : '—') + '</span></a>';
     }).join('') + '</nav>';
-    return head + nav + archMonth(kit, arch, month, months) + '</section>';
+    return head + nav + archiveMonthSection(kit, arch, month, months) + '</section>';
   }
 
   function archError(s, message, which) {
@@ -303,21 +304,22 @@
       which + '">' + s.retry + '</button></div>';
   }
 
-  function archMonth(kit, arch, month, months) {
-    var s = kit.s;
-    if (!months.some(function (m) { return m.month === month; })) return '<p class="empty">' + fmt(s.archNotListed, { m: month }) + '</p>';
+  function archiveMonthSection(kit, arch, month, months) {
+    var s = kit.s, shown = kit.e(month);
+    if (!months.some(function (m) { return m.month === month; })) return '<p class="empty">' + fmt(s.archNotListed, { m: shown }) + '</p>';
     var state = own(kit.obj(arch.months), month);
-    if (!state || state.loading) return '<p class="empty">' + fmt(s.archMonthLoading, { m: month }) + '</p>';
-    if (state.failed) return archError(s, fmt(s.archMonthFail, { m: month }), 'month');
+    if (!state || state.loading) return '<p class="empty">' + fmt(s.archMonthLoading, { m: shown }) + '</p>';
+    if (state.failed) return archError(s, fmt(s.archMonthFail, { m: shown }), 'month');
     var prios = kit.list(arch.prio), conf = typeof arch.conf === 'string' ? arch.conf : 'all';
+    var allPrios = ARCH_PRIOS.every(function (p) { return prios.indexOf(p) >= 0; });   // 全選時不濾:缺漏或未知的優先序照常列出
     var rows = sortItems(kit.list(state.items).filter(function (it) {
-      return it && prios.indexOf(it.priority) >= 0 && (conf === 'all' || it.confidence === conf);
+      return it && (allPrios || prios.indexOf(it.priority) >= 0) && (conf === 'all' || it.confidence === conf);
     }));
     var limit = typeof arch.limit === 'number' && arch.limit > 0 ? arch.limit : ARCH_PAGE;
-    var shown = rows.slice(0, limit);
+    var page = rows.slice(0, limit);
     return archFilters(s, prios, conf) +
-      '<p class="arch-count">' + fmt(s.archCount, { m: month, n: shown.length, total: rows.length }) + '</p>' +
-      (shown.length ? shown.map(function (it) { return kit.renderCard(it); }).join('') : '<p class="empty">' + s.archEmpty + '</p>') +
+      '<p class="arch-count">' + fmt(s.archCount, { m: shown, n: page.length, total: rows.length }) + '</p>' +
+      (page.length ? page.map(function (it) { return kit.renderCard(it); }).join('') : '<p class="empty">' + s.archEmpty + '</p>') +
       (rows.length > limit ? '<button type="button" class="arch-more">' + s.archMore + '</button>' : '');
   }
 
@@ -335,15 +337,12 @@
 
   // 索引裡最新的合法月份;沒有就是 null
   function newestMonth(index) {
-    var months = index && Array.isArray(index.months) ? index.months : [];
-    return months.reduce(function (best, m) {
-      var month = m && typeof m.month === 'string' && MONTH.test(m.month) ? m.month : null;
-      return month && (!best || month > best) ? month : best;
-    }, null);
+    var months = indexMonths(index);
+    return months.length ? months[0].month : null;
   }
 
-  function listed(index, month) {
-    return (index && Array.isArray(index.months) ? index.months : []).some(function (m) { return m && m.month === month; });
+  function inIndex(index, month) {
+    return indexMonths(index).some(function (m) { return m.month === month; });
   }
 
   var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
@@ -1150,9 +1149,15 @@
       if (node) node.addEventListener('click', handler);
     }
 
-    function each(sel, handler) {
+    // 綁定同一類按鈕的點擊;重繪後把焦點放回同一顆按鈕(同 class、同 data-*),鍵盤操作不會被丟回頁首
+    function onEachClick(sel, handler) {
       Array.prototype.forEach.call(target.querySelectorAll(sel), function (node) {
-        node.addEventListener('click', function () { handler(node.dataset || {}); });
+        node.addEventListener('click', function () {
+          var key = JSON.stringify(node.dataset || {});
+          handler(node.dataset || {});
+          var again = Array.prototype.filter.call(target.querySelectorAll(sel), function (n) { return JSON.stringify(n.dataset || {}) === key; })[0];
+          if (again && typeof again.focus === 'function') again.focus();
+        });
       });
     }
 
@@ -1163,18 +1168,18 @@
         renderer.renderShell(view, data, duty, lang, arch);
       hideBrokenImages(target);
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
-      each('.arch-retry', function () { forgetArchiveFailures(); render(); });
-      each('.arch-prio', function (d) {                         // 多選;全部取消時回到全選(不會變成空清單)
+      onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
+      onEachClick('.arch-prio', function (d) {                         // 多選;全部取消時回到全選(不會變成空清單)
         var i = arch.prio.indexOf(d.archPrio);
         if (i >= 0) arch.prio.splice(i, 1); else if (ARCH_PRIOS.indexOf(d.archPrio) >= 0) arch.prio.push(d.archPrio);
         if (!arch.prio.length) arch.prio = ARCH_PRIOS.slice();
         render();
       });
-      each('.arch-conf', function (d) {
+      onEachClick('.arch-conf', function (d) {
         if (ARCH_CONFS.some(function (c) { return c[0] === d.archConf; })) arch.conf = d.archConf;
         render();
       });
-      each('.arch-more', function () { arch.limit += ARCH_PAGE; render(); });
+      onEachClick('.arch-more', function () { arch.limit += ARCH_PAGE; render(); });
       on('.lang-toggle', toggleLang);
       on('.skip', skipToMain);
     }
@@ -1209,7 +1214,7 @@
       });
     }
 
-    function onArchive() { return route(win.location && win.location.hash) === 'archive'; }
+    function onArchiveView() { return route(win.location && win.location.hash) === 'archive'; }
 
     // 繪製前呼叫:記下選的月份(換月份時「顯示更多」重設),需要時開始抓索引或月份(先標成讀取中,結果回來再重繪)
     function prepareArchive(month) {
@@ -1220,7 +1225,7 @@
       }
       var m = month || newestMonth(arch.index);
       if (m !== arch.shown) { arch.shown = m; arch.limit = ARCH_PAGE; }
-      if (m && !own(arch.months, m) && listed(arch.index, m)) fetchMonth(m);
+      if (m && !own(arch.months, m) && inIndex(arch.index, m)) fetchMonth(m);
     }
 
     // 失敗不快取(F-3):重試、或離開再回到封存分頁時清掉失敗紀錄,下次繪製重新請求
@@ -1231,18 +1236,21 @@
 
     function fetchIndex() {
       arch.indexLoading = true;
-      getJson('data/archive/index.json').then(function (d) { arch.index = d && typeof d === 'object' ? d : { months: [] }; },
-        function () { arch.indexFailed = true; })
-        .then(function () { arch.indexLoading = false; if (onArchive()) render(); });
+      getJson('data/archive/index.json').then(function (d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.months)) throw new Error('bad index shape');   // 形狀不對也是失敗,不快取(F-3)
+        arch.index = d;
+      }).catch(function () { arch.indexFailed = true; })
+        .then(function () { arch.indexLoading = false; if (onArchiveView()) render(); });
     }
 
     function fetchMonth(m) {
       arch.months[m] = { loading: true };
       getJson('data/archive/' + m + '.json').then(function (d) {
-        var items = d && typeof d === 'object' && d.items && typeof d.items === 'object' ? d.items : {};
+        var items = d && typeof d === 'object' ? d.items : null;
+        if (!items || typeof items !== 'object' || Array.isArray(items)) throw new Error('bad month shape');   // 同上(F-3)
         arch.months[m] = { items: Object.keys(items).map(function (k) { return items[k]; }) };
-      }, function () { arch.months[m] = { failed: true }; })
-        .then(function () { if (onArchive()) render(); });
+      }).catch(function () { arch.months[m] = { failed: true }; })
+        .then(function () { if (onArchiveView()) render(); });
     }
 
     function load() {
@@ -1265,7 +1273,7 @@
     if (typeof win.addEventListener === 'function') {
       win.addEventListener('hashchange', function () {
         if (!data && !failed) return;                             // 還在載入:等結果再畫
-        if (!onArchive()) forgetArchiveFailures();                // 離開封存分頁:回來時重抓失敗的部分
+        if (!onArchiveView()) forgetArchiveFailures();                // 離開封存分頁:回來時重抓失敗的部分
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });

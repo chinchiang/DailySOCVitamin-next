@@ -1578,7 +1578,8 @@ test('封存分頁:月份由新到舊列出筆數並連到 #archive/YYYY-MM;沒�
   const months = [...html.matchAll(/<a class="arch-month( active)?" href="#archive\/([0-9-]+)"( aria-current="page")?>([^<]*)<span class="cnt">(\d+)<\/span><\/a>/g)]
     .map((m) => [m[2], !!m[1], !!m[3], m[4], m[5]]);
   assert.deepEqual(months, [['2026-11', true, true, '2026-11', String(ARCH_ITEMS.length)], ['2026-10', false, false, '2026-10', '3']]);
-  assert.deepEqual(cardIds(html), app.sortItems(ARCH_ITEMS).map((i) => i.id));
+  // 手算:P0 依時間新到舊(fire0 02:00、pend0 01:00);P1 p1new 最新,p1a/p1b 同時刻依 id,retr1 最舊
+  assert.deepEqual(cardIds(html), ['fire0', 'pend0', 'p1new', 'p1a', 'p1b', 'retr1']);
   assert.ok(textContent(html).includes(`2026-11:顯示 ${ARCH_ITEMS.length} 筆,共 ${ARCH_ITEMS.length} 筆`), textContent(html));
 });
 
@@ -1649,7 +1650,7 @@ function archWin(routes, { hash = '#archive', storage = memStorage() } = {}) {
   const buttons = (cls) => (fresh(), [...el.innerHTML.matchAll(new RegExp(`<button type="button" class="${cls}[^"]*"([^>]*)>`, 'g'))].map((m) => {
     const dataset = {};
     for (const [, k, v] of m[1].matchAll(/data-([a-z-]+)="([^"]*)"/g)) dataset[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
-    const b = { dataset, ls: {}, addEventListener(t, f) { this.ls[t] = f; } };
+    const b = { dataset, ls: {}, addEventListener(t, f) { this.ls[t] = f; }, focus() { el.focused = { cls, dataset }; } };
     (el.bound[cls] = el.bound[cls] || []).push(b);
     return b;
   }));
@@ -1681,7 +1682,7 @@ test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月
   await tick(); await tick();
   assert.deepEqual(fetched(win), ['data/latest.json', 'data/archive/index.json', 'data/archive/2026-11.json']);
   assert.ok(win.requests.slice(1).every((r) => r[1] && r[1].cache === 'no-store'));
-  assert.deepEqual(cardIds(win.el.innerHTML), app.sortItems([FIX.items[0], FIX.items[1]]).map((i) => i.id));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['fire0', 'pend0']);
   win.location.hash = '#p1'; win.winLs.hashchange();
   win.location.hash = '#archive'; win.winLs.hashchange();
   await tick();
@@ -1753,7 +1754,7 @@ test('start:主資料載入失敗時封存分頁照常抓索引與月份並畫�
   app.start(win);
   await tick(); await tick(); await tick();
   assert.ok(win.el.innerHTML.includes('<div class="error-banner" role="alert">'), '頁首有錯誤橫幅');
-  assert.deepEqual(cardIds(win.el.innerHTML), app.sortItems([FIX.items[0], FIX.items[1]]).map((i) => i.id));
+  assert.deepEqual(cardIds(win.el.innerHTML), ['fire0', 'pend0']);
   win.location.hash = '#p1'; win.winLs.hashchange();
   assert.ok(isError(win.el.innerHTML), '其他分頁照舊只顯示載入失敗');
 });
@@ -1786,4 +1787,41 @@ test('start:月份讀完時已經離開封存分頁,就不重繪目前的分頁'
   assert.equal(writes, 0);
   win.location.hash = '#archive'; win.winLs.hashchange();
   assert.deepEqual(cardIds(win.el.innerHTML), [FIX.items[0].id], '結果有存下來,回來時直接畫');
+});
+
+test('start:月份檔 items 不是物件、索引 months 不是陣列時算讀取失敗,不快取、可重試(F-3)', async () => {
+  for (const [url, bad, which] of [['data/archive/2026-11.json', { items: ['x'] }, 'month'], ['data/archive/2026-11.json', 'x', 'month'],
+    ['data/archive/index.json', { months: {} }, 'index'], ['data/archive/index.json', null, 'index']]) {
+    const routes = ARCH_ROUTES(), good = routes[url];
+    let first = true;
+    routes[url] = () => Promise.resolve({ ok: true, json: () => Promise.resolve(first ? (first = false, bad) : good) });
+    const win = archWin(routes);
+    app.start(win);
+    await tick(); await tick(); await tick();
+    assert.ok(win.el.innerHTML.includes(`data-arch-retry="${which}"`), `${which} ${JSON.stringify(bad)}`);
+    press(win, 'arch-retry');
+    await tick(); await tick(); await tick();
+    assert.equal(cardIds(win.el.innerHTML).length, 2, `${which} ${JSON.stringify(bad)}`);
+  }
+});
+
+test('封存分頁:四個優先序全選時不濾(優先序缺漏或未知的項目照常列出);只選部分時才濾', () => {
+  const items = [{ id: 'k', priority: 'P1', title: 'k', date: '2026-11-01' }, { id: 'u', priority: 'P9', title: 'u', date: '2026-11-01' },
+    { id: 'n', title: 'n', date: '2026-11-01' }];
+  assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items } } }))).sort(), ['k', 'n', 'u']);
+  assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items } }, prio: ['P1'] }))), ['k']);
+});
+
+test('start:按篩選鈕或「顯示更多」重繪後,焦點留在同一顆按鈕', async () => {
+  const many = Array.from({ length: 120 }, (_, n) => ({ id: `f${String(n).padStart(3, '0')}`, priority: 'P3', title: 't', date: '2026-11-01' }));
+  const win = archWin({ ...ARCH_ROUTES(), 'data/archive/2026-11.json': monthFile(...many) });
+  app.start(win);
+  await tick(); await tick(); await tick();
+  press(win, 'arch-prio', (d) => d.archPrio === 'P2');
+  assert.deepEqual(win.el.focused, { cls: 'arch-prio', dataset: { archPrio: 'P2' } });
+  press(win, 'arch-conf', (d) => d.archConf === 'credible');
+  assert.deepEqual(win.el.focused, { cls: 'arch-conf', dataset: { archConf: 'credible' } });
+  press(win, 'arch-conf', (d) => d.archConf === 'all');
+  press(win, 'arch-more');                                         // 120 筆:按一次後還有更多
+  assert.deepEqual(win.el.focused, { cls: 'arch-more', dataset: {} });
 });
