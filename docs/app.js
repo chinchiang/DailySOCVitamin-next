@@ -50,6 +50,7 @@
     { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
     { id: 'dark', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', render: function (kit, data) { return darkView(kit, data, false); } },
     { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
+    { id: 'archive', icon: '▤', labelKey: 'viewArchive', shortKey: 'shortArchive', render: archiveView },
     { id: 'sources', icon: '◎', labelKey: 'viewSources', shortKey: 'shortSources', render: sourcesView }
   ];
 
@@ -265,6 +266,85 @@
       '<p class="empty">' + s.emptyHealth + '</p>') + '</section>' +
       '<section class="admiralty"><h2>' + s.admiraltyTitle + '</h2><p>' + s.admiralty + '</p></section>';
   }
+  // 封存分頁(§9.1、F-3;M2 第 14 張)。封存狀態由 start() 持有並傳進來(決議 Q1～Q4):index 是 archive/index.json,
+  // months[月份] 是 {items} / {failed} / {loading};month 是 hash 選的月份(已通過 archiveMonth 檢查),沒有就看索引最新的月份。
+  // 月份字串只收 YYYY-MM、筆數只收非負整數,才進網址與畫面
+  var ARCH_PRIOS = ['P0', 'P1', 'P2', 'P3'];
+  var ARCH_CONFS = [['all', 'archAll'], ['confirmed', 'confConfirmed'], ['credible', 'confCredible'], ['unverified', 'confUnverified']];
+
+  // 索引的月份(畫面與 start() 共用這一處):只收 YYYY-MM、不重複,新到舊
+  function indexMonths(index) {
+    var seen = {}, months = index && typeof index === 'object' && Array.isArray(index.months) ? index.months : [];
+    return months.filter(function (m) {
+      if (!m || typeof m !== 'object' || typeof m.month !== 'string' || !MONTH.test(m.month) || own(seen, m.month)) return false;
+      seen[m.month] = true;
+      return true;
+    }).sort(function (a, b) { return a.month < b.month ? 1 : -1; });
+  }
+
+  function archiveView(kit, data, duty, arch) {
+    var s = kit.s;
+    arch = kit.obj(arch);
+    var head = '<section class="archive"><h2>' + s.viewArchive + '</h2><p>' + s.archIntro + '</p>';
+    if (arch.indexFailed) return head + archError(s, s.archIndexFail, 'index') + '</section>';
+    if (!arch.index) return head + '<p class="empty">' + s.archLoading + '</p></section>';
+    var months = indexMonths(arch.index);
+    if (!months.length) return head + '<p class="empty">' + s.archNone + '</p></section>';
+    var month = typeof arch.month === 'string' && MONTH.test(arch.month) ? arch.month : months[0].month;
+    var nav = '<nav class="arch-months" aria-label="' + s.archMonths + '">' + months.map(function (m) {
+      var on = m.month === month, n = m.count;
+      return '<a class="arch-month' + (on ? ' active' : '') + '" href="#archive/' + kit.e(m.month) + '"' + (on ? ' aria-current="page"' : '') +
+        '>' + kit.e(m.month) + '<span class="cnt">' + (typeof n === 'number' && n >= 0 && Math.floor(n) === n ? kit.e(n) : '—') + '</span></a>';
+    }).join('') + '</nav>';
+    return head + nav + archiveMonthSection(kit, arch, month, months) + '</section>';
+  }
+
+  function archError(s, message, which) {
+    return '<div class="error-box"><p>' + message + '</p><button type="button" class="arch-retry" data-arch-retry="' +
+      which + '">' + s.retry + '</button></div>';
+  }
+
+  function archiveMonthSection(kit, arch, month, months) {
+    var s = kit.s, shown = kit.e(month);
+    if (!months.some(function (m) { return m.month === month; })) return '<p class="empty">' + fmt(s.archNotListed, { m: shown }) + '</p>';
+    var state = own(kit.obj(arch.months), month);
+    if (!state || state.loading) return '<p class="empty">' + fmt(s.archMonthLoading, { m: shown }) + '</p>';
+    if (state.failed) return archError(s, fmt(s.archMonthFail, { m: shown }), 'month');
+    var prios = kit.list(arch.prio), conf = typeof arch.conf === 'string' ? arch.conf : 'all';
+    var allPrios = ARCH_PRIOS.every(function (p) { return prios.indexOf(p) >= 0; });   // 全選時不濾:缺漏或未知的優先序照常列出
+    var rows = sortItems(kit.list(state.items).filter(function (it) {
+      return it && (allPrios || prios.indexOf(it.priority) >= 0) && (conf === 'all' || it.confidence === conf);
+    }));
+    var limit = typeof arch.limit === 'number' && arch.limit > 0 ? arch.limit : ARCH_PAGE;
+    var page = rows.slice(0, limit);
+    return archFilters(s, prios, conf) +
+      '<p class="arch-count">' + fmt(s.archCount, { m: shown, n: page.length, total: rows.length }) + '</p>' +
+      (page.length ? page.map(function (it) { return kit.renderCard(it); }).join('') : '<p class="empty">' + s.archEmpty + '</p>') +
+      (rows.length > limit ? '<button type="button" class="arch-more">' + s.archMore + '</button>' : '');
+  }
+
+  // 篩選鈕:值都是固定清單(不取自資料);狀態以 aria-pressed 標示,點擊由 start() 處理
+  function archFilters(s, prios, conf) {
+    return '<div class="arch-filters"><span class="arch-flabel">' + s.archPrio + '</span>' + ARCH_PRIOS.map(function (p) {
+      return '<button type="button" class="arch-prio ' + PRIORITY_CLASS[p] + '" data-arch-prio="' + p + '" aria-pressed="' +
+        (prios.indexOf(p) >= 0) + '">' + p + '</button>';
+    }).join('') + '<span class="arch-flabel">' + s.archConf + '</span>' + ARCH_CONFS.map(function (c) {
+      return '<button type="button" class="arch-conf" data-arch-conf="' + c[0] + '" aria-pressed="' + (conf === c[0]) + '">' +
+        s[c[1]] + '</button>';
+    }).join('') + '</div>';
+  }
+  var ARCH_PAGE = 50;
+
+  // 索引裡最新的合法月份;沒有就是 null
+  function newestMonth(index) {
+    var months = indexMonths(index);
+    return months.length ? months[0].month : null;
+  }
+
+  function inIndex(index, month) {
+    return indexMonths(index).some(function (m) { return m.month === month; });
+  }
+
   var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
 
   function viewOf(id) {
@@ -273,7 +353,15 @@
 
   function route(hash) {
     var id = typeof hash === 'string' && hash.charAt(0) === '#' ? hash.slice(1) : '';
+    if (id.indexOf('archive/') === 0) return 'archive';         // 封存分頁的月份(M2 第 14 張):月份格式另由 archiveMonth 檢查
     return VIEW_IDS.indexOf(id) >= 0 ? id : 'overview';
+  }
+
+  // 封存分頁選的月份(`#archive/YYYY-MM`;M2 第 14 張決議 Q1)。格式不對(含全形數字)時回 null,改看索引最新的月份
+  var MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
+  function archiveMonth(hash) {
+    var m = typeof hash === 'string' ? /^#archive\/(.*)$/.exec(hash) : null;
+    return m && MONTH.test(m[1]) ? m[1] : null;
   }
 
   // 日期先解析成時間再比(實際資料有的帶微秒、時區也可能不同);解析不了的排在同級最後。
@@ -458,6 +546,21 @@
       viewSector: '監控群組',
       viewDark: '暗網',
       viewSources: '來源健康',
+      viewArchive: '封存',
+      archIntro: '依月份瀏覽封存的情資,可依優先序與信心篩選;封存每輪以現行規則重判,項目保留 120 天。',
+      archMonths: '封存月份',
+      archLoading: '封存索引載入中…',
+      archIndexFail: '封存索引載入失敗,請重試。',
+      archNone: '目前沒有封存。',
+      archNotListed: '封存索引裡沒有 {m}。',
+      archMonthLoading: '{m} 封存載入中…',
+      archMonthFail: '{m} 封存載入失敗,請重試。',
+      archCount: '{m}:顯示 {n} 筆,共 {total} 筆',
+      archEmpty: '這個月份沒有符合條件的項目。',
+      archAll: '全部',
+      archPrio: '優先序',
+      archConf: '信心',
+      archMore: '顯示更多',
       iconTw: '台',
       navLabel: '分頁導覽',
       onDuty: '值班 ',
@@ -468,6 +571,7 @@
       shortSector: '群組',
       shortDark: '暗網',
       shortSources: '來源',
+      shortArchive: '封存',
       skip: '跳到主內容',
       langName: '中文',
       langSwitchTo: '切換為中文',
@@ -579,6 +683,21 @@
       viewSector: 'Watch groups',
       viewDark: 'Dark web',
       viewSources: 'Source health',
+      viewArchive: 'Archive',
+      archIntro: 'Browse archived intel by month and filter by priority and confidence. The archive is re-judged with the current rules every round; items are kept for 120 days.',
+      archMonths: 'Archive months',
+      archLoading: 'Loading the archive index…',
+      archIndexFail: 'Could not load the archive index. Please retry.',
+      archNone: 'No archive yet.',
+      archNotListed: '{m} is not in the archive index.',
+      archMonthLoading: 'Loading the {m} archive…',
+      archMonthFail: 'Could not load the {m} archive. Please retry.',
+      archCount: '{m}: showing {n} of {total}',
+      archEmpty: 'No matching items in this month.',
+      archAll: 'All',
+      archPrio: 'Priority',
+      archConf: 'Confidence',
+      archMore: 'Show more',
       iconTw: 'TW',
       navLabel: 'Tab navigation',
       onDuty: 'On duty ',
@@ -589,6 +708,7 @@
       shortSector: 'Groups',
       shortDark: 'Dark web',
       shortSources: 'Sources',
+      shortArchive: 'Archive',
       skip: 'Skip to main content',
       langName: 'EN',
       langSwitchTo: 'EN, switch to English',
@@ -914,8 +1034,8 @@
       var kit = { e: e, u: u, s: s, lang: lang, list: list, obj: obj, orDash: orDash, renderCard: renderCard, tile: tile,
         countStatus: countStatus, hero: hero, prioSection: prioSection, sourceRow: sourceRow };
 
-      function renderView(viewId, data, duty) {
-        return viewOf(viewId).render(kit, obj(data), duty);
+      function renderView(viewId, data, duty, arch) {
+        return viewOf(viewId).render(kit, obj(data), duty, arch);
       }
 
       // ── 外框(第 25 張 S7):側欄、手機頁首、資料時間、頁尾免責聲明(F-14)──
@@ -955,20 +1075,21 @@
           '<footer class="disclaimer"><p>' + s.disclaimer + '</p></footer></div></div>';
       }
 
-      function renderShell(viewId, data, duty) {
+      function renderShell(viewId, data, duty, arch) {
         data = obj(data);
         return frame(viewId, duty, highRisk(data.items).length,
           '<p class="generated">' + fmt(s.dataTime, { t: e(taipeiDateTime(data.generatedAt)) }) + '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
           fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>',
-          function (id) { return renderView(id, data, duty); });
+          function (id) { return renderView(id, data, duty, arch); });
       }
 
       // 載入失敗:頁首顯示錯誤與重試鍵,主內容只說載入失敗,不繪製需要資料的區塊(AC-F03)
-      function renderError(message, viewId, duty) {
+      // 封存分頁不依賴主資料(第 14 張決議 Q3;F-3 只隱藏依賴主資料的區塊):照常畫出
+      function renderError(message, viewId, duty, arch) {
         return frame(viewId, duty, 0,
           '<div class="error-banner" role="alert"><p>' + e(message) + '</p><button type="button" class="retry">' + s.retry +
           '</button></div>',
-          function () { return '<p class="empty">' + s.loadFailed + '</p>'; });
+          function (id) { return id === 'archive' ? renderView(id, {}, duty, arch) : '<p class="empty">' + s.loadFailed + '</p>'; });
       }
 
       return { renderError: renderError, renderCard: renderCard, renderView: renderView, renderShell: renderShell, kit: kit };
@@ -979,9 +1100,9 @@
 
     return {
       renderCard: function (it, lang) { return pick(lang).renderCard(it); },
-      renderView: function (viewId, data, duty, lang) { return pick(lang).renderView(viewId, data, duty); },
-      renderShell: function (viewId, data, duty, lang) { return pick(lang).renderShell(viewId, data, duty); },
-      renderError: function (message, viewId, duty, lang) { return pick(lang).renderError(message, viewId, duty); },
+      renderView: function (viewId, data, duty, lang, arch) { return pick(lang).renderView(viewId, data, duty, arch); },
+      renderShell: function (viewId, data, duty, lang, arch) { return pick(lang).renderShell(viewId, data, duty, arch); },
+      renderError: function (message, viewId, duty, lang, arch) { return pick(lang).renderError(message, viewId, duty, arch); },
       kit: byLang.zh.kit,
       kitFor: function (lang) { return pick(lang).kit; }
     };
@@ -1013,6 +1134,9 @@
     var lang = readLang(storage);
     var data = null;
     var failed = false;
+    // 封存分頁的狀態(M2 第 14 張):成功讀到的索引與月份留在頁面裡;失敗不留(F-3),重試或下次進來會重新請求
+    var arch = { index: null, indexFailed: false, indexLoading: false, month: null, months: {}, prio: ARCH_PRIOS.slice(),
+      conf: 'all', limit: ARCH_PAGE, shown: null };
 
     // <html lang> 跟著介面語言,讀屏軟體才會用對的語音
     function applyLang() {
@@ -1025,12 +1149,37 @@
       if (node) node.addEventListener('click', handler);
     }
 
+    // 綁定同一類按鈕的點擊;重繪後把焦點放回同一顆按鈕(同 class、同 data-*),鍵盤操作不會被丟回頁首
+    function onEachClick(sel, handler) {
+      Array.prototype.forEach.call(target.querySelectorAll(sel), function (node) {
+        node.addEventListener('click', function () {
+          var key = JSON.stringify(node.dataset || {});
+          handler(node.dataset || {});
+          var again = Array.prototype.filter.call(target.querySelectorAll(sel), function (n) { return JSON.stringify(n.dataset || {}) === key; })[0];
+          if (again && typeof again.focus === 'function') again.focus();
+        });
+      });
+    }
+
     function render() {
-      var view = route(win.location && win.location.hash);
-      target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang) :
-        renderer.renderShell(view, data, duty, lang);
+      var hash = win.location && win.location.hash, view = route(hash);
+      if (view === 'archive') prepareArchive(archiveMonth(hash));
+      target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
+        renderer.renderShell(view, data, duty, lang, arch);
       hideBrokenImages(target);
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
+      onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
+      onEachClick('.arch-prio', function (d) {                         // 多選;全部取消時回到全選(不會變成空清單)
+        var i = arch.prio.indexOf(d.archPrio);
+        if (i >= 0) arch.prio.splice(i, 1); else if (ARCH_PRIOS.indexOf(d.archPrio) >= 0) arch.prio.push(d.archPrio);
+        if (!arch.prio.length) arch.prio = ARCH_PRIOS.slice();
+        render();
+      });
+      onEachClick('.arch-conf', function (d) {
+        if (ARCH_CONFS.some(function (c) { return c[0] === d.archConf; })) arch.conf = d.archConf;
+        render();
+      });
+      onEachClick('.arch-more', function () { arch.limit += ARCH_PAGE; render(); });
       on('.lang-toggle', toggleLang);
       on('.skip', skipToMain);
     }
@@ -1057,12 +1206,55 @@
       if (main && typeof main.focus === 'function') main.focus();
     }
 
+    // ── 封存(M2 第 14 張)──
+    function getJson(url) {
+      return win.fetch(url, { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      });
+    }
+
+    function onArchiveView() { return route(win.location && win.location.hash) === 'archive'; }
+
+    // 繪製前呼叫:記下選的月份(換月份時「顯示更多」重設),需要時開始抓索引或月份(先標成讀取中,結果回來再重繪)
+    function prepareArchive(month) {
+      arch.month = month;
+      if (!arch.index) {
+        if (!arch.indexFailed && !arch.indexLoading) fetchIndex();
+        return;
+      }
+      var m = month || newestMonth(arch.index);
+      if (m !== arch.shown) { arch.shown = m; arch.limit = ARCH_PAGE; }
+      if (m && !own(arch.months, m) && inIndex(arch.index, m)) fetchMonth(m);
+    }
+
+    // 失敗不快取(F-3):重試、或離開再回到封存分頁時清掉失敗紀錄,下次繪製重新請求
+    function forgetArchiveFailures() {
+      arch.indexFailed = false;
+      Object.keys(arch.months).forEach(function (m) { if (arch.months[m].failed) delete arch.months[m]; });
+    }
+
+    function fetchIndex() {
+      arch.indexLoading = true;
+      getJson('data/archive/index.json').then(function (d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.months)) throw new Error('bad index shape');   // 形狀不對也是失敗,不快取(F-3)
+        arch.index = d;
+      }).catch(function () { arch.indexFailed = true; })
+        .then(function () { arch.indexLoading = false; if (onArchiveView()) render(); });
+    }
+
+    function fetchMonth(m) {
+      arch.months[m] = { loading: true };
+      getJson('data/archive/' + m + '.json').then(function (d) {
+        var items = d && typeof d === 'object' ? d.items : null;
+        if (!items || typeof items !== 'object' || Array.isArray(items)) throw new Error('bad month shape');   // 同上(F-3)
+        arch.months[m] = { items: Object.keys(items).map(function (k) { return items[k]; }) };
+      }).catch(function () { arch.months[m] = { failed: true }; })
+        .then(function () { if (onArchiveView()) render(); });
+    }
+
     function load() {
-      win.fetch('data/latest.json', { cache: 'no-store' })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
+      getJson('data/latest.json')
         .then(function (d) { data = d; failed = false; render(); })
         .catch(function () { failed = true; render(); });
     }
@@ -1081,6 +1273,7 @@
     if (typeof win.addEventListener === 'function') {
       win.addEventListener('hashchange', function () {
         if (!data && !failed) return;                             // 還在載入:等結果再畫
+        if (!onArchiveView()) forgetArchiveFailures();                // 離開封存分頁:回來時重抓失敗的部分
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
@@ -1092,7 +1285,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, archiveMonth: archiveMonth, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']

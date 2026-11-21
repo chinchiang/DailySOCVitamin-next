@@ -228,21 +228,37 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 .status.der { color: #67e8f9; } .status.unk { color: var(--ink-3); }
 .admiralty p { color: var(--ink-2); font-size: 13.5px; }
 
+/* ── 封存分頁(M2 第 14 張):月份連結、篩選鈕、錯誤框、顯示更多 ── */
+.arch-months, .arch-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.arch-month, .arch-prio, .arch-conf, .arch-more {
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 12px; cursor: pointer; text-decoration: none;
+}
+.arch-month .cnt { margin-left: 6px; color: var(--ink-3); font-size: 12px; }
+.arch-month.active, .arch-prio[aria-pressed="true"], .arch-conf[aria-pressed="true"] {
+  border-color: var(--violet); background: rgba(var(--violet-rgb), .22); font-weight: 700;
+}
+.arch-prio[aria-pressed="false"], .arch-conf[aria-pressed="false"] { color: var(--ink-3); }
+.arch-flabel { align-self: center; color: var(--ink-3); font-size: 12.5px; margin: 0 2px 0 6px; }
+.arch-flabel:first-child { margin-left: 0; }
+.arch-count { color: var(--ink-2); font-size: 13px; }
+.arch-more { display: block; margin: 12px auto 0; }
+
 /* ── 頁尾、錯誤 ── */
 .disclaimer { padding: 0 22px 28px; color: var(--ink-3); font-size: 12.5px; }
 .disclaimer p { border-top: 1px solid var(--grid); padding-top: 12px; margin: 0; }
-.error-banner {
+.error-banner, .error-box {
   display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 10px 14px;
   color: #ffd1da; background: rgba(255,45,85,.12); border: 1px solid rgba(255,45,85,.5); border-radius: 10px;
 }
-.error-banner p { margin: 0; }
-.retry {
+.error-banner p, .error-box p { margin: 0; }
+.retry, .arch-retry {
   font: inherit; font-weight: 700; color: #fff; background: var(--p0-badge); border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer;
 }
 
 /* ── ≤900px:黏性頁首 + 橫向分頁列(底部導覽留給第 27 張)── */
 @media (max-width: 900px) {
-  /* 側欄 → 固定在底部的導覽列(AC-F12):6 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
+  /* 側欄 → 固定在底部的導覽列(AC-F12):7 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
   .layout { display: block; padding-top: 52px; }
   .content { width: 100%; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .side {
@@ -294,7 +310,9 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
     --ok: #047857; --err: #c1121f; --unc: #8a6d00;
   }
   html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
-  .side, .mobile-head, .lang-toggle, .retry, .scope, .skip, .hero-art, .deputy img, .more { display: none !important; }
+  .side, .mobile-head, .lang-toggle, .retry, .scope, .skip, .hero-art, .deputy img, .more,
+  .arch-more, .arch-retry, .arch-prio[aria-pressed="false"], .arch-conf[aria-pressed="false"] { display: none !important; }
+  .arch-prio, .arch-conf, .arch-month { background: #fff !important; color: #000 !important; }   /* 只印已套用的篩選 */
   .layout { display: block; max-width: none; padding: 0; }
   .content { padding: 0; }
   .hero, .tile, .card, .notice, .empty { background: #fff !important; box-shadow: none !important; }

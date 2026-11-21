@@ -79,7 +79,7 @@ function everyStringField(value) {
 }
 
 test('VIEWS:整頁安全測試涵蓋所有分頁(前提)', () => {
-  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'sector', 'dark', 'dark-all', 'sources']);
+  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'sector', 'dark', 'dark-all', 'archive', 'sources']);
 });
 
 test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都安全', () => {
@@ -223,4 +223,31 @@ test('未跳脫的版本會讓同一組斷言失敗(AC-F01)', () => {
   const d2 = clone(FIX);
   d2.rulesVersion = '<script>alert(1)</script>';                // generatedAt 會先換算成臺北時間,換算不了就是 —
   assert.ok(findProblems(UNSAFE.renderShell('overview', d2, DUTY), OPTS).length > 0);
+});
+
+// ── M2 第 14 張:封存分頁(資料來自月封存與索引,不是 latest.json)──
+const archOf = (items, months) => ({ index: { months: months || [{ month: '2026-11', count: items.length }, { month: '2026-10', count: 1 }] },
+  indexFailed: false, month: null, months: { '2026-11': { items } }, prio: ['P0', 'P1', 'P2', 'P3'], conf: 'all', limit: 50 });
+
+test('跳脫:惡意字串放進封存月份的每個項目欄位、索引的月份與筆數,封存分頁的輸出都安全(中英)', () => {
+  for (const h of hostile) {
+    for (const data of everyStringField(h.value)) {
+      for (const lang of ['zh', 'en']) {
+        const html = app.renderShell('archive', FIX, DUTY, lang, archOf(data.items));
+        assert.deepEqual(findProblems(html, OPTS), [], `${lang} 值 ${JSON.stringify(h.value)}`);
+      }
+    }
+    const badIndex = archOf(FIX.items, [{ month: h.value, count: h.value }, { month: '2026-11', count: h.value }]);
+    assert.deepEqual(findProblems(app.renderShell('archive', FIX, DUTY, 'zh', badIndex), OPTS), [], `索引 ${JSON.stringify(h.value)}`);
+    const error = app.renderError('x', 'archive', DUTY, 'zh', archOf(everyStringField(h.value)[0].items));
+    assert.deepEqual(findProblems(error, { ...OPTS, allowedAttrs: [...OPTS.allowedAttrs, 'role'] }), [], `主資料失敗時 ${JSON.stringify(h.value)}`);
+  }
+});
+
+test('前提:封存分頁確實畫出月份裡的卡片;未跳脫的版本在封存分頁上會被抓到', () => {
+  const d = clone(FIX);
+  d.items[4].title = '<img src=x onerror=alert(1)>';
+  const arch = archOf(d.items);
+  assert.ok(textContent(app.renderShell('archive', FIX, DUTY, 'zh', arch)).includes('<img src=x onerror=alert(1)>'));
+  assert.ok(findProblems(UNSAFE.renderShell('archive', FIX, DUTY, 'zh', arch), OPTS).length > 0);
 });
