@@ -469,7 +469,11 @@ class SiteTreeTest(unittest.TestCase):
                     "setTimeout(\"", "javascript:"):
             self.assertNotIn(bad, js, bad)
         self.assertEqual(js.count("innerHTML"), 1)                  # 只有一處:render() 寫入外框(成功或失敗),內容皆為已跳脫的繪製輸出
-        self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["'data/latest.json'"])   # 只讀站內資料
+        # 只讀站內資料:抓取只經過 getJson 一處,每個呼叫的網址都以字面的 'data/ 開頭(M2 第 14 張起含月封存,
+        # 月份另經 YYYY-MM 檢查)
+        self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["url"])
+        calls = re.findall(r"getJson\(([^)]*)\)", js)
+        self.assertEqual(sorted(calls), sorted(["url", "'data/latest.json'", "'data/archive/index.json'", "'data/archive/' + m + '.json'"]), calls)
 
     def test_index_is_noindex(self):
         html = (SITE / "index.html").read_text(encoding="utf-8")
