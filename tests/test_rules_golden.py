@@ -1115,5 +1115,25 @@ class LatestJsonVersionTest(unittest.TestCase):
             self.assertFalse(rt.valid_version(bad), bad)
 
 
+class SpecAppendixETest(unittest.TestCase):
+    """SPEC 附錄 E 內嵌的黃金檔內容必須與 `tests/golden/rules-table.json` 相同(M2 第 18 張)。
+    內嵌版曾停在 2026-11-01、實際黃金檔已是 2026-11-20a 而沒人發現;黃金檔改動時,把檔案內容整份貼回附錄 E 的 json 區塊。"""
+
+    def setUp(self):
+        spec = (ROOT / "SPEC.md").read_text(encoding="utf-8")
+        start = spec.index("## 附錄 E")
+        self.appendix = spec[start:spec.index("## 附錄 F", start)]
+
+    def test_the_embedded_json_is_the_golden_file(self):
+        blocks = re.findall(r"```json\n(.*?)\n```", self.appendix, re.S)
+        self.assertEqual(len(blocks), 1, "前提:附錄 E 恰有一個 json 區塊")
+        self.assertEqual(blocks[0] + "\n", GOLDEN_PATH.read_text(encoding="utf-8"),
+                         "SPEC 附錄 E 與 tests/golden/rules-table.json 不同:把黃金檔內容整份貼回附錄 E 的 json 區塊")
+
+    def test_the_version_the_appendix_names_is_the_golden_version(self):
+        named = re.findall(r'`rulesVersion = "([^"]+)"`', self.appendix)
+        self.assertEqual(named, [load_golden()["rulesVersion"]])
+
+
 if __name__ == "__main__":
     unittest.main()

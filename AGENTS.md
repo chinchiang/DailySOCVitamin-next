@@ -22,6 +22,7 @@
   (與持續整合（CI）同一段程式、同一份封存),照失敗訊息裡的「工具實際輸出」填。要附封存回放報告時,只貼它的 `KPI 差異:` 那一行與逐鍵列表,
   不要貼它的第一行(封存的項目筆數,不是 `回放差異筆數` 要的數)。
 - 門檻與天數只在 `rules_table.PARAMS` 定義,其他模組從這裡取值,黃金檔的 `params` 才保護得到。
+- 黃金檔內容改動時,把 `tests/golden/rules-table.json` 整份貼回 `SPEC.md` 附錄 E 的 json 區塊(`tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住兩者相同)。
 - 寫檔只經 `collector/write_gate.py`。
 - `docs/**` 的變動會觸發部署;與部署無關的票不要動它。
 

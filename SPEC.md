@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.7.12（草案；已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
+| 文件版本 | 0.8.0（草案；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -1314,8 +1314,8 @@
 |---|---|---|
 | **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
 | **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A（AC-A10、AC-A12 的自動欄位與同時寫入部分見 M3）、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
-| **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32 |
-| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位；外部存活回報；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A10、AC-A12 |
+| **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32（其中 INV-20、21、23 已於 M1 的來源契約外殼完成；INV-31 的實體是先制簡報的每日歸檔，屬 M5） |
+| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位（拆檔與讀取端已於 M1 完成，M3 做自動欄位的計算與同時寫入）；外部存活回報（回報本身已於 M0 上線，M3 補「停止回報後確實通知」的驗證）；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A10、AC-A12 |
 | **M4 來源擴充** | NVD、EUVD、EPSS 富化、MSRC、Fortinet、CISA ICS、OT 與微軟專區、其餘 RSS 與各國 CERT、ThreatFox／OTX／GreyNoise（可選金鑰） | 其餘 AC-S；§13.11 回放驗收。註：EPSS、CVSS、OT 相關**規則**在 M1 就以固定資料實作並測試，M4 才接資料來源 |
 | **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍） | AC-X01～X02 |
 | **範圍外** | PCS、實驗 II、企業脈絡、OSV、Shadowserver、X | 見 §8.3 接縫 |
@@ -1429,18 +1429,20 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-01"` 的內容。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-20a"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-01",
-  "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2)。isIncident、isVuln、leakClaim、taiwanContent、edgeKeywordHit、textChina 等衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。expect 為輸出。",
+  "rulesVersion": "2026-11-20a",
+  "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
     "cvssCritical": 9.0,
     "iocHighConfidence": 75,
-    "iocC2ThreatTypes": ["botnet_cc"],
+    "iocC2ThreatTypes": [
+      "botnet_cc"
+    ],
     "kpiWindowDays": 30,
     "incidentMergeDays": 7,
     "confirmationLookbackDays": 30,
@@ -1461,7 +1463,30 @@
       "priority": "P0",
       "when": "kev AND kevRansom",
       "specRef": "6.5 #1",
-      "probe": {"tags": ["kev"], "kevRansom": true}
+      "probe": {
+        "tags": [
+          "kev"
+        ],
+        "kevRansom": true
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "kev"
+            ],
+            "kevRansom": false
+          },
+          "expectKey": "P1-KEV"
+        },
+        {
+          "probe": {
+            "tags": [],
+            "kevRansom": true
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 2,
@@ -1474,9 +1499,47 @@
         "leakClaim": true,
         "isVuln": false,
         "independentConfirmation": true,
-        "matchedCompanies": ["c1"],
-        "tags": ["darkweb", "ransom"]
-      }
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "darkweb",
+          "ransom"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": true,
+            "isVuln": false,
+            "independentConfirmation": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom"
+            ]
+          },
+          "expectKey": "P1-COMPANY-VERIFY"
+        },
+        {
+          "probe": {
+            "leakClaim": true,
+            "isVuln": true,
+            "independentConfirmation": true,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom",
+              "vuln"
+            ]
+          },
+          "expectKey": "P2-WATCH-VULN"
+        }
+      ]
     },
     {
       "order": 3,
@@ -1489,9 +1552,31 @@
         "leakClaim": true,
         "isVuln": false,
         "independentConfirmation": false,
-        "matchedCompanies": ["c1"],
-        "tags": ["darkweb", "ransom"]
-      }
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "darkweb",
+          "ransom"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "leakClaim": false,
+            "isVuln": false,
+            "independentConfirmation": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "darkweb",
+              "ransom"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 4,
@@ -1502,8 +1587,12 @@
       "specRef": "6.5 #3",
       "probe": {
         "leakClaim": false,
-        "matchedCompanies": ["c1"],
-        "tags": ["ransom"],
+        "matchedCompanies": [
+          "c1"
+        ],
+        "tags": [
+          "ransom"
+        ],
         "isVuln": false,
         "independentConfirmation": true,
         "isIncident": true,
@@ -1513,14 +1602,64 @@
         {
           "probe": {
             "leakClaim": false,
-            "matchedCompanies": ["c1"],
-            "tags": ["ransom"],
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
             "isVuln": false,
             "independentConfirmation": true,
             "isIncident": false,
             "confidence": "confirmed"
           },
           "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
+            "isVuln": false,
+            "independentConfirmation": false,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P1-WATCH-HIT"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [],
+            "isVuln": false,
+            "independentConfirmation": true,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P1-WATCH-HIT"
+        },
+        {
+          "probe": {
+            "leakClaim": false,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "tags": [
+              "ransom"
+            ],
+            "isVuln": true,
+            "independentConfirmation": true,
+            "isIncident": true,
+            "confidence": "confirmed"
+          },
+          "expectKey": "P2-WATCH-VULN"
         }
       ]
     },
@@ -1531,7 +1670,23 @@
       "priority": "P1",
       "when": "kev",
       "specRef": "6.5 #4",
-      "probe": {"tags": ["kev"], "kevRansom": false}
+      "probe": {
+        "tags": [
+          "kev"
+        ],
+        "kevRansom": false
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "kev"
+            ],
+            "kevRansom": true
+          },
+          "expectKey": "P0-KEV-RANSOM"
+        }
+      ]
     },
     {
       "order": 6,
@@ -1540,7 +1695,23 @@
       "priority": "P1",
       "when": "exploited",
       "specRef": "6.5 #5",
-      "probe": {"tags": ["exploited"]}
+      "probe": {
+        "tags": [
+          "exploited"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "exploited",
+              "kev"
+            ],
+            "kevRansom": false
+          },
+          "expectKey": "P1-KEV"
+        }
+      ]
     },
     {
       "order": 7,
@@ -1549,7 +1720,63 @@
       "priority": "P1",
       "when": "watch_hit AND NOT is_vuln AND confidence IN (confirmed, credible) AND is_incident",
       "specRef": "6.5 #6",
-      "probe": {"matchedCompanies": ["c1"], "isVuln": false, "confidence": "credible", "isIncident": true, "tags": []}
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ],
+        "isVuln": false,
+        "confidence": "credible",
+        "isIncident": true,
+        "tags": []
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": true,
+            "confidence": "credible",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P2-WATCH-VULN"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "unverified",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P3-UNVERIFIED"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "credible",
+            "isIncident": false,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [],
+            "isVuln": false,
+            "confidence": "credible",
+            "isIncident": true,
+            "tags": []
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 8,
@@ -1558,7 +1785,37 @@
       "priority": "P2",
       "when": "watch_hit AND is_vuln",
       "specRef": "6.5 #7",
-      "probe": {"matchedCompanies": ["c1"], "isVuln": true, "tags": ["vuln"]}
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ],
+        "isVuln": true,
+        "tags": [
+          "vuln"
+        ]
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": false,
+            "confidence": "credible"
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "matchedCompanies": [],
+            "isVuln": true,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 9,
@@ -1567,7 +1824,30 @@
       "priority": "P3",
       "when": "confidence = unverified",
       "specRef": "6.5 #8",
-      "probe": {"confidence": "unverified", "epss": 0.9},
+      "probe": {
+        "confidence": "unverified",
+        "epss": 0.9
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": 0.9
+          },
+          "expectKey": "P2-EPSS-HIGH"
+        },
+        {
+          "probe": {
+            "confidence": "unverified",
+            "epss": 0.9,
+            "matchedCompanies": [
+              "c1"
+            ],
+            "isVuln": true
+          },
+          "expectKey": "P2-WATCH-VULN"
+        }
+      ],
       "note": "刻意先於 R-EPSS-HIGH(決議 D-1);probe 的 epss=0.9 即鎖住這個順序"
     },
     {
@@ -1577,8 +1857,26 @@
       "priority": "P2",
       "when": "epss >= params.epssHigh",
       "specRef": "6.5 #9",
-      "probe": {"confidence": "credible", "epss": 0.5},
-      "negativeProbes": [{"probe": {"confidence": "credible", "epss": 0.49}, "expectKey": "P3-RESEARCH"}]
+      "probe": {
+        "confidence": "credible",
+        "epss": 0.5
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": 0.49
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "epss": "0.9"
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ]
     },
     {
       "order": 11,
@@ -1587,10 +1885,28 @@
       "priority": "P2",
       "when": "cvss >= params.cvssCritical AND edge_keywords hit",
       "specRef": "6.5 #10",
-      "probe": {"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": true},
+      "probe": {
+        "confidence": "credible",
+        "cvss": 9.0,
+        "edgeKeywordHit": true
+      },
       "negativeProbes": [
-        {"probe": {"confidence": "credible", "cvss": 8.9, "edgeKeywordHit": true}, "expectKey": "P3-RESEARCH"},
-        {"probe": {"confidence": "credible", "cvss": 9.0, "edgeKeywordHit": false}, "expectKey": "P3-RESEARCH"}
+        {
+          "probe": {
+            "confidence": "credible",
+            "cvss": 8.9,
+            "edgeKeywordHit": true
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "cvss": 9.0,
+            "edgeKeywordHit": false
+          },
+          "expectKey": "P3-RESEARCH"
+        }
       ]
     },
     {
@@ -1600,10 +1916,47 @@
       "priority": "P2",
       "when": "sourceKey = twcert AND is_vuln AND cvss >= params.cvssCritical",
       "specRef": "6.5 #11",
-      "probe": {"confidence": "confirmed", "sourceKey": "twcert", "isVuln": true, "cvss": 9.0, "tags": ["vuln"]},
+      "probe": {
+        "confidence": "confirmed",
+        "sourceKey": "twcert",
+        "isVuln": true,
+        "cvss": 9.0,
+        "tags": [
+          "vuln"
+        ]
+      },
       "negativeProbes": [
         {
-          "probe": {"confidence": "confirmed", "sourceKey": "twcert", "isVuln": true, "cvss": 8.9, "tags": ["vuln"]},
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "twcert",
+            "isVuln": true,
+            "cvss": 8.9,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "news_bleeping",
+            "isVuln": true,
+            "cvss": 9.0,
+            "tags": [
+              "vuln"
+            ]
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "sourceKey": "twcert",
+            "isVuln": false,
+            "cvss": 9.0
+          },
           "expectKey": "P3-RESEARCH"
         }
       ]
@@ -1615,12 +1968,51 @@
       "priority": "P2",
       "when": "ot AND confidence = confirmed AND tier IN (1, 2, 4)",
       "specRef": "6.5 #12",
-      "probe": {"confidence": "confirmed", "tags": ["ot"], "tier": 4},
+      "probe": {
+        "confidence": "confirmed",
+        "tags": [
+          "ot"
+        ],
+        "tier": 4
+      },
       "negativeProbes": [
-        {"probe": {"confidence": "confirmed", "tags": ["ot"], "tier": 3}, "expectKey": "P3-RESEARCH"},
-        {"probe": {"confidence": "credible", "tags": ["ot"], "tier": 4}, "expectKey": "P3-RESEARCH"}
+        {
+          "probe": {
+            "confidence": "confirmed",
+            "tags": [
+              "ot"
+            ],
+            "tier": 3
+          },
+          "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "tags": [
+              "ot"
+            ],
+            "tier": 4
+          },
+          "expectKey": "P3-RESEARCH"
+        }
       ],
-      "memberProbes": [{"confidence": "confirmed", "tags": ["ot"], "tier": 1}, {"confidence": "confirmed", "tags": ["ot"], "tier": 2}]
+      "memberProbes": [
+        {
+          "confidence": "confirmed",
+          "tags": [
+            "ot"
+          ],
+          "tier": 1
+        },
+        {
+          "confidence": "confirmed",
+          "tags": [
+            "ot"
+          ],
+          "tier": 2
+        }
+      ]
     },
     {
       "order": 14,
@@ -1629,11 +2021,43 @@
       "priority": "P2",
       "when": "(taiwan_content OR sectors) AND ransomish",
       "specRef": "6.5 #13",
-      "probe": {"confidence": "credible", "tags": ["ransom"], "taiwanContent": true},
+      "probe": {
+        "confidence": "credible",
+        "tags": [
+          "ransom"
+        ],
+        "taiwanContent": true
+      },
       "negativeProbes": [
         {
-          "probe": {"confidence": "credible", "tags": ["ransom"], "taiwanContent": false, "sectors": []},
+          "probe": {
+            "confidence": "credible",
+            "tags": [
+              "ransom"
+            ],
+            "taiwanContent": false,
+            "sectors": []
+          },
           "expectKey": "P3-RESEARCH"
+        },
+        {
+          "probe": {
+            "confidence": "credible",
+            "tags": [],
+            "taiwanContent": true
+          },
+          "expectKey": "P3-RESEARCH"
+        }
+      ],
+      "memberProbes": [
+        {
+          "confidence": "credible",
+          "tags": [
+            "leak"
+          ],
+          "sectors": [
+            "g1"
+          ]
         }
       ]
     },
@@ -1644,28 +2068,71 @@
       "priority": "P3",
       "when": "otherwise",
       "specRef": "6.5 #14",
-      "probe": {"confidence": "credible"}
+      "probe": {
+        "confidence": "credible"
+      },
+      "negativeProbes": [
+        {
+          "probe": {
+            "tags": [
+              "kev"
+            ]
+          },
+          "expectKey": "P1-KEV"
+        }
+      ]
     }
   ],
   "admiralty": {
     "shortCircuit": {
       "when": "no url AND summary length < 10",
-      "result": {"admiralty": "F6", "confidence": "unverified"},
-      "probe": {"url": "", "summary": "short"}
+      "result": {
+        "admiralty": "F6",
+        "confidence": "unverified"
+      },
+      "probe": {
+        "url": "",
+        "summary": "short"
+      }
     },
     "sourceReliability": [
       {
         "order": 1,
         "when": "sourceKey IN official",
         "result": "A",
-        "members": ["cisa_kev", "twcert", "cisa_ics", "cert_jpcert", "cert_certeu", "cert_enisa", "cert_nukib", "nvd", "euvd"]
+        "members": [
+          "cisa_kev",
+          "twcert",
+          "cisa_ics",
+          "cert_jpcert",
+          "cert_certeu",
+          "cert_enisa",
+          "cert_nukib",
+          "nvd",
+          "euvd"
+        ]
       },
-      {"order": 2, "when": "sourceKey startswith psirt_", "result": "B", "members": ["psirt_msrc", "psirt_fortinet"]},
+      {
+        "order": 2,
+        "when": "sourceKey startswith psirt_",
+        "result": "B",
+        "members": [
+          "psirt_msrc",
+          "psirt_fortinet"
+        ]
+      },
       {
         "order": 3,
         "when": "sourceKey startswith research_",
         "result": "B",
-        "members": ["research_unit42", "research_mandiant", "research_dragos", "research_nozomi", "research_sansics", "research_team82"]
+        "members": [
+          "research_unit42",
+          "research_mandiant",
+          "research_dragos",
+          "research_nozomi",
+          "research_sansics",
+          "research_team82"
+        ]
       },
       {
         "order": 4,
@@ -1685,21 +2152,50 @@
         "order": 5,
         "when": "sourceKey IN secondhand",
         "result": "C",
-        "members": ["news_csn", "news_reuters", "ot_industrialcyber", "twcert_news"]
+        "members": [
+          "news_csn",
+          "news_reuters",
+          "ot_industrialcyber",
+          "twcert_news"
+        ]
       },
-      {"order": 6, "when": "sourceKey IN (threatfox, otx)", "result": "B", "members": ["threatfox", "otx"]},
+      {
+        "order": 6,
+        "when": "sourceKey IN (threatfox, otx)",
+        "result": "B",
+        "members": [
+          "threatfox",
+          "otx"
+        ]
+      },
       {
         "order": 7,
         "when": "sourceKey IN (ransomware_live, ransomlook)",
         "result": "D",
-        "members": ["ransomware_live", "ransomlook"]
+        "members": [
+          "ransomware_live",
+          "ransomlook"
+        ]
       },
-      {"order": 8, "when": "otherwise", "result": "C", "members": ["some_unlisted_source"]}
+      {
+        "order": 8,
+        "when": "otherwise",
+        "result": "C",
+        "members": [
+          "some_unlisted_source"
+        ]
+      }
     ],
     "sourceLedgerOverride": {
       "when": "rel != A AND manual_reliability in A-F AND manual_basis non-empty",
       "result": "manual_reliability",
-      "probe": {"sourceKey": "news_csn", "ledger": {"manual_reliability": "B", "manual_basis": "x"}},
+      "probe": {
+        "sourceKey": "news_csn",
+        "ledger": {
+          "manual_reliability": "B",
+          "manual_basis": "x"
+        }
+      },
       "expectRel": "B"
     },
     "infoCredibility": [
@@ -1707,14 +2203,20 @@
         "order": 1,
         "when": "independentConfirmation AND NOT darkweb",
         "result": 1,
-        "probe": {"tags": [], "sourceKey": "news_bleeping", "independentConfirmation": true}
+        "probe": {
+          "tags": [],
+          "sourceKey": "news_bleeping",
+          "independentConfirmation": true
+        }
       },
       {
         "order": 2,
         "when": "victimCountry = TW AND china_markers AND NOT taiwan_keywords AND NOT matchedCompanies AND NOT independentConfirmation",
         "result": 5,
         "probe": {
-          "tags": ["darkweb"],
+          "tags": [
+            "darkweb"
+          ],
           "sourceKey": "ransomware_live",
           "victimCountry": "TW",
           "textChina": true,
@@ -1724,18 +2226,24 @@
         "negativeProbes": [
           {
             "probe": {
-              "tags": ["darkweb"],
+              "tags": [
+                "darkweb"
+              ],
               "sourceKey": "ransomware_live",
               "victimCountry": "TW",
               "textChina": true,
               "corroboration": 2,
-              "matchedCompanies": ["c1"]
+              "matchedCompanies": [
+                "c1"
+              ]
             },
             "expectCred": 3
           },
           {
             "probe": {
-              "tags": ["darkweb"],
+              "tags": [
+                "darkweb"
+              ],
               "sourceKey": "ransomware_live",
               "victimCountry": "TW",
               "textChina": true,
@@ -1745,7 +2253,9 @@
           },
           {
             "probe": {
-              "tags": ["darkweb"],
+              "tags": [
+                "darkweb"
+              ],
               "sourceKey": "ransomware_live",
               "victimCountry": "TW",
               "textChina": true,
@@ -1757,134 +2267,374 @@
         ],
         "note": "決議 D-3"
       },
-      {"order": 3, "when": "kev", "result": 1, "probe": {"tags": ["kev"], "sourceKey": "cisa_kev"}},
-      {"order": 4, "when": "exploited", "result": 1, "probe": {"tags": ["exploited"], "sourceKey": "euvd"}},
+      {
+        "order": 3,
+        "when": "kev",
+        "result": 1,
+        "probe": {
+          "tags": [
+            "kev"
+          ],
+          "sourceKey": "cisa_kev"
+        }
+      },
+      {
+        "order": 4,
+        "when": "exploited",
+        "result": 1,
+        "probe": {
+          "tags": [
+            "exploited"
+          ],
+          "sourceKey": "euvd"
+        }
+      },
       {
         "order": 5,
         "when": "sourceKey IN official OR startswith psirt_",
         "result": 2,
-        "probe": {"tags": [], "sourceKey": "cert_jpcert"},
+        "probe": {
+          "tags": [],
+          "sourceKey": "cert_jpcert"
+        },
         "memberProbesFrom": "admiralty.sourceReliability[1..2].members"
       },
       {
         "order": 6,
         "when": "darkweb AND independentConfirmation",
         "result": 1,
-        "probe": {"tags": ["darkweb"], "sourceKey": "ransomware_live", "independentConfirmation": true}
+        "probe": {
+          "tags": [
+            "darkweb"
+          ],
+          "sourceKey": "ransomware_live",
+          "independentConfirmation": true
+        }
       },
       {
         "order": 7,
         "when": "darkweb AND corroboration >= 2",
         "result": 3,
-        "probe": {"tags": ["darkweb"], "sourceKey": "ransomware_live", "corroboration": 2}
+        "probe": {
+          "tags": [
+            "darkweb"
+          ],
+          "sourceKey": "ransomware_live",
+          "corroboration": 2
+        }
       },
       {
         "order": 8,
         "when": "darkweb",
         "result": 4,
-        "probe": {"tags": ["darkweb"], "sourceKey": "ransomlook", "corroboration": 1}
+        "probe": {
+          "tags": [
+            "darkweb"
+          ],
+          "sourceKey": "ransomlook",
+          "corroboration": 1
+        }
       },
       {
         "order": 9,
         "when": "sourceKey IN (threatfox, otx)",
         "result": 3,
-        "probe": {"tags": ["ioc"], "sourceKey": "threatfox"}
+        "probe": {
+          "tags": [
+            "ioc"
+          ],
+          "sourceKey": "threatfox"
+        }
       },
       {
         "order": 10,
         "when": "corroboration >= 2",
         "result": 3,
-        "probe": {"tags": [], "sourceKey": "news_bleeping", "corroboration": 2}
+        "probe": {
+          "tags": [],
+          "sourceKey": "news_bleeping",
+          "corroboration": 2
+        }
       },
       {
         "order": 11,
         "when": "otherwise",
         "result": 3,
-        "probe": {"tags": [], "sourceKey": "news_bleeping", "corroboration": 1}
+        "probe": {
+          "tags": [],
+          "sourceKey": "news_bleeping",
+          "corroboration": 1
+        }
       }
     ],
-    "confidenceMap": {"1-2": "confirmed", "3": "credible", "4-6": "unverified"}
+    "confidenceMap": {
+      "1-2": "confirmed",
+      "3": "credible",
+      "4-6": "unverified"
+    }
   },
   "assessment": {
     "confLevel": [
-      {"order": 1, "when": "cred = 1", "result": "高", "probe": {"cred": 1, "rel": "D"}},
-      {"order": 2, "when": "cred = 2 AND rel IN (A, B)", "result": "高", "probe": {"cred": 2, "rel": "B"}},
-      {"order": 3, "when": "cred = 3 AND rel IN (A, B, C)", "result": "中", "probe": {"cred": 3, "rel": "C"}},
-      {"order": 4, "when": "otherwise", "result": "低", "probe": {"cred": 3, "rel": "D"}}
+      {
+        "order": 1,
+        "when": "cred = 1",
+        "result": "高",
+        "probe": {
+          "cred": 1,
+          "rel": "D"
+        }
+      },
+      {
+        "order": 2,
+        "when": "cred = 2 AND rel IN (A, B)",
+        "result": "高",
+        "probe": {
+          "cred": 2,
+          "rel": "B"
+        }
+      },
+      {
+        "order": 3,
+        "when": "cred = 3 AND rel IN (A, B, C)",
+        "result": "中",
+        "probe": {
+          "cred": 3,
+          "rel": "C"
+        }
+      },
+      {
+        "order": 4,
+        "when": "otherwise",
+        "result": "低",
+        "probe": {
+          "cred": 3,
+          "rel": "D"
+        }
+      }
     ],
     "verify": [
-      {"order": 1, "when": "cred <= 2", "result": "已核實", "probe": {"cred": 2}},
-      {"order": 2, "when": "cred = 3", "result": "需人工覆核", "probe": {"cred": 3}},
-      {"order": 3, "when": "otherwise", "result": "未核實", "probe": {"cred": 5}}
+      {
+        "order": 1,
+        "when": "cred <= 2",
+        "result": "已核實",
+        "probe": {
+          "cred": 2
+        }
+      },
+      {
+        "order": 2,
+        "when": "cred = 3",
+        "result": "需人工覆核",
+        "probe": {
+          "cred": 3
+        }
+      },
+      {
+        "order": 3,
+        "when": "otherwise",
+        "result": "未核實",
+        "probe": {
+          "cred": 5
+        }
+      }
     ],
     "twLevel": [
-      {"order": 1, "when": "matchedCompanies", "result": "高", "probe": {"matchedCompanies": ["c1"]}},
-      {"order": 2, "when": "sourceKey = twcert", "result": "高", "probe": {"sourceKey": "twcert"}},
+      {
+        "order": 1,
+        "when": "matchedCompanies",
+        "result": "高",
+        "probe": {
+          "matchedCompanies": [
+            "c1"
+          ]
+        }
+      },
+      {
+        "order": 2,
+        "when": "sourceKey = twcert",
+        "result": "高",
+        "probe": {
+          "sourceKey": "twcert"
+        }
+      },
       {
         "order": 3,
         "when": "victimCountry = TW AND NOT country_contradiction",
         "result": "高",
-        "probe": {"victimCountry": "TW", "textChina": false},
-        "negativeProbes": [{"probe": {"victimCountry": "TW", "textChina": true}, "expect": "無"}],
+        "probe": {
+          "victimCountry": "TW",
+          "textChina": false
+        },
+        "negativeProbes": [
+          {
+            "probe": {
+              "victimCountry": "TW",
+              "textChina": true
+            },
+            "expect": "無"
+          }
+        ],
         "note": "決議 V-1:舊實作直接看 victimCountry"
       },
-      {"order": 4, "when": "taiwan_content", "result": "中", "probe": {"taiwanContent": true}},
-      {"order": 5, "when": "sourceKey = twcert_news", "result": "低", "probe": {"sourceKey": "twcert_news"}},
-      {"order": 6, "when": "taiwan tag", "result": "中", "probe": {"tags": ["taiwan"]}},
-      {"order": 7, "when": "sectors", "result": "低", "probe": {"sectors": ["semiconductor"]}},
-      {"order": 8, "when": "otherwise", "result": "無", "probe": {}}
+      {
+        "order": 4,
+        "when": "taiwan_content",
+        "result": "中",
+        "probe": {
+          "taiwanContent": true
+        }
+      },
+      {
+        "order": 5,
+        "when": "sourceKey = twcert_news",
+        "result": "低",
+        "probe": {
+          "sourceKey": "twcert_news"
+        }
+      },
+      {
+        "order": 6,
+        "when": "taiwan tag",
+        "result": "中",
+        "probe": {
+          "tags": [
+            "taiwan"
+          ]
+        }
+      },
+      {
+        "order": 7,
+        "when": "sectors",
+        "result": "低",
+        "probe": {
+          "sectors": [
+            "semiconductor"
+          ]
+        }
+      },
+      {
+        "order": 8,
+        "when": "otherwise",
+        "result": "無",
+        "probe": {}
+      }
     ],
     "action": [
       {
         "order": 1,
         "when": "priorityRule = R-COMPANY-VERIFY",
         "result": "2h 內複查(不得宣告遭入侵)",
-        "probe": {"priorityRule": "R-COMPANY-VERIFY", "priority": "P1"}
+        "probe": {
+          "priorityRule": "R-COMPANY-VERIFY",
+          "priority": "P1"
+        }
       },
       {
         "order": 2,
         "when": "sopCode IN (T-04, T-06)",
         "result": "建議納入日報",
-        "probe": {"sopCode": "T-04", "priority": "P3", "cred": 3, "twLevel": "無"},
+        "probe": {
+          "sopCode": "T-04",
+          "priority": "P3",
+          "cred": 3,
+          "twLevel": "無"
+        },
         "note": "決議 V-1"
       },
-      {"order": 3, "when": "priority = P0", "result": "建議立即告警", "probe": {"priority": "P0"}},
-      {"order": 4, "when": "priority = P1", "result": "建議納入日報", "probe": {"priority": "P1"}},
+      {
+        "order": 3,
+        "when": "priority = P0",
+        "result": "建議立即告警",
+        "probe": {
+          "priority": "P0"
+        }
+      },
+      {
+        "order": 4,
+        "when": "priority = P1",
+        "result": "建議納入日報",
+        "probe": {
+          "priority": "P1"
+        }
+      },
       {
         "order": 5,
         "when": "priority = P2 AND (twLevel IN (高, 中) OR kev)",
         "result": "建議納入日報",
-        "probe": {"priority": "P2", "twLevel": "高", "tags": []}
+        "probe": {
+          "priority": "P2",
+          "twLevel": "高",
+          "tags": []
+        }
       },
       {
         "order": 6,
         "when": "priority = P2 AND cred >= 3",
         "result": "需交叉驗證",
-        "probe": {"priority": "P2", "twLevel": "無", "tags": [], "cred": 3}
+        "probe": {
+          "priority": "P2",
+          "twLevel": "無",
+          "tags": [],
+          "cred": 3
+        }
       },
       {
         "order": 7,
         "when": "priority = P2",
         "result": "僅記錄",
-        "probe": {"priority": "P2", "twLevel": "無", "tags": [], "cred": 2}
+        "probe": {
+          "priority": "P2",
+          "twLevel": "無",
+          "tags": [],
+          "cred": 2
+        }
       },
       {
         "order": 8,
         "when": "priority = P3 AND cred >= 4",
         "result": "需交叉驗證",
-        "probe": {"priority": "P3", "cred": 4, "sopCode": "HUNT"}
+        "probe": {
+          "priority": "P3",
+          "cred": 4,
+          "sopCode": "HUNT"
+        }
       },
-      {"order": 9, "when": "otherwise", "result": "僅記錄", "probe": {"priority": "P3", "cred": 3, "sopCode": "HUNT"}}
+      {
+        "order": 9,
+        "when": "otherwise",
+        "result": "僅記錄",
+        "probe": {
+          "priority": "P3",
+          "cred": 3,
+          "sopCode": "HUNT"
+        }
+      }
     ],
     "srcHealth": [
-      {"order": 1, "when": "sourceStatus IN (ok, derived) OR unknown", "result": "OK", "probe": {"sourceStatus": "ok"}},
+      {
+        "order": 1,
+        "when": "sourceStatus IN (ok, derived) OR unknown",
+        "result": "OK",
+        "probe": {
+          "sourceStatus": "ok"
+        }
+      },
       {
         "order": 2,
         "when": "sourceStatus = unconfigured",
         "result": "Not configured",
-        "probe": {"sourceStatus": "unconfigured"}
+        "probe": {
+          "sourceStatus": "unconfigured"
+        }
       },
-      {"order": 3, "when": "otherwise", "result": "Error", "probe": {"sourceStatus": "error"}}
+      {
+        "order": 3,
+        "when": "otherwise",
+        "result": "Error",
+        "probe": {
+          "sourceStatus": "error"
+        }
+      }
     ]
   },
   "sop": [
@@ -1894,7 +2644,9 @@
       "code": "T-05-VERIFY",
       "owner": "CSIRT / CTI 分析師",
       "sla": "2h 複查",
-      "probe": {"priorityRule": "R-COMPANY-VERIFY"}
+      "probe": {
+        "priorityRule": "R-COMPANY-VERIFY"
+      }
     },
     {
       "order": 2,
@@ -1902,7 +2654,12 @@
       "code": "T-01",
       "owner": "SOC → IT 基礎架構",
       "sla": "24h",
-      "probe": {"tags": ["kev"], "edgeKeywordHit": true}
+      "probe": {
+        "tags": [
+          "kev"
+        ],
+        "edgeKeywordHit": true
+      }
     },
     {
       "order": 3,
@@ -1910,7 +2667,12 @@
       "code": "T-02",
       "owner": "OT 據點資安窗口",
       "sla": "24h 評估 / 72h 落地",
-      "probe": {"tags": ["ot"], "tier": 4}
+      "probe": {
+        "tags": [
+          "ot"
+        ],
+        "tier": 4
+      }
     },
     {
       "order": 4,
@@ -1919,7 +2681,11 @@
       "owner": "SOC / IAM",
       "sla": "4h",
       "status": "dormant",
-      "probe": {"tags": ["credential"]}
+      "probe": {
+        "tags": [
+          "credential"
+        ]
+      }
     },
     {
       "order": 5,
@@ -1927,18 +2693,59 @@
       "code": "T-05",
       "owner": "CSIRT",
       "sla": "24h",
-      "probe": {"matchedCompanies": ["c1"]},
-      "memberProbes": [{"tags": ["ransom", "taiwan"]}]
+      "probe": {
+        "matchedCompanies": [
+          "c1"
+        ]
+      },
+      "memberProbes": [
+        {
+          "tags": [
+            "ransom",
+            "taiwan"
+          ]
+        }
+      ]
     },
-    {"order": 6, "when": "kev", "code": "T-01", "owner": "SOC → IT 基礎架構", "sla": "24h", "probe": {"tags": ["kev"]}},
-    {"order": 7, "when": "darkweb", "code": "T-05", "owner": "CSIRT(人工複核)", "sla": "24h", "probe": {"tags": ["darkweb"]}},
+    {
+      "order": 6,
+      "when": "kev",
+      "code": "T-01",
+      "owner": "SOC → IT 基礎架構",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "kev"
+        ]
+      }
+    },
+    {
+      "order": 7,
+      "when": "darkweb",
+      "code": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "probe": {
+        "tags": [
+          "darkweb"
+        ]
+      }
+    },
     {
       "order": 8,
       "when": "ioc AND sourceKey = threatfox AND iocStats.c2HighConfidence > 0",
       "code": "T-06",
       "owner": "SOC L2(Detection Queue)",
       "sla": "24h",
-      "probe": {"tags": ["ioc"], "sourceKey": "threatfox", "iocStats": {"c2HighConfidence": 3}},
+      "probe": {
+        "tags": [
+          "ioc"
+        ],
+        "sourceKey": "threatfox",
+        "iocStats": {
+          "c2HighConfidence": 3
+        }
+      },
       "note": "決議 D-2、D-6"
     },
     {
@@ -1947,10 +2754,28 @@
       "code": "T-04",
       "owner": "SOC → IT 基礎架構",
       "sla": "24h",
-      "probe": {"tags": ["ioc"], "sourceKey": "otx"},
+      "probe": {
+        "tags": [
+          "ioc"
+        ],
+        "sourceKey": "otx"
+      },
       "memberProbes": [
-        {"tags": ["ioc"], "sourceKey": "threatfox", "iocStats": {"c2HighConfidence": 0}},
-        {"tags": ["ioc"], "sourceKey": "threatfox"}
+        {
+          "tags": [
+            "ioc"
+          ],
+          "sourceKey": "threatfox",
+          "iocStats": {
+            "c2HighConfidence": 0
+          }
+        },
+        {
+          "tags": [
+            "ioc"
+          ],
+          "sourceKey": "threatfox"
+        }
       ],
       "note": "決議 D-2、D-6"
     },
@@ -1960,43 +2785,86 @@
       "code": "HUNT",
       "owner": "SOC L2(Detection Queue)",
       "sla": "本週",
-      "probe": {"tags": []}
+      "probe": {
+        "tags": []
+      }
     }
   ],
-  "reservedSopCodes": ["T-07", "T-08"],
   "kpiClassification": [
     {
       "order": 1,
       "when": "vuln",
       "result": [],
-      "probe": {"tags": ["vuln"], "matchedCompanies": ["c1"], "sectors": ["semiconductor"]}
+      "probe": {
+        "tags": [
+          "vuln"
+        ],
+        "matchedCompanies": [
+          "c1"
+        ],
+        "sectors": [
+          "semiconductor"
+        ]
+      }
     },
     {
       "order": 2,
       "when": "no sectors AND no matchedCompanies",
       "result": [],
-      "probe": {"tags": [], "sectors": [], "matchedCompanies": []}
+      "probe": {
+        "tags": [],
+        "sectors": [],
+        "matchedCompanies": []
+      }
     },
     {
       "order": 3,
       "when": "confidence = unverified OR unverifiedClaim",
-      "result": ["unverified"],
-      "probe": {"tags": ["darkweb"], "sectors": ["semiconductor"], "confidence": "unverified"}
+      "result": [
+        "unverified"
+      ],
+      "probe": {
+        "tags": [
+          "darkweb"
+        ],
+        "sectors": [
+          "semiconductor"
+        ],
+        "confidence": "unverified"
+      }
     },
     {
       "order": 4,
       "when": "NOT is_incident",
       "result": [],
-      "probe": {"tags": ["ransom"], "sectors": ["semiconductor"], "confidence": "credible", "isIncident": false}
+      "probe": {
+        "tags": [
+          "ransom"
+        ],
+        "sectors": [
+          "semiconductor"
+        ],
+        "confidence": "credible",
+        "isIncident": false
+      }
     },
     {
       "order": 5,
       "when": "ransom OR leak → add ransomLeak",
-      "result": ["ransomLeak", "semi"],
+      "result": [
+        "ransomLeak",
+        "semi"
+      ],
       "probe": {
-        "tags": ["ransom"],
-        "sectors": ["semiconductor"],
-        "victimGroups": ["semiconductor"],
+        "tags": [
+          "ransom"
+        ],
+        "sectors": [
+          "semiconductor"
+        ],
+        "victimGroups": [
+          "semiconductor"
+        ],
         "confidence": "confirmed",
         "isIncident": true
       }
@@ -2004,11 +2872,17 @@
     {
       "order": 6,
       "when": "add kpiKey of victim groups and keyword sectors",
-      "result": ["ems"],
+      "result": [
+        "ems"
+      ],
       "probe": {
         "tags": [],
-        "sectors": ["electronics"],
-        "victimGroups": ["electronics"],
+        "sectors": [
+          "electronics"
+        ],
+        "victimGroups": [
+          "electronics"
+        ],
         "confidence": "confirmed",
         "isIncident": true
       }
@@ -2016,12 +2890,20 @@
     {
       "order": 7,
       "when": "group A suppressKeywordOnly B AND victims only in A AND B only by keyword → drop B",
-      "result": ["big5"],
+      "result": [
+        "big5"
+      ],
       "probe": {
         "tags": [],
-        "sectors": ["big5"],
-        "victimGroups": ["big5"],
-        "keywordSectors": ["electronics"],
+        "sectors": [
+          "big5"
+        ],
+        "victimGroups": [
+          "big5"
+        ],
+        "keywordSectors": [
+          "electronics"
+        ],
         "confidence": "confirmed",
         "isIncident": true
       },
@@ -2029,47 +2911,175 @@
         {
           "probe": {
             "tags": [],
-            "sectors": ["big5", "electronics"],
-            "victimGroups": ["big5", "electronics"],
+            "sectors": [
+              "big5",
+              "electronics"
+            ],
+            "victimGroups": [
+              "big5",
+              "electronics"
+            ],
             "confidence": "confirmed",
             "isIncident": true
           },
-          "expect": ["big5", "ems"]
+          "expect": [
+            "big5",
+            "ems"
+          ]
         }
       ]
     }
   ],
   "transition": {
-    "priorityRank": {"P3": 0, "P2": 1, "P1": 2, "P0": 3},
-    "confidenceRank": {"unverified": 0, "credible": 1, "confirmed": 2},
+    "priorityRank": {
+      "P3": 0,
+      "P2": 1,
+      "P1": 2,
+      "P0": 3
+    },
+    "confidenceRank": {
+      "unverified": 0,
+      "credible": 1,
+      "confirmed": 2
+    },
     "compare": "tuple(priorityRank, confidenceRank)",
-    "status": {"greater": "ESCALATED", "less": "DE-ESCALATED", "equal": "ONGOING", "noPrevious": "NEW"},
+    "status": {
+      "greater": "ESCALATED",
+      "less": "DE-ESCALATED",
+      "equal": "ONGOING",
+      "noPrevious": "NEW"
+    },
     "cases": [
-      {"from": ["P2", "credible"], "to": ["P1", "credible"], "expect": "ESCALATED"},
-      {"from": ["P1", "credible"], "to": ["P1", "confirmed"], "expect": "ESCALATED"},
-      {"from": ["P1", "confirmed"], "to": ["P1", "confirmed"], "expect": "ONGOING"},
-      {"from": ["P1", "confirmed"], "to": ["P2", "confirmed"], "expect": "DE-ESCALATED"},
-      {"from": ["P1", "confirmed"], "to": ["P1", "credible"], "expect": "DE-ESCALATED"},
-      {"from": null, "to": ["P3", "credible"], "expect": "NEW"}
+      {
+        "from": [
+          "P2",
+          "credible"
+        ],
+        "to": [
+          "P1",
+          "credible"
+        ],
+        "expect": "ESCALATED"
+      },
+      {
+        "from": [
+          "P1",
+          "credible"
+        ],
+        "to": [
+          "P1",
+          "confirmed"
+        ],
+        "expect": "ESCALATED"
+      },
+      {
+        "from": [
+          "P1",
+          "confirmed"
+        ],
+        "to": [
+          "P1",
+          "confirmed"
+        ],
+        "expect": "ONGOING"
+      },
+      {
+        "from": [
+          "P1",
+          "confirmed"
+        ],
+        "to": [
+          "P2",
+          "confirmed"
+        ],
+        "expect": "DE-ESCALATED"
+      },
+      {
+        "from": [
+          "P1",
+          "confirmed"
+        ],
+        "to": [
+          "P1",
+          "credible"
+        ],
+        "expect": "DE-ESCALATED"
+      },
+      {
+        "from": null,
+        "to": [
+          "P3",
+          "credible"
+        ],
+        "expect": "NEW"
+      }
     ]
   },
   "confirmation": {
-    "requiredFields": ["evidence_type", "evidence_urls"],
-    "statusValues": ["confirmed", "retracted", "pending"],
-    "evidenceTypes": ["VICTIM_STATEMENT", "REGULATOR", "LAW_ENFORCEMENT", "INDEPENDENT_REPORTING"],
+    "requiredFields": [
+      "evidence_type",
+      "evidence_urls"
+    ],
+    "statusValues": [
+      "confirmed",
+      "retracted",
+      "pending"
+    ],
+    "evidenceTypes": [
+      "VICTIM_STATEMENT",
+      "REGULATOR",
+      "LAW_ENFORCEMENT",
+      "INDEPENDENT_REPORTING"
+    ],
     "companyMatchRequiresConfirmedAt": true,
     "windowInclusive": true,
     "cases": [
-      {"match": "company", "itemDate": "T-30d", "expect": "hit"},
-      {"match": "company", "itemDate": "T-30d-1s", "expect": "miss"},
-      {"match": "company", "itemDate": "T+14d", "expect": "hit"},
-      {"match": "company", "itemDate": "T+14d+1s", "expect": "miss"},
-      {"match": "company+group", "itemDate": "T+45d", "expect": "hit"},
-      {"match": "company+group", "itemDate": "T+45d+1s", "expect": "miss"},
-      {"match": "id", "itemDate": "T+400d", "expect": "hit"},
-      {"match": "company", "confirmedAt": null, "expect": "rejected"}
+      {
+        "match": "company",
+        "itemDate": "T-30d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "itemDate": "T-30d-1s",
+        "expect": "miss"
+      },
+      {
+        "match": "company",
+        "itemDate": "T+14d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "itemDate": "T+14d+1s",
+        "expect": "miss"
+      },
+      {
+        "match": "company+group",
+        "itemDate": "T+45d",
+        "expect": "hit"
+      },
+      {
+        "match": "company+group",
+        "itemDate": "T+45d+1s",
+        "expect": "miss"
+      },
+      {
+        "match": "id",
+        "itemDate": "T+400d",
+        "expect": "hit"
+      },
+      {
+        "match": "company",
+        "confirmedAt": null,
+        "expect": "rejected"
+      }
     ]
-  }
+  },
+  "reservedSopCodes": [
+    "T-07",
+    "T-08"
+  ]
 }
 ```
 
@@ -2083,7 +3093,7 @@
 | `sop` | 新增第 8、9 列（D-2、D-6）；每列新增 `owner`、`sla`（字串與既有 `assign_action` 相同） |
 | `kpiClassification`、`transition`、`confirmation` | 文件化既有行為，無變更；`kpiClassification` 第 6、7 列為泛化後的寫法（§6.8） |
 
-黃金檔在草案階段內容有調整，但尚未釋出，故 `rulesVersion` 維持 `2026-11-01`。
+`rulesVersion` 的遞增規則見 §6.13(AC-C03、AC-C08):黃金檔內容有改動就必須遞增,反之亦然。本附錄的內嵌內容曾停在 `2026-11-01`,於 0.8.0 版同步為現行黃金檔。
 
 ## 附錄 F：SOP 處置代號表（`collector/sop.json` 的預設內容）
 
