@@ -92,7 +92,21 @@ JUDGMENT_FILES = frozenset({
     "collector/watchlist.json", "collector/watchlist.py",       # 監控名單與比對邏輯(M2 第 09 張,決議 M2-Q5)
     "collector/kev_flags.py",                                   # KEV 勒索旗標翻轉(M2 第 11 張,決議 F2)
     "collector/dedupe.py",                                      # 跨來源去重(M2 第 12 張,決議 E3)
+    # M2 第 23 張:回放會載入、改了就可能改變回放結果的底層模組(以實際載入清單找出,見 REPLAY_LOADED_EXEMPT)
+    "collector/rejudge.py",                                     # 封存重判:封存回放逐筆呼叫 rejudge.record
+    "collector/pii.py",                                         # mask_victim_name 就是宣稱 id 的鍵;事件標題的遮蔽
+    "collector/dates.py",                                       # 日期解析決定項目進出各個時間窗
+    "collector/ids.py",                                         # make_id:事件、去重、確認清單都以 id 比對
+    "collector/source_ledger.py",                               # 來源可靠度的人工覆蓋進 Admiralty 評鑑
+    # 回放量不到、但直接改變判定輸入(同 dedupe.py、kev_flags.py 的先例:三節照寫,兩行計數照實填)
+    "collector/darkweb_cross.py",                               # 雙聚合器交叉決定 corroboration(M2 第 23 張)
 })
+# 回放會載入、卻不必列入 JUDGMENT_FILES 的模組,及理由(M2 第 23 張)。`tests/test_pr_body_check.py` 實際執行回放的匯入,
+# 要求載入的每個 collector 模組都在 JUDGMENT_FILES 或這張表;判定層多匯入一個模組時,要在兩者之一表態
+REPLAY_LOADED_EXEMPT = {
+    "collector/write_gate.py": "只因 confirmations 寫診斷檔而被載入;回放路徑不寫檔,它不參與判定",
+    "collector/public_gate.py": "只因 write_gate 引用它的路徑樣式而被載入;它不參與判定",
+}
 SECTIONS = ("變更內容", "還原方式", "連帶影響的項目")
 COUNT_PREFIX = "回放差異筆數"
 KPI_PREFIX = "KPI 差異"

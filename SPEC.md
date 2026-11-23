@@ -710,6 +710,8 @@
 
 適用範圍：任何改變 §5.6（確認清單套用規則）、§6.4（Admiralty 表）、§6.5（優先序規則表）、§6.6（處置對映）、§6.7（評估欄位）、§6.8（KPI 分類）、§6.9（升降級）、§6.10（去重與合併，`collector/dedupe.py`；不在黃金檔內）的變更。以上各表**全部**由黃金檔（附錄 E）機械保護（決議 V-3）。監控名單與比對規則（§5.8，`collector/watchlist.json`、`collector/watchlist.py`）的變更同樣要附三節與回放差異報告，但不在黃金檔內，不遞增 `rulesVersion`（決議 M2-Q5、M2-Q6）。
 
+判定層檔案的清單是 `collector/rule_discipline.py` 的 `JUDGMENT_FILES`，判準有二（M2 第 23 張）：（1）**回放工具會載入的模組**——改了就可能在輸入不變時改變回放結果，包括實作上列各表的模組，以及它們依賴的封存重判（§7.2，`rejudge.py`）、遮蔽與宣稱 id 的正規化（§10.3、§6.1，`pii.py`、`ids.py`）、日期解析（`dates.py`）與來源帳（§5.9，`source_ledger.py`）；以測試實際執行回放的匯入來核對，載入的模組必須在清單內，或列入 `REPLAY_LOADED_EXEMPT` 並寫明理由（目前只有不參與判定的 `write_gate.py`、`public_gate.py`）。（2）**回放量不到、但直接改變判定輸入的模組**：KEV 勒索旗標翻轉（`kev_flags.py`）、跨來源去重（`dedupe.py`）、雙聚合器交叉（§7.3，`darkweb_cross.py`，決定 `corroboration`）；改它們同樣要附三節，兩行計數照實填。不列入者：`id_migration.py`（只搬動 id，不產生判定）、`news_rss.py` 與 `source_contract.py`（收集層，決定收不收而不是怎麼判）、`archive.py`（儲存層）、`pipeline.py`（編排）。
+
 - **一律經 PR**。說明內文（body）必須有三節：「變更內容」「還原方式」「連帶影響的項目」，並附**回放差異報告**。
 - **回放差異報告由工具產生**（決議 V-2）：同一批輸入分別跑舊、新兩版判定層，逐項列出差異。欄位涵蓋判定層全部輸出：`priority`、`priorityRule`、`admiralty`、`confidence`、`action`、`owner`、`sla`、`assessment.*`（含 `twNote*`）、`transitionStatus`，另列 KPI 鍵的數值差異。CI 核對說明內文所附的差異筆數等於工具實際輸出的筆數，KPI 差異筆數（以基準參照的封存回放）亦同（AC-C09）。
 - **擁有者可自行合併**，不要求第二人核准（決議 6）；但驗證 check 必須通過，其中含說明內文檢查（AC-C01、AC-C09）、規則表黃金檔（AC-C03、AC-C07、AC-C08）與黃金檔驅動測試（AC-C05、AC-C06）。

@@ -27,11 +27,17 @@ JUDGMENT_FILES = [
     "collector/watchlist.json", "collector/watchlist.py",                           # M2 第 09 張(決議 M2-Q5)
     "collector/kev_flags.py",                                                       # M2 第 11 張(決議 F2)
     "collector/dedupe.py",                                                          # M2 第 12 張(決議 E3)
+    "collector/rejudge.py", "collector/pii.py", "collector/dates.py", "collector/ids.py",   # M2 第 23 張:回放會載入
+    "collector/source_ledger.py",
+    "collector/darkweb_cross.py",                                                   # M2 第 23 張:決定佐證數,性質同 dedupe
     "tests/golden/rules-table.json",
 ]
 NEIGHBOURS = ["collector/replay.py", "collector/rule_discipline.py", "collector/rules_table.py.bak", "docs/data/latest.json",
               "tests/test_priority.py", "tools/mutrun.py", "AGENTS.md", "collector/judgment.json",
-              "tests/test_watchlist.py", "collector/watchlist.json.bak"]
+              "tests/test_watchlist.py", "collector/watchlist.json.bak",
+              # M2 第 23 張決議不列入:不是判定規則,回放也量不到(理由見 SPEC §6.13)
+              "collector/id_migration.py", "collector/news_rss.py", "collector/pipeline.py", "collector/archive.py",
+              "collector/source_contract.py", "collector/write_gate.py", "collector/public_gate.py"]
 
 
 def make_body(*, omit=(), empty=(), count="1", kpi="0", level="##", extra=""):
@@ -76,6 +82,9 @@ class ApplicabilityTest(unittest.TestCase):
         for path in JUDGMENT_FILES:
             with self.subTest(path=path):
                 self.assertTrue(problems("", changed=[path]), path)
+
+    def test_the_list_in_the_code_is_exactly_the_one_written_here(self):   # 少列或多列一個都變紅(M2 第 23 張)
+        self.assertEqual(sorted(rd.JUDGMENT_FILES), sorted(JUDGMENT_FILES))
 
     def test_neighbouring_files_do_not(self):
         for path in NEIGHBOURS:
@@ -520,6 +529,41 @@ class BodyCliTest(unittest.TestCase):
         git(self.repo, "commit", "-q", "-m", "中文檔名")
         done = self.run_cli(None)
         self.assertEqual((done.returncode, "不適用" in done.stdout), (0, True), done.stdout + done.stderr)
+
+
+_TAIL = '\nprint("@@" + json.dumps(sorted(m for m in sys.modules if m.startswith("collector."))))\n'
+
+
+def replay_loaded_files():
+    """回放的兩個驅動程式(固定輸入、封存)在目前這棵程式碼樹實際載入的 `collector` 模組,換成檔案路徑。
+    直接執行 `collector/replay.py` 裡的驅動程式碼(尾端加一行印出 sys.modules),不另抄一份匯入清單。"""
+    from collector import replay
+    payload = json.dumps({"watchlist": None, "records": [], "now": "2026-11-10T00:00:00+00:00"})
+    loaded = set()
+    for driver, args, stdin in ((replay._DRIVER, [str(FIXTURE)], None), (replay._ARCHIVE_DRIVER, [], payload)):
+        done = subprocess.run([sys.executable, "-I", "-B", "-c", driver + _TAIL, str(ROOT), *args], input=stdin,
+                              capture_output=True, text=True, encoding="utf-8", timeout=120, check=True)
+        loaded |= set(json.loads(done.stdout.rsplit("@@", 1)[1]))
+    return {"collector/" + name.split(".", 1)[1] + ".py" for name in loaded}
+
+
+class ReplayLoadedModulesTest(unittest.TestCase):
+    """M2 第 23 張:回放會載入的模組,改了就可能改變回放結果,所以都要在 `JUDGMENT_FILES`,或在豁免表寫明理由。
+    清單原本靠人維護,`rejudge.py`、`pii.py`、`dates.py`、`ids.py`、`source_ledger.py` 就是這樣漏掉的。"""
+
+    def test_every_module_the_replay_loads_is_a_judgment_file_or_exempt(self):
+        loaded = replay_loaded_files()
+        self.assertGreater(len(loaded), 10, "前提:兩個驅動程式確實跑了、載入了判定層")
+        self.assertIn("collector/judge_chain.py", loaded)
+        missing = sorted(loaded - rd.JUDGMENT_FILES - set(rd.REPLAY_LOADED_EXEMPT))
+        self.assertEqual(missing, [], "回放會載入這些模組,卻不在 JUDGMENT_FILES,也不在 REPLAY_LOADED_EXEMPT")
+
+    def test_exemptions_are_still_loaded_and_carry_a_reason(self):
+        loaded = replay_loaded_files()
+        self.assertEqual(sorted(set(rd.REPLAY_LOADED_EXEMPT) - loaded), [], "豁免表有回放已不再載入的模組,請移除")
+        self.assertEqual(sorted(set(rd.REPLAY_LOADED_EXEMPT) & rd.JUDGMENT_FILES), [], "同時在清單與豁免表")
+        for path, reason in rd.REPLAY_LOADED_EXEMPT.items():
+            self.assertGreater(len(reason), 10, path)
 
 
 if __name__ == "__main__":

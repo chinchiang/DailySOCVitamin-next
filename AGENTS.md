@@ -21,6 +21,8 @@
   兩個 N 以本機檢查回報的實際值為準:先 `git fetch`,再跑 `python3 -B -m collector.rule_discipline body --body-file <說明內文檔> --base-ref origin/main`
   (與持續整合（CI）同一段程式、同一份封存),照失敗訊息裡的「工具實際輸出」填。要附封存回放報告時,只貼它的 `KPI 差異:` 那一行與逐鍵列表,
   不要貼它的第一行(封存的項目筆數,不是 `回放差異筆數` 要的數)。
+- 判定層新增模組、或既有模組開始匯入新的 `collector` 模組時:把它加進 `JUDGMENT_FILES`,或加進 `REPLAY_LOADED_EXEMPT` 並寫理由
+  (`tests/test_pr_body_check.py` 的 `ReplayLoadedModulesTest` 會實際執行回放的匯入來核對)。
 - 門檻與天數只在 `rules_table.PARAMS` 定義,其他模組從這裡取值,黃金檔的 `params` 才保護得到。
 - 黃金檔內容改動時,把 `tests/golden/rules-table.json` 整份貼回 `SPEC.md` 附錄 E 的 json 區塊(`tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住兩者相同)。
 - 寫檔只經 `collector/write_gate.py`。
