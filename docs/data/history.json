@@ -364,15 +364,43 @@
       },
       "ok": 11,
       "total": 14
+    },
+    {
+      "ts": "2026-11-23T08:47:34+08:00",
+      "kpis": {
+        "ransomLeak": 0,
+        "unverified": 1,
+        "big5": 0,
+        "semi": 0,
+        "ems": 0
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 12
+      },
+      "prioCounts": {
+        "P0": 0,
+        "P1": 68,
+        "P2": 5,
+        "P3": 65
+      },
+      "confCounts": {
+        "confirmed": 68,
+        "credible": 53,
+        "unverified": 17
+      },
+      "ok": 11,
+      "total": 14
     }
   ],
   "events": {
     "fbe3ef35b9a9d0c8": {
-      "date": "2026-11-19",
+      "date": "2026-11-22",
       "kinds": [
         "unverified"
       ],
-      "title": "[受害者 已遮蔽#15c3c4] — 遭 the gentlemen 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#15c3c4] — 遭 thegentlemen 勒索集團公布於 leak site",
       "priority": "P1",
       "companies": [
         "mic"
@@ -381,17 +409,17 @@
     }
   },
   "sourceLastKept": {
-    "cisa_kev": "2026-11-22T11:28:16.724195+00:00",
+    "cisa_kev": "2026-11-23T00:47:34.328643+00:00",
     "twcert_news": "2026-11-11T07:38:01.742391+00:00",
-    "ransomware_live": "2026-11-22T11:28:16.724195+00:00",
-    "ransomlook": "2026-11-22T11:28:16.724195+00:00",
-    "news_bleeping": "2026-11-22T11:28:16.724195+00:00",
-    "news_hackernews": "2026-11-22T11:28:16.724195+00:00",
-    "news_databreaches": "2026-11-22T11:28:16.724195+00:00",
-    "community": "2026-11-22T11:28:16.724195+00:00",
-    "news_securityweek": "2026-11-22T11:28:16.724195+00:00",
+    "ransomware_live": "2026-11-23T00:47:34.328643+00:00",
+    "ransomlook": "2026-11-23T00:47:34.328643+00:00",
+    "news_bleeping": "2026-11-23T00:47:34.328643+00:00",
+    "news_hackernews": "2026-11-23T00:47:34.328643+00:00",
+    "news_databreaches": "2026-11-23T00:47:34.328643+00:00",
+    "community": "2026-11-23T00:47:34.328643+00:00",
+    "news_securityweek": "2026-11-23T00:47:34.328643+00:00",
     "news_therecord": "2026-11-18T11:28:09.436173+00:00",
-    "twcert": "2026-11-22T11:28:16.724195+00:00"
+    "twcert": "2026-11-23T00:47:34.328643+00:00"
   },
   "sourceFirstSeen": {
     "cisa_kev": "2026-11-11T07:38:01.742391+00:00",
