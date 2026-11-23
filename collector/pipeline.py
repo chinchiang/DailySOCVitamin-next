@@ -315,9 +315,15 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     run = sc.Run()                                                        # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
     hist, history_warnings, legacy_freshness = _load_history(root)
+    hist = {**hist, "events": history.scrub_events(hist["events"])}       # 第 2 步:事件標題同樣先清(M2 第 15 張)
     warnings += history_warnings                                          # 欄位型別錯誤:略過並警示,整輪照常
     stored = archive.read_months(root / DOCS)                             # 第 5 步
     warnings += stored.warnings
+    # 第 2 步(M2 第 15 張;§10.3、AC-P02):既有封存裡以現行規則還會被遮到的月份,本輪一併重寫;遮蔽本身仍在寫檔出口。
+    # §7.1 的字面寫「任何封存讀取之前」;要先讀到內容才能判斷,所以緊接在讀回之後(決議見 .scratch/m2-15/decisions.md)
+    unclean_months, unclean_failed = archive.unclean_months(stored)
+    if unclean_failed:
+        warnings.append(f"privacy: 封存有 {unclean_failed} 筆紀錄無法清理,寫出時丟棄(已計入遮蔽失敗的丟棄數)")
     # 第 4 步(M2 第 13 張;§6.1、INV-26):上一輪、封存、歷史裡以舊規則產生的宣稱 id 遷到現行 id。要在封存的最後判定、
     # 升降級與 isNew 之前,否則規則一改,整批宣稱被判 NEW、同一宣稱在封存裡新舊兩筆
     # (§7.1 的字面把封存與歷史的遷移寫在第 17、18 步;提前到這裡是 §6.1 所需,決議見 .scratch/m2-13/decisions.md)
@@ -376,7 +382,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
                                                judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)), now)
     stored = archive.Loaded(months, stored.unreadable, stored.warnings)
     archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
-                                     rejudged=rejudged | migrated_months)
+                                     rejudged=rejudged | migrated_months | unclean_months)
     latest = build_latest(run, ranked, now, watchlist)
     # 第 18 步:以重判後的封存重驗歷史事件(§7.2),並以本輪完整清單(INV-24)更新;重判的封存紀錄已排除本輪的 id
     hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now)}

@@ -6,6 +6,8 @@
 import json
 from datetime import date
 
+from collector import pii
+
 SCHEMA_VERSION = 1
 RUNS_KEEP = 180      # §5.1、附錄 B:輪次摘要保留筆數(筆數不是門檻或天數,不進 PARAMS)
 RUNS_SUMMARY = 12    # 附錄 B:`latest.json` 的 `runsSummary` 筆數
@@ -66,6 +68,15 @@ def read_history(path):
             if len(out[ID_ALIASES]) < len(raw):
                 warnings.append(f"history.json 的 {ID_ALIASES} 有 {len(raw) - len(out[ID_ALIASES])} 筆不是「舊 id → 新 id」字串,已略過")
     return out, warnings
+
+
+def scrub_events(events):
+    """讀回的事件標題以寫檔出口對標題用的同一套樣式規則重新清理(§10.3、AC-P02;M2 第 15 張);回傳新字典。
+
+    事件紀錄沒有 `tags`、`sourceKey` 與原始受害者名稱,寫檔出口認不出暗網事件,所以在讀回時清。
+    已知限制:只清得掉樣式(email、內部主機名、私有 IP);標題裡未遮蔽的受害者原名沒有名稱可對照,清不掉。
+    本系統的事件在建立時已遮過名稱(`events.record`,決議 K1);舊系統的歷史檔不匯入。"""
+    return {key: {**ev, "title": pii.mask_title(ev["title"])} if "title" in ev else ev for key, ev in events.items()}
 
 
 def _strings(value):

@@ -121,6 +121,12 @@ _RLIVE_HOME = "https://www.ransomware.live"
 _FREE_TEXT = (("title", False), ("summary", True), ("description", True))
 
 
+def mask_title(text):
+    """標題的個資樣式遮蔽,規則與 `mask_item` 對 `title` 欄位用的相同(不遮電話:標題裡的數字多半不是電話)。
+    歷史事件只留標題、認不出是不是暗網項目,讀回時用這個重新清理(M2 第 15 張)。"""
+    return mask_text(text, phones=dict(_FREE_TEXT)["title"])
+
+
 def is_darkweb_item(item) -> bool:
     return isinstance(item, dict) and (
         "darkweb" in (item.get("tags") or []) or item.get("sourceKey") in _DARKWEB_SOURCES)
