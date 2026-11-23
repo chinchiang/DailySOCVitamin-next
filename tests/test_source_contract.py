@@ -1,4 +1,4 @@
-"""來源契約外殼(SPEC §4.1 S-1~S-5、S-10、S-11;AC-S01、AC-S02、AC-S04、AC-S05、AC-S08)。"""
+"""來源契約外殼(SPEC §4.1 S-1~S-5、S-10、S-11;AC-S01、AC-S02、AC-S04、AC-S05、AC-S08;INV-20、INV-21、INV-23)。"""
 import itertools
 import sys
 import threading
@@ -47,6 +47,8 @@ def boom(exc):
 
 
 class FailureIsolationTest(unittest.TestCase):
+    """INV-20:任一來源失敗不中止整輪;單一來源的 error 不造成其他來源結果遺失。"""
+
     def test_exception_only_affects_its_own_source(self):
         run, _ = make_run()
         out = run.run_all([(spec("a"), good()), (spec("b"), boom(RuntimeError("boom"))), (spec("c"), good(3))])
@@ -231,6 +233,8 @@ def table_fetch(table):
 
 
 class FallbackTest(unittest.TestCase):
+    """INV-21:HTML 取代 feed、結構不符都算該網址失敗,不得以綠燈掩蓋漏收(日期全不可解析見 `ParseableDatesTest`)。"""
+
     def test_primary_ok_no_backup_no_note(self):
         notes = []
         fetch = table_fetch({"p": RSS, "b": RSS})
@@ -362,6 +366,8 @@ class JsonShapeTest(unittest.TestCase):
 
 
 class ParseableDatesTest(unittest.TestCase):
+    """INV-21:有資料列卻沒有任何可解析的日期,視為該網址失敗。"""
+
     NOW = datetime(2026, 12, 1, tzinfo=UTC)
 
     def test_rows_without_any_parseable_date_fail_ac_s04(self):
@@ -461,6 +467,8 @@ def day(n):
 
 
 class FinalizeTest(unittest.TestCase):
+    """INV-23:先過濾、後截斷;`raw` 為截斷前筆數。"""
+
     def fin(self, entries, **kw):
         return sc.finalize_items(entries, date_of=lambda e: e.get("d"), **kw)
 

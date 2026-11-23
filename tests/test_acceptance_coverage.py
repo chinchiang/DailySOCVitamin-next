@@ -1,4 +1,4 @@
-"""M1 驗收代號的覆蓋檢查(第 28 張回顧第 4 項):SPEC §15.1 M1 列的每個代號,在 `tests/` 至少出現一次。
+"""驗收代號的覆蓋檢查(M1 第 28 張回顧第 4 項;M2 第 18 張):SPEC §15.1 M1、M2 列的每個代號,在 `tests/` 至少出現一次。
 
 找得到代號不代表測試內容真的驗證了它,那仍靠審查;這裡只擋「代號整個沒人測」與「豁免表過期」。
 """
@@ -54,8 +54,17 @@ def _family(spec, letter):
 
 def m1_codes(spec):
     """SPEC §15.1 分期表 M1 列「完成標準」欄展開成的代號集合。"""
-    # 分期表的 M1 列;貪婪的 .* 讓分組落在最後一欄(完成標準)
-    row = re.search(r"^\| \*\*M1 核心\*\* \|.*\| ([^|]+) \|$", spec, re.M).group(1)
+    return phase_codes(spec, "M1 核心")
+
+
+def phase_codes(spec, phase):
+    """SPEC §15.1 分期表某一列(以第一欄的粗體名稱指定,例 "M2 狀態與群組")「完成標準」欄展開成的代號集合。
+    找不到那一列時拋 ValueError:列名改了卻回空集合,覆蓋檢查會靜靜地什麼都不查。"""
+    # 貪婪的 .* 讓分組落在最後一欄(完成標準)
+    found = re.search(rf"^\| \*\*{re.escape(phase)}\*\* \|.*\| ([^|]+) \|$", spec, re.M)
+    if not found:
+        raise ValueError(f"SPEC §15.1 分期表找不到這一列:{phase!r}")
+    row = found.group(1)
     row = re.sub(r"（[^）]*）", "", row)                     # 括號內是註記(如 AC-A 的拆分),不是範圍
     codes, prefix = set(), None
     for token in (t.strip() for t in re.split(r"[、；;]", row)):
@@ -65,7 +74,7 @@ def m1_codes(spec):
         # 每段的寫法:整族 AC-R;單一 AC-C01、70(沿用前一段的前綴);範圍 INV-01～13、40～44、AC-G01～G13
         m = re.fullmatch(r"(?:(AC-[A-Z]|INV-))?(\d\d)?(?:～[A-Z]?(\d\d))?", token)
         if not m or not (m.group(1) or m.group(2)):
-            raise ValueError(f"看不懂 M1 列的這一段:{token!r}")
+            raise ValueError(f"看不懂 {phase} 列的這一段:{token!r}")
         prefix = m.group(1) or prefix
         if not m.group(2):                                    # 整族,如 AC-R
             codes |= _family(spec, prefix[-1])
@@ -90,6 +99,27 @@ class M1ScopeTest(unittest.TestCase):
     def test_a_bare_number_takes_the_prefix_before_it(self):
         spec = "| **M1 核心** | 範圍 | INV-01～02、05；AC-G03、07 |\n"
         self.assertEqual(m1_codes(spec), {"INV-01", "INV-02", "INV-05", "AC-G03", "AC-G07"})
+
+
+class M2ScopeTest(unittest.TestCase):
+    """M2 第 18 張:從 SPEC §15.1 M2 列展開範圍。總數 41 取自 M1 驗收報告 §9 列的各族筆數
+    (AC-T 6、AC-K 9、AC-W 3、AC-V 6、AC-D 3、AC-C02)加上 INV-20～32 的 13 個(獨立來源,手算)。"""
+
+    def test_the_m2_row_expands_to_41_codes(self):
+        codes = phase_codes(SPEC, "M2 狀態與群組")
+        self.assertEqual(len(codes), 6 + 9 + 3 + 6 + 3 + 1 + 13)
+        for code in ("AC-T01", "AC-T06", "AC-K09", "AC-W03", "AC-V06", "AC-D03", "AC-C02", "INV-20", "INV-32"):
+            self.assertIn(code, codes)
+        for code in ("AC-C01", "AC-C03", "INV-19", "INV-33", "AC-F01", "AC-R01", "AC-P02", "AC-O01"):
+            self.assertNotIn(code, codes)
+
+    def test_an_unknown_phase_row_is_an_error_not_an_empty_scope(self):
+        with self.assertRaises(ValueError):
+            phase_codes(SPEC, "M9 不存在")
+
+    def test_notes_in_full_width_brackets_on_the_row_are_not_part_of_the_scope(self):
+        spec = "| **M2 狀態與群組** | 範圍 | AC-C02；INV-20～22（INV-20、21 於 M1 完成；INV-31 屬 M5，見 AC-X01） |\n"
+        self.assertEqual(phase_codes(spec, "M2 狀態與群組"), {"AC-C02", "INV-20", "INV-21", "INV-22"})
 
 
 class CodesMentionedTest(unittest.TestCase):
@@ -139,12 +169,27 @@ def tests_text():
     return "\n".join(f.read_text(encoding="utf-8") for f in files if f.resolve() not in _NOT_SCANNED)
 
 
+def uncovered(codes, text, exempt):
+    """範圍內、測試文字沒提到、也不在豁免表的代號(排序後)。"""
+    return sorted(set(codes) - codes_mentioned(text) - set(exempt))
+
+
+class UncoveredTest(unittest.TestCase):
+    """覆蓋檢查的核心運算,用假資料驗:漏掉的代號要被列出來,有測試或已豁免的不列。"""
+
+    def test_a_code_that_is_neither_tested_nor_exempt_is_reported(self):
+        scope = {"AC-T01", "AC-T02", "AC-T03", "INV-31"}
+        self.assertEqual(uncovered(scope, "def test_x(self):  # AC-T01", {"INV-31": "延後"}), ["AC-T02", "AC-T03"])
+        self.assertEqual(uncovered(scope, "AC-T01～T03", {"INV-31": "延後"}), [])
+        self.assertEqual(uncovered(scope, "AC-T01～T03", {}), ["INV-31"])
+
+
 class M1CoverageTest(unittest.TestCase):
     """T3:M1 每個代號在 tests/ 找得到,或列在 EXEMPT;EXEMPT 不得過期。"""
 
     def test_every_m1_code_is_mentioned_in_tests_or_exempt(self):
         self.assertIn("import unittest", tests_text(), "前提:確實讀到了 tests/ 的測試檔")
-        missing = sorted(m1_codes(SPEC) - codes_mentioned(tests_text()) - set(EXEMPT))
+        missing = uncovered(m1_codes(SPEC), tests_text(), EXEMPT)
         self.assertEqual(missing, [], "這些 M1 代號在 tests/ 找不到,也不在 EXEMPT")
 
     def test_exemptions_are_in_scope_and_still_untested(self):
@@ -152,6 +197,29 @@ class M1CoverageTest(unittest.TestCase):
         self.assertEqual(out_of_scope, [], "EXEMPT 有不在 M1 範圍的代號")
         now_tested = sorted(set(EXEMPT) & codes_mentioned(tests_text()))
         self.assertEqual(now_tested, [], "這些代號已經有測試,請從 EXEMPT 移除")
+
+
+# M2 範圍內沒有自動化測試的代號(M2 第 18 張)
+M2_EXEMPT = {
+    "INV-31": "延後到 M5:先制簡報每日歸檔(`preempt/`)保留 120 天;實體屬 M5(§15.1 M5 列、§8.1)",
+}
+
+
+class M2CoverageTest(unittest.TestCase):
+    """M2 每個代號在 tests/ 找得到,或列在 M2_EXEMPT;M2_EXEMPT 不得過期。"""
+
+    def test_every_m2_code_is_mentioned_in_tests_or_exempt(self):
+        self.assertIn("import unittest", tests_text(), "前提:確實讀到了 tests/ 的測試檔")
+        scope = phase_codes(SPEC, "M2 狀態與群組")
+        self.assertIn("AC-T01", scope, "前提:確實展開出 M2 的範圍")
+        missing = uncovered(scope, tests_text(), M2_EXEMPT)
+        self.assertEqual(missing, [], "這些 M2 代號在 tests/ 找不到,也不在 M2_EXEMPT")
+
+    def test_exemptions_are_in_scope_and_still_untested(self):
+        out_of_scope = sorted(set(M2_EXEMPT) - phase_codes(SPEC, "M2 狀態與群組"))
+        self.assertEqual(out_of_scope, [], "M2_EXEMPT 有不在 M2 範圍的代號")
+        now_tested = sorted(set(M2_EXEMPT) & codes_mentioned(tests_text()))
+        self.assertEqual(now_tested, [], "這些代號已經有測試,請從 M2_EXEMPT 移除")
 
 
 if __name__ == "__main__":
