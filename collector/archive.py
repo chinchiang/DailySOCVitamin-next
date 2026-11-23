@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from collector import dates, public_gate, rules_table as rt
+from collector import dates, pii, public_gate, rules_table as rt
 
 RETENTION_DAYS = rt.PARAMS["eventRetentionDays"]   # §5.1:月封存的項目保留 120 天
 ARCHIVE_DIR = "data/archive"                       # 相對於 docs/
@@ -69,6 +69,25 @@ def read_months(docs):
                             "已略過;該月改寫時這些紀錄會被移除")
         months[month] = records
     return Loaded(months, unreadable, warnings)
+
+
+def unclean_months(stored):
+    """讀回的封存裡,哪些月份要重寫才會乾淨(§10.3、§7.1 第 2 步;AC-P02;M2 第 15 張)。
+
+    回傳 `(月份集合, 清不了的筆數)`:以寫檔出口的同一套規則(`pii.mask_item`)試遮每筆紀錄,結果與現有內容不同的月份就要重寫。
+    規則升級前寫下、或自舊系統帶來的紀錄,所在月份本輪未必有項目進來;呼叫端把這些月份一併寫出,否則舊內容會留到保留天數到期。
+    本函式只判斷、不回傳遮蔽後的內容:遮蔽仍只發生在寫檔出口(決議 N-7)。遮蔽具冪等性,已經乾淨的月份不在集合裡、不重寫。
+    試遮失敗(拋例外)的紀錄所在月份也算:寫出時由寫檔出口丟棄並計數(AC-G09),不會留在檔案裡。"""
+    months, failed = set(), 0
+    for month, recs in stored.months.items():
+        for rec in recs.values():
+            try:
+                clean = pii.mask_item(rec) == rec
+            except Exception:  # noqa: BLE001  任何失敗都交給寫檔出口丟棄,不得留下未遮蔽的版本
+                clean, failed = False, failed + 1
+            if not clean:
+                months.add(month)
+    return months, failed
 
 
 @dataclass(frozen=True)

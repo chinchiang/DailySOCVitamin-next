@@ -120,6 +120,30 @@ class ReadHistoryTest(unittest.TestCase):
 
 
 
+class ScrubEventsTest(unittest.TestCase):
+    """讀回的事件標題重新清理(M2 第 15 張;§10.3、AC-P02)。"""
+
+    def test_titles_are_cleaned_with_the_title_rule_and_other_fields_are_untouched(self):
+        events = {"a": {"date": "2026-11-01", "kinds": ["ransomLeak"], "companies": ["quanta"], "priority": "P1",
+                        "title": "[受害者 已遮蔽#a1b2c3] mail it@acme.corp from 10.1.2.3, build 2026 11 05"},
+                  "b": {"date": "2026-11-02", "kinds": ["vulnExploited"], "companies": [], "title": "CVE-2026-0001 bug"},
+                  "c": {"date": "2026-11-03", "kinds": ["vulnExploited"], "companies": [], "title": None},
+                  "d": {"date": "2026-11-04", "kinds": ["vulnExploited"], "companies": []}}      # 讀回時不要求有標題
+        snapshot = copy.deepcopy(events)
+        out = history.scrub_events(events)
+        self.assertRegex(out["a"]["title"], r"^\[受害者 已遮蔽#a1b2c3\] mail \[email 已遮蔽#[0-9a-f]{6}\] "
+                                            r"from \[內部 IP 已遮蔽#[0-9a-f]{6}\], build 2026 11 05$")   # 手寫的完整預期
+        self.assertNotIn("it@acme.corp", out["a"]["title"])
+        self.assertNotIn("10.1.2.3", out["a"]["title"])
+        self.assertIn("[受害者 已遮蔽#a1b2c3]", out["a"]["title"])     # 既有遮罩不再被雜湊
+        self.assertIn("2026 11 05", out["a"]["title"])                 # 標題不遮電話樣式(同寫檔出口對 title 的規則)
+        self.assertEqual({k: v for k, v in out["a"].items() if k != "title"},
+                         {k: v for k, v in events["a"].items() if k != "title"})
+        self.assertEqual((out["b"], out["c"], out["d"]), (events["b"], events["c"], events["d"]))
+        self.assertEqual(events, snapshot)                              # 不改呼叫端的物件
+        self.assertEqual(history.scrub_events(out), out)                # 冪等
+
+
 class RecordRunTest(unittest.TestCase):
     def test_a_round_adds_one_run_and_leaves_the_caller_history_untouched(self):
         before = {**LEGACY, "schemaVersion": 1}

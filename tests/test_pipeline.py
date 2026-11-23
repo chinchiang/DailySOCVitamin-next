@@ -328,6 +328,10 @@ class Repo:
     def read(self, rel):
         return json.loads((self.root / rel).read_text(encoding="utf-8"))
 
+    def landed(self):
+        """儲存庫根目錄裡所有檔案的內容(含私有的 state/),轉小寫:斷言「任何落地檔案都找不到原字串」用。"""
+        return "\n".join(p.read_text(encoding="utf-8") for p in sorted(self.root.rglob("*")) if p.is_file()).casefold()
+
     def close(self):
         self.tmp.cleanup()
 
@@ -638,10 +642,6 @@ class MaskingRoundTest(unittest.TestCase):
         self.repo = Repo()
         self.addCleanup(self.repo.close)
 
-    def landed(self):
-        """這一輪之後儲存庫根目錄裡所有檔案的內容(含私有的 state/),不分大小寫比對用。"""
-        return "\n".join(p.read_text(encoding="utf-8") for p in sorted(self.repo.root.rglob("*")) if p.is_file()).casefold()
-
     def darkweb(self):
         return [i for i in self.repo.read("docs/data/latest.json")["items"] if "darkweb" in i["tags"]]
 
@@ -657,7 +657,7 @@ class MaskingRoundTest(unittest.TestCase):
         self.assertRegex(card["victimName"], VICTIM_MASK)
         for kind in ("受害者", "email", "電話", "內部主機名"):
             self.assertIn(f"[{kind} 已遮蔽#", card["summary"])
-        landed = self.landed()
+        landed = self.repo.landed()
         for raw in ("quanta computer inc", "quanta  computer inc", "it@quanta.corp", "2345 6789", "dc01.quanta.corp"):
             self.assertNotIn(raw, landed)
 
@@ -669,7 +669,7 @@ class MaskingRoundTest(unittest.TestCase):
         [card] = self.darkweb()
         self.assertEqual((card["matchedCompanies"], card["summary"]), ([], ""))
         self.assertRegex(card["victimName"], VICTIM_MASK)
-        landed = self.landed()
+        landed = self.repo.landed()
         for raw in ("wade", "dlwade", "fort wayne", "accounting firm", "555 0199"):
             self.assertNotIn(raw, landed)
 
@@ -971,6 +971,112 @@ class ArchiveRoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes[:3], ["docs/data/archive/2026-11.json", "刪除 docs/data/archive/2026-06.json",
                                                 "docs/data/archive/index.json"])
 
+
+
+RAW_VICTIM = "Northwind Fabrication Ltd"
+RAW_CLAIM_ID = claims.claim_id("qilin", RAW_VICTIM)      # 依現行規則算出:假 id 會被 id 遷移改掉(M2 第 13 張)
+RAW_STRINGS = ("northwind fabrication", "ops@northwind.corp", "dc01.northwind.corp", "+886 2 2345 6789")
+
+
+def raw_claim(stamp, **extra):
+    """既有檔案裡一筆沒遮蔽過的暗網紀錄(規則升級前寫下,或自舊系統帶來):原名、個資樣式、未命中名單卻留著簡介。
+    預設沒有 `tags`:封存重判認為它殘缺而不動它,所以它所在的月份只有個資清理會去改寫。"""
+    return {"id": RAW_CLAIM_ID, "date": stamp, "sourceKey": "ransomware_live", "corroboration": 1, "sources": [],
+            "title": f"{RAW_VICTIM} — 遭 qilin 勒索集團公布於 leak site,聯絡 ops@northwind.corp",
+            "summary": f"{RAW_VICTIM}: dc01.northwind.corp, call +886 2 2345 6789", "victimName": RAW_VICTIM,
+            "group": "qilin", "firstSeen": stamp, "lastSeen": stamp, **extra}
+
+
+class PiiCleanupRoundTest(unittest.TestCase):
+    """既有封存、歷史與上一輪裡的個資,下一輪自動清理(M2 第 15 張;AC-P02、§10.3、§7.1 第 2 步、L1-03)。"""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def seed(self, rel, payload):
+        path = self.repo.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+    def assert_nothing_raw_landed(self):
+        landed = self.repo.landed()
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, landed)
+
+    def test_an_unmasked_record_in_a_month_nothing_else_touches_is_cleaned(self):   # AC-P02
+        stamp = "2026-10-05T12:00:00+08:00"
+        self.seed("docs/data/archive/2026-10.json", {"items": {RAW_CLAIM_ID: raw_claim(stamp)}})
+        self.repo.run()                                   # 本輪只有 11 月的 KEV 項目:10 月沒有項目進來、也沒有重判
+        record = self.repo.read("docs/data/archive/2026-10.json")["items"][RAW_CLAIM_ID]
+        self.assertRegex(record["victimName"], VICTIM_MASK)
+        self.assertEqual(record["summary"], "")           # 未命中監控名單:簡介不落地(AC-P13)
+        self.assertIn("[email 已遮蔽#", record["title"])
+        self.assert_nothing_raw_landed()
+
+    def test_an_event_title_already_in_the_history_is_cleaned_even_when_its_item_is_gone(self):   # AC-P02
+        # 事件紀錄沒有 tags/sourceKey,寫檔出口認不出它;項目本輪沒出現、封存裡也沒有,所以沒有東西會重建這筆事件
+        event = {"date": "2026-11-01", "kinds": ["ransomLeak"], "priority": "P1", "companies": [],
+                 "title": "[受害者 已遮蔽#a1b2c3] — 聯絡 ops@northwind.corp 或 dc01.northwind.corp"}
+        self.seed("docs/data/history.json", {"schemaVersion": 1, "runs": [], "events": {"claim-gone": event},
+                                            "sourceLastKept": {}, "sourceFirstSeen": {}})
+        self.repo.run()
+        title = self.repo.read("docs/data/history.json")["events"]["claim-gone"]["title"]
+        self.assertIn("[email 已遮蔽#", title)
+        self.assertIn("[內部主機名 已遮蔽#", title)
+        self.assertIn("[受害者 已遮蔽#a1b2c3]", title)      # 既有遮罩不再被雜湊
+        self.assert_nothing_raw_landed()
+
+    def test_an_unmasked_claim_in_the_previous_round_does_not_reach_any_file(self):   # L1-03
+        # 上一輪檔案在遮蔽規則升級前寫下:本輪兩個聚合器都不再列出這筆宣稱,回填、延續、升降級比較都不得把內容帶回來
+        claim = raw_claim("2026-11-09T08:00:00+08:00", tags=["darkweb", "ransom", "leak"],
+                          priority="P1", confidence="unverified")
+        self.seed("docs/data/latest.json", {"generatedAt": "2026-11-09T19:00:00+08:00", "items": [claim]})
+        previous, _ = pipeline.read_previous(self.repo.root / "docs/data/latest.json")
+        self.assertEqual([i["victimName"] for i in previous.items], [RAW_VICTIM])     # 前提:上一輪確實讀得到這筆原名
+        self.repo.run()
+        self.assertEqual([i for i in self.repo.read("docs/data/latest.json")["items"] if "darkweb" in i["tags"]], [])
+        self.assert_nothing_raw_landed()
+
+    def test_a_legacy_format_month_with_raw_victims_is_cleaned(self):   # 舊系統月封存:原名、leak site 原文、沒有 sourceTags
+        stamp = "2026-10-05T12:00:00+08:00"
+        claim = raw_claim(stamp, tags=["darkweb", "ransom", "leak"], priority="P1")
+        self.seed("docs/data/archive/2026-10.json", {"items": {RAW_CLAIM_ID: claim}})
+        self.repo.run()
+        record = self.repo.read("docs/data/archive/2026-10.json")["items"][RAW_CLAIM_ID]
+        self.assertRegex(record["victimName"], VICTIM_MASK)
+        self.assertEqual(record["summary"], "")
+        self.assert_nothing_raw_landed()
+
+    def test_a_month_that_is_already_clean_is_not_rewritten(self):   # 決議 D6 不因清理而破:沒有東西要清就不改寫
+        self.repo.run(world(**{rlive.RECENT_API_URL: live_rows({"victim": RAW_VICTIM})}))   # 11 月:寫檔出口遮過的暗網紀錄
+        path = self.repo.root / "docs/data/archive/2026-11.json"
+        before = path.read_bytes()
+        self.assertIn("已遮蔽#", before.decode("utf-8"))                                    # 前提:裡面確實有暗網紀錄
+        del self.repo.writes[:]
+        self.repo.run(world(**{cisa_kev.KEV_URL: kev_catalog()}), now=NOW + timedelta(hours=1))   # 本輪沒有任何項目
+        self.assertNotIn("docs/data/archive/2026-11.json", self.repo.writes)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_a_record_that_cannot_be_cleaned_is_dropped_with_a_privacy_warning_and_the_round_goes_on(self):
+        # §7.1 第 2 步:清理失敗只記 privacy 警示、不中止;AC-G09:清不了的紀錄不得留在檔案裡
+        stamp = "2026-10-05T12:00:00+08:00"
+        self.seed("docs/data/archive/2026-10.json", {"items": {RAW_CLAIM_ID: raw_claim(stamp)}})
+        real = write_gate.pii.mask_item
+
+        def mask(item):
+            if item.get("id") == RAW_CLAIM_ID:
+                raise RuntimeError("boom")
+            return real(item)
+
+        with mock.patch.object(write_gate.pii, "mask_item", side_effect=mask):
+            result = self.repo.run()
+        warnings = self.repo.read("docs/data/run-status.json")["warnings"]
+        self.assertIn("privacy: 封存有 1 筆紀錄無法清理,寫出時丟棄(已計入遮蔽失敗的丟棄數)", warnings)
+        self.assertEqual(result.dropped, 1)
+        self.assertEqual(self.repo.read("docs/data/archive/2026-10.json")["items"], {})
+        self.assertEqual(len(self.repo.read("docs/data/latest.json")["items"]), 1)      # 整輪照常:KEV 項目照樣寫出
+        self.assert_nothing_raw_landed()
 
 
 class HistoryRoundTest(unittest.TestCase):

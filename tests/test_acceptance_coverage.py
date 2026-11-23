@@ -123,7 +123,6 @@ EXEMPT = {
     "INV-43": "儲存庫 Private、Pages 來源為 Actions:線上設定(reports/m0-acceptance.md §3.1);非 Private 即告警屬 M3 看門狗",
     "AC-P08": "人工項目:直推、強制推送、刪除 main 被拒的線上探針(reports/evidence/inv45-direct-push-probe.md)",
     "AC-P12": "人工項目:管理員經拉取請求旁路的線上探針(reports/evidence/l02-pull-request-bypass-probe.md)",
-    "AC-P02": "延後到 M2:驗收句要求清理既有封存與歷史,兩者屬 M2(§15.1 M2 列「封存、歷史」)",
     "AC-P06": "延後到 M3:repo-visibility 看門狗(§15.1 M3 列)",
     "AC-G11": "延後到 M3:ruleset-drift/repo-visibility 告警(§15.1 M3 列)",
 }

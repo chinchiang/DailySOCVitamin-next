@@ -99,6 +99,20 @@ class NoFalsePositiveTest(unittest.TestCase):
 
 HIT = [{"sector": "big5", "id": "quanta", "zh": "廣達電腦", "en": "Quanta Computer", "ticker": "2382"}]
 
+class MaskTitleTest(unittest.TestCase):
+    """`mask_title` 與 `mask_item` 對 `title` 欄位用同一套規則(M2 第 15 張:清理規則不另寫一份)。"""
+
+    def test_it_gives_what_mask_item_gives_for_the_title_of_a_darkweb_item(self):
+        title = "leak: mail it@acme.corp, host dc01.acme.corp, 10.1.2.3, call +886 2 2345 6789"
+        masked = pii.mask_item({"id": "x", "tags": ["darkweb"], "title": title, "matchedCompanies": [{"id": "q"}]})
+        self.assertEqual(pii.mask_title(title), masked["title"])
+        self.assertIn("+886 2 2345 6789", pii.mask_title(title))      # 標題不遮電話
+        self.assertNotIn("it@acme.corp", pii.mask_title(title))
+
+    def test_non_strings_come_back_as_they_are(self):
+        self.assertIsNone(pii.mask_title(None))
+
+
 class MaskItemTest(unittest.TestCase):
     def darkweb(self, **kw):
         base = {"id": "x1", "tags": ["darkweb"], "sourceKey": "ransomware_live",

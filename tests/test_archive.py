@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -109,6 +110,34 @@ class MergeTest(unittest.TestCase):
                                [item("oct", date="2026-10-01T08:00:00+08:00"), item("nov")], NOW)
         self.assertEqual(list(merged.months), ["2026-10"])
         self.assertEqual(merged.dirty, {"2026-10"})
+
+
+class UncleanMonthsTest(unittest.TestCase):
+    """哪些既有月份要重寫才會乾淨(M2 第 15 張;§10.3、AC-P02):判斷用的就是寫檔出口的 `pii.mask_item`。"""
+
+    RAW = {"id": "c1", "date": "2026-10-05T12:00:00+08:00", "sourceKey": "ransomlook", "victimName": "Acme Widgets Ltd",
+           "title": "Acme Widgets Ltd — leak", "summary": "about Acme Widgets Ltd"}
+
+    def test_only_the_months_holding_a_record_the_gate_would_still_change_are_reported(self):
+        vuln = item("v1", sourceKey="cisa_kev", title="CVE mail a@b.corp")          # 不是暗網項目:寫檔出口不動它
+        masked = archive.pii.mask_item(dict(self.RAW, id="c0"))                      # 已經遮過的暗網紀錄
+        loaded = stored({"2026-09": {"c0": masked}, "2026-10": {"c1": self.RAW, "c0": masked}, "2026-11": {"v1": vuln}})
+        snapshot = json.loads(json.dumps(loaded.months))
+        self.assertEqual(archive.unclean_months(loaded), ({"2026-10"}, 0))
+        self.assertEqual(loaded.months, snapshot)                                    # 只判斷,不改呼叫端的物件
+
+    def test_a_record_that_cannot_be_masked_counts_and_marks_its_month_for_the_write_gate_to_drop(self):   # AC-G09
+        real = archive.pii.mask_item
+
+        def mask(rec):
+            if rec["id"] == "c2":
+                raise RuntimeError("boom")
+            return real(rec)
+
+        masked = real(self.RAW)
+        loaded = stored({"2026-10": {"c2": dict(masked, id="c2"), "c1": masked}, "2026-11": {"c1": masked}})
+        with mock.patch.object(archive.pii, "mask_item", side_effect=mask):
+            self.assertEqual(archive.unclean_months(loaded), ({"2026-10"}, 1))
 
 
 class LastJudgementsTest(unittest.TestCase):
