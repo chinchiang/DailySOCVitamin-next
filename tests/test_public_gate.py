@@ -1,4 +1,4 @@
-"""公開守門(SPEC §10.1 檢查 1–4;INV-40/41/42;AC-P03、P04、P05、P14、AC-G03、G13)。
+"""公開守門(SPEC §10.1 檢查 1–4、6;INV-40/41/42;AC-P03、P04、P05、P10、P14、AC-G03、G13)。
 
 每項檢查都有「應失敗」與「應通過」的案例。私有內容一律是測試現場組出的假資料。
 """
@@ -7,6 +7,8 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -423,6 +425,64 @@ class G4ShortSecretTest(TreeCase):
         self.confirm(note="官網公告")
         self.put("data/latest.json", {"items": [{"summary": "官網公告"}]})
         self.assertNotIn("官網公告", "\n".join(str(f) for f in self.run_gate()))
+
+
+class G6DarkwebUrlTest(TreeCase):
+    """檢查 6:暗網項目的網址只能是聚合器的通用網址(M2 第 22 張;§10.1、§10.3)。寫檔出口漏掉時的第二道。"""
+
+    HOME, RECENT = "https://www.ransomware.live", "https://www.ransomlook.io/recent"
+    PER_CLAIM = "https://ransomware.live/id/QWNtZUBzdG9ybQ=="        # 少了 www 的逐筆網址:base64("Acme@storm")
+
+    def claim(self, iid="c1", url=None, source="ransomware_live", **kw):
+        return {"id": iid, "sourceKey": source, "tags": ["darkweb", "ransom", "leak"], "title": "[受害者 已遮蔽#a1b2c3] — leak",
+                "url": url or self.HOME, "sources": [{"name": "Ransomware.live", "url": self.HOME}], **kw}
+
+    def test_generic_urls_pass_in_latest_and_in_a_month_archive(self):
+        news = {"id": "n1", "sourceKey": "news_ithome", "tags": ["news"], "url": "https://www.ithome.com.tw/news/1"}
+        self.put("data/latest.json", {"items": [self.claim(), self.claim("c2", self.RECENT, "ransomlook"), news]})
+        self.put("data/archive/2026-11.json", {"items": {"c1": self.claim()}})
+        self.assertPasses()
+
+    def test_a_per_claim_url_fails_wherever_the_item_is(self):
+        cases = {"data/latest.json": {"items": [self.claim(url=self.PER_CLAIM)]},
+                 "data/archive/2026-11.json": {"items": {"c1": self.claim(url=self.PER_CLAIM)}},
+                 "data/preempt/2026-11-09.json": {"watch": [{"card": self.claim(url=self.PER_CLAIM)}]}}
+        for rel, payload in cases.items():
+            with self.subTest(rel=rel):
+                (self.docs / "data").exists() and shutil.rmtree(self.docs / "data")
+                self.put(rel, payload)
+                self.assertEqual([(f.check, f.path, f.detail) for f in self.run_gate()], [("G6", rel, "(1 個暗網項目)")])
+
+    def test_a_victim_site_an_onion_link_or_a_leaking_source_entry_fails(self):
+        bad = [self.claim("c1", "https://www.acme-widgets.example/about"),
+               self.claim("c2", "http://qilinabcdefgh.onion/post/acme", "ransomlook"),
+               self.claim("c3", sources=[{"name": "Ransomware.live", "url": self.PER_CLAIM}]),
+               self.claim("c4")]                                                    # 這一筆是好的,不計入
+        self.put("data/latest.json", {"items": bad})
+        self.assertEqual([(f.check, f.detail) for f in self.run_gate()], [("G6", "(3 個暗網項目)")])
+
+    def test_objects_with_a_tags_key_of_any_type_do_not_break_the_gate(self):   # 守門會走過 docs/ 每個 JSON 節點
+        self.put("data/latest.json", {"items": [{"id": "a", "tags": 5}, {"id": "b", "tags": None}, {"id": "c", "tags": "darkweb"},
+                                                {"id": "d", "tags": {"darkweb": 1}}], "meta": {"tags": True}})
+        self.assertPasses()
+
+    def test_the_finding_does_not_show_the_url(self):               # 輸出紀律:只有檢查編號、路徑與筆數
+        self.put("data/latest.json", {"items": [self.claim(url=self.PER_CLAIM)]})
+        [finding] = self.run_gate()
+        self.assertNotIn("QWNtZUBzdG9ybQ", str(finding))
+        self.assertEqual(gate.CHECK_NAMES["G6"], "暗網網址白名單")
+
+
+class ScriptModeTest(TreeCase):
+    def test_the_gate_still_runs_as_a_plain_script_from_another_directory(self):
+        # 緊急手冊(reports/emergency-runbook.md)的用法是 `python3 collector/public_gate.py`;守門匯入 `collector.pii` 之後也要能跑
+        script = Path(gate.__file__).resolve()
+        self.put("data/latest.json", {"items": [{"id": "c", "sourceKey": "ransomware_live",
+                                                "url": "https://ransomware.live/id/QWNtZUBzdG9ybQ=="}]})
+        done = subprocess.run([sys.executable, "-B", str(script), str(self.docs)], cwd=self.base, capture_output=True,
+                              text=True, check=False)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("G6 暗網網址白名單 失敗:data/latest.json (1 個暗網項目)", done.stdout + done.stderr)
 
 
 class OutputDisciplineTest(TreeCase):

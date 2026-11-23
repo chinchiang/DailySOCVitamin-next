@@ -42,6 +42,19 @@ class WriteGateBehaviourTest(unittest.TestCase):
                     self.assertNotIn(raw, text)
                 self.assertIn("已遮蔽#", text)
 
+    def test_a_per_claim_url_never_lands_whatever_its_spelling(self):   # M2 第 22 張;§10.3、AC-P10
+        token = "QWNtZUBzdG9ybQ=="                                       # base64("Acme@storm")
+        claims = [dict(dirty(), id=f"c{n}", sourceKey="ransomware_live", url=url) for n, url in enumerate(
+            (f"https://ransomware.live/id/{token}", f"http://www.ransomware.live/id/{token}",
+             "https://www.acme-widgets.example/about", "http://qilinabcdefgh.onion/post/acme"))]
+        for payload in (claims, {"items": {c["id"]: c for c in claims}}):
+            with self.subTest(shape=type(payload).__name__):
+                write_gate.write_public_json(self.path, payload)
+                text = self.read()
+                for raw in (token, "acme-widgets.example", ".onion"):
+                    self.assertNotIn(raw, text)
+                self.assertEqual(text.count('"url": "https://www.ransomware.live"'), 4)   # 四筆都還在,網址換成首頁
+
     def test_victim_name_never_lands_verbatim(self):
         item = dict(dirty(), victimName="Acme Semiconductor", title="Acme Semiconductor claimed")
         write_gate.write_public_json(self.path, [item])

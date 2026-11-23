@@ -661,6 +661,21 @@ class MaskingRoundTest(unittest.TestCase):
         for raw in ("quanta computer inc", "quanta  computer inc", "it@quanta.corp", "2345 6789", "dc01.quanta.corp"):
             self.assertNotIn(raw, landed)
 
+    def test_whatever_url_the_aggregator_gives_for_a_claim_only_its_home_page_lands(self):   # M2 第 22 張;AC-P10
+        # API 的 `url` 欄位原樣成為項目網址:來源改成不帶 www 的逐筆網址、或直接給受害者官網時,名稱不得跟著落地
+        live = live_rows({"victim": "Northwind Fabrication Ltd", "url": "https://ransomware.live/id/Tm9ydGh3aW5kQHFpbGlu"},
+                         {"victim": "Contoso Castings GmbH", "url": "https://www.contoso-castings.example/about-us"})
+        self.repo.run(world(**{rlive.RECENT_API_URL: live}))
+        cards = self.darkweb()
+        self.assertEqual(len(cards), 2)                                               # 前提:兩筆宣稱都寫出了
+        self.assertEqual({c["url"] for c in cards}, {"https://www.ransomware.live"})
+        landed = self.repo.landed()
+        for raw in ("tm9ydgh3aw5kqhfpbglu", "contoso-castings", "/id/"):
+            self.assertNotIn(raw, landed)
+        findings = public_gate.check_public_tree(self.repo.root / "docs",
+                                                 [self.repo.root / "confirmations", self.repo.root / "state"])
+        self.assertEqual([str(f) for f in findings], [])
+
     def test_an_unwatched_victim_profile_never_lands(self):                               # AC-P13、AC-G09(主流程層)
         live = live_rows({"victim": "David L Wade & Associates", "country": "US",
                           "description": "David L. Wade and Associates, P.C. (dlwade.com) is an accounting firm based in "

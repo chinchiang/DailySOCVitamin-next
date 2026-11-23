@@ -114,10 +114,13 @@ def _name_pattern(name: str):
     return re.compile(r"(?<!\w)" + r"\s+".join(parts) + r"(?!\w)", re.I)
 
 
-_DARKWEB_SOURCES = frozenset({"ransomware_live", "ransomlook"})
-# 逐筆網址是 base64(受害者名稱@集團),會原樣洩漏名稱,遮蔽時改回首頁
-_RLIVE_ID_PREFIX = "https://www.ransomware.live/id/"
-_RLIVE_HOME = "https://www.ransomware.live"
+# 暗網項目的網址白名單(§10.3;M2 第 22 張):每個聚合器只有一個「通用網址」可以落地。
+# Ransomware.live 的逐筆網址是 base64(受害者名稱@集團),等於把名稱原樣帶出去;來源也可能改給受害者官網或 .onion 貼文。
+# 所以不比對「哪些網址不行」,而是只留通用網址。值:(網域, 來源清單裡的名稱, 通用網址);通用網址與收集程式、
+# `claims.GENERIC_URLS` 相同(`tests/test_pii_masking.py` 鎖住),本檔在最底層,不能反過來匯入它們。
+_AGGREGATORS = {"ransomware_live": ("ransomware.live", "ransomware.live", "https://www.ransomware.live"),
+                "ransomlook": ("ransomlook.io", "ransomlook", "https://www.ransomlook.io/recent")}
+_DARKWEB_SOURCES = frozenset(_AGGREGATORS)
 _FREE_TEXT = (("title", False), ("summary", True), ("description", True))
 
 
@@ -128,8 +131,12 @@ def mask_title(text):
 
 
 def is_darkweb_item(item) -> bool:
-    return isinstance(item, dict) and (
-        "darkweb" in (item.get("tags") or []) or item.get("sourceKey") in _DARKWEB_SOURCES)
+    """`tags` 含 `darkweb`,或主要來源是聚合器。`tags` 不是容器(數字、布林)時當成沒有標籤:公開守門會拿 `docs/` 裡
+    每個 JSON 物件來問,不得因為別處的 `tags` 鍵型別不同而中斷;字串與字典照舊以 `in` 判斷(寧可多遮)。"""
+    if not isinstance(item, dict):
+        return False
+    tags = item.get("tags")
+    return (hasattr(tags, "__contains__") and "darkweb" in tags) or item.get("sourceKey") in _DARKWEB_SOURCES
 
 
 def mask_item(item):
@@ -164,13 +171,38 @@ def mask_item(item):
     return out
 
 
-def _mask_urls(out):
-    def bad(u):
-        return isinstance(u, str) and u.startswith(_RLIVE_ID_PREFIX)
+def _aggregator_of(url, name=None):
+    """網址或來源名稱指向哪個聚合器(來源鍵);都不是回 None。網域出現在網址任何位置都算(不分大小寫):
+    少了 `www`、換通訊協定、子網域、被別的網站包一層的逐筆網址,一樣帶著名稱。"""
+    text, label = url.casefold(), name.casefold() if isinstance(name, str) else ""
+    return next((key for key, (domain, shown, _) in _AGGREGATORS.items() if domain in text or label == shown), None)
 
-    if bad(out.get("url")):
-        out["url"] = _RLIVE_HOME
+
+def has_unlisted_darkweb_url(item) -> bool:
+    """暗網項目是否帶著白名單以外的網址(`mask_item` 還會改它的網址);非暗網項目一律 False。
+    公開守門用它做寫檔出口之外的第二道檢查(§10.1 檢查 6;M2 第 22 張):規則只有 `_mask_urls` 一份。"""
+    if not is_darkweb_item(item):
+        return False
+    urls = {key: item[key] for key in ("url", "sources") if key in item}
+    return _mask_urls(dict(urls, sourceKey=item.get("sourceKey"))) != dict(urls, sourceKey=item.get("sourceKey"))
+
+
+def _mask_urls(out):
+    """暗網項目的網址只留聚合器的通用網址。空字串與非字串不動(沒有內容可洩漏)。
+
+    - 指向聚合器的網址(項目的 `url`、來源清單的 `url`,或來源名稱就是聚合器):一律換成該聚合器的通用網址。
+    - 主要來源就是聚合器的項目,`url` 不是聚合器的網址時(受害者官網、.onion 貼文)也換成通用網址。
+    - 其他來源條目(去重併入的新聞連結)與「只帶 darkweb 標籤的新聞卡」自己的 `url` 不動(決議 Q2)。"""
+    def generic(url, name=None, owner=None):
+        if not isinstance(url, str) or not url:
+            return url
+        key = _aggregator_of(url, name) or owner
+        return _AGGREGATORS[key][2] if key else url
+
+    owner = out.get("sourceKey") if out.get("sourceKey") in _AGGREGATORS else None
+    if "url" in out:
+        out["url"] = generic(out["url"], owner=owner)
     if isinstance(out.get("sources"), list):
-        out["sources"] = [dict(s, url=_RLIVE_HOME) if isinstance(s, dict) and bad(s.get("url")) else s
+        out["sources"] = [dict(s, url=generic(s["url"], s.get("name"))) if isinstance(s, dict) and "url" in s else s
                           for s in out["sources"]]
     return out

@@ -5,6 +5,7 @@
 import re
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,6 +171,84 @@ class VictimNameMaskTest(unittest.TestCase):
     def test_empty_or_non_str_untouched(self):
         for v in ("", "   ", None, 7):
             self.assertEqual(pii.mask_victim_name(v), v)
+
+
+RLIVE_HOME = "https://www.ransomware.live"             # SPEC §4.2 T5、§6.10:兩個聚合器的通用網址(手寫,不取自被測程式)
+RLOOK_RECENT = "https://www.ransomlook.io/recent"
+TOKEN = "QWNtZUBzdG9ybQ=="                              # base64("Acme@storm"):逐筆網址把受害者名稱原樣帶出去
+
+
+class DarkwebUrlAllowlistTest(unittest.TestCase):
+    """暗網項目的網址只能是聚合器的通用網址(M2 第 22 張;§10.3、AC-P10、R-5)。"""
+
+    def claim(self, url, source="ransomware_live", **kw):
+        return {"id": "c", "tags": ["darkweb", "ransom", "leak"], "sourceKey": source, "victimName": "Acme",
+                "title": "Acme — leak", "url": url, "sources": [{"name": "Ransomware.live", "url": RLIVE_HOME}], **kw}
+
+    def test_every_spelling_of_a_per_claim_page_becomes_the_home_page(self):
+        for url in (f"https://www.ransomware.live/id/{TOKEN}", f"https://ransomware.live/id/{TOKEN}",
+                    f"http://www.ransomware.live/id/{TOKEN}", f"HTTPS://WWW.Ransomware.Live/id/{TOKEN}",
+                    f"//ransomware.live/id/{TOKEN}", f"ransomware.live/id/{TOKEN}",
+                    f"https://api.ransomware.live/v2/victim/{TOKEN}",
+                    f"https://web.archive.org/web/2026/https://www.ransomware.live/id/{TOKEN}"):
+            with self.subTest(url=url):
+                out = pii.mask_item(self.claim(url))
+                self.assertEqual(out["url"], RLIVE_HOME)
+
+    def test_a_url_that_is_not_the_aggregators_becomes_the_sources_generic_url(self):
+        for source, generic in (("ransomware_live", RLIVE_HOME), ("ransomlook", RLOOK_RECENT)):
+            for url in ("https://www.acme-widgets.example/about", "http://qilinabcdefgh.onion/post/acme", "acme", " "):
+                with self.subTest(source=source, url=url):
+                    self.assertEqual(pii.mask_item(self.claim(url, source))["url"], generic)
+
+    def test_the_generic_urls_stay_as_they_are(self):
+        for source, url in (("ransomware_live", RLIVE_HOME), ("ransomlook", RLOOK_RECENT)):
+            with self.subTest(url=url):
+                item = self.claim(url, source)
+                self.assertEqual(pii.mask_item(item)["url"], url)
+                self.assertEqual(pii.mask_item(pii.mask_item(item)), pii.mask_item(item))     # 冪等
+
+    def test_a_missing_or_non_string_url_is_left_alone(self):
+        for url in (None, "", 7):
+            with self.subTest(url=url):
+                self.assertEqual(pii.mask_item(self.claim(url))["url"], url)
+
+    def test_source_entries_that_point_at_an_aggregator_get_its_generic_url(self):
+        news = {"name": "iThome", "url": "https://www.ithome.com.tw/news/1"}
+        out = pii.mask_item(self.claim(RLIVE_HOME, sources=[
+            {"name": "Ransomware.live", "url": f"https://ransomware.live/id/{TOKEN}"},
+            {"name": "RansomLook", "url": "https://www.ransomlook.io/group/qilin"},
+            {"name": "RansomLook", "url": "http://qilinabcdefgh.onion/post/acme"},     # 名稱是聚合器、網址卻不是
+            news, "not-a-dict"]))
+        self.assertEqual(out["sources"], [{"name": "Ransomware.live", "url": RLIVE_HOME},
+                                          {"name": "RansomLook", "url": RLOOK_RECENT},
+                                          {"name": "RansomLook", "url": RLOOK_RECENT}, news, "not-a-dict"])
+
+    def test_the_aggregator_is_recognised_from_the_url_itself_whatever_the_case_and_whoever_the_main_source_is(self):
+        shouting = f"HTTPS://WWW.Ransomware.Live/id/{TOKEN}"
+        out = pii.mask_item(self.claim(shouting, "ransomlook", sources=[{"name": "RL", "url": shouting}]))
+        self.assertEqual(out["url"], RLIVE_HOME)             # 網址指向哪個聚合器就用它的通用網址,不是主要來源的
+        self.assertEqual(out["sources"], [{"name": "RL", "url": RLIVE_HOME}])
+
+    def test_a_news_card_that_only_carries_the_darkweb_tag_keeps_its_own_link(self):   # 決議 Q2:去重後標籤聯集
+        article = "https://www.ithome.com.tw/news/2"
+        card = {"id": "n", "tags": ["news", "darkweb"], "sourceKey": "news_ithome", "title": "某公司遭勒索", "url": article,
+                "sources": [{"name": "iThome", "url": article},
+                            {"name": "Ransomware.live", "url": f"https://www.ransomware.live/id/{TOKEN}"}]}
+        out = pii.mask_item(card)
+        self.assertEqual(out["url"], article)
+        self.assertEqual(out["sources"], [{"name": "iThome", "url": article}, {"name": "Ransomware.live", "url": RLIVE_HOME}])
+
+    def test_the_generic_urls_are_the_ones_the_collectors_and_the_dedupe_rule_use(self):
+        from collector import claims, ransomlook, ransomware_live
+        self.assertEqual((ransomware_live.HOME_URL, ransomlook.RECENT_PAGE_URL), (RLIVE_HOME, RLOOK_RECENT))
+        self.assertEqual(set(claims.GENERIC_URLS), {RLIVE_HOME, RLOOK_RECENT})
+        posted = datetime(2026, 11, 9, tzinfo=timezone.utc)
+        for item in (ransomware_live.build_item({"victim": "Acme", "group": "storm"}, posted),
+                     ransomlook.build_item({"post_title": "Acme", "group_name": "storm"}, posted)):
+            masked = pii.mask_item(item)                     # 收集程式組出的項目,遮蔽後的網址都是通用網址
+            self.assertIn(masked["url"], (RLIVE_HOME, RLOOK_RECENT))
+            self.assertEqual(masked["sources"], item["sources"])
 
 
 class VictimNameInOtherFieldsTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""公開守門(SPEC §10.1 檢查 1–4、INV-40/41/42;只用標準函式庫,INV-70)。
+"""公開守門(SPEC §10.1 檢查 1–4 與 6、INV-40/41/42;只用標準函式庫,INV-70)。
 
-對 `docs/` 發布樹做四項檢查,任一失敗即以結束碼 1 結束,工作流程據此不提交、不部署:
+對 `docs/` 發布樹做五項檢查,任一失敗即以結束碼 1 結束,工作流程據此不提交、不部署:
 
   G1 路徑白名單   docs/ 只允許 index.html、style.css、app.js、assets/**、已知模式的 data/**;
                   不含 .nojekyll,任何點開頭的檔案或目錄一律失敗(見下方「為什麼沒有 .nojekyll」);
@@ -15,8 +15,12 @@
                   正規化 JSON 相同或子物件重疊即失敗;確認清單的「非白名單欄位的值」(note、
                   retracted_reason…)不得出現在 docs/ 的任何檔案(§10.4):8 字以上比子字串,2–7 字只比
                   JSON 字串值或鍵名整值相等;`match` 的 id/company/group/cve 必等於公開資料,不比(AC-P14)
+  G6 暗網網址白名單  docs/ 的 JSON 裡,暗網項目(判斷同寫檔出口:`pii.is_darkweb_item`)的 `url` 與來源清單的
+                  網址只能是聚合器的通用網址(§10.3;M2 第 22 張)。逐筆網址內含受害者名稱,寫檔出口會換掉;這是它漏掉
+                  時的第二道,規則與寫檔出口同一份(`pii.has_unlisted_darkweb_url`)。編號跟著 §10.1 的檢查表:
+                  檢查 5 是部署後核對,不在本檔
 
-輸出紀律:失敗訊息只列檢查編號與路徑,絕不印出被比對的私有內容。
+輸出紀律:失敗訊息只列檢查編號、路徑與筆數,絕不印出被比對的私有內容或網址。
 
 已知限制:
   - 不折疊數字與 leet 寫法(`4MBER`);同形字母只收三類,完整 Unicode confusables 不在範圍內;
@@ -40,10 +44,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:                 # 以 `python3 collector/public_gate.py` 直接執行(緊急手冊的用法)時,套件不在匯入路徑上
+    sys.path.insert(0, str(ROOT))
+
+from collector import pii  # noqa: E402
 # docs/ 以外的私有目錄(§10.1 檢查 4 的比對對象);守門的各個呼叫端都從這裡取,新增私有目錄只改一處
 PRIVATE_DIRS = ("confirmations", "state")
 
-CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記掃描", "G4": "私有比對"}
+CHECK_NAMES = {"G1": "路徑白名單", "G2": "鍵名白名單", "G3": "標記掃描", "G4": "私有比對", "G6": "暗網網址白名單"}
 
 # ── G1 ───────────────────────────────────────────────────────────────────
 # 為什麼沒有 .nojekyll:Pages 來源是 GitHub Actions,由工作流程自己決定怎麼建置,本庫沒有 Jekyll 步驟,
@@ -327,6 +335,15 @@ class _Private:
                             self.short_secrets.add(f)
 
 
+def _unlisted_darkweb_urls(node) -> int:
+    """JSON 裡帶著白名單以外網址的暗網項目筆數;項目在哪一層都算(`latest.json` 的清單、月封存的字典、先制簡報的巢狀)。"""
+    if isinstance(node, dict):
+        return int(pii.has_unlisted_darkweb_url(node)) + sum(_unlisted_darkweb_urls(v) for v in node.values())
+    if isinstance(node, list):
+        return sum(_unlisted_darkweb_urls(v) for v in node)
+    return 0
+
+
 def check_public_tree(docs, private_dirs=()):
     """回傳 `Finding` 清單;空清單代表通過。docs 必須是存在的目錄。"""
     docs = Path(docs)
@@ -358,6 +375,9 @@ def check_public_tree(docs, private_dirs=()):
         if is_json:
             if _marking_hit(obj):
                 findings.append(Finding("G3", shown))
+            unlisted = _unlisted_darkweb_urls(obj)
+            if unlisted:
+                findings.append(Finding("G6", shown, f"({unlisted} 個暗網項目)"))
         elif p.suffix.lower() in TEXT_EXT:
             base = _clean(text)
             if TLP_TEXT.search(base) or TLP_TEXT.search(_TAG.sub("", base)):
