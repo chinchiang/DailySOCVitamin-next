@@ -17,6 +17,7 @@ SCRIPT = ROOT / "tools" / "commit_data.sh"
 REPO = "o/r"
 TOKEN = "SENTINEL-TOKEN-9f3a"
 BRANCH = "intel/collect-77-1"
+PR_URL = "https://github.com/o/r/pull/9"
 
 
 class CommitCase(ScriptCase):
@@ -44,16 +45,20 @@ class CommitCase(ScriptCase):
         self.write("state/source-freshness.json", {"lastKept": {"cisa_kev": "x"}})
 
     def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success",
-              watch_codes=(0,), merge_codes=(0,), dispatch_code=0):
+              watch_codes=(0,), merge_codes=(0,), dispatch_code=0, create_code=0, approve_code=0,
+              stale_prs="", stale_prs_code=0, stale_refs="", stale_refs_code=0, close_code=0):
         self.gh_rules([
-            {"re": r"^pr create", "out": "https://github.com/o/r/pull/9"},
+            {"re": r"^pr create", "out": "" if create_code else PR_URL, "code": create_code},
             {"re": r"^run list", "seq": list(run_seq), "codes": list(run_codes)},
             {"re": r"^api repos/o/r/actions/runs/123 --jq \.conclusion", "seq": [conclusion, final],
              "codes": [conclusion_code, 0]},
-            {"re": r"^api -X POST repos/o/r/actions/runs/123/approve", "out": ""},
+            {"re": r"^api -X POST repos/o/r/actions/runs/123/approve", "out": "", "code": approve_code},
             {"re": r"^run watch 123", "codes": list(watch_codes)},
             {"re": r"^pr merge", "codes": list(merge_codes)},
             {"re": r"^api -X DELETE repos/o/r/git/refs/heads/", "out": ""},
+            {"re": r"^pr list", "out": stale_prs, "code": stale_prs_code},
+            {"re": r"^api repos/o/r/git/matching-refs/heads/intel/collect-", "out": stale_refs, "code": stale_refs_code},
+            {"re": r"^pr close", "out": "", "code": close_code},
             {"re": r"^workflow run deploy-pages\.yml --ref main", "code": dispatch_code},
         ])
 
@@ -66,6 +71,15 @@ class CommitCase(ScriptCase):
             full.pop(k, None)                                   # 本機環境若有同名變數也要拿掉
         r = subprocess.run(["bash", str(SCRIPT)], cwd=self.work, env=full, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
+
+    def run_with_outputs(self, **env):
+        """像在 Actions 裡一樣給 GITHUB_OUTPUT;回傳 (結束碼, 腳本寫出的鍵值)。同一個鍵寫多次時以最後一次為準(與 Actions 相同)。"""
+        target = self.base / "github_output"
+        target.write_text("", encoding="utf-8")
+        code, out = self.run_script(GITHUB_OUTPUT=str(target), **env)
+        lines = target.read_text(encoding="utf-8").splitlines()
+        self.assertTrue(all("=" in line for line in lines), lines)
+        return code, dict(line.split("=", 1) for line in lines), out
 
     def isolated(self, **extra):
         """隔離本機的全域與系統 git 設定:不得讀到開發機的真實憑證(credential helper)或使用者設定。"""
@@ -279,3 +293,176 @@ class TokenHygieneTest(CommitCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReasonOutputTest(CommitCase):
+    """M3 第 01 張(AC-O04):每個失敗出口把原因代碼、保留資料的 PR 與分支寫到 job 輸出,告警單才說得出卡在哪、資料在哪。
+
+    原因代碼的清單就是 collector.alert_state.COMMIT_REASONS 的鍵:腳本寫得出來的每一個都要有說明,反之亦然。
+    """
+
+    def outputs(self, expected_code, **env):
+        code, outputs, out = self.run_with_outputs(**env)
+        self.assertEqual(code, expected_code, out)
+        return outputs
+
+    def test_a_merged_round_writes_no_reason(self):
+        self.rules()
+        self.new_data()
+        self.assertNotIn("reason", self.outputs(0))
+
+    def test_a_round_with_no_changes_writes_nothing(self):
+        self.rules()
+        self.assertEqual(self.outputs(0), {})
+
+    def test_a_missing_environment_variable_is_a_config_reason(self):
+        self.rules()
+        self.new_data()
+        self.assertEqual(self.outputs(2, RUN_ID=None), {"reason": "config"})
+
+    def test_a_failed_commit_is_a_config_reason_and_names_no_branch(self):
+        hook = self.work / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        self.rules()
+        self.new_data()
+        self.assertEqual(self.outputs(2), {"reason": "config"})
+
+    def test_failed_validation_names_the_pr_and_branch_holding_the_data(self):
+        self.rules(watch_codes=(1,), final="failure")
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "validation-failed", "pr": PR_URL, "branch": BRANCH})
+
+    def test_a_validation_run_that_never_appears(self):
+        self.rules(run_seq=("",))
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "no-validation-run", "pr": PR_URL, "branch": BRANCH})
+
+    def test_a_validation_run_that_cannot_be_approved(self):
+        self.rules(conclusion="action_required", approve_code=1)
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "approve-failed", "pr": PR_URL, "branch": BRANCH})
+
+    def test_retries_used_up_on_rejected_merges(self):
+        self.rules(merge_codes=(1, 1, 1))
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "exhausted:merge-rejected", "pr": PR_URL, "branch": BRANCH})
+
+    def test_retries_used_up_on_opening_the_pr_names_only_the_branch(self):
+        self.rules(create_code=1)
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "exhausted:pr-create", "branch": BRANCH})
+
+    def test_retries_used_up_on_a_rebase_conflict(self):
+        other = self.base / "other"
+        git(self.base, "clone", "-q", str(self.origin), str(other))
+        (other / "state" / "source-freshness.json").write_text('{"lastKept": {"manual": "fix"}}', encoding="utf-8")
+        git(other, "commit", "-q", "-am", "manual fix")
+        git(other, "push", "-q", "origin", "main")
+        self.rules()
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "exhausted:rebase", "branch": BRANCH})
+
+    def test_retries_used_up_on_pushing_the_branch_claims_no_branch(self):
+        """分支從頭到尾沒推上去時,不得宣稱資料保留在分支上。"""
+        hook = self.origin / "hooks" / "pre-receive"
+        hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        hook.chmod(0o755)
+        self.rules()
+        self.new_data()
+        self.assertEqual(self.outputs(1), {"reason": "exhausted:push"})
+
+    def test_a_branch_that_only_got_pushed_on_a_later_try_is_still_named(self):
+        """一開始的保存推送失敗、迴圈裡的推送成功:資料確實在分支上,要說得出來。"""
+        hook = self.origin / "hooks" / "pre-receive"
+        marker = self.base / "first-push-seen"
+        hook.write_text(f'#!/bin/sh\nif [ -e "{marker}" ]; then exit 0; fi\ntouch "{marker}"\nexit 1\n', encoding="utf-8")
+        hook.chmod(0o755)
+        self.rules(watch_codes=(1,), final="failure")
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertIn("保存分支失敗", out)
+        self.assertEqual((code, outputs), (1, {"reason": "validation-failed", "pr": PR_URL, "branch": BRANCH}))
+
+    def test_every_reason_the_script_can_write_is_explained_and_nothing_else_is(self):
+        from collector import alert_state
+        written = set(re.findall(r'^\s*(?:\|\| )?(?:\{ )?fail \d "?(exhausted:\$last|[a-z-]+)"?', SCRIPT.read_text(encoding="utf-8"), re.M))
+        lasts = set(re.findall(r'^\s*last=([a-z-]+)', SCRIPT.read_text(encoding="utf-8"), re.M))
+        self.assertIn("exhausted:$last", written)
+        codes = (written - {"exhausted:$last"}) | {f"exhausted:{name}" for name in lasts}
+        self.assertEqual(codes, set(alert_state.COMMIT_REASONS))
+
+    def test_without_github_output_the_script_behaves_as_before(self):
+        self.rules(watch_codes=(1,), final="failure")
+        self.new_data()
+        code, out = self.run_script(GITHUB_OUTPUT=None)
+        self.assertEqual(code, 1, out)
+
+
+class StaleCleanupTest(CommitCase):
+    """M3 第 01 張(M2 報告 L2-13):成功合併後,先前失敗留下的資料 PR 與分支不再需要(本輪已含完整的樹),一併清掉。"""
+
+    def test_after_a_merge_older_data_prs_are_closed_and_their_branches_deleted(self):
+        self.rules(stale_prs="4 intel/collect-70-1\n6 intel/collect-71-2",
+                   stale_refs=f"refs/heads/intel/collect-70-1\nrefs/heads/{BRANCH}\nrefs/heads/intel/collect-71-2")
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        closes = self.calls("pr close")
+        self.assertEqual([c.split()[3] for c in closes], ["4", "6"])
+        self.assertTrue(all("--comment" in c for c in closes))
+        self.assertEqual(self.calls("api -X DELETE")[1:], ["gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-70-1",
+                                                          "gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-71-2"])
+
+    def test_only_open_prs_are_listed(self):
+        self.rules()
+        self.new_data()
+        self.run_script()
+        [listing] = self.calls("pr list")
+        self.assertIn("--state open", listing)
+
+    def test_a_pr_from_any_other_branch_is_left_alone(self):
+        """人開的 PR 就算分支名稱以 intel/collect- 開頭也不關:只認 intel/collect-<數字>-<數字>。"""
+        self.rules(stale_prs="3 feature/x\n4 intel/collect-70-1\n5 intel/collect-fix-parser\n7 intel/collect-70-1-extra\n8 x/intel/collect-70-1")
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("pr close")], ["4"])
+
+    def test_a_ref_outside_the_data_branches_is_never_deleted(self):
+        self.rules(stale_refs="refs/heads/main\nrefs/heads/intel/collect-70-1\nrefs/heads/intel/collect-70-1/../../main\n"
+                              "intel/collect-70-2\nrefs/tags/intel/collect-70-3")
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X DELETE")[1:], ["gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-70-1"])
+
+    def test_cleanup_happens_after_the_merge_and_the_deploy_trigger(self):
+        self.rules(stale_prs="4 intel/collect-70-1")
+        self.new_data()
+        self.run_script()
+        log = self.gh_calls()
+
+        def first(prefix):
+            return next(n for n, c in enumerate(log) if c.startswith("gh " + prefix))
+
+        self.assertLess(first("pr merge"), first("workflow run"))
+        self.assertLess(first("workflow run"), first("pr list"))
+
+    def test_cleanup_failures_are_only_warnings(self):
+        for broken in ({"stale_prs_code": 1}, {"stale_refs_code": 1}, {"stale_prs": "4 intel/collect-70-1", "close_code": 1}):
+            with self.subTest(broken=broken):
+                self.setUp()
+                self.rules(**broken)
+                self.new_data()
+                code, out = self.run_script()
+                self.assertEqual(code, 0, out)
+                self.assertIn("::warning title=清理", out)
+                self.assertIn("已合併", out)
+
+    def test_nothing_is_cleaned_when_the_round_did_not_merge(self):
+        self.rules(watch_codes=(1,), final="failure", stale_prs="4", stale_refs="refs/heads/intel/collect-70-1")
+        self.new_data()
+        self.run_script()
+        self.assertEqual(self.calls("pr list") + self.calls("pr close") + self.calls("api -X DELETE"), [])
+

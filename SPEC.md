@@ -781,6 +781,13 @@
 3. 提交 `docs/data/`、`state/`；無變更則結束。
 4. 走 §3.4 的 PR 流程（`main`）；對齊最新 `main` 發生 rebase 衝突時不自動解決，重試用盡即失敗並保留分支。
 5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使提交 job 失敗（INV-54）。
+6. 合併後清掉先前失敗留下的資料 PR 與分支（只認 `intel/collect-<run>-<attempt>`；本輪已含完整的樹，舊的保留資料不再需要）；清理失敗只警示。
+7. 每個失敗出口把原因代碼、保留資料的 PR 與分支寫成 job 輸出，交給告警 job（§11）。
+
+**告警 job**（`needs: [collect, commit]`、`if: always()`、只在 `main`；只有 `contents: read`、`issues: write`）
+
+1. 以兩個 job 的結果、各步驟的結果與提交 job 的輸出判定（`collector/alert_state.py`，純函式）：任一失敗或逾時 → 開或更新 `collector-failure` 單；兩個都成功 → 關單。
+2. 排隊中被較新的排程取代的執行整輪不會開始，這個 job 也不會執行，所以不開單（AC-O06）。整輪連一個 job 都沒啟動時同樣不會有告警，由站台看門狗與外部存活回報補（§11）。
 
 **發布 job（`deploy-pages.yml`。提交 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
 
@@ -953,7 +960,9 @@
 
 告警流程與看門狗都在這個私有庫。**看門狗與收集器同庫、同平台**，所以它的獨立性來自兩點：（1）判準是**公開站台上的產出**（`latest.json` 的 `generatedAt`），而不是「流程有沒有跑」；（2）外部 dead-man's switch，在單庫架構下從「可選」升為「應」。
 
-開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。
+開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。開單、留言與關單由 `tools/alert_issue.sh` 做：同一標籤已有開啟中的單時只留言、不重開；查不到現有的單時不開也不關，該步驟失敗。
+
+本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 
 | 標籤 | 觸發 |
 |---|---|
