@@ -20,6 +20,12 @@ from collector import http_fetch
 from collector import rules_table as rt
 
 STALE_HOURS = rt.PARAMS["siteStaleHours"]
+# 時鐘誤差的容忍:generatedAt 比現在晚超過這個小時數,就當成壞掉的時間(否則一個寫錯的未來時間會讓站台永遠「新鮮」)
+FUTURE_TOLERANCE_HOURS = 1
+# 抓取上限:單次 10 秒、失敗再試一次。job 逾時是 5 分鐘,抓取絕不能耗到 job 被取消而開不了單
+FETCH_TIMEOUT_SEC = 10
+FETCH_RETRIES = 1
+MAX_STAMP_CHARS = 64
 
 
 def decide(text, error, now):
@@ -28,13 +34,14 @@ def decide(text, error, now):
         return "failing", f"無法確認公開站台的新鮮度:取不到 latest.json({error})"
     try:
         data = json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return "failing", "無法確認公開站台的新鮮度:latest.json 不是 JSON"
     if not isinstance(data, dict):
         return "failing", "無法確認公開站台的新鮮度:latest.json 不是物件"
     stamp = data.get("generatedAt")
     if not isinstance(stamp, str) or not stamp:
         return "failing", "無法確認公開站台的新鮮度:latest.json 缺少 generatedAt"
+    stamp = stamp[:MAX_STAMP_CHARS]                      # 說明會進告警單,不讓一個超長的值撐爆
     try:
         when = datetime.fromisoformat(stamp)
     except ValueError:
@@ -44,8 +51,9 @@ def decide(text, error, now):
     hours = (now - when).total_seconds() / 3600
     if hours > STALE_HOURS:
         return "failing", f"公開站台超過 {STALE_HOURS} 小時沒有新資料:generatedAt {stamp},已 {hours:.1f} 小時"
-    note = "(時間在未來,請檢查收集端的時鐘)" if hours < 0 else f",{hours:.1f} 小時前"
-    return "healthy", f"公開站台的資料在 {STALE_HOURS} 小時內:generatedAt {stamp}{note}"
+    if hours < -FUTURE_TOLERANCE_HOURS:
+        return "failing", f"無法確認公開站台的新鮮度:generatedAt 在未來({stamp},比現在晚 {-hours:.1f} 小時)"
+    return "healthy", f"公開站台的資料在 {STALE_HOURS} 小時內:generatedAt {stamp},{max(hours, 0):.1f} 小時前"
 
 
 def read_site(url, *, fetch=http_fetch.fetch, now=None):
@@ -55,13 +63,16 @@ def read_site(url, *, fetch=http_fetch.fetch, now=None):
     now = now or datetime.now(timezone.utc)
     buster = f"{'&' if '?' in url else '?'}cb={int(now.timestamp())}"       # 避開 Pages 的 CDN 快取
     try:
-        return fetch(url + buster, expect="json").body.decode("utf-8", errors="replace"), None
+        reply = fetch(url + buster, expect="json", timeout=FETCH_TIMEOUT_SEC, retries=FETCH_RETRIES)
+        return reply.body.decode("utf-8", errors="replace"), None
     except Exception as exc:        # noqa: BLE001 —— 看門狗自己不得因為讀不到而崩潰;原因進告警單
         return None, " ".join(str(exc).split()) or type(exc).__name__
 
 
 def _emit(key, value):
-    print(f"{key}=" + " ".join(str(value).split()))      # GITHUB_OUTPUT 一個鍵一行:值裡的換行一律壓成空白
+    # GITHUB_OUTPUT 一個鍵一行:值裡的換行一律壓成空白;編不成 UTF-8 的字元(孤立代理字元)換掉,不讓輸出本身失敗
+    line = f"{key}=" + " ".join(str(value).split())
+    print(line.encode("utf-8", errors="replace").decode("utf-8"))
 
 
 def main(env=None, *, read=read_site, now=None):
@@ -71,7 +82,10 @@ def main(env=None, *, read=read_site, now=None):
     if not url:
         state, detail = "failing", "看門狗沒有設定 SITE_URL,無法檢查公開站台"
     else:
-        state, detail = decide(*read(url, now=now), now)
+        try:
+            state, detail = decide(*read(url, now=now), now)
+        except Exception as exc:        # noqa: BLE001 —— 看門狗自己出錯也要開單,不能讓步驟失敗而跳過告警
+            state, detail = "failing", f"無法確認公開站台的新鮮度:看門狗內部錯誤({type(exc).__name__})"
         detail = f"{detail}({url})"
     _emit("state", state)
     _emit("detail", detail)

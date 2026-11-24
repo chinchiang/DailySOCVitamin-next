@@ -171,9 +171,6 @@ class OtherStatesTest(AlertIssueCase):
                 self.assertEqual(code, 2, out)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TwoKindsOneLabelTest(AlertIssueCase):
     """M3 第 02 張:收集失敗與站台過期共用標籤,但各管各的單。
@@ -223,6 +220,7 @@ class TwoKindsOneLabelTest(AlertIssueCase):
         [listing] = self.calls("issue list")
         self.assertIn(f"--label {LABEL}", listing)
         self.assertIn("--json number,title", listing)
+        self.assertIn("--limit 200", listing)                             # gh 預設只列 30 筆
 
 
 class RepeatedCheckTest(AlertIssueCase):
@@ -240,3 +238,5 @@ class RepeatedCheckTest(AlertIssueCase):
         self.assertEqual(len(self.calls("issue comment")), 1)
         self.assertEqual(len(self.calls("issue close")), 1)
 
+if __name__ == "__main__":
+    unittest.main()

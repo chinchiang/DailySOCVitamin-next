@@ -42,7 +42,7 @@ done
 assignee="${ASSIGNEE:-}"
 
 # 查不到現況就停:不得當成「沒有單」而重複開單,也不得略過關單卻回報成功
-if ! rows="$(gh issue list --label "$label" --state open --json number,title --jq '.[] | "\(.number)\t\(.title)"')"; then
+if ! rows="$(gh issue list --label "$label" --state open --limit 200 --json number,title --jq '.[] | "\(.number)\t\(.title)"')"; then
   echo "::error title=告警失敗::查不到 $label 開啟中的單;本次判定是 $state:$detail"
   exit 1
 fi

@@ -56,10 +56,17 @@ class ThresholdTest(unittest.TestCase):
         self.assertEqual(wd.decide(body("2026-11-24T01:00:00+08:00"), None, NOW)[0], "failing")
         self.assertEqual(wd.decide(body("2026-11-24T01:00:00Z"), None, NOW)[0], "healthy")
 
-    def test_a_timestamp_in_the_future_is_fresh_but_noted(self):
-        state, detail = wd.decide(body(at(timedelta(hours=-2))), None, NOW)
-        self.assertEqual(state, "healthy")
-        self.assertIn("未來", detail)
+    def test_a_small_clock_skew_into_the_future_is_still_fresh(self):
+        self.assertEqual(wd.decide(body(at(timedelta(minutes=-59))), None, NOW)[0], "healthy")
+        self.assertEqual(wd.decide(body(at(timedelta(hours=-1))), None, NOW)[0], "healthy")
+
+    def test_a_timestamp_well_in_the_future_cannot_keep_the_site_fresh_forever(self):
+        """寫錯的未來時間(例如 9999 年)若算新鮮,站台再怎麼停更都不會告警。"""
+        for stamp in (at(timedelta(hours=-1, seconds=-1)), "9999-12-31T23:59:59-14:00"):
+            with self.subTest(stamp=stamp):
+                state, detail = wd.decide(body(stamp), None, NOW)
+                self.assertEqual(state, "failing")
+                self.assertIn("在未來", detail)
 
 
 class UnreadableTest(unittest.TestCase):
@@ -95,6 +102,13 @@ class UnreadableTest(unittest.TestCase):
         self.assertIn("不帶時區", detail)
         self.assertIn("2026-11-24T08:00:00", detail)
 
+    def test_json_nested_too_deep_to_parse_is_just_not_json(self):
+        self.assertIn("不是 JSON", self.failing("[" * 200000))
+
+    def test_an_oversized_timestamp_is_cut_before_it_reaches_the_issue(self):
+        detail = self.failing(body("9" * 5000))
+        self.assertLess(len(detail), 200)
+
     def test_no_body_and_no_error_is_still_a_failure(self):
         self.assertIn("不是 JSON", self.failing(None))
 
@@ -119,6 +133,9 @@ class ReadSiteTest(unittest.TestCase):
         [(url, kwargs)] = seen
         self.assertEqual(url, f"{URL}?cb={int(NOW.timestamp())}")
         self.assertEqual(kwargs.get("expect"), "json")
+        # 最壞情況的抓取時間要遠小於 job 的 5 分鐘逾時,否則站台連不上時 job 會被取消而開不了單
+        self.assertLessEqual(kwargs["timeout"], 10)
+        self.assertLessEqual(kwargs["retries"], 1)
 
     def test_the_real_response_type_is_understood(self):
         from collector.http_fetch import Response
@@ -186,6 +203,25 @@ class MainTest(unittest.TestCase):
         self.assertIn("state=failing", out.getvalue())
         self.assertIn("SITE_URL", out.getvalue())
         self.assertEqual(calls, [])
+
+    def test_an_internal_error_still_prints_failing(self):
+        def broken(url, **kw):
+            raise RuntimeError("boom")
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = wd.main({"SITE_URL": URL}, read=broken, now=NOW)
+        self.assertEqual(code, 0)
+        self.assertIn("state=failing", out.getvalue())
+        self.assertIn("RuntimeError", out.getvalue())
+
+    def test_a_value_that_cannot_be_encoded_does_not_break_the_output(self):
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with redirect_stdout(out):
+            code = wd.main({"SITE_URL": URL}, read=lambda url, **kw: (json.dumps({"generatedAt": "\ud800"}), None), now=NOW)
+            out.flush()
+        self.assertEqual(code, 0)
+        self.assertIn(b"state=failing", out.buffer.getvalue())
 
     def test_a_newline_in_the_site_content_cannot_add_an_output_line(self):
         _, out = self.run_main({"SITE_URL": URL}, text=body("x\nstate=healthy"))
