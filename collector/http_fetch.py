@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 DEFAULT_TIMEOUT = 30
+MIN_TIMEOUT = 5          # 預算快用完時單次逾時的下限:再短只會製造假失敗(與 source_contract.Budget.timeout 相同)
 MAX_REDIRECTS = 5
 _CHUNK = 64 * 1024
 
@@ -39,7 +40,7 @@ BROWSER_HEADERS = {
 
 
 class FetchError(Exception):
-    """抓取失敗。`kind` 為 timeout/network/http/too_large/html/redirect/config 之一。訊息保證不含金鑰。"""
+    """抓取失敗。`kind` 為 timeout/network/http/too_large/html/redirect/config/budget 之一。訊息保證不含金鑰。"""
 
     def __init__(self, kind, message, status=None):
         super().__init__(message)
@@ -212,8 +213,13 @@ def _translate(exc, url):
 
 def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retries=2, backoff=0.5,
           max_bytes=MAX_RESPONSE_BYTES, expect=None, browser_retry=True, subprocess_fallback=False,
-          sleep=time.sleep, subprocess_runner=subprocess.Popen):
+          sleep=time.sleep, subprocess_runner=subprocess.Popen, time_left=None):
     """抓取 `url`,成功回傳 `Response`,失敗拋 `FetchError`(`kind` 說明原因)。
+
+    `time_left`(可選)是回傳剩餘秒數的函式(來源的時間預算;M3 第 03 張)。給了就在**每次嘗試前**檢查:
+    剩餘 ≤ 0 不再連線,拋 kind="budget";否則該次逾時不超過剩餘時間(但不低於 `MIN_TIMEOUT`,也不高於呼叫端給的 `timeout`),
+    退避的等待也不超過剩餘。沒給時行為不變。
+    這是「嘗試之間」的檢查,不是牆上時鐘的硬上限:逾時是每次 socket 操作的逾時,慢慢滴資料或一連串重新導向的單次嘗試仍可超過。
 
     `expect` 為 "feed" 或 "json" 時,拿到 HTML 頁面視為失敗(kind="html")。
     `auth_headers` 只會送給原始來源;跨來源重新導向時移除。
@@ -237,14 +243,22 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
     last, attempts, notes = None, 0, []
     for via, hdrs in strategies:
         for n in range(retries + 1):
+            if time_left is not None:
+                left = time_left()
+                if left <= 0:
+                    raise FetchError("budget", f"這次抓取的時間額度用盡,停止抓取:{safe_url(url)}"
+                                     + (f"(最後一次失敗:{last})" if last else ""))
+                attempt_timeout = min(timeout, max(MIN_TIMEOUT, left))    # 呼叫端要的更短逾時照舊
+            else:
+                attempt_timeout = timeout
             attempts += 1
             log.debug("fetch %s via=%s try=%d", safe_url(url), via, n + 1)
             try:
                 if via == "subprocess":
-                    status, rh, body, final = _fetch_subprocess(url, hdrs, auth, timeout, max_bytes,
+                    status, rh, body, final = _fetch_subprocess(url, hdrs, auth, attempt_timeout, max_bytes,
                                                                 subprocess_runner)
                 else:
-                    status, rh, body, final = _open_once(url, {**hdrs, **auth}, timeout, max_bytes, strip_names)
+                    status, rh, body, final = _open_once(url, {**hdrs, **auth}, attempt_timeout, max_bytes, strip_names)
                 if expect in ("feed", "json") and looks_like_html(body, rh.get("Content-Type", "")):
                     raise FetchError("html", f"預期 {expect} 卻收到 HTML 頁面:{safe_url(url)}")
                 if via != "default":
@@ -261,7 +275,8 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
             if last.kind in ("too_large", "config", "redirect"):
                 raise last
             if _is_transient(last) and n < retries:
-                sleep(backoff * (2 ** n))
+                wait = backoff * (2 ** n)
+                sleep(wait if time_left is None else min(wait, max(time_left(), 0)))
                 continue
             break
     raise last
