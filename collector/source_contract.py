@@ -55,7 +55,7 @@ REASON_LABELS = {
     "http": "HTTP 錯誤",
     "redirect": "重新導向異常",
     "config": "請求設定不合法",
-    "budget": "來源時間預算用盡",
+    "budget": "抓取的時間額度用盡",
 }
 
 

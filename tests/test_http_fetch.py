@@ -539,6 +539,11 @@ class TimeBudgetTest(unittest.TestCase):
         self.fetch(self.ok, timeout=8, time_left=self.left(100))
         self.assertEqual(self.timeouts, [8])
 
+    def test_the_floor_never_raises_a_timeout_the_caller_set_lower(self):
+        self.fetch(self.ok, timeout=2, time_left=self.left(100))
+        self.fetch(self.ok, timeout=2, time_left=self.left(1))
+        self.assertEqual(self.timeouts, [2, 2])
+
     def test_what_is_left_is_read_again_before_every_attempt(self):
         with self.assertRaises(hf.FetchError):
             self.fetch(self.hang, timeout=30, retries=2, browser_retry=False, time_left=self.left(70))
@@ -556,7 +561,7 @@ class TimeBudgetTest(unittest.TestCase):
                 with self.assertRaises(hf.FetchError) as cm:
                     self.fetch(self.ok, timeout=30, time_left=self.left(remaining))
                 self.assertEqual(cm.exception.kind, "budget")
-                self.assertIn("時間預算用盡", str(cm.exception))
+                self.assertIn("時間額度用盡", str(cm.exception))
                 self.assertEqual(self.timeouts, [])
 
     def test_a_hanging_url_stops_within_the_budget_plus_the_floor(self):

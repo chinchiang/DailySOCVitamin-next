@@ -1675,7 +1675,7 @@ class FetchBudgetRoundTest(unittest.TestCase):
         result = self.run_round({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL})
         rows = self.health()
         self.assertEqual(rows["cisa_kev"]["status"], "error")
-        self.assertIn("時間預算用盡", rows["cisa_kev"]["error"])
+        self.assertIn("時間額度用盡", rows["cisa_kev"]["error"])
         self.assertEqual(result.run_status["criticalErrors"], ["cisa_kev"])
         self.assertEqual(result.run_status.get("skipped", []), [])
 

@@ -675,7 +675,7 @@ class BudgetedFetchTest(unittest.TestCase):
         self.assertLessEqual(self.calls[0][1]["time_left"](), 0)
 
     def test_running_out_is_a_named_reason(self):
-        self.assertEqual(sc.reason_label(sc.classify_failure(http_fetch.FetchError("budget", "x"))), "來源時間預算用盡")
+        self.assertEqual(sc.reason_label(sc.classify_failure(http_fetch.FetchError("budget", "x"))), "抓取的時間額度用盡")
 
 
 class BudgetTest(unittest.TestCase):

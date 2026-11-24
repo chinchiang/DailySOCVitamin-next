@@ -217,8 +217,9 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
     """抓取 `url`,成功回傳 `Response`,失敗拋 `FetchError`(`kind` 說明原因)。
 
     `time_left`(可選)是回傳剩餘秒數的函式(來源的時間預算;M3 第 03 張)。給了就在**每次嘗試前**檢查:
-    剩餘 ≤ 0 不再連線,拋 kind="budget";否則該次逾時不超過剩餘時間(但不低於 `MIN_TIMEOUT`),退避的等待也不超過剩餘。
-    沒給時行為不變。
+    剩餘 ≤ 0 不再連線,拋 kind="budget";否則該次逾時不超過剩餘時間(但不低於 `MIN_TIMEOUT`,也不高於呼叫端給的 `timeout`),
+    退避的等待也不超過剩餘。沒給時行為不變。
+    這是「嘗試之間」的檢查,不是牆上時鐘的硬上限:逾時是每次 socket 操作的逾時,慢慢滴資料或一連串重新導向的單次嘗試仍可超過。
 
     `expect` 為 "feed" 或 "json" 時,拿到 HTML 頁面視為失敗(kind="html")。
     `auth_headers` 只會送給原始來源;跨來源重新導向時移除。
@@ -245,9 +246,9 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
             if time_left is not None:
                 left = time_left()
                 if left <= 0:
-                    raise FetchError("budget", f"來源時間預算用盡,停止抓取:{safe_url(url)}"
+                    raise FetchError("budget", f"這次抓取的時間額度用盡,停止抓取:{safe_url(url)}"
                                      + (f"(最後一次失敗:{last})" if last else ""))
-                attempt_timeout = max(MIN_TIMEOUT, min(timeout, left))
+                attempt_timeout = min(timeout, max(MIN_TIMEOUT, left))    # 呼叫端要的更短逾時照舊
             else:
                 attempt_timeout = timeout
             attempts += 1
