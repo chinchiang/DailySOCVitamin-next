@@ -12,6 +12,15 @@ from test_merge_tools import ScriptCase
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools" / "alert_issue.sh"
 LABEL = "collector-failure"
+# 兩種告警共用標籤 collector-failure(SPEC §11 的表),以標題分辨;各自只開關自己的單(M3 第 02 張)
+TITLE = "排程收集失敗:儀表板資料未更新"
+STALE = "site-stale"
+STALE_TITLE = "公開站台資料過期:超過門檻沒有新資料"
+
+
+def rows(*pairs):
+    """假 gh 的 `issue list` 輸出:每列「編號<TAB>標題」。"""
+    return "\n".join(f"{n}\t{title}" for n, title in pairs)
 DETAIL = "排程收集失敗:https://github.com/o/r/actions/runs/77。資料 PR 的方法論驗證失敗"
 
 
@@ -75,7 +84,7 @@ class FailingTest(AlertIssueCase):
         self.assertIn("::error", out)
 
     def test_with_an_open_issue_a_comment_is_added_instead_of_a_second_issue(self):
-        self.rules(open_issues="12")
+        self.rules(open_issues=rows((12, TITLE)))
         code, out = self.run_script("failing")
         self.assertEqual(code, 0, out)
         self.assertEqual(self.calls("issue create"), [])
@@ -85,13 +94,13 @@ class FailingTest(AlertIssueCase):
         self.assertEqual(self.calls("issue close"), [])
 
     def test_with_several_open_issues_only_the_first_gets_the_comment(self):
-        self.rules(open_issues="12\n15")
+        self.rules(open_issues=rows((12, TITLE), (15, TITLE)))
         self.run_script("failing")
         [comment] = self.calls("issue comment")
         self.assertIn("issue comment 12", comment)
 
     def test_a_failed_reassign_does_not_stop_the_comment(self):
-        self.rules(open_issues="12", edit_code=1)
+        self.rules(open_issues=rows((12, TITLE)), edit_code=1)
         code, out = self.run_script("failing")
         self.assertEqual(code, 0, out)
         self.assertEqual(len(self.calls("issue comment")), 1)
@@ -115,7 +124,7 @@ class FailingTest(AlertIssueCase):
 class HealthyTest(AlertIssueCase):
     def test_every_open_issue_with_the_label_gets_a_comment_and_is_closed(self):
         """AC-O07。"""
-        self.rules(open_issues="12\n15")
+        self.rules(open_issues=rows((12, TITLE), (15, TITLE)))
         code, out = self.run_script("healthy", "收集恢復正常:https://github.com/o/r/actions/runs/78")
         self.assertEqual(code, 0, out)
         self.assertEqual([c.split()[3] for c in self.calls("issue comment")], ["12", "15"])
@@ -164,3 +173,70 @@ class OtherStatesTest(AlertIssueCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwoKindsOneLabelTest(AlertIssueCase):
+    """M3 第 02 張:收集失敗與站台過期共用標籤,但各管各的單。
+
+    否則「收集成功、部署一直失敗」時,收集的 alert job 會關掉看門狗開的單,看門狗 6 小時後再開,如此反覆。
+    """
+
+    BOTH = rows((12, TITLE), (15, STALE_TITLE))
+
+    def test_the_watchdog_opens_its_own_issue_under_the_shared_label(self):
+        self.rules(open_issues=rows((12, TITLE)))
+        code, out = self.run_script("failing", label=STALE)
+        self.assertEqual(code, 0, out)
+        [create] = self.calls("issue create")
+        self.assertIn(f"--label {LABEL}", create)
+        self.assertIn(f"--title {STALE_TITLE}", create)
+        self.assertEqual(self.calls("issue comment"), [])                 # 不在收集失敗的單上留言
+
+    def test_a_successful_collection_does_not_close_the_watchdogs_issue(self):
+        self.rules(open_issues=self.BOTH)
+        code, out = self.run_script("healthy", "收集恢復正常")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("issue close")], ["12"])
+
+    def test_a_fresh_site_does_not_close_the_collection_issue(self):
+        self.rules(open_issues=self.BOTH)
+        code, out = self.run_script("healthy", "公開站台的資料在 18 小時內", label=STALE)
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("issue close")], ["15"])
+
+    def test_a_failing_collection_comments_on_its_own_issue_not_the_first_listed(self):
+        self.rules(open_issues=rows((15, STALE_TITLE), (12, TITLE)))
+        self.run_script("failing")
+        [comment] = self.calls("issue comment")
+        self.assertIn("issue comment 12", comment)
+
+    def test_a_title_that_merely_contains_the_expected_one_is_not_ours(self):
+        self.rules(open_issues=rows((20, "Re: " + TITLE), (21, TITLE + "(手動開的)")))
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("issue create")), 1)
+        self.assertEqual(self.calls("issue comment"), [])
+
+    def test_the_listing_asks_for_titles_under_the_shared_label(self):
+        self.rules()
+        self.run_script("failing", label=STALE)
+        [listing] = self.calls("issue list")
+        self.assertIn(f"--label {LABEL}", listing)
+        self.assertIn("--json number,title", listing)
+
+
+class RepeatedCheckTest(AlertIssueCase):
+    """看門狗每 6 小時重判同一份過期狀態:已有單時不重複留言;收集失敗每次都是新的一輪,要留言。"""
+
+    def test_the_watchdog_does_not_comment_again_on_its_open_issue(self):
+        self.rules(open_issues=rows((15, STALE_TITLE)))
+        code, out = self.run_script("failing", label=STALE)
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[1:3] for c in self.gh_calls()], [["issue", "list"]])
+
+    def test_the_watchdog_still_comments_when_it_closes(self):
+        self.rules(open_issues=rows((15, STALE_TITLE)))
+        self.run_script("healthy", "公開站台的資料在 18 小時內", label=STALE)
+        self.assertEqual(len(self.calls("issue comment")), 1)
+        self.assertEqual(len(self.calls("issue close")), 1)
+

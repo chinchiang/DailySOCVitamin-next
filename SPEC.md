@@ -962,6 +962,8 @@
 
 開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。開單、留言與關單由 `tools/alert_issue.sh` 做：同一標籤已有開啟中的單時只留言、不重開；查不到現有的單時不開也不關，該步驟失敗。
 
+站台看門狗是獨立的工作流程 `watchdog.yml`（每 6 小時；`collector/site_watchdog.py`）：以 HTTPS 讀公開站台的 `latest.json`，`generatedAt` 超過 `params.siteStaleHours`（18）小時、或讀不到而無法確認新鮮度時開單，恢復新鮮時關單。收集失敗與站台過期共用 `collector-failure` 標籤，以標題分辨，各自只開關自己的單：否則收集成功而部署一直失敗時，兩邊會反覆開單、關單。看門狗每次重判同一份狀態，已有單時不重複留言。
+
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 
 | 標籤 | 觸發 |

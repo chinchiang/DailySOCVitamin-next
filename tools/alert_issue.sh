@@ -1,26 +1,34 @@
 #!/usr/bin/env bash
-# 告警單的開、更新與關閉(M3 第 01 張;SPEC §11;AC-O04、AC-O07)。由告警 job 在判定之後執行。
+# 告警單的開、更新與關閉(M3 第 01、02 張;SPEC §11;AC-O04、AC-O05、AC-O07)。由告警 job 在判定之後執行。
 # 測試:tests/test_alert_issue.py(假 gh)。
 #
-# 用法: tools/alert_issue.sh <標籤> <failing|healthy|noop> <單行說明>
-#   failing:該標籤沒有開啟中的單 → 開單並指派(指派失敗仍開單);已有 → 在第一張留言,不重開
-#   healthy:該標籤開啟中的單全部留言並關閉(兩個告警來源可能各開過一張,恢復時一併關)
+# 用法: tools/alert_issue.sh <告警種類> <failing|healthy|noop> <單行說明>
+#   告警種類:collector-failure(收集或提交 job 失敗)、site-stale(公開站台過期)。兩者依 SPEC §11 共用標籤
+#     collector-failure,以**標題**分辨,各自只開關自己的單——否則收集成功、部署一直失敗時,收集的 alert job
+#     會關掉看門狗開的單,看門狗下一次檢查又開,如此反覆。
+#   failing:沒有自己的單 → 開單並指派(指派失敗仍開單);已有 → 在第一張留言,不重開
+#     (site-stale 是每 6 小時重判同一份狀態,已有單時不重複留言)
+#   healthy:自己開啟中的單全部留言並關閉
 #   noop:什麼都不做
 # 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派)
 # 結束碼:0 完成;1 查不到現有的單或開不成單;2 用法錯誤
 set -u
 
-usage() { echo "用法: $0 <標籤> <failing|healthy|noop> <單行說明>" >&2; exit 2; }
+usage() { echo "用法: $0 <告警種類> <failing|healthy|noop> <單行說明>" >&2; exit 2; }
 [ $# -eq 3 ] || usage
-label="$1"; state="$2"; detail="$3"
+kind="$1"; state="$2"; detail="$3"
 
-# 標籤 → 顏色、標籤說明、單的標題、單尾的說明(新增告警種類時在這裡加一列)
-case "$label" in
+# 告警種類 → 標籤、顏色、標籤說明、單的標題(同標籤內必須唯一)、已有單時是否再留言、單尾的說明
+case "$kind" in
   collector-failure)
-    color=B60205; about="排程收集失敗或資料過期"
-    title="排程收集失敗:儀表板資料未更新"
+    label=collector-failure; color=B60205; about="排程收集失敗或資料過期"
+    title="排程收集失敗:儀表板資料未更新"; again=yes
     footer="本單由收集工作流程的 alert job 自動開立;下一輪收集成功時會自動留言並關閉。" ;;
-  *) echo "::error title=告警設定錯誤::沒有定義的標籤 $label" >&2; exit 2 ;;
+  site-stale)
+    label=collector-failure; color=B60205; about="排程收集失敗或資料過期"
+    title="公開站台資料過期:超過門檻沒有新資料"; again=no
+    footer="本單由站台看門狗(watchdog.yml,每 6 小時)自動開立;公開站台的資料恢復新鮮時會自動留言並關閉。" ;;
+  *) echo "::error title=告警設定錯誤::沒有定義的告警種類 $kind" >&2; exit 2 ;;
 esac
 case "$state" in
   noop) exit 0 ;;
@@ -34,10 +42,15 @@ done
 assignee="${ASSIGNEE:-}"
 
 # 查不到現況就停:不得當成「沒有單」而重複開單,也不得略過關單卻回報成功
-if ! nums="$(gh issue list --label "$label" --state open --json number --jq '.[].number')"; then
+if ! rows="$(gh issue list --label "$label" --state open --json number,title --jq '.[] | "\(.number)\t\(.title)"')"; then
   echo "::error title=告警失敗::查不到 $label 開啟中的單;本次判定是 $state:$detail"
   exit 1
 fi
+# 只認標題完全相同的單(篩選在這裡做,不靠 --jq):同標籤下別種告警的單、人手動開的單都不碰
+nums=""
+while IFS=$'\t' read -r n t; do
+  [ "$t" = "$title" ] && nums="$nums $n"
+done <<< "$rows"
 
 if [ "$state" = "healthy" ]; then
   for n in $nums; do
@@ -47,8 +60,10 @@ if [ "$state" = "healthy" ]; then
   exit 0
 fi
 
-first="$(printf '%s\n' "$nums" | head -n 1)"
+first=""
+for n in $nums; do first="$n"; break; done
 if [ -n "$first" ]; then
+  [ "$again" = yes ] || exit 0
   gh issue comment "$first" --body "$detail" || echo "::warning title=告警留言失敗::#$first"
   [ -z "$assignee" ] || gh issue edit "$first" --add-assignee "$assignee" > /dev/null 2>&1 || true
   exit 0
