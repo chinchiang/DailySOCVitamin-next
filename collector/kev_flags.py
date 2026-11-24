@@ -117,12 +117,10 @@ def read(path):
     """讀上一輪快照。回傳 `(Snapshot 或 None, 問題或 None)`:缺檔是首次執行(沒有問題);損毀也當首次執行,但回報問題。
     問題訊息會進公開的 run-status,不帶私有路徑。"""
     try:
-        text = path.read_text(encoding="utf-8")
+        data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None, None
-    try:
-        data = json.loads(text)
-    except ValueError as exc:
+    except (OSError, ValueError, RecursionError) as exc:      # 讀取錯誤、壞位元組、無法解析、巢狀過深(M3 第 05 張)
         return None, f"KEV 勒索旗標快照無法解析({type(exc).__name__}),本輪重建基準、不判翻轉"
     flags, flips = (data.get("flags"), data.get("flips", {})) if isinstance(data, dict) else (None, None)
     ok = isinstance(flags, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in flags.items()) \

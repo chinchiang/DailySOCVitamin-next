@@ -151,7 +151,7 @@ class FailClosedTest(TmpCase):
 
 
 class TypeToleranceTest(TmpCase):
-    """INV-29:欄位型別錯誤視為 0 或空帳,不得使整輪中止。"""
+    """AC-O03、INV-29:欄位型別錯誤(非數字、非物件)視為 0 或空帳,不得使整輪中止。"""
 
     def test_a_source_entry_that_is_not_an_object_is_an_empty_ledger(self):
         for junk in ([], "x", 5, None, True, 1.5, [{"a": 1}]):

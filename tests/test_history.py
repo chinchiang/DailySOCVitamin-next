@@ -41,7 +41,15 @@ class ReadHistoryTest(unittest.TestCase):
         self.path.write_text(json.dumps(LEGACY, ensure_ascii=False), encoding="utf-8")
         self.assertEqual(history.read_history(self.path), ({**LEGACY, "schemaVersion": 1}, []))
 
-    def test_a_damaged_history_raises_and_the_round_must_abort(self):   # INV-29、決議 H6:不得靜默重置
+    def test_content_that_cannot_be_read_is_corrupt_too(self):   # AC-O02、INV-29;M3 第 05 張(L2-09)
+        import unreadable
+        for kind in unreadable.KINDS:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(history.HistoryCorrupt) as cm:
+                    history.read_history(unreadable.make(Path(tmp) / "private-dir" / "history.json", kind))
+                self.assertNotIn("private-dir", str(cm.exception))
+
+    def test_a_damaged_history_raises_and_the_round_must_abort(self):   # AC-O02、INV-29、決議 H6:不得靜默重置
         cases = (("不是 JSON", "{broken"),
                  ("頂層不是字典", "[]"),
                  ("runs 不是清單", json.dumps({**LEGACY, "runs": {}})),
