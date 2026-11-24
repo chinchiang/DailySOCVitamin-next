@@ -126,7 +126,7 @@ def collect(ctx, fetch, now):
         entries[at] = kept
     if relisted:
         ctx.note(f"最新清單有 {relisted} 筆重複列出的宣稱,已各併成一筆(保留日期較新者)")
-    seen = set(recent_at)
+    seen = set()                                              # 只記補充清單自己加進來的(主清單的在 recent_at)
     tw_nameless = 0
     for rec in tw_rows:
         rec = _tw_record(rec)

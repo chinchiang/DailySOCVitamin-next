@@ -696,6 +696,8 @@
 - 被併入者：其 `sources` 併入主項目（名稱與網址都相同才視為同一筆）；`tags`、`sourceTags` 取聯集（被併入者的非衍生標籤進 `sourceTags`）；其 id 與自身的 `mergedIds` 記入主項目的 `mergedIds`（確認清單的 `match.id`、升降級與 `isNew` 的比較基準、歷史事件、封存重判都把 `mergedIds` 當主項目的別名：被併入者不另成 NEW、不另計一件；封存合併時取聯集）；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
 - 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判；實作上有任何併入的主項目一律先剝衍生標籤再重判，結果與直接以合併後內容判定相同（AC-D03）。
 - 通用網址（`ransomlook.io/recent`、`ransomware.live` 首頁）不得作為合併鍵。
+- 同一來源重複列出同一宣稱時由該來源併成一筆：Ransomware.live 的最新清單保留日期較新者（重新上架的宣稱仍在視窗內；被併掉的那筆有國別而保留者沒有時補上），RansomLook 保留先列出者。
+- 去重之後、寫出之前另有最後一道保護：項目 id 不得重複，重複時只留第一筆並記警示（`duplicate-id:`）。它不取代各來源自己的去重；提交資料契約遇到重複 id 會讓資料 PR 的驗證失敗而使收集停擺。
 
 ### 6.11 保留機制
 
@@ -777,7 +779,7 @@
 **提交 job**（`needs: collect`；只有它持 `contents`、`pull-requests`、`actions` 寫入；不執行解析外部 feed 的程式）
 
 1. 取 `main` 最新內容，下載本輪產物蓋上 `docs/data/`、`state/`。
-2. 公開守門（§10.1 檢查 1–4、6）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。
+2. 公開守門（§10.1 檢查 1–4、6）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。接著是**封存下限保護**（`collector/commit_guard.py`）：`main` 上尚未到期的封存月份（到期判準同收集端，時間取本輪 `generatedAt`），本輪產物都必須有；缺了即失敗、不提交。產物若少了封存目錄或月份，第 1 步清掉的封存會被當成刪除提交，這一步擋的就是它。只檢查月份，不檢查筆數。
 3. 提交 `docs/data/`、`state/`；無變更則結束。
 4. 走 §3.4 的 PR 流程（`main`）；對齊最新 `main` 發生 rebase 衝突時不自動解決，重試用盡即失敗並保留分支。
 5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使提交 job 失敗（INV-54）。

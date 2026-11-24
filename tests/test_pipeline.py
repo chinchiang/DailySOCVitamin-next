@@ -1694,6 +1694,7 @@ class UniqueByIdTest(unittest.TestCase):
         self.assertIn("7 筆", text)
         self.assertTrue(text.endswith("id0、id1、id2、id3、id4…"), text)
         self.assertNotIn("id5", text)
+        self.assertTrue(pipeline._duplicate_warning([f"id{n}" for n in range(5)]).endswith("id4"))     # 剛好五個:全部列出
 
 
 class FetchBudgetRoundTest(unittest.TestCase):
