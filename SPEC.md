@@ -962,6 +962,8 @@
 
 開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。開單、留言與關單由 `tools/alert_issue.sh` 做：同一標籤已有開啟中的單時只留言、不重開；查不到現有的單時不開也不關，該步驟失敗。
 
+站台看門狗是獨立的工作流程 `watchdog.yml`（每 6 小時；`collector/site_watchdog.py`）：以 HTTPS 讀公開站台的 `latest.json`，`generatedAt` 超過 `params.siteStaleHours`（18）小時、或讀不到而無法確認新鮮度時開單，恢復新鮮時關單。收集失敗與站台過期共用 `collector-failure` 標籤，以標題分辨，各自只開關自己的單：否則收集成功而部署一直失敗時，兩邊會反覆開單、關單。看門狗每次重判同一份狀態，已有單時不重複留言。
+
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 
 | 標籤 | 觸發 |
@@ -1404,6 +1406,7 @@
 | `EPSS_MIN_COVERAGE` | 0.5 | EPSS 覆蓋率下限 |
 | `KEV_FLIP_SUSPECT_THRESHOLD` | 20 | 旗標翻轉可疑門檻（§6.5.1，嚴格大於；附錄 E `params.kevFlipSuspect`） |
 | `KEV_FLIP_DAYS` | 60 | 翻轉紀錄保留與舊條目補進的天數（§6.5.1；附錄 E `params.kevFlipDays`） |
+| `SITE_STALE_HOURS` | 18 | 公開站台 `latest.json` 的 `generatedAt` 超過這個小時數即告警（§11、INV-54；附錄 E `params.siteStaleHours`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1440,12 +1443,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-20a"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-24a"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-20a",
+  "rulesVersion": "2026-11-24a",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1464,7 +1467,8 @@
     "eventRetentionDays": 120,
     "carryDays": 30,
     "kevFlipSuspect": 20,
-    "kevFlipDays": 60
+    "kevFlipDays": 60,
+    "siteStaleHours": 18
   },
   "priorityRules": [
     {

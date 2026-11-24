@@ -424,6 +424,7 @@ SPEC_PARAMS = {
     "carryDays": 30,
     "kevFlipSuspect": 20,
     "kevFlipDays": 60,
+    "siteStaleHours": 18,     # §11、INV-54(M3 第 02 張)
 }
 
 

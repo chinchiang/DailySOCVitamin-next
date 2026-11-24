@@ -1,0 +1,47 @@
+name: Watchdog
+
+# 站台看門狗(M3 第 02 張;SPEC §11、R-3、INV-54;AC-O05、AC-O07、AC-G06)。
+# 判準是公開站台上的產出(latest.json 的 generatedAt),不是流程有沒有跑:排程沒被觸發、或資料已合併但部署
+# 一直失敗時,收集工作流程自己的 alert job 都不會知道。超過 rules_table.PARAMS["siteStaleHours"](18 小時)、
+# 或讀不到而無法確認時,開 collector-failure 單(標題與收集失敗的單不同,各管各的);恢復新鮮時關單。
+# 平台本身停擺(帳務封鎖)時這裡也跑不起來:外部存活回報(deploy-pages.yml 的 heartbeat)是唯一獨立的訊號。
+# 檢查器:tests/test_watchdog_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
+on:
+  schedule:
+    # 每 6 小時;:41 避開整點與收集的 :23
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# 與收集工作流程不同群組:互不取代
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 判定在 collector/site_watchdog.py(tests/test_site_watchdog.py);這一步拿不到 token。
+      # 站台網址直接寫在這裡(擁有者 2026-11-24 裁示);站台搬家時改這一行。
+      - name: Decide whether the public site is stale
+        id: state
+        env:
+          SITE_URL: https://chinchiang.github.io/DailySOCVitamin-next/data/latest.json
+        run: python3 -m collector.site_watchdog >> "$GITHUB_OUTPUT"
+      - name: Open or close the stale-site issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.state.outputs.state }}
+          DETAIL: ${{ steps.state.outputs.detail }}
+        run: bash tools/alert_issue.sh site-stale "$STATE" "$DETAIL"
