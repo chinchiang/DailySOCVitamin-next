@@ -102,36 +102,43 @@ class ProblemsTest(unittest.TestCase):
 
 
 class CannotJudgeTest(unittest.TestCase):
-    """讀不到或格式不符時不開也不關:站台讀不到已由站台看門狗開「站台過期」的單;把看不懂當成正常會誤關單。"""
+    """`latest.json` 讀不到時不開也不關(站台看門狗會開「站台過期」的單;把看不懂當成正常會誤關單)。
+    `latest.json` 讀得到但 `run-status.json` 讀不到或格式不符 → 開單:它缺席時公開守門不會擋,不開單就永遠沒人知道。"""
 
-    def test_unreadable_or_malformed_inputs_are_noop(self):
-        good_latest, good_status = json.dumps(latest()), json.dumps(status())
-        cases = {
-            "latest 不是 JSON": ("{", good_status), "run-status 不是 JSON": (good_latest, "<html>"),
-            "latest 是 None": (None, good_status), "run-status 是 None": (good_latest, None),
-            "latest 不是物件": ("[]", good_status), "run-status 不是物件": (good_latest, "[]"),
-            "latest 缺 generatedAt": (json.dumps({"items": []}), good_status),
-            "巢狀過深": ("[" * 200000, good_status),
-        }
-        for name, (a, b) in cases.items():
+    def test_an_unreadable_latest_is_noop(self):
+        good_status = json.dumps(status())
+        for name, text in {"不是 JSON": "{", "是 None": None, "不是物件": "[]", "缺 generatedAt": json.dumps({"items": []}),
+                           "generatedAt 不是字串": json.dumps({"generatedAt": 5}), "巢狀過深": "[" * 200000}.items():
             with self.subTest(name=name):
-                self.assertEqual(dq.decide(a, b)[0], "noop")
+                self.assertEqual(dq.decide(text, good_status), ("noop", ""))
 
-    def test_fields_of_the_wrong_type_are_noop(self):
+    def test_an_unreadable_run_status_next_to_a_good_latest_alerts(self):
+        good_latest = json.dumps(latest())
+        for name, text in {"不是 JSON": "<html>", "是 None(404)": None, "不是物件": "[]", "巢狀過深": "[" * 200000}.items():
+            with self.subTest(name=name):
+                state, detail = dq.decide(good_latest, text)
+                self.assertEqual(state, "failing")
+                self.assertIn("run-status.json", detail)
+
+    def test_fields_of_the_wrong_type_alert_and_name_the_field(self):
         for over in ({"sourcesOk": "11"}, {"sourcesOk": True}, {"sourcesOk": -1}, {"sourcesTotal": None},
                      {"sourcesUnconfigured": 1.5}, {"criticalErrors": "cisa_kev"}, {"criticalStale": None},
                      {"warnings": "x"}, {"warnings": [{"component": "privacy"}]}, {"criticalErrors": [1]},
                      {"sourcesUnconfigured": 20}):
             with self.subTest(over=over):
-                self.assertEqual(decide(status(**over))[0], "noop")
+                state, detail = decide(status(**over))
+                self.assertEqual(state, "failing")
+                self.assertIn(next(iter(over)), detail)
 
-    def test_a_missing_field_is_noop(self):
+    def test_a_missing_field_alerts_and_names_it(self):
         for key in ("sourcesOk", "sourcesTotal", "sourcesUnconfigured", "criticalErrors", "criticalStale", "warnings",
                     "generatedAt"):
             with self.subTest(key=key):
                 broken = status()
                 del broken[key]
-                self.assertEqual(decide(broken)[0], "noop")
+                state, detail = decide(broken)
+                self.assertEqual(state, "failing")
+                self.assertIn(key, detail)
 
 
 class DeployTest(unittest.TestCase):
@@ -184,11 +191,42 @@ class MainTest(unittest.TestCase):
         self.assertIn("cisa_kev", out["detail"])
         self.assertEqual(set(out), {"state", "detail"})
 
-    def test_site_mode_is_noop_when_a_file_cannot_be_read_or_the_url_is_missing(self):
-        table = {self.SITE: (json.dumps(latest()), None)}
+    def test_site_mode_is_noop_when_latest_cannot_be_read_or_the_url_is_missing(self):
+        table = {self.STATUS: (json.dumps(status()), None)}
         self.assertEqual(self.run_main(["site"], {"SITE_URL": self.SITE}, table)[1]["state"], "noop")
         self.assertEqual(self.run_main(["site"], {}, table)[1]["state"], "noop")
         self.assertEqual(self.run_main(["site"], {"SITE_URL": "https://x/other.json"}, table)[1]["state"], "noop")
+
+    def test_site_mode_alerts_when_only_run_status_is_missing(self):
+        table = {self.SITE: (json.dumps(latest()), None)}
+        self.assertEqual(self.run_main(["site"], {"SITE_URL": self.SITE}, table)[1]["state"], "failing")
+
+    def test_a_mismatch_is_read_again_before_it_counts(self):
+        """兩個檔是分開抓的:中間剛好有一次部署落地時會看到新舊各一。再讀一次仍不一致才算數。"""
+        old, new = "2026-11-24T08:41:35+08:00", "2026-11-24T19:28:00+08:00"
+        calls = []
+
+        def read(url, **kw):
+            calls.append(url)
+            first_round = len(calls) <= 2
+            if url == self.SITE:
+                return json.dumps(latest(generatedAt=new)), None
+            return json.dumps(status(generatedAt=old if first_round else new)), None
+
+        out = io.StringIO()
+        with redirect_stdout(out):
+            dq.main(["site"], {"SITE_URL": self.SITE}, read=read)
+        self.assertIn("state=healthy", out.getvalue())
+        self.assertEqual(len(calls), 4)
+
+    def test_a_mismatch_that_persists_alerts_and_a_clean_read_is_not_repeated(self):
+        table = {self.SITE: (json.dumps(latest()), None), self.STATUS: (json.dumps(status(generatedAt="2026-11-23T19:28:00+08:00")), None)}
+        self.assertEqual(self.run_main(["site"], {"SITE_URL": self.SITE}, table)[1]["state"], "failing")
+        calls = []
+        good = {self.SITE: (json.dumps(latest()), None), self.STATUS: (json.dumps(status(criticalErrors=["cisa_kev"])), None)}
+        with redirect_stdout(io.StringIO()):
+            dq.main(["site"], {"SITE_URL": self.SITE}, read=lambda url, **kw: calls.append(url) or good[url])
+        self.assertEqual(len(calls), 2)                    # 別種問題不必重讀
 
     def test_deploy_mode_reads_the_job_results_from_the_environment(self):
         env = {"DEPLOY_RESULT": "success", "VERIFY_RESULT": "success", "LIVE": "timeout\n", "RUN_URL": "https://x/run/9"}

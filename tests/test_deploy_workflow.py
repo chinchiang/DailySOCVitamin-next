@@ -90,6 +90,12 @@ def alert_violations(body: str, vblock: str) -> list:
             v.append(f"alert 缺少步驟:{label}")
     if all(at >= 0 for at in pos) and pos != sorted(pos):
         v.append("alert 的步驟順序必須是 判定 → 開關告警單")
+    if all(at >= 0 for at in pos):
+        if not re.search(r"^\s+id: state\s*$", steps[pos[0]], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[pos[0]]:
+            v.append("alert 的判定步驟必須是 id: state 並把輸出導向 $GITHUB_OUTPUT")
+        for name in ("state", "detail"):
+            if not re.search(rf"^\s+{name.upper()}: \$\{{\{{ steps\.state\.outputs\.{name} \}}\}}\s*$", steps[pos[1]], re.M):
+                v.append(f"alert 的開單步驟必須取 steps.state.outputs.{name}")
     decide = steps[pos[0]] if pos[0] >= 0 else ""
     for name, source in ALERT_INPUTS.items():
         if not re.search(rf"^\s+{name}: \$\{{\{{ {re.escape(source)} \}}\}}\s*$", decide, re.M):
@@ -576,6 +582,13 @@ class DeployAlertJobTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.broken(f"          {name}: ${{{{ {source} }}}}\n", "", f"以 env 傳入 {name}:")
         self.broken("DEPLOY_RESULT: ${{ needs.deploy.result }}", "DEPLOY_RESULT: ${{ needs.verify.result }}", "以 env 傳入 DEPLOY_RESULT")
+
+    def test_the_decision_reaches_the_issue_step(self):
+        self.broken("        id: state\n", "", "alert 的判定步驟必須是 id: state")
+        self.broken('python3 -m collector.data_quality deploy >> "$GITHUB_OUTPUT"', "python3 -m collector.data_quality deploy",
+                    "alert 的判定步驟必須是 id: state")
+        self.broken("STATE: ${{ steps.state.outputs.state }}", "STATE: failing", "alert 的開單步驟必須取 steps.state.outputs.state")
+        self.broken("DETAIL: ${{ steps.state.outputs.detail }}", "DETAIL: x", "alert 的開單步驟必須取 steps.state.outputs.detail")
 
     def test_the_verify_job_reports_the_outcome(self):
         self.broken("      live: ${{ steps.live.outputs.live }}\n", "", "verify 必須宣告輸出 live")

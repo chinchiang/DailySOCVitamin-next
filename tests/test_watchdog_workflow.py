@@ -72,6 +72,16 @@ def violations(text):
     urls = set(re.findall(r"^\s+SITE_URL: (\S+)\s*$", block, re.M))
     if pos[2] >= 0 and (not SITE_URL.search(steps[pos[2]]) or len(urls) != 1):
         v.append("資料品質判定必須以 env 給同一個 SITE_URL")
+    # 判定與開單之間的接線:各自的 id、輸出導向、STATE/DETAIL 的來源(接錯時資料品質單會跟著站台過期的判定開關)
+    for decide_at, alert_at, step_id, label in ((pos[0], pos[1], "state", "站台過期"), (pos[2], pos[3], "quality", "資料品質")):
+        if decide_at < 0 or alert_at < 0:
+            continue
+        if not re.search(rf"^\s+id: {step_id}\s*$", steps[decide_at], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide_at]:
+            v.append(f"{label}的判定步驟必須是 id: {step_id} 並把輸出導向 $GITHUB_OUTPUT")
+        for name in ("state", "detail"):
+            want = rf"^\s+{name.upper()}: \$\{{\{{ steps\.{step_id}\.outputs\.{name} \}}\}}\s*$"
+            if not re.search(want, steps[alert_at], re.M):
+                v.append(f"{label}的開單步驟必須取 steps.{step_id}.outputs.{name}")
     for at in pos[2:]:
         if at >= 0 and not re.search(r"^        if: always\(\)\s*$", steps[at], re.M):
             v.append("資料品質的兩個步驟必須 if: always()(站台過期那一組失敗時仍要判)")
@@ -133,6 +143,17 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         quality = self.text.index("      - name: Decide data quality")
         no_always = self.text[:quality] + self.text[quality:].replace("        if: always()\n", "", 1)
         self.assertTrue(any("if: always()" in f for f in violations(no_always)), violations(no_always))
+        alert = self.text.index("      - name: Open or close the data-quality issue")
+        alert_no_always = self.text[:alert] + self.text[alert:].replace("        if: always()\n", "", 1)
+        self.assertTrue(any("if: always()" in f for f in violations(alert_no_always)), violations(alert_no_always))
+        self.broken("STATE: ${{ steps.quality.outputs.state }}", "STATE: ${{ steps.state.outputs.state }}",
+                    "資料品質的開單步驟必須取 steps.quality.outputs.state")
+        self.broken("DETAIL: ${{ steps.quality.outputs.detail }}", "DETAIL: ${{ steps.state.outputs.detail }}",
+                    "資料品質的開單步驟必須取 steps.quality.outputs.detail")
+        self.broken("        id: quality\n", "", "資料品質的判定步驟必須是 id: quality")
+        self.broken('python3 -m collector.data_quality site >> "$GITHUB_OUTPUT"', "python3 -m collector.data_quality site",
+                    "資料品質的判定步驟必須是 id: quality")
+        self.broken("        id: state\n", "", "站台過期的判定步驟必須是 id: state")
         swapped_token = self.text.replace("        run: python3 -m collector.data_quality site",
                                           "        run: GH_TOKEN=${{ github.token }} python3 -m collector.data_quality site", 1)
         self.assertTrue(any("token 只能出現在" in f for f in violations(swapped_token)), violations(swapped_token))
