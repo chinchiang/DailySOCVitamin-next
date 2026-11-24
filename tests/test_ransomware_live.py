@@ -200,12 +200,13 @@ class TaiwanSupplementTest(unittest.TestCase):
                 self.assertEqual((item["victimCountry"], item["url"], item["date"][:10], item["summary"]),
                                  ("TW", f"{HOME}/id/FROM-RECENT", "2026-10-30", "recent text"))
 
-    def test_every_recent_duplicate_of_a_taiwan_claim_gets_tw(self):
+    def test_a_recent_duplicate_of_a_taiwan_claim_is_one_item_with_tw(self):
+        """M3 第 04 張:主清單重複列出的宣稱先併成一筆(見 RecentDuplicateTest),再由臺灣清單補國別。"""
         first, second = victim("Taiwan Co", "Storm", "2026-10-30 10:00:00"), victim("Taiwan Co", "Storm", "2026-10-30 09:00:00")
         first.pop("country")
         second.pop("country")
         _, items = self.collect(body(first, second), body(tw_victim("Taiwan Co", "Storm")))
-        self.assertEqual([i["victimCountry"] for i in items], ["TW", "TW"])
+        self.assertEqual([i["victimCountry"] for i in items], ["TW"])
 
     def test_a_country_the_recent_record_already_has_is_kept_even_if_the_claim_is_in_the_taiwan_list(self):
         tw = body(tw_victim("Taiwan Co", "Storm"))
@@ -273,6 +274,91 @@ class TaiwanSupplementTest(unittest.TestCase):
         health = run.health["ransomware_live"].to_dict()
         self.assertEqual((items, health["status"]), ([], "error"))
         self.assertEqual(fetch.calls, [RECENT_API])                                # 主清單失敗就不必補收
+
+
+class RecentDuplicateTest(unittest.TestCase):
+    """M3 第 04 張(M2 報告 L2-12):同一宣稱(同集團、同受害者 → 同一個宣稱 id)在最新清單出現兩次時只留一筆。
+
+    否則會產生兩筆同 id 的項目;兩筆網址不同時去重不會合併,資料 PR 的驗證(項目 id 重複)失敗而卡住收集。
+    保留日期較新的一筆(擁有者 2026-11-24 裁示:重新上架的宣稱仍留在視窗內;封存另外保留較早的首見日期)。
+    """
+
+    def collect(self, *rows, tw=()):
+        return run_collect(fetcher({RECENT_API: body(*rows), TW_API: body(*tw)}))
+
+    def test_the_later_of_two_listings_is_kept_whichever_comes_first(self):
+        old = victim("Acme Corp", "Storm", "2026-10-28 10:00:00", url=f"{HOME}/id/OLD", description="old text")
+        new = victim("Acme Corp", "Storm", "2026-10-30 10:00:00", url=f"{HOME}/id/NEW", description="new text")
+        for rows in ((old, new), (new, old)):
+            with self.subTest(first=rows[0]["url"]):
+                _, items = self.collect(*rows)
+                [item] = items
+                self.assertEqual((item["date"][:10], item["url"], item["summary"]), ("2026-10-30", f"{HOME}/id/NEW", "new text"))
+
+    def test_spelling_differences_that_give_the_same_claim_id_are_the_same_claim(self):
+        a, b = victim("Acme Corp", "Storm", "2026-10-29 10:00:00"), victim("ACME CORP", "storm", "2026-10-30 10:00:00")
+        self.assertEqual(claims.claim_id("Storm", "Acme Corp"), claims.claim_id("storm", "ACME CORP"))    # 前提
+        _, items = self.collect(a, b)
+        self.assertEqual([i["victimName"] for i in items], ["ACME CORP"])
+
+    def test_on_the_same_timestamp_the_first_listed_is_kept(self):
+        a = victim("Acme Corp", "Storm", "2026-10-30 10:00:00", url=f"{HOME}/id/FIRST")
+        b = victim("Acme Corp", "Storm", "2026-10-30 10:00:00", url=f"{HOME}/id/SECOND")
+        _, [item] = self.collect(a, b)
+        self.assertEqual(item["url"], f"{HOME}/id/FIRST")
+
+    def test_the_kept_listing_takes_a_country_only_the_dropped_one_had(self):
+        old = victim("Acme Corp", "Storm", "2026-10-28 10:00:00", country="de")
+        new = victim("Acme Corp", "Storm", "2026-10-30 10:00:00")
+        new.pop("country")
+        _, [item] = self.collect(old, new)
+        self.assertEqual((item["date"][:10], item["victimCountry"]), ("2026-10-30", "DE"))
+
+    def test_the_kept_listing_keeps_its_own_country(self):
+        old = victim("Acme Corp", "Storm", "2026-10-28 10:00:00", country="de")
+        new = victim("Acme Corp", "Storm", "2026-10-30 10:00:00", country="us")
+        _, [item] = self.collect(old, new)
+        self.assertEqual(item["victimCountry"], "US")
+
+    def test_an_old_listing_does_not_hide_a_fresh_relisting(self):
+        """較早那筆在視窗外、重新上架的在視窗內:宣稱照樣顯示。"""
+        _, items = self.collect(victim("Acme Corp", "Storm", "2026-09-01 10:00:00"),
+                                victim("Acme Corp", "Storm", "2026-10-30 10:00:00"))
+        self.assertEqual([i["date"][:10] for i in items], ["2026-10-30"])
+
+    def test_other_claims_are_untouched(self):
+        """輸出依日期新到舊排(來源外殼的排序),所以這裡不比順序。"""
+        _, items = self.collect(victim("A Co"), victim("B Co", discovered="2026-10-28 10:00:00"), victim("C Co"),
+                                victim("B Co", discovered="2026-10-29 10:00:00"))
+        self.assertEqual(sorted((i["victimName"], i["date"][:10]) for i in items),
+                         [("A Co", "2026-10-30"), ("B Co", "2026-10-29"), ("C Co", "2026-10-30")])
+
+    def test_the_merge_is_noted_with_a_count_and_raw_still_counts_every_row(self):
+        run, items = self.collect(victim("A Co"), victim("A Co", discovered="2026-10-29 10:00:00"),
+                                  victim("A Co", discovered="2026-10-28 10:00:00"), victim("B Co"))
+        health = run.health["ransomware_live"]
+        self.assertEqual(len(items), 2)
+        self.assertEqual(health.raw, 4)
+        self.assertTrue(any("2 筆" in n and "重複" in n for n in health.notes), health.notes)
+
+    def test_without_duplicates_there_is_no_note(self):
+        run, _ = self.collect(victim("A Co"), victim("B Co"))
+        self.assertEqual(run.health["ransomware_live"].notes, [])
+
+    def test_the_coverage_still_spans_every_listed_row(self):
+        """涵蓋期看清單裡每一筆(含被併掉的),雙聚合器交叉用。"""
+        run = sc.Run()
+        seen = {}
+
+        def collect(ctx):
+            out = rlive.collect(ctx, fetcher({RECENT_API: body(victim("A Co", discovered="2026-10-30 10:00:00"),
+                                                              victim("A Co", discovered="2026-10-26 10:00:00")),
+                                              TW_API: body()}), NOW)
+            seen["coverage"] = ctx.coverage
+            return out
+
+        run.collect(rlive.SPEC, collect)
+        self.assertEqual(seen["coverage"].date().isoformat(), "2026-10-26")
 
 
 class ResponseShapeTest(unittest.TestCase):

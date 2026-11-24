@@ -103,17 +103,30 @@ def collect(ctx, fetch, now):
         ctx.note(f"臺灣受害者補充查詢(countryvictims/TW)失敗,僅有最新清單:{exc}")
         tw_rows = []
     cutoff = now - timedelta(days=claims.RANSOM_WINDOW_DAYS)
-    entries, seen, tw_in_window, listed = [], set(), 0, []
-    recent_at = {}                                            # 宣稱 id → 最新清單各筆在 entries 的位置
+    entries, tw_in_window, listed, relisted = [], 0, [], 0
+    recent_at = {}                                            # 宣稱 id → 該宣稱在 entries 的位置
     for rec in rows:
         posted = dates.parse_date(_posted_text(rec), now=now)
         if posted is not None:
             listed.append(posted)
         claim = _claim_id(rec)
-        if posted is not None and claim is not None:          # 沒有受害者名稱就不是宣稱
-            recent_at.setdefault(claim, []).append(len(entries))
+        if posted is None or claim is None:                   # 沒有受害者名稱就不是宣稱
+            continue
+        if claim not in recent_at:
+            recent_at[claim] = len(entries)
             entries.append((rec, posted))
-            seen.add(claim)
+            continue
+        # 同一宣稱在最新清單重複列出:只留一筆(兩筆同 id 會讓資料 PR 的驗證失敗而卡住收集;M3 第 04 張)。
+        # 留日期較新的(重新上架的宣稱仍在視窗內),同時間留先出現的;位置不動。留下的那筆缺國別時,用被併掉那筆的補
+        relisted += 1
+        at = recent_at[claim]
+        kept, dropped = (entries[at], (rec, posted)) if posted <= entries[at][1] else ((rec, posted), entries[at])
+        if _blank(kept[0].get("country")) and not _blank(dropped[0].get("country")):
+            kept = ({**kept[0], "country": dropped[0].get("country")}, kept[1])
+        entries[at] = kept
+    if relisted:
+        ctx.note(f"最新清單有 {relisted} 筆重複列出的宣稱,已各併成一筆(保留日期較新者)")
+    seen = set(recent_at)
     tw_nameless = 0
     for rec in tw_rows:
         rec = _tw_record(rec)
@@ -124,10 +137,9 @@ def collect(ctx, fetch, now):
         claim = _claim_id(rec)
         tw_nameless += claim is None and posted >= cutoff
         if claim in recent_at:                                # 同一宣稱同時在兩個清單時,保留最新清單的紀錄,
-            for n in recent_at[claim]:                        # 只在它缺國別時補 TW(已有的國別保留)
-                kept, kept_at = entries[n]
-                if _blank(kept.get("country")):
-                    entries[n] = ({**kept, "country": TAIWAN}, kept_at)
+            kept, kept_at = entries[recent_at[claim]]         # 只在它缺國別時補 TW(已有的國別保留)
+            if _blank(kept.get("country")):
+                entries[recent_at[claim]] = ({**kept, "country": TAIWAN}, kept_at)
         elif claim is not None and claim not in seen:
             seen.add(claim)
             entries.append((rec, posted))
