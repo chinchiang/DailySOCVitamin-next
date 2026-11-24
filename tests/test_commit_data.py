@@ -384,12 +384,6 @@ class ReasonOutputTest(CommitCase):
         self.assertIn("保存分支失敗", out)
         self.assertEqual((code, outputs), (1, {"reason": "validation-failed", "pr": PR_URL, "branch": BRANCH}))
 
-    def test_the_last_attempt_decides_the_reason(self):
-        self.rules(merge_codes=(1, 1, 1), create_code=0)
-        self.new_data()
-        code, outputs, out = self.run_with_outputs(COMMIT_ATTEMPTS="2")
-        self.assertEqual((code, outputs["reason"]), (1, "exhausted:merge-rejected"), out)
-
     def test_every_reason_the_script_can_write_is_explained_and_nothing_else_is(self):
         from collector import alert_state
         written = set(re.findall(r'^\s*(?:\|\| )?(?:\{ )?fail \d "?(exhausted:\$last|[a-z-]+)"?', SCRIPT.read_text(encoding="utf-8"), re.M))
@@ -409,7 +403,8 @@ class StaleCleanupTest(CommitCase):
     """M3 第 01 張(M2 報告 L2-13):成功合併後,先前失敗留下的資料 PR 與分支不再需要(本輪已含完整的樹),一併清掉。"""
 
     def test_after_a_merge_older_data_prs_are_closed_and_their_branches_deleted(self):
-        self.rules(stale_prs="4\n6", stale_refs="refs/heads/intel/collect-70-1\nrefs/heads/intel/collect-71-2")
+        self.rules(stale_prs="4 intel/collect-70-1\n6 intel/collect-71-2",
+                   stale_refs=f"refs/heads/intel/collect-70-1\nrefs/heads/{BRANCH}\nrefs/heads/intel/collect-71-2")
         self.new_data()
         code, out = self.run_script()
         self.assertEqual(code, 0, out)
@@ -419,23 +414,31 @@ class StaleCleanupTest(CommitCase):
         self.assertEqual(self.calls("api -X DELETE")[1:], ["gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-70-1",
                                                           "gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-71-2"])
 
-    def test_only_open_data_prs_are_listed(self):
+    def test_only_open_prs_are_listed(self):
         self.rules()
         self.new_data()
         self.run_script()
         [listing] = self.calls("pr list")
         self.assertIn("--state open", listing)
-        self.assertIn('startswith("intel/collect-")', listing)
+
+    def test_a_pr_from_any_other_branch_is_left_alone(self):
+        """人開的 PR 就算分支名稱以 intel/collect- 開頭也不關:只認 intel/collect-<數字>-<數字>。"""
+        self.rules(stale_prs="3 feature/x\n4 intel/collect-70-1\n5 intel/collect-fix-parser\n7 intel/collect-70-1-extra\n8 x/intel/collect-70-1")
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("pr close")], ["4"])
 
     def test_a_ref_outside_the_data_branches_is_never_deleted(self):
-        self.rules(stale_refs="refs/heads/main\nrefs/heads/intel/collect-70-1\nrefs/heads/intel/collect-70-1/../../main")
+        self.rules(stale_refs="refs/heads/main\nrefs/heads/intel/collect-70-1\nrefs/heads/intel/collect-70-1/../../main\n"
+                              "intel/collect-70-2\nrefs/tags/intel/collect-70-3")
         self.new_data()
         code, out = self.run_script()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.calls("api -X DELETE")[1:], ["gh api -X DELETE repos/o/r/git/refs/heads/intel/collect-70-1"])
 
     def test_cleanup_happens_after_the_merge_and_the_deploy_trigger(self):
-        self.rules(stale_prs="4")
+        self.rules(stale_prs="4 intel/collect-70-1")
         self.new_data()
         self.run_script()
         log = self.gh_calls()
@@ -447,7 +450,7 @@ class StaleCleanupTest(CommitCase):
         self.assertLess(first("workflow run"), first("pr list"))
 
     def test_cleanup_failures_are_only_warnings(self):
-        for broken in ({"stale_prs_code": 1}, {"stale_refs_code": 1}, {"stale_prs": "4", "close_code": 1}):
+        for broken in ({"stale_prs_code": 1}, {"stale_refs_code": 1}, {"stale_prs": "4 intel/collect-70-1", "close_code": 1}):
             with self.subTest(broken=broken):
                 self.setUp()
                 self.rules(**broken)

@@ -82,6 +82,8 @@ def decide(collect_result, commit_result, steps, reason="", pr="", branch="", ru
         kept = _kept(pr, branch)
         if kept:
             parts.append(kept)
+        if not parts:
+            parts.append("提交 job 失敗,但沒有任何有代號的步驟回報失敗(簽出、下載產物等前置步驟);本輪資料只在產物裡(保留 7 天)")
     return "failing", f"排程收集失敗:{run_url}。" + ";".join(parts)
 
 

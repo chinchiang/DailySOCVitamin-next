@@ -126,6 +126,12 @@ class CommitFailureTest(unittest.TestCase):
     def test_an_unknown_reason_is_shown_as_is(self):
         self.assertIn("something-new", self.failing(commit="failure", reason="something-new"))
 
+    def test_a_failure_before_any_named_step_still_says_something(self):
+        """簽出或下載產物失敗時,沒有步驟結果也沒有原因代碼:說明不得是空的。"""
+        detail = self.failing(gate="skipped", commit="skipped")
+        self.assertIn("前置步驟", detail)
+        self.assertIn("產物", detail)
+
     def test_a_timed_out_commit_job_alerts(self):
         detail = self.failing(job="cancelled", commit="cancelled", branch=BRANCH)
         self.assertIn("逾時或被取消", detail)

@@ -55,19 +55,21 @@ fi
 
 # 成功合併後:關掉其他開啟中的資料 PR、刪掉其他資料分支。只認 intel/collect-<數字>-<數字>,其他 ref 一律不碰
 cleanup_stale() {
-  local rows refs n ref
-  if rows="$(gh pr list --state open --base main --json number,headRefName \
-      --jq '.[] | select(.headRefName | startswith("intel/collect-")) | .number')"; then
-    for n in $rows; do
+  local rows refs n ref head
+  local data_branch='^intel/collect-[0-9]+-[0-9]+$'
+  # 每列「編號 頭端分支」;篩選在這裡做(不靠 --jq),人開的 intel/collect-xxx 分支不會被誤關
+  if rows="$(gh pr list --state open --base main --json number,headRefName --jq '.[] | "\(.number) \(.headRefName)"')"; then
+    while read -r n head; do
+      [[ "$head" =~ $data_branch ]] || continue
       gh pr close "$n" --comment "較新的一輪排程收集(run ${RUN_ID})已合併,內含完整的資料;這張保留資料的 PR 不再需要。" > /dev/null \
         || echo "::warning title=清理失敗::關不掉舊的資料 PR #$n"
-    done
+    done <<< "$rows"
   else
     echo "::warning title=清理失敗::查不到開啟中的資料 PR"
   fi
   if refs="$(gh api "repos/$GH_REPO/git/matching-refs/heads/intel/collect-" --jq '.[].ref')"; then
     for ref in $refs; do
-      [[ "$ref" =~ ^refs/heads/intel/collect-[0-9]+-[0-9]+$ ]] || continue
+      [[ "${ref#refs/heads/}" =~ $data_branch ]] && [ "$ref" != "${ref#refs/heads/}" ] || continue
       [ "$ref" = "refs/heads/$branch" ] && continue
       gh api -X DELETE "repos/$GH_REPO/git/$ref" > /dev/null || echo "::warning title=清理失敗::刪不掉舊的資料分支 ${ref#refs/heads/}"
     done
