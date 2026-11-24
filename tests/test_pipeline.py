@@ -1652,7 +1652,7 @@ class UniqueIdRoundTest(unittest.TestCase):
         latest = self.repo.read("docs/data/latest.json")
         self.assertEqual([i["id"] for i in latest["items"]].count(self.a["id"]), 1)
         text = (self.repo.root / "docs/data/latest.json").read_text(encoding="utf-8")
-        self.assertEqual([v for v in contract.contract_violations(latest, text, result.run_status) if "重複" in v], [])
+        self.assertEqual(contract.contract_violations(latest, text, result.run_status), [])
         self.assertEqual(contract.archive_violations(self.repo.root / "docs"), [])
 
     def test_the_first_one_is_the_one_kept_everywhere(self):

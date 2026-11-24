@@ -113,7 +113,7 @@ jobs:
         id: gate
         run: python -m collector.public_gate
       # 封存下限保護(M3 第 04 張):上面先刪了整個封存目錄,產物若少了月份,缺的會被當成刪除提交。
-      # main 上尚未到期的月份(以 git show HEAD 讀索引)本輪產物都要有;缺了就停在這裡,不開資料 PR
+      # main 上尚未到期的月份檔(以 git ls-tree HEAD 列出)本輪產物都要有;缺了就停在這裡,不開資料 PR
       - name: Archive floor guard before commit
         id: guard
         run: python -m collector.commit_guard

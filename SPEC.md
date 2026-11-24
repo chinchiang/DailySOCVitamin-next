@@ -779,7 +779,7 @@
 **提交 job**（`needs: collect`；只有它持 `contents`、`pull-requests`、`actions` 寫入；不執行解析外部 feed 的程式）
 
 1. 取 `main` 最新內容，下載本輪產物蓋上 `docs/data/`、`state/`。
-2. 公開守門（§10.1 檢查 1–4、6）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。接著是**封存下限保護**（`collector/commit_guard.py`）：`main` 上尚未到期的封存月份（到期判準同收集端，時間取本輪 `generatedAt`），本輪產物都必須有；缺了即失敗、不提交。產物若少了封存目錄或月份，第 1 步清掉的封存會被當成刪除提交，這一步擋的就是它。只檢查月份，不檢查筆數。
+2. 公開守門（§10.1 檢查 1–4、6）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。接著是**封存下限保護**（`collector/commit_guard.py`）：`main` 上現有、尚未到期的封存月份檔（到期判準同收集端，時間取本輪 `generatedAt`；基準是月份檔本身，不是索引），本輪產物都必須有；缺了或無法判定即失敗、不提交。產物若少了封存目錄或月份，第 1 步清掉的封存會被當成刪除提交，這一步擋的就是它。只檢查月份，不檢查筆數。
 3. 提交 `docs/data/`、`state/`；無變更則結束。
 4. 走 §3.4 的 PR 流程（`main`）；對齊最新 `main` 發生 rebase 衝突時不自動解決，重試用盡即失敗並保留分支。
 5. 資料 PR **確實合併**後，以 `workflow_dispatch` 觸發 `deploy-pages.yml`（`gh workflow run deploy-pages.yml --ref main`，需 `actions: write`）；觸發失敗只警示，不使提交 job 失敗（INV-54）。

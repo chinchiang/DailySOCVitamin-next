@@ -59,19 +59,6 @@ class MissingMonthsTest(unittest.TestCase):
         self.assertEqual(guard.missing_months([], [], when()), [])
 
 
-class IndexMonthsTest(unittest.TestCase):
-    def test_months_are_read_from_the_index(self):
-        self.assertEqual(guard.index_months(index(BASE)), BASE)
-
-    def test_a_damaged_index_is_an_error_not_an_empty_archive(self):
-        """基準讀得到但解析不了時,不得當成「main 上沒有封存」而放行。"""
-        for text in ("", "{", "[]", '{"months": "x"}', '{"months": [{"count": 1}]}', '{"months": [{"month": 7}]}',
-                     '{"months": [{"month": "../../etc"}]}', '{"items": []}'):
-            with self.subTest(text=text):
-                with self.assertRaises(guard.GuardError):
-                    guard.index_months(text)
-
-
 class Tree:
     """暫存的工作目錄:`docs/data/latest.json` 與封存月份檔。"""
 
@@ -94,65 +81,70 @@ class MainTest(unittest.TestCase):
     def run_main(self, tree, base):
         self.addCleanup(tree.tmp.cleanup)
         out = io.StringIO()
-        code = guard.main(root=tree.root, stdout=out, base=lambda root: base)
+        code = guard.main(root=tree.root, stdout=out, base=base if callable(base) else lambda root: base)
         return code, out.getvalue()
 
     def test_a_complete_artifact_passes(self):
-        code, out = self.run_main(Tree(BASE[1:]), index(BASE))
+        code, out = self.run_main(Tree(BASE[1:]), BASE)
         self.assertEqual(code, 0, out)
         self.assertIn("通過", out)
 
     def test_a_missing_month_fails_and_names_it(self):
-        code, out = self.run_main(Tree(["2026-08", "2026-09", "2026-11"]), index(BASE))
+        code, out = self.run_main(Tree(["2026-08", "2026-09", "2026-11"]), BASE)
         self.assertEqual(code, 1)
         self.assertIn("::error title=封存下限保護::", out)
         self.assertIn("2026-10", out)
         self.assertNotIn("2026-07", out)
 
     def test_an_artifact_without_the_archive_directory_fails(self):
-        code, out = self.run_main(Tree(None), index(BASE))
+        code, out = self.run_main(Tree(None), BASE)
         self.assertEqual(code, 1)
         self.assertIn("2026-08、2026-09、2026-10、2026-11", out)
 
     def test_the_index_file_alone_does_not_count_as_a_month(self):
         tree = Tree([])
-        (tree.root / "docs/data/archive/index.json").write_text(index(BASE), encoding="utf-8")
-        self.assertEqual(self.run_main(tree, index(BASE))[0], 1)
+        self.assertEqual(self.run_main(tree, BASE)[0], 1)
 
     def test_only_real_month_files_count(self):
         tree = Tree(["2026-08", "2026-09", "2026-11"])
         for name in ("2026-10.json.bak", "2026-10.txt", "2026-10", "x2026-10.json"):
             (tree.root / "docs/data/archive" / name).write_text("{}", encoding="utf-8")
-        code, out = self.run_main(tree, index(BASE))
+        code, out = self.run_main(tree, BASE)
         self.assertEqual(code, 1)
         self.assertIn("2026-10", out)
 
     def test_no_archive_on_main_yet_passes(self):
-        code, out = self.run_main(Tree(None), None)
+        code, out = self.run_main(Tree(None), [])
         self.assertEqual(code, 0, out)
         self.assertIn("main 上還沒有封存", out)
 
-    def test_a_damaged_base_index_fails(self):
-        code, out = self.run_main(Tree(BASE), "{")
+    def test_when_the_base_cannot_be_read_it_fails_rather_than_pass(self):
+        def broken(root):
+            raise guard.GuardError("git ls-tree 失敗")
+
+        code, out = self.run_main(Tree(BASE), broken)
         self.assertEqual(code, 1)
-        self.assertIn("::error title=封存下限保護::", out)
+        self.assertIn("::error title=封存下限保護::git ls-tree 失敗", out)
 
     def test_without_a_readable_generated_at_it_fails_rather_than_guess_the_time(self):
         for tree in (Tree(BASE, latest=False), Tree(BASE, generated_at="昨天"), Tree(BASE, generated_at="2026-11-24T08:41:35")):
             with self.subTest(tree=tree.root.name):
-                code, out = self.run_main(tree, index(BASE))
+                code, out = self.run_main(tree, BASE)
                 self.assertEqual(code, 1)
                 self.assertIn("generatedAt", out)
 
     def test_the_time_used_is_the_rounds_own(self):
         """到期以本輪的 `generatedAt` 判定,不是提交當下的時鐘:同一份產物,時間往後就到期更多。"""
         early, late = "2026-12-05T08:41:35+08:00", "2027-03-05T08:00:00+08:00"     # 後者連 8、9 月都到期了
-        self.assertEqual(self.run_main(Tree(["2026-10", "2026-11"], generated_at=early), index(BASE))[0], 1)
-        self.assertEqual(self.run_main(Tree(["2026-10", "2026-11"], generated_at=late), index(BASE))[0], 0)
+        self.assertEqual(self.run_main(Tree(["2026-10", "2026-11"], generated_at=early), BASE)[0], 1)
+        self.assertEqual(self.run_main(Tree(["2026-10", "2026-11"], generated_at=late), BASE)[0], 0)
 
 
-class ReadBaseTest(unittest.TestCase):
-    """基準取自 `git show HEAD:…`:提交 job 的工作目錄已被產物蓋過,磁碟上的不是 main 的。"""
+class BaseMonthsTest(unittest.TestCase):
+    """基準取自 HEAD 上的月份檔:提交 job 的工作目錄已被產物蓋過,磁碟上的不是 main 的。
+
+    用月份檔而不是索引:索引若列了一個檔案不存在的月份,收集端下一輪會自己重建索引;以索引為基準會把每一輪都擋下。
+    """
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -161,6 +153,7 @@ class ReadBaseTest(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         (self.root / "README.md").write_text("x\n", encoding="utf-8")
         self.commit("base")
+        self.folder = self.root / "docs" / "data" / "archive"
 
     def git(self, *args):
         ident = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
@@ -170,30 +163,53 @@ class ReadBaseTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def test_no_index_in_head_means_no_archive_yet(self):
-        self.assertIsNone(guard.read_base(self.root))
-
-    def test_the_committed_index_is_returned_even_after_the_working_tree_changed(self):
-        path = self.root / "docs" / "data" / "archive" / "index.json"
-        path.parent.mkdir(parents=True)
-        path.write_text(index(BASE), encoding="utf-8")
+    def commit_archive(self, months, listed=None):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for m in months:
+            (self.folder / f"{m}.json").write_text('{"items": {}}', encoding="utf-8")
+        (self.folder / "index.json").write_text(index(months if listed is None else listed), encoding="utf-8")
         self.commit("archive")
-        path.unlink()                                                         # 提交 job 的 rm -rf
-        self.assertEqual(guard.index_months(guard.read_base(self.root)), BASE)
+
+    def test_no_archive_in_head_is_an_empty_list(self):
+        self.assertEqual(guard.base_months(self.root), [])
+
+    def test_the_committed_month_files_are_listed_whatever_happened_to_the_working_tree(self):
+        self.commit_archive(BASE)
+        for path in self.folder.iterdir():                                    # 提交 job 的 rm -rf
+            path.unlink()
+        self.folder.rmdir()
+        self.assertEqual(guard.base_months(self.root), BASE)
 
     def test_it_is_head_that_is_read_not_what_has_been_staged(self):
-        path = self.root / "docs" / "data" / "archive" / "index.json"
-        path.parent.mkdir(parents=True)
-        path.write_text(index(BASE), encoding="utf-8")
-        self.commit("archive")
-        path.write_text(index(BASE[-1:]), encoding="utf-8")                   # 本輪產物的索引,而且已經 git add
+        self.commit_archive(BASE)
+        (self.folder / "2026-07.json").unlink()                               # 本輪產物少了一個月,而且已經 git add
+        (self.folder / "2026-12.json").write_text('{"items": {}}', encoding="utf-8")
         self.git("add", "-A")
-        self.assertEqual(guard.index_months(guard.read_base(self.root)), BASE)
+        self.assertEqual(guard.base_months(self.root), BASE)
+
+    def test_the_index_is_not_the_baseline(self):
+        """索引多列了一個沒有檔案的月份:不算在基準裡,不會每一輪都被擋。索引檔與其他檔名也不算月份。"""
+        self.commit_archive(["2026-10", "2026-11"], listed=BASE)
+        (self.folder / "2026-09.json.bak").write_text("{}", encoding="utf-8")
+        self.commit("stray")
+        self.assertEqual(guard.base_months(self.root), ["2026-10", "2026-11"])
+
+    def test_a_failing_listing_is_an_error_not_an_empty_archive(self):
+        """列不出來時不得當成「main 上沒有封存」而略過保護。`run` 可注入,只為了重現 git 中途失敗。"""
+        def flaky(cmd, **kwargs):
+            done = subprocess.run(cmd, **kwargs)
+            if "ls-tree" in cmd:
+                return subprocess.CompletedProcess(cmd, 128, "", "fatal: bad object")
+            return done
+
+        self.commit_archive(BASE)
+        with self.assertRaises(guard.GuardError):
+            guard.base_months(self.root, run=flaky)
 
     def test_outside_a_repository_it_is_an_error_not_a_missing_archive(self):
         with tempfile.TemporaryDirectory() as plain:
             with self.assertRaises(guard.GuardError):
-                guard.read_base(Path(plain))
+                guard.base_months(Path(plain))
 
 
 if __name__ == "__main__":
