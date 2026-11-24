@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import sys
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -303,7 +304,7 @@ def _write_history(hist, *, root, write, remove_state, legacy_freshness):
 
 
 def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=write_gate.remove_public_file,
-              remove_state=write_gate.remove_private_state, watchlist=None):
+              remove_state=write_gate.remove_private_state, watchlist=None, monotonic=time.monotonic):
     """跑一整輪並寫出檔案。私有輸入缺失或損毀、或歷史檔損毀時拋 `Abort`,此時一個檔案都不寫。"""
     root = Path(root)
     try:                                                                  # 第 0 步
@@ -312,7 +313,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     except (confirmations.ConfirmationError, source_ledger.LedgerError) as exc:
         raise Abort(str(exc)) from exc
     watchlist = watchlist or Watchlist.load()
-    run = sc.Run()                                                        # 第 1 步
+    run = sc.Run(monotonic=monotonic)                                     # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
     hist, history_warnings, legacy_freshness = _load_history(root)
     hist = {**hist, "events": history.scrub_events(hist["events"])}       # 第 2 步:事件標題同樣先清(M2 第 15 張)
@@ -335,18 +336,18 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
     kev_round = cisa_kev.KevFlagRound(*kev_flags.read(root / KEV_FLAGS), archived)    # §6.5.1:快照讀回(損毀當首次)
-    items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, fetch, now, flags=kev_round)))   # 第 6 步
+    items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, sc.budgeted(fetch, ctx), now, flags=kev_round)))   # 第 6 步
     if kev_round.snapshot is None:                   # KEV 取得失敗:快照不動,已知翻轉自上一輪帶回,損毀警示改記整輪
         items += kev_round.carried(previous.by_id, now)
         if kev_round.problem:
             warnings.append(f"cisa_kev: {kev_round.problem}")
     for src in twcert.SOURCES:
-        items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, fetch, now))
-    live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, fetch, now))
-    look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, fetch, now))
+        items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
+    live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, sc.budgeted(fetch, ctx), now))
+    look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, sc.budgeted(fetch, ctx), now))
     items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
     for src in news_rss.SOURCES:
-        items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, fetch, now, watchlist))
+        items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
         run.record_health(key, tier, zh, en, "unconfigured", error=UNCONFIGURED_ERROR)
 
@@ -407,8 +408,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
 
-def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT):
-    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True)
+def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None):
+    """`time_left` 是該來源的時間預算(`sc.budgeted` 帶進來),由底層在每次嘗試前強制(M3 第 03 張)。"""
+    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True, time_left=time_left)
 
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):

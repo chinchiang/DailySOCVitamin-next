@@ -616,6 +616,68 @@ class StaleTest(unittest.TestCase):
 
 # ── 預算 ──────────────────────────────────────────────────────────────────
 
+class BudgetedFetchTest(unittest.TestCase):
+    """M3 第 03 張(M2 報告 L2-08):來源的抓取一律帶著該來源的時間預算;底層(`http_fetch.fetch` 的 `time_left`)負責強制。
+
+    一次抓取最多拿剩餘預算的一半(`CALL_SHARE`):主網址不回應時,備援網址才還有時間可用——
+    否則 KEV 的主網址一卡住就把 120 秒用光,備援形同沒有。
+    """
+
+    def setUp(self):
+        self.clock = Clock()
+        self.spec = sc.SourceSpec("x", 1, "測試", "test")
+        self.ctx = sc.SourceContext(self.spec, sc.Budget("x", monotonic=self.clock, seconds=100), [])
+        self.calls = []
+
+    def fake(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return "reply"
+
+    def test_the_share_is_a_half(self):
+        self.assertEqual(sc.CALL_SHARE, 0.5)
+
+    def test_every_call_carries_a_time_left_and_returns_the_reply(self):
+        fetch = sc.budgeted(self.fake, self.ctx)
+        self.assertEqual(fetch("https://a"), "reply")
+        [(url, kwargs)] = self.calls
+        self.assertEqual(url, "https://a")
+        self.assertEqual(kwargs["time_left"](), 50)
+
+    def test_the_callers_own_arguments_are_passed_through(self):
+        sc.budgeted(self.fake, self.ctx)("https://a", timeout=8)
+        self.assertEqual(self.calls[0][1]["timeout"], 8)
+
+    def test_time_left_counts_down_with_the_clock(self):
+        sc.budgeted(self.fake, self.ctx)("https://a")
+        left = self.calls[0][1]["time_left"]
+        self.clock.advance(20)
+        self.assertEqual(left(), 30)
+        self.clock.advance(40)
+        self.assertEqual(left(), -10)
+
+    def test_a_later_call_gets_half_of_what_is_then_left(self):
+        fetch = sc.budgeted(self.fake, self.ctx)
+        fetch("https://primary")
+        self.clock.advance(50)                                   # 主網址把自己的那一半用完
+        fetch("https://mirror")
+        self.assertEqual(self.calls[0][1]["time_left"](), 0)
+        self.assertEqual(self.calls[1][1]["time_left"](), 25)    # 備援還有時間
+
+    def test_a_call_never_gets_more_than_the_source_has_left(self):
+        """整輪期限比來源預算先到時,以整輪為準(`Budget` 已收斂)。"""
+        ctx = sc.SourceContext(self.spec, sc.Budget("x", run_deadline=self.clock.t + 10, monotonic=self.clock, seconds=100), [])
+        sc.budgeted(self.fake, ctx)("https://a")
+        self.assertEqual(self.calls[0][1]["time_left"](), 5)
+
+    def test_an_exhausted_budget_is_passed_down_as_nothing_left(self):
+        self.clock.advance(100)
+        sc.budgeted(self.fake, self.ctx)("https://a")
+        self.assertLessEqual(self.calls[0][1]["time_left"](), 0)
+
+    def test_running_out_is_a_named_reason(self):
+        self.assertEqual(sc.reason_label(sc.classify_failure(http_fetch.FetchError("budget", "x"))), "來源時間預算用盡")
+
+
 class BudgetTest(unittest.TestCase):
     def test_constants(self):
         self.assertEqual(sc.RUN_BUDGET_SEC, 540)

@@ -29,6 +29,8 @@ DEFAULT_SOURCE_BUDGET_SEC = 120
 # 逐來源預算(秒);沿用現行系統的數值(SPEC §4.2 備註),未列者用預設
 SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 60, "osv": 120,
                      "nvd": 150, "epss": 90}
+# 一次抓取最多用掉來源剩餘預算的這個比例:主網址不回應時,備援網址才還有時間(M3 第 03 張)
+CALL_SHARE = 0.5
 CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
 
 # S-10:key 對門檻(天);類別 "filtered_news" = 經相關性過濾的新聞,"mirror_research" = 只靠 Google News 鏡像的研究類
@@ -53,6 +55,7 @@ REASON_LABELS = {
     "http": "HTTP 錯誤",
     "redirect": "重新導向異常",
     "config": "請求設定不合法",
+    "budget": "來源時間預算用盡",
 }
 
 
@@ -151,6 +154,11 @@ class Budget:
     def timeout(self, default):
         return max(5, min(default, int(self.left()) + 1))
 
+    def share(self, fraction):
+        """回傳「這一次抓取還剩幾秒」的函式:從現在起最多 `fraction`(≤ 1)的剩餘預算,所以不會超過來源自己的剩餘。"""
+        deadline = self._mono() + self.left() * fraction
+        return lambda: deadline - self._mono()
+
 
 class SourceContext:
     """傳給來源函式的上下文:預算、備註與計數。來源不直接記健康列。"""
@@ -174,6 +182,17 @@ class SourceContext:
         self.raw = result.raw
         self.truncated = result.truncated
         return result.items
+
+
+def budgeted(fetch, ctx):
+    """把來源的時間預算綁到抓取函式上(M3 第 03 張;M2 報告 L2-08)。
+
+    回傳的函式照樣是 `fetch(url, **kwargs)`,多帶一個 `time_left`;由 `http_fetch.fetch` 在每次嘗試前強制
+    (逾時不超過剩餘、用完不再連線、重試之間也檢查)。來源模組不必各自記得傳預算。
+    """
+    def bounded(url, **kwargs):
+        return fetch(url, time_left=ctx.budget.share(CALL_SHARE), **kwargs)
+    return bounded
 
 
 # ── 整輪 ──────────────────────────────────────────────────────────────────

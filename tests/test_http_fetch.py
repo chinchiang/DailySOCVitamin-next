@@ -490,6 +490,120 @@ class SubprocessFallbackTest(unittest.TestCase):
         self.assertEqual(cm.exception.kind, "network")
 
 
+class TimeBudgetTest(unittest.TestCase):
+    """M3 第 03 張(M2 報告 L2-08):`time_left` 給了就由底層強制——每次嘗試前看剩餘時間,用完就不再連線。
+
+    不連網:底層連線 `_open_once` 換成假的,時鐘由測試推進。每次「逾時」的嘗試耗掉它拿到的逾時秒數。
+    最短逾時 5 秒取自 `source_contract.Budget.timeout` 的下限(預算快用完時不給更短的逾時,以免製造假失敗)。
+    """
+
+    URL = "https://example.test/feed"
+
+    def setUp(self):
+        self.clock = 0.0
+        self.timeouts = []
+        self.sleeps = []
+
+    def left(self, budget):
+        return lambda: budget - self.clock
+
+    def hang(self, url, headers, timeout, max_bytes, strip_names):
+        self.timeouts.append(timeout)
+        self.clock += timeout
+        raise TimeoutError("timed out")
+
+    def ok(self, url, headers, timeout, max_bytes, strip_names):
+        self.timeouts.append(timeout)
+        return 200, {"Content-Type": "application/json"}, b"{}", url
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.clock += seconds
+
+    def fetch(self, opener, **kwargs):
+        with mock.patch.object(hf, "_open_once", opener):
+            return hf.fetch(self.URL, sleep=self.sleep, **kwargs)
+
+    def test_without_a_budget_nothing_changes(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch(self.hang, timeout=30, retries=2, browser_retry=True)
+        self.assertEqual(cm.exception.kind, "timeout")
+        self.assertEqual(self.timeouts, [30] * 6)                    # 兩種標頭各 3 次:一個不回應的網址耗 183 秒
+        self.assertEqual(self.sleeps, [0.5, 1.0, 0.5, 1.0])
+
+    def test_the_timeout_of_an_attempt_never_exceeds_what_is_left(self):
+        self.fetch(self.ok, timeout=30, time_left=self.left(12))
+        self.assertEqual(self.timeouts, [12])
+
+    def test_a_shorter_timeout_asked_by_the_caller_is_kept(self):
+        self.fetch(self.ok, timeout=8, time_left=self.left(100))
+        self.assertEqual(self.timeouts, [8])
+
+    def test_what_is_left_is_read_again_before_every_attempt(self):
+        with self.assertRaises(hf.FetchError):
+            self.fetch(self.hang, timeout=30, retries=2, browser_retry=False, time_left=self.left(70))
+        # 70 秒:第一次 30;退避 0.5 後剩 39.5 → 30;退避 1 後剩 8.5 → 8.5
+        self.assertEqual(self.timeouts, [30, 30, 8.5])
+
+    def test_close_to_the_end_the_timeout_does_not_go_below_five_seconds(self):
+        self.fetch(self.ok, timeout=30, time_left=self.left(1.5))
+        self.assertEqual(self.timeouts, [5])
+
+    def test_once_nothing_is_left_no_connection_is_made(self):
+        for remaining in (0, -3):
+            with self.subTest(remaining=remaining):
+                self.timeouts.clear()
+                with self.assertRaises(hf.FetchError) as cm:
+                    self.fetch(self.ok, timeout=30, time_left=self.left(remaining))
+                self.assertEqual(cm.exception.kind, "budget")
+                self.assertIn("時間預算用盡", str(cm.exception))
+                self.assertEqual(self.timeouts, [])
+
+    def test_a_hanging_url_stops_within_the_budget_plus_the_floor(self):
+        """整張票的重點:120 秒的預算,不回應的網址不得再耗 183 秒。"""
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch(self.hang, timeout=30, retries=2, browser_retry=True, time_left=self.left(120))
+        self.assertEqual(cm.exception.kind, "budget")
+        self.assertLessEqual(self.clock, 120 + 5)
+        self.assertIn("逾時:", str(cm.exception))                # 說得出用盡之前最後一次失敗的原因
+
+    def test_the_backoff_wait_is_cut_to_what_is_left(self):
+        def fail_fast(url, headers, timeout, max_bytes, strip_names):
+            self.timeouts.append(timeout)
+            self.clock += 10
+            raise TimeoutError("timed out")
+
+        with self.assertRaises(hf.FetchError):
+            self.fetch(fail_fast, timeout=30, retries=2, backoff=8, browser_retry=False, time_left=self.left(13))
+        self.assertEqual(self.sleeps, [3])                           # 剩 3 秒,不等滿 8 秒
+
+    def test_running_out_does_not_move_on_to_the_browser_headers(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch(self.hang, timeout=30, retries=0, browser_retry=True, time_left=self.left(30))
+        self.assertEqual(cm.exception.kind, "budget")
+        self.assertEqual(len(self.timeouts), 1)
+
+    def test_the_subprocess_fallback_gets_the_same_bounded_timeout(self):
+        seen = []
+
+        def refuse(url, headers, timeout, max_bytes, strip_names):
+            raise hf.FetchError("http", "blocked", status=403)
+
+        def via_curl(url, headers, auth, timeout, max_bytes, runner):
+            seen.append(timeout)
+            return 200, {}, b"{}", url
+
+        with mock.patch.object(hf, "_open_once", refuse), mock.patch.object(hf, "_fetch_subprocess", via_curl):
+            hf.fetch(self.URL, timeout=30, retries=0, subprocess_fallback=True, time_left=self.left(9))
+        self.assertEqual(seen, [9])
+
+    def test_the_budget_message_never_carries_the_query_string(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            with mock.patch.object(hf, "_open_once", self.ok):
+                hf.fetch(self.URL + "?token=SECRET123", time_left=lambda: 0)
+        self.assertNotIn("SECRET123", str(cm.exception))
+
+
 class StdlibOnlyTest(unittest.TestCase):
     """AC-Z01、INV-70:後端與測試只 import 標準函式庫;沒有相依宣告檔。"""
 

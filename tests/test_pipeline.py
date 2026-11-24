@@ -858,8 +858,9 @@ class MainTest(unittest.TestCase):
             self.assertEqual(pipeline.real_fetch("https://x.example/a", timeout=7), "resp")
             self.assertEqual(pipeline.real_fetch("https://x.example/b"), "resp")
         self.assertEqual(f.call_args_list, [
-            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True),
-            mock.call("https://x.example/b", timeout=http_fetch.DEFAULT_TIMEOUT, retries=2, browser_retry=True)])
+            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True, time_left=None),
+            mock.call("https://x.example/b", timeout=http_fetch.DEFAULT_TIMEOUT, retries=2, browser_retry=True,
+                      time_left=None)])
 
     def test_defaults_are_the_repo_root_the_real_fetch_and_the_clock(self):
         with mock.patch.object(pipeline, "run_round", return_value=pipeline.RoundResult({"items": []},
@@ -1608,6 +1609,119 @@ class RejudgeRoundTest(unittest.TestCase):
         self.assertEqual(([c["id"] for c in out["matchedCompanies"]], out["sectors"]), (["inventec"], ["big5"]))
         self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"), "其餘判定照常重算")
         self.assertEqual(self.repo.read("docs/data/history.json")["events"][iid]["kinds"], ["unverified"])
+
+
+
+class FetchBudgetRoundTest(unittest.TestCase):
+    """M3 第 03 張(M2 報告 L2-08):一個不回應的來源在自己的時間預算內停下,不拖垮排在後面的關鍵來源(INV-20)。
+
+    用真的 `http_fetch.fetch`(含重試與瀏覽器標頭備援),只把最底層的連線換成假的:不回應的網址每次嘗試都耗掉
+    它拿到的逾時秒數後逾時,其餘網址立即回應。時鐘是假的,由假連線與退避推進,所以測試不真的等待。
+    修正前:KEV 兩個網址各耗 183 秒(共 366 秒),再卡一個聚合器就超過整輪的 540 秒,後面的來源在開始前被略過。
+    """
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.clock = 0.0
+        self.opened = []                                   # (網址, 該次逾時)
+        self.spent = {}                                    # 網址 → 耗掉的秒數
+
+    def mono(self):
+        return self.clock
+
+    def run_round(self, hanging, table=None):
+        table = world() if table is None else table
+
+        def open_once(url, headers, timeout, max_bytes, strip_names):
+            self.opened.append((url, timeout))
+            if url in hanging:
+                self.clock += timeout
+                self.spent[url] = self.spent.get(url, 0) + timeout
+                raise TimeoutError("timed out")
+            body = table.get(url)
+            if body is None:
+                raise OSError("unreachable")
+            return 200, {}, body, url
+
+        def advance(seconds):
+            self.clock += seconds
+
+        def fetch(url, **kw):
+            return http_fetch.fetch(url, retries=2, browser_retry=True, sleep=advance, **kw)
+
+        with mock.patch.object(http_fetch, "_open_once", open_once):
+            return pipeline.run_round(self.repo.root, fetch, NOW, write=self.repo.write, monotonic=self.mono)
+
+    def health(self):
+        return {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
+
+    def test_a_source_that_hangs_stops_within_its_own_budget(self):
+        hanging = {cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL}
+        self.run_round(hanging)
+        budget = sc.DEFAULT_SOURCE_BUDGET_SEC
+        self.assertLessEqual(self.clock, budget + http_fetch.MIN_TIMEOUT)          # 修正前是 366 秒
+        self.assertGreater(self.clock, 30)                                         # 前提:它真的卡住過
+
+    def test_the_mirror_still_gets_a_turn_when_the_primary_hangs(self):
+        """主網址不回應時不得把預算用光:備援要連得到(KEV 的備援就是為了這種時候)。"""
+        result = self.run_round({cisa_kev.KEV_URL}, world(**{cisa_kev.KEV_MIRROR_URL: kev_catalog("CVE-2026-0001")}))
+        self.assertIn(cisa_kev.KEV_MIRROR_URL, [url for url, _ in self.opened])
+        self.assertEqual(self.health()["cisa_kev"]["status"], "ok")
+        self.assertEqual(result.run_status["criticalErrors"], [])
+        self.assertLessEqual(self.spent[cisa_kev.KEV_URL], sc.DEFAULT_SOURCE_BUDGET_SEC * sc.CALL_SHARE + http_fetch.MIN_TIMEOUT)
+
+    def test_the_hung_source_is_an_error_that_names_the_budget_and_the_round_goes_on(self):
+        result = self.run_round({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL})
+        rows = self.health()
+        self.assertEqual(rows["cisa_kev"]["status"], "error")
+        self.assertIn("時間預算用盡", rows["cisa_kev"]["error"])
+        self.assertEqual(result.run_status["criticalErrors"], ["cisa_kev"])
+        self.assertEqual(result.run_status.get("skipped", []), [])
+
+    def test_every_source_after_the_hung_ones_still_runs(self):
+        """KEV 與第一個聚合器都卡住:修正前整輪預算在這裡用盡,RansomLook 與所有新聞來源被略過。"""
+        self.run_round({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL})
+        rows = self.health()
+        self.assertEqual(rows["ransomware_live"]["status"], "error")
+        self.assertEqual(rows["ransomlook"]["status"], "ok")
+        for src in news_rss.SOURCES:
+            self.assertEqual(rows[src.spec.key]["status"], "ok", src.spec.key)
+        self.assertLess(self.clock, sc.RUN_BUDGET_SEC)
+
+    def test_a_healthy_round_is_unchanged(self):
+        result = self.run_round(set())
+        self.assertEqual(self.clock, 0)
+        self.assertEqual(result.run_status["criticalErrors"], [])
+        self.assertTrue(all(timeout <= http_fetch.DEFAULT_TIMEOUT for _, timeout in self.opened))
+
+
+class EverySourceIsBudgetedTest(unittest.TestCase):
+    """五類來源的每一次抓取都帶著時間預算;少包一個來源就變紅。"""
+
+    def test_every_url_of_every_source_is_fetched_with_a_time_left(self):
+        repo = Repo()
+        self.addCleanup(repo.close)
+        table = world()
+        seen = {}
+
+        def fetch(url, **kw):
+            seen[url] = kw.get("time_left")
+            return type("Resp", (), {"body": table[url], "status": 200})()
+
+        pipeline.run_round(repo.root, fetch, NOW, write=repo.write)
+        self.assertEqual(set(seen), set(table))                                    # 前提:每個來源都抓過
+        self.assertGreaterEqual(len(seen), 5)
+        missing = sorted(url for url, left in seen.items() if not callable(left))
+        self.assertEqual(missing, [])
+        self.assertTrue(all(0 < left() <= sc.DEFAULT_SOURCE_BUDGET_SEC for left in seen.values()))
+
+    def test_the_real_fetch_hands_the_budget_to_the_fetcher(self):
+        with mock.patch.object(http_fetch, "fetch", return_value="reply") as inner:
+            self.assertEqual(pipeline.real_fetch("https://x", timeout=7, time_left=len), "reply")
+        self.assertEqual(inner.call_args.kwargs["time_left"], len)
+        self.assertEqual(inner.call_args.kwargs["timeout"], 7)
+        self.assertEqual((inner.call_args.kwargs["retries"], inner.call_args.kwargs["browser_retry"]), (2, True))
 
 
 if __name__ == "__main__":
