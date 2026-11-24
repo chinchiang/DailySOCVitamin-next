@@ -154,7 +154,8 @@ class DeployTest(unittest.TestCase):
         self.assertIn("部署後核對", detail)
 
     def test_a_verify_job_that_failed_or_said_nothing_alerts(self):
-        for verify, live in (("failure", ""), ("cancelled", ""), ("success", ""), ("success", "weird"), ("skipped", "")):
+        for verify, live in (("failure", ""), ("cancelled", ""), ("success", ""), ("success", "weird"), ("skipped", ""),
+                             ("failure", "matched"), ("cancelled", "matched")):
             with self.subTest(verify=verify, live=live):
                 self.assertEqual(dq.decide_deploy("success", verify, live, "URL")[0], "failing")
 
@@ -194,6 +195,7 @@ class MainTest(unittest.TestCase):
         code, out = self.run_main(["deploy"], env)
         self.assertEqual((code, out["state"]), (0, "failing"))
         self.assertIn("https://x/run/9", out["detail"])
+        self.assertIn("部署後核對逾時", out["detail"])              # 值尾的換行不影響比對
         env["LIVE"] = "matched"
         self.assertEqual(self.run_main(["deploy"], env)[1]["state"], "healthy")
 

@@ -4,6 +4,7 @@ name: Watchdog
 # 判準是公開站台上的產出(latest.json 的 generatedAt),不是流程有沒有跑:排程沒被觸發、或資料已合併但部署
 # 一直失敗時,收集工作流程自己的 alert job 都不會知道。超過 rules_table.PARAMS["siteStaleHours"](18 小時)、
 # 或讀不到而無法確認時,開 collector-failure 單(標題與收集失敗的單不同,各管各的);恢復新鮮時關單。
+# 同一個 job 接著判資料品質(M3 第 11 張;SPEC §11 data-quality):關鍵來源錯誤、可用來源比例過低等,開 data-quality 單。
 # 平台本身停擺(帳務封鎖)時這裡也跑不起來:外部存活回報(deploy-pages.yml 的 heartbeat)是唯一獨立的訊號。
 # 檢查器:tests/test_watchdog_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
@@ -45,3 +46,21 @@ jobs:
           STATE: ${{ steps.state.outputs.state }}
           DETAIL: ${{ steps.state.outputs.detail }}
         run: bash tools/alert_issue.sh site-stale "$STATE" "$DETAIL"
+      # 資料品質(M3 第 11 張;SPEC §11 data-quality):收集「成功」不代表資料可用。以同一個公開站台的 latest.json 與
+      # run-status.json 判定(collector/data_quality.py);讀不到時不開也不關(站台讀不到由上面那一組開單)。
+      # if: always():上面那一組失敗時,這一組仍要判——兩種單各管各的。
+      - name: Decide data quality
+        id: quality
+        if: always()
+        env:
+          SITE_URL: https://chinchiang.github.io/DailySOCVitamin-next/data/latest.json
+        run: python3 -m collector.data_quality site >> "$GITHUB_OUTPUT"
+      - name: Open or close the data-quality issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.quality.outputs.state }}
+          DETAIL: ${{ steps.quality.outputs.detail }}
+        run: bash tools/alert_issue.sh data-quality "$STATE" "$DETAIL"

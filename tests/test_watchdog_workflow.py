@@ -5,6 +5,8 @@
   - 一個 job `site`:逾時 5 分鐘;權限恰為 contents: read 與 issues: write;
   - 先判定(collector.site_watchdog)再開關單(tools/alert_issue.sh site-stale);
   - 站台網址直接寫在判定步驟的 env(擁有者 2026-11-24 裁示),必須是 https 並指向 data/latest.json;
+  - 資料品質(M3 第 11 張;SPEC §11 `data-quality`):同一個 job 接著判公開站台的資料品質(collector.data_quality site)
+    再開關單(tools/alert_issue.sh data-quality);兩個判定用同一個站台網址;前一組步驟失敗時這一組仍要執行(各判各的);
   - token 只在執行 tools/alert_issue.sh 的步驟;`run:` 不得直接內插 `${{ }}`(說明文字含站台回應的內容,只能經 env)。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false、不得 workflow_run…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應失敗」的測試。
@@ -22,7 +24,8 @@ from workflow_lint import strip_comments  # noqa: E402
 WORKFLOW = ROOT / ".github" / "workflows" / "watchdog.yml"
 CRON = "41 */6 * * *"
 PERMISSIONS = {"contents: read", "issues: write"}
-ORDER = (("collector.site_watchdog", "判定"), ("tools/alert_issue.sh site-stale", "開關告警單"))
+ORDER = (("collector.site_watchdog", "判定"), ("tools/alert_issue.sh site-stale", "開關告警單"),
+         ("collector.data_quality site", "資料品質判定"), ("tools/alert_issue.sh data-quality", "開關資料品質單"))
 TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|github\.token")
 SITE_URL = re.compile(r"^\s+SITE_URL: https://[A-Za-z0-9.-]+/[A-Za-z0-9._/-]*data/latest\.json\s*$", re.M)
 
@@ -63,9 +66,15 @@ def violations(text):
         if at < 0:
             v.append(f"site 缺少步驟:{label}")
     if all(at >= 0 for at in pos) and pos != sorted(pos):
-        v.append("步驟順序必須是 判定 → 開關告警單")
+        v.append("步驟順序必須是 判定 → 開關告警單 → 資料品質判定 → 開關資料品質單")
     if pos[0] >= 0 and not SITE_URL.search(steps[pos[0]]):
         v.append("判定步驟必須以 env 給 SITE_URL(https、指向 data/latest.json)")
+    urls = set(re.findall(r"^\s+SITE_URL: (\S+)\s*$", block, re.M))
+    if pos[2] >= 0 and (not SITE_URL.search(steps[pos[2]]) or len(urls) != 1):
+        v.append("資料品質判定必須以 env 給同一個 SITE_URL")
+    for at in pos[2:]:
+        if at >= 0 and not re.search(r"^        if: always\(\)\s*$", steps[at], re.M):
+            v.append("資料品質的兩個步驟必須 if: always()(站台過期那一組失敗時仍要判)")
     return v
 
 
@@ -77,7 +86,7 @@ class RealWorkflowTest(unittest.TestCase):
     def test_the_site_url_is_the_one_the_deploy_publishes_to(self):
         """站台是 <擁有者>.github.io/<庫名>/;庫名取自本機目錄以外的來源(README 的站台連結)才算獨立,這裡只鎖格式與路徑。"""
         text = WORKFLOW.read_text(encoding="utf-8")
-        [url] = re.findall(r"SITE_URL: (\S+)", strip_comments(text))
+        [url] = set(re.findall(r"SITE_URL: (\S+)", strip_comments(text)))
         self.assertRegex(url, r"^https://[a-z0-9-]+\.github\.io/[A-Za-z0-9._-]+/data/latest\.json$")
 
 
@@ -114,6 +123,19 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken("python3 -m collector.site_watchdog", "true", "site 缺少步驟:判定")
         self.broken("bash tools/alert_issue.sh site-stale", "bash tools/alert_issue.sh collector-failure", "site 缺少步驟:開關告警單")
         self.broken("  site:\n", "  check:\n", "找不到名為 site 的 job")
+
+    def test_data_quality_steps(self):   # M3 第 11 張
+        self.broken("python3 -m collector.data_quality site", "true", "site 缺少步驟:資料品質判定")
+        self.broken("bash tools/alert_issue.sh data-quality", "bash tools/alert_issue.sh site-stale", "site 缺少步驟:開關資料品質單")
+        second = self.text.rindex("SITE_URL: https://")
+        other = self.text[:second] + "SITE_URL: https://example.github.io/other/data/latest.json" + self.text[self.text.index("\n", second):]
+        self.assertTrue(any("同一個 SITE_URL" in f for f in violations(other)), violations(other))
+        quality = self.text.index("      - name: Decide data quality")
+        no_always = self.text[:quality] + self.text[quality:].replace("        if: always()\n", "", 1)
+        self.assertTrue(any("if: always()" in f for f in violations(no_always)), violations(no_always))
+        swapped_token = self.text.replace("        run: python3 -m collector.data_quality site",
+                                          "        run: GH_TOKEN=${{ github.token }} python3 -m collector.data_quality site", 1)
+        self.assertTrue(any("token 只能出現在" in f for f in violations(swapped_token)), violations(swapped_token))
 
     def test_site_url(self):
         self.broken("SITE_URL: https://", "SITE_URL: http://", "判定步驟必須以 env 給 SITE_URL")

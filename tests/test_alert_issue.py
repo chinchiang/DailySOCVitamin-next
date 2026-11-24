@@ -223,6 +223,49 @@ class TwoKindsOneLabelTest(AlertIssueCase):
         self.assertIn("--limit 200", listing)                             # gh 預設只列 30 筆
 
 
+class DataQualityKindsTest(AlertIssueCase):
+    """M3 第 11 張:資料品質(看門狗判內容)與部署品質(部署工作流程判)共用 `data-quality` 標籤,各管各的單;
+    與 `collector-failure` 標籤互不相干(SPEC §11:收集成功不得關資料品質單,反之亦然)。"""
+
+    DQ, DEPLOY = "data-quality", "deploy-quality"
+    DQ_TITLE = "資料品質異常:收集成功但來源或資料有問題"
+    DEPLOY_TITLE = "部署異常:公開站台沒有更新成剛部署的資料"
+
+    def test_each_kind_opens_its_own_issue_under_the_data_quality_label(self):
+        for kind, title in ((self.DQ, self.DQ_TITLE), (self.DEPLOY, self.DEPLOY_TITLE)):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.rules()
+                code, out = self.run_script("failing", label=kind)
+                self.assertEqual(code, 0, out)
+                [listing] = self.calls("issue list")
+                self.assertIn("--label data-quality", listing)
+                [create] = self.calls("issue create")
+                self.assertIn("--label data-quality", create)
+                self.assertIn(f"--title {title}", create)
+
+    def test_the_two_kinds_do_not_close_each_other(self):
+        both = rows((30, self.DQ_TITLE), (31, self.DEPLOY_TITLE))
+        for kind, mine in ((self.DQ, "30"), (self.DEPLOY, "31")):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.rules(open_issues=both)
+                self.run_script("healthy", "恢復正常", label=kind)
+                self.assertEqual([c.split()[3] for c in self.calls("issue close")], [mine])
+
+    def test_the_watchdog_kind_does_not_repeat_itself_but_a_deploy_is_a_new_event(self):
+        self.rules(open_issues=rows((30, self.DQ_TITLE)))
+        self.run_script("failing", label=self.DQ)
+        self.assertEqual(self.calls("issue comment"), [])
+        self.setUp()
+        self.rules(open_issues=rows((31, self.DEPLOY_TITLE)))
+        self.run_script("failing", label=self.DEPLOY)
+        self.assertEqual(len(self.calls("issue comment")), 1)
+
+    def test_all_four_titles_are_different(self):
+        self.assertEqual(len({TITLE, STALE_TITLE, self.DQ_TITLE, self.DEPLOY_TITLE}), 4)
+
+
 class RepeatedCheckTest(AlertIssueCase):
     """看門狗每 6 小時重判同一份過期狀態:已有單時不重複留言;收集失敗每次都是新的一輪,要留言。"""
 

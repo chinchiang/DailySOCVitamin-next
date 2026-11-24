@@ -3,8 +3,9 @@
 # 測試:tests/test_alert_issue.py(假 gh)。
 #
 # 用法: tools/alert_issue.sh <告警種類> <failing|healthy|noop> <單行說明>
-#   告警種類:collector-failure(收集或提交 job 失敗)、site-stale(公開站台過期)。兩者依 SPEC §11 共用標籤
-#     collector-failure,以**標題**分辨,各自只開關自己的單——否則收集成功、部署一直失敗時,收集的 alert job
+#   告警種類:collector-failure(收集或提交 job 失敗)、site-stale(公開站台過期)共用標籤 collector-failure;
+#     data-quality(公開站台的資料品質)、deploy-quality(部署失敗或部署後不一致)共用標籤 data-quality(M3 第 11 張)。
+#     同標籤的種類以**標題**分辨,各自只開關自己的單——否則收集成功、部署一直失敗時,收集的 alert job
 #     會關掉看門狗開的單,看門狗下一次檢查又開,如此反覆。
 #   failing:沒有自己的單 → 開單並指派(指派失敗仍開單);已有 → 在第一張留言,不重開
 #     (site-stale 是每 6 小時重判同一份狀態,已有單時不重複留言)
@@ -28,6 +29,14 @@ case "$kind" in
     label=collector-failure; color=B60205; about="排程收集失敗或資料過期"
     title="公開站台資料過期:超過門檻沒有新資料"; again=no
     footer="本單由站台看門狗(watchdog.yml,每 6 小時)自動開立;公開站台的資料恢復新鮮時會自動留言並關閉。" ;;
+  data-quality)
+    label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
+    title="資料品質異常:收集成功但來源或資料有問題"; again=no
+    footer="本單由站台看門狗(watchdog.yml,每 6 小時)依公開站台的 latest.json 與 run-status.json 自動開立;資料品質恢復時會自動留言並關閉(收集成功本身不會關閉本單)。" ;;
+  deploy-quality)
+    label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
+    title="部署異常:公開站台沒有更新成剛部署的資料"; again=yes
+    footer="本單由部署工作流程(deploy-pages.yml)的 alert job 自動開立;下一次部署成功且站台內容一致時會自動留言並關閉。" ;;
   *) echo "::error title=告警設定錯誤::沒有定義的告警種類 $kind" >&2; exit 2 ;;
 esac
 case "$state" in

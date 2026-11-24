@@ -108,12 +108,9 @@ def main(argv=None, env=None, *, read=site_watchdog.read_site):
     argv = sys.argv[1:] if argv is None else argv
     env = os.environ if env is None else env
     if argv == ["site"]:
-        url = env.get("SITE_URL", "").strip()
-        if not url.endswith("/latest.json"):
-            state, detail = "noop", ""
-        else:
-            (latest_text, _), (status_text, _) = read(url), read(_sibling(url, "run-status.json"))
-            state, detail = decide(latest_text, status_text)
+        url = env.get("SITE_URL", "").strip()        # 沒設或讀不到時兩個內容都是 None → noop
+        (latest_text, _), (status_text, _) = read(url), read(_sibling(url, "run-status.json"))
+        state, detail = decide(latest_text, status_text)
     elif argv == ["deploy"]:
         state, detail = decide_deploy(*(env.get(k, "").strip() for k in ("DEPLOY_RESULT", "VERIFY_RESULT", "LIVE", "RUN_URL")))
     else:

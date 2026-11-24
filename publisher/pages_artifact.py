@@ -7,7 +7,7 @@
 命令列(工作流程使用):
   python3 -m publisher stage  --docs docs --out DIR --manifest FILE [--require-latest-json] [--github-output FILE]
   python3 -m publisher verify --dir DIR --manifest FILE
-  python3 -m publisher await-live --url HTTPS網址 --expected GENERATED_AT [--timeout 600] [--interval 15]
+  python3 -m publisher await-live --url HTTPS網址 --expected GENERATED_AT [--timeout 600] [--interval 15] [--github-output FILE]
 結束碼: 0 成功;1 守門或核對失敗(不得上傳、不得部署);2 用法錯誤。
 `await-live` 逾時只警示、結束碼仍為 0(AC-G12)。
 """
@@ -173,6 +173,9 @@ def _cmd_await_live(args) -> int:
     else:
         print(f"::warning title=部署後核對逾時::公開站台的 generatedAt 在 {args.timeout} 秒內未等於剛部署者"
               "(只警示,不使 job 失敗)")
+    if args.github_output:                 # 給 alert job 開 data-quality 單(M3 第 11 張);結束碼照舊是 0(AC-G12)
+        with open(args.github_output, "a", encoding="utf-8") as fh:
+            fh.write(f"live={'matched' if ok else 'timeout'}\n")
     return 0
 
 
@@ -195,6 +198,7 @@ def main(argv=None) -> int:
     a.add_argument("--expected", required=True)
     a.add_argument("--timeout", type=int, default=LIVE_TIMEOUT_SEC)
     a.add_argument("--interval", type=int, default=LIVE_INTERVAL_SEC)
+    a.add_argument("--github-output")
     a.set_defaults(fn=_cmd_await_live)
     args = p.parse_args(argv)
     return args.fn(args)

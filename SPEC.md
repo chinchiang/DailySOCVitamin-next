@@ -795,7 +795,7 @@
 
 1. 取 `main` 最新內容 → 重驗前端（`node --check`、煙霧測試）→ 公開守門（檢查 1–4、6）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
 2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
-3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。
+3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。核對結果寫成 job 輸出，由同一個工作流程的 `alert` job 開單與關單（§11）；部署失敗時同樣開單。
 4. 外部存活回報（§11、決議 D-5）：**部署成功後**才向 healthchecks.io 回報，部署失敗或被取消不回報（AC-O10）；URL 從標準輸入交給 `curl`；ping 失敗只警示，不使 job 失敗；未設定 `HEALTHCHECK_PING_URL` 時略過並警示。
 
 部署失敗不得使資料提交失敗（INV-54）。
@@ -966,12 +966,14 @@
 
 站台看門狗是獨立的工作流程 `watchdog.yml`（每 6 小時；`collector/site_watchdog.py`）：以 HTTPS 讀公開站台的 `latest.json`，`generatedAt` 超過 `params.siteStaleHours`（18）小時、或讀不到而無法確認新鮮度時開單，恢復新鮮時關單。收集失敗與站台過期共用 `collector-failure` 標籤，以標題分辨，各自只開關自己的單：否則收集成功而部署一直失敗時，兩邊會反覆開單、關單。看門狗每次重判同一份狀態，已有單時不重複留言。
 
+`data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤或長期無新資料、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
+
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 
 | 標籤 | 觸發 |
 |---|---|
 | `collector-failure` | 排程收集失敗或逾時；每 6 小時檢查，公開站台 `latest.json` 的 `generatedAt` 超過 18 小時未更新。單內註明失敗步驟、資料是否已採到、具體原因（規則集拒絕、合併被拒…），以及保留資料的 PR 與合併指令。被取代的執行不開單 |
-| `data-quality` | 收集成功但：關鍵來源錯誤；關鍵來源正常但逾 stale 門檻；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
+| `data-quality` | 收集成功但：關鍵來源錯誤；關鍵來源正常但逾 stale 門檻；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗（`privacy:` 警示）；來源產生重複的項目 id（`duplicate-id:` 警示，§6.10）；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
 | `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
 | `methodology-failure` | `main` 的方法論驗證失敗 |
 | `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/confirmation-diagnostics.json`，明細只在此單中 |
