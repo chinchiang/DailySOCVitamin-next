@@ -33,6 +33,7 @@ COMMIT_REASONS = {
     "no-validation-run": "資料 PR 的驗證執行沒有出現",
     "approve-failed": "無法核准資料 PR 的驗證執行",
     "validation-failed": "資料 PR 的方法論驗證失敗",
+    "awaiting-approval": "資料 PR 的驗證停在等待核准(核准後仍沒有執行);到該 PR 核准驗證即可",
     "exhausted:rebase": "重試用盡;最後一次卡在對齊 main(衝突不自動解決)",
     "exhausted:push": "重試用盡;最後一次卡在推送分支",
     "exhausted:pr-create": "重試用盡;最後一次卡在開立 PR",

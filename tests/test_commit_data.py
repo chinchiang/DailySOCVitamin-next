@@ -44,13 +44,14 @@ class CommitCase(ScriptCase):
         self.write("docs/data/latest.json", {"generatedAt": "new"})
         self.write("state/source-freshness.json", {"lastKept": {"cisa_kev": "x"}})
 
-    def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success",
+    def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success", later=(),
               watch_codes=(0,), merge_codes=(0,), dispatch_code=0, create_code=0, approve_code=0,
               stale_prs="", stale_prs_code=0, stale_refs="", stale_refs_code=0, close_code=0):
         self.gh_rules([
             {"re": r"^pr create", "out": "" if create_code else PR_URL, "code": create_code},
             {"re": r"^run list", "seq": list(run_seq), "codes": list(run_codes)},
-            {"re": r"^api repos/o/r/actions/runs/123 --jq \.conclusion", "seq": [conclusion, final],
+            # 依序回:找到執行後第一次查的結論、等待結束後的結論、(補核准後)再等一次之後的結論…
+            {"re": r"^api repos/o/r/actions/runs/123 --jq \.conclusion", "seq": [conclusion, final, *later],
              "codes": [conclusion_code, 0]},
             {"re": r"^api -X POST repos/o/r/actions/runs/123/approve", "out": "", "code": approve_code},
             {"re": r"^run watch 123", "codes": list(watch_codes)},
@@ -172,6 +173,81 @@ class ValidationTest(CommitCase):
         self.assertIn("::error title=找不到驗證執行::", out)
         self.assertEqual(len(self.calls("run list")), 3)                             # VALIDATION_POLLS 次
         self.assertEqual(self.calls("pr merge"), [])
+
+
+class LateApprovalTest(CommitCase):
+    """2026-11-24 19:23 那一輪的事故(collect.yml 第 36 次執行):機器開的資料 PR,驗證會停在 action_required,要核准才會跑。
+    腳本原本只在找到執行後查一次結論,那一刻執行還沒進入等待核准(結論是空的)就不會核准;等它以 action_required 結束後
+    被當成驗證失敗,資料 PR 留著、站台不更新。等待結束後發現停在 action_required 時,要補核准、再等一次。"""
+
+    APPROVE = "gh api -X POST repos/o/r/actions/runs/123/approve"
+
+    def test_a_run_that_reaches_action_required_only_after_the_first_look_is_approved_then_merged(self):
+        self.rules(conclusion="", final="action_required", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])
+        self.assertEqual(len(self.calls("run watch")), 2)                              # 核准後再等一次
+        self.assertEqual(len(self.calls("pr merge")), 1)
+        self.assertEqual(len(self.calls("workflow run")), 1)
+        log = self.gh_calls()
+        self.assertLess(log.index(self.APPROVE), max(n for n, c in enumerate(log) if c.startswith("gh run watch")))
+
+    def test_a_run_still_waiting_after_being_approved_fails_without_looping(self):
+        self.rules(conclusion="", final="action_required", later=("action_required",), watch_codes=(1, 1))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])                    # 一個執行只核准一次
+        self.assertEqual(len(self.calls("run watch")), 2)
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(outputs, {"reason": "awaiting-approval", "pr": PR_URL, "branch": BRANCH})
+        self.assertIn("::error title=驗證停在等待核准::", out)
+
+    def test_a_run_approved_at_first_sight_is_not_approved_again(self):
+        self.rules(conclusion="action_required", final="action_required", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])
+        self.assertEqual(len(self.calls("run watch")), 1)
+        self.assertEqual(outputs["reason"], "awaiting-approval")
+
+    def test_a_late_approval_that_fails_is_reported_as_such(self):
+        self.rules(conclusion="", final="action_required", watch_codes=(1,), approve_code=1)
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(outputs["reason"], "approve-failed")
+        self.assertEqual(len(self.calls("run watch")), 1)
+        self.assertEqual(self.calls("pr merge"), [])
+
+    def test_a_validation_that_really_failed_is_not_approved(self):
+        self.rules(conclusion="", final="failure", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [])
+        self.assertEqual(outputs["reason"], "validation-failed")
+
+    def test_after_a_late_approval_a_failed_validation_is_still_a_failure(self):
+        self.rules(conclusion="", final="action_required", later=("failure",), watch_codes=(1, 1))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(outputs["reason"], "validation-failed")
+        self.assertIn("驗證結論是 failure,", out)
+
+    def test_each_retry_gets_its_own_approval(self):
+        """合併被拒後重新對齊、重新驗證:新的一次驗證同樣可能晚一步才等待核准。"""
+        self.rules(conclusion="", final="action_required", later=("success", "", "action_required", "success"),
+                   watch_codes=(1, 0, 1, 0), merge_codes=(1, 0))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("api -X POST")), 2)
+        self.assertEqual(len(self.calls("pr merge")), 2)
 
 
 class RetryTest(CommitCase):

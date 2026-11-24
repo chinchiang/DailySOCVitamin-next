@@ -3,7 +3,7 @@
 # 工作目錄是已蓋上本輪產物的 main 簽出。測試:tests/test_commit_data.py(假 gh + 真的 git 裸庫)。
 #
 # 流程:只提交 docs/data/ 與 state/ → 推到 intel/collect-<run>-<attempt> → 開 PR → 等該 PR 的 pull_request 驗證
-#   (停在 action_required 時以 API 核准)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
+#   (停在 action_required 時以 API 核准;找到執行時與等待結束後各看一次,每個執行只核准一次)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
 # 每次嘗試先重新對齊最新 main;rebase 衝突不自動解決(列出衝突檔案後放棄該次嘗試)。最多 COMMIT_ATTEMPTS 次。
 # 驗證失敗即停、PR 留著不關,資料不丟。觸發部署失敗只警示(INV-54)。
 #
@@ -78,6 +78,21 @@ cleanup_stale() {
   fi
 }
 
+# 核准目前這個驗證執行($run);失敗即結束。機器開的 PR,驗證會停在 action_required,要以 API 核准才會執行(舊庫實測)
+approve_run() {
+  gh api -X POST "repos/$GH_REPO/actions/runs/$run/approve" > /dev/null || {
+    echo "::error title=無法核准驗證::run $run;請核准後手動合併 PR $pr"
+    fail 1 approve-failed
+  }
+  approved=1
+}
+# 等目前這個驗證執行結束;結果放在 watch_code(watch 的結束碼)與 final(結論)
+await_run() {
+  watch_code=0
+  gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null || watch_code=$?
+  final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
+}
+
 pr=""
 for attempt in $(seq 1 "$attempts"); do
   [ "$attempt" -gt 1 ] && sleep $(( (attempt - 1) * backoff ))
@@ -126,17 +141,23 @@ for attempt in $(seq 1 "$attempts"); do
     echo "::warning title=查不到驗證狀態::run $run;照樣等待它結束"
     status=""
   fi
+  approved=0
   if [ "$status" = "action_required" ]; then
-    gh api -X POST "repos/$GH_REPO/actions/runs/$run/approve" > /dev/null || {
-      echo "::error title=無法核准驗證::run $run;請核准後手動合併 PR $pr"
-      fail 1 approve-failed
-    }
+    approve_run
   fi
   # 兩道都要過:watch 回非 0 即失敗;watch 回 0 也只認 success(neutral、skipped、cancelled 不得當成通過)
   # 結論不論 watch 結果都查一次,失敗訊息才寫得出實際結論(failure、cancelled…)而不是「未知」
-  watch_code=0
-  gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null || watch_code=$?
-  final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
+  await_run
+  # 上面只在找到執行的那一刻查過一次:那時執行可能還沒進入等待核准(結論是空的),之後才停在 action_required。
+  # 等待結束後發現停在那裡就補核准、再等一次;每個執行只核准一次(2026-11-24 第 36 次執行的事故)
+  if [ "$final" = "action_required" ] && [ "$approved" -eq 0 ]; then
+    approve_run
+    await_run
+  fi
+  if [ "$final" = "action_required" ]; then
+    echo "::error title=驗證停在等待核准::run $run 核准後仍沒有執行;請到 PR $pr 核准驗證後手動合併"
+    fail 1 awaiting-approval
+  fi
   if [ "$watch_code" -ne 0 ] || [ "$final" != "success" ]; then
     echo "::error title=方法論驗證失敗::$branch 的驗證結論是 ${final:-未知},不是 success;PR $pr 留著待人工審查"
     fail 1 validation-failed
