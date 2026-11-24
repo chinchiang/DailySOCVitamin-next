@@ -235,7 +235,10 @@ class Watchlist:
             raise WatchlistError(f"監控名單無法讀取({type(exc).__name__})") from None
         except (ValueError, RecursionError) as exc:           # 壞位元組(UnicodeDecodeError 是 ValueError)也在這裡
             raise WatchlistError(f"監控名單無法解析({type(exc).__name__})") from None
-        return cls(data)
+        try:
+            return cls(data)
+        except ValueError as exc:                             # 是 JSON 但內容不合格(`validate` 的訊息,不含檔案內容以外的東西)
+            raise WatchlistError(str(exc)) from None
 
     @property
     def meta(self):

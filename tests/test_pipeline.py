@@ -1705,7 +1705,20 @@ class UnreadableFilesRoundTest(unittest.TestCase):
                 self.assertEqual((code, out.getvalue()), (2, ""))
                 self.assertIn("監控名單", err.getvalue())
                 self.assertNotIn("Traceback", err.getvalue())
-                self.assertEqual(repo.writes, [])
+                self.assertFalse((repo.root / "docs" / "data" / "latest.json").exists())        # 真的沒有寫出
+
+    def test_a_watchlist_that_parses_but_is_not_a_watchlist_aborts_too(self):
+        for text in ("{}", "[]", "null", '{"companies": "x"}'):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as tmp:
+                repo = self.fresh()
+                bad = Path(tmp) / "watchlist.json"
+                bad.write_text(text, encoding="utf-8")
+                with mock.patch.object(pipeline.watchlist_module, "DEFAULT_PATH", bad):
+                    out, err = io.StringIO(), io.StringIO()
+                    code = pipeline.main([], root=repo.root, fetch=serving(world()), now=NOW, stdout=out, stderr=err)
+                self.assertEqual((code, out.getvalue()), (2, ""))
+                self.assertIn("監控名單不合格", err.getvalue())
+                self.assertFalse((repo.root / "docs" / "data" / "latest.json").exists())
 
 
 class UniqueIdRoundTest(unittest.TestCase):

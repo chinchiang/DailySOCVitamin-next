@@ -231,7 +231,7 @@ class RoundResult:
 def _read_state(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError):          # 缺檔、讀取錯誤、壞位元組、無法解析:都當成沒有
+    except (FileNotFoundError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -442,7 +442,7 @@ def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None):
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):
     """結束碼:0 寫出完成(含有來源失敗,由 `criticalErrors` 反映);1 有項目因遮蔽失敗被丟棄;
-    2 整輪中止(私有輸入或歷史檔缺失、損毀;未寫任何檔案)。"""
+    2 整輪中止(私有輸入、監控名單或歷史檔缺失、損毀;未寫任何檔案)。"""
     argparse.ArgumentParser(description="跑一輪收集並寫出 latest.json、history.json、月封存與 run-status.json").parse_args(argv)
     now = now or datetime.now(timezone.utc)
     try:
