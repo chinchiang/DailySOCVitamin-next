@@ -1,0 +1,166 @@
+"""告警單的開、更新與關閉 tools/alert_issue.sh(M3 第 01 張;SPEC §11;AC-O04、AC-O07)。
+
+用假的 `gh` 實際執行腳本(見 test_merge_tools.FAKE_GH),不碰 GitHub(INV-53)。
+預期取自 SPEC §11:「開單時恢復即自動關閉;一律指派給 `ALERT_ASSIGNEE`(預設儲存庫擁有者),指派失敗仍開單」。
+"""
+import subprocess
+import unittest
+from pathlib import Path
+
+from test_merge_tools import ScriptCase
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools" / "alert_issue.sh"
+LABEL = "collector-failure"
+DETAIL = "排程收集失敗:https://github.com/o/r/actions/runs/77。資料 PR 的方法論驗證失敗"
+
+
+class AlertIssueCase(ScriptCase):
+    def rules(self, *, open_issues="", list_code=0, create_codes=(0,), label_code=0, edit_code=0):
+        self.gh_rules([
+            {"re": r"^label create", "code": label_code},
+            {"re": r"^issue list", "out": open_issues, "code": list_code},
+            {"re": r"^issue create", "codes": list(create_codes)},
+            {"re": r"^issue comment", "out": ""},
+            {"re": r"^issue edit", "code": edit_code},
+            {"re": r"^issue close", "out": ""},
+        ])
+
+    def run_script(self, state, detail=DETAIL, label=LABEL, **env):
+        base = {"GH_TOKEN": "t", "GH_REPO": "o/r", "ASSIGNEE": "owner"}
+        base.update(env)
+        full = self.env(**{k: v for k, v in base.items() if v is not None})
+        for k in [k for k, v in base.items() if v is None]:
+            full.pop(k, None)
+        r = subprocess.run(["bash", str(SCRIPT), label, state, detail], env=full, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def calls(self, prefix):
+        return [c for c in self.gh_calls() if c.startswith("gh " + prefix)]
+
+
+class FailingTest(AlertIssueCase):
+    def test_with_no_open_issue_one_is_opened_and_assigned(self):
+        """AC-O04。"""
+        self.rules()
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        [create] = self.calls("issue create")
+        self.assertIn("--assignee owner", create)
+        self.assertIn(f"--label {LABEL}", create)
+        self.assertIn(DETAIL, create)
+        self.assertEqual(self.calls("issue comment"), [])
+
+    def test_the_issue_list_is_asked_for_open_issues_with_this_label_only(self):
+        self.rules()
+        self.run_script("failing")
+        [listing] = self.calls("issue list")
+        self.assertIn(f"--label {LABEL}", listing)
+        self.assertIn("--state open", listing)
+
+    def test_when_assigning_fails_the_issue_is_still_opened(self):
+        """SPEC §11:指派失敗仍開單。"""
+        self.rules(create_codes=(1, 0))
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        first, second = self.calls("issue create")
+        self.assertIn("--assignee", first)
+        self.assertNotIn("--assignee", second)
+        self.assertIn(DETAIL, second)
+
+    def test_when_the_issue_cannot_be_opened_at_all_the_script_fails(self):
+        self.rules(create_codes=(1, 1))
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 1, out)
+        self.assertIn("::error", out)
+
+    def test_with_an_open_issue_a_comment_is_added_instead_of_a_second_issue(self):
+        self.rules(open_issues="12")
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("issue create"), [])
+        [comment] = self.calls("issue comment")
+        self.assertIn("issue comment 12", comment)
+        self.assertIn(DETAIL, comment)
+        self.assertEqual(self.calls("issue close"), [])
+
+    def test_with_several_open_issues_only_the_first_gets_the_comment(self):
+        self.rules(open_issues="12\n15")
+        self.run_script("failing")
+        [comment] = self.calls("issue comment")
+        self.assertIn("issue comment 12", comment)
+
+    def test_a_failed_reassign_does_not_stop_the_comment(self):
+        self.rules(open_issues="12", edit_code=1)
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("issue comment")), 1)
+        self.assertEqual(len(self.calls("issue edit")), 1)
+
+    def test_a_label_that_already_exists_does_not_stop_the_issue(self):
+        self.rules(label_code=1)
+        code, out = self.run_script("failing")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("label create")), 1)
+        self.assertEqual(len(self.calls("issue create")), 1)
+
+    def test_without_an_assignee_the_issue_is_opened_unassigned(self):
+        self.rules()
+        code, out = self.run_script("failing", ASSIGNEE="")
+        self.assertEqual(code, 0, out)
+        [create] = self.calls("issue create")
+        self.assertNotIn("--assignee", create)
+
+
+class HealthyTest(AlertIssueCase):
+    def test_every_open_issue_with_the_label_gets_a_comment_and_is_closed(self):
+        """AC-O07。"""
+        self.rules(open_issues="12\n15")
+        code, out = self.run_script("healthy", "收集恢復正常:https://github.com/o/r/actions/runs/78")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("issue comment")], ["12", "15"])
+        self.assertEqual([c.split()[3] for c in self.calls("issue close")], ["12", "15"])
+        self.assertIn("收集恢復正常", self.calls("issue comment")[0])
+        self.assertEqual(self.calls("issue create"), [])
+
+    def test_with_nothing_open_nothing_is_written(self):
+        self.rules()
+        code, out = self.run_script("healthy", "收集恢復正常")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[1:3] for c in self.gh_calls()], [["issue", "list"]])
+
+
+class OtherStatesTest(AlertIssueCase):
+    def test_noop_calls_nothing(self):
+        self.rules()
+        code, out = self.run_script("noop", "")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.gh_calls(), [])
+
+    def test_an_unknown_state_or_label_is_a_usage_error(self):
+        self.rules()
+        for args in (("maybe", DETAIL, LABEL), ("failing", DETAIL, "no-such-label"), ("failing", "", LABEL)):
+            with self.subTest(args=args):
+                code, out = self.run_script(*args)
+                self.assertEqual(code, 2, out)
+        self.assertEqual(self.gh_calls(), [])
+
+    def test_when_the_open_issues_cannot_be_listed_the_script_fails_without_writing(self):
+        """查不到現況時不得開第二張單,也不得當成沒有單。"""
+        self.rules(list_code=1)
+        for state in ("failing", "healthy"):
+            with self.subTest(state=state):
+                code, out = self.run_script(state)
+                self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("issue create") + self.calls("issue comment") + self.calls("issue close"), [])
+
+    def test_missing_environment_is_a_usage_error(self):
+        self.rules()
+        for name in ("GH_TOKEN", "GH_REPO"):
+            with self.subTest(name=name):
+                code, out = self.run_script("failing", **{name: None})
+                self.assertEqual(code, 2, out)
+
+
+if __name__ == "__main__":
+    unittest.main()

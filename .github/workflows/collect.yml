@@ -3,7 +3,9 @@ name: Collect intel
 # 排程收集(SPEC §3.4、§7.4;第 23、24 張):
 #   collect(只有 contents: read):測試與編譯檢查 → 收集與公開守門 → 上傳產物
 #   commit(只有它有寫入權限,不執行解析外部 feed 的程式):清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門
-#     → 經 PR 進 main → 觸發部署
+#     → 經 PR 進 main → 觸發部署 → 清掉先前失敗留下的資料 PR 與分支
+#   alert(M3 第 01 張;SPEC §11;只有 issues: write):前兩個 job 失敗或逾時時開 collector-failure 單,恢復時關單。
+#     排隊中被較新的排程取代的執行整輪不會開始,所以不開單(AC-O06)。
 # 檢查器:tests/test_collect_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   schedule:
@@ -15,7 +17,7 @@ on:
 # 預設權限為空;各 job 明確宣告所需權限(SPEC §10.2)。
 permissions: {}
 
-# 同一群組只保留一個等待中的執行,不取消進行中的那一輪(§3.4)。被取代的執行不開失敗單屬 M3。
+# 同一群組只保留一個等待中的執行,不取消進行中的那一輪(§3.4)。被取代的執行從未開始,alert job 也不會跑,所以不開失敗單(AC-O06)。
 concurrency:
   group: collect
   cancel-in-progress: false
@@ -28,6 +30,11 @@ jobs:
     # 解析外部 feed 的 job 只要讀取;寫入權限只在下面的 commit job(INV-49、§10.2)。
     permissions:
       contents: read
+    # 各步驟的結果給 alert job 判定失敗在哪一步;job 失敗時輸出照樣算得出來
+    outputs:
+      tests: ${{ steps.tests.outcome }}
+      collect: ${{ steps.collect.outcome }}
+      upload: ${{ steps.upload.outcome }}
     steps:
       # persist-credentials: false —— 收集步驟會解析外部 feed,不把 GITHUB_TOKEN 寫進 .git/config。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,15 +45,18 @@ jobs:
           python-version: "3.12"
       # 只用固定資料、不使用任何機密(INV-53);僅標準函式庫,沒有相依需要安裝(INV-70)。
       - name: Tests and syntax checks (fixed data only)
+        id: tests
         run: |
           python -m unittest discover -s tests
           python -m compileall -q collector tests
       # 結束碼:0 通過;遮蔽丟棄只發 ::warning 並照樣守門;整輪中止或守門失敗 → 本步驟失敗,不上傳。
       # stderr 不得丟掉:確認清單警示只寫到 stderr(AC-R06)。
       - name: Collect and public gate
+        id: collect
         run: python -m collector.collect_job
       # 守門通過才會走到這裡:內容恰為本來會被提交的那組檔案(暗網項目已在寫檔出口遮蔽)。
       - name: Upload collected data
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: collected-data-${{ github.run_id }}
@@ -66,6 +76,13 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+    # reason / pr / branch 由 tools/commit_data.sh 寫出:失敗的原因代碼、保留資料的 PR 與分支
+    outputs:
+      gate: ${{ steps.gate.outcome }}
+      commit: ${{ steps.commit.outcome }}
+      reason: ${{ steps.commit.outputs.reason }}
+      pr: ${{ steps.commit.outputs.pr }}
+      branch: ${{ steps.commit.outputs.branch }}
     steps:
       # 從乾淨的 main 開始(fetch-depth: 0 讓 rebase 對齊最新 main 不受淺層簽出影響);不保存憑證
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,9 +109,11 @@ jobs:
           path: .
       # 提交前再過一次公開守門(§10.1:必須在提交之前;main 可能在收集期間變了,私有比對要重做)
       - name: Public gate before commit
+        id: gate
         run: python -m collector.public_gate
       # 只有這一步拿得到 token;憑證經 git credential helper 由環境變數即時提供(見 tools/commit_data.sh)
       - name: Commit data, merge via PR, trigger deploy
+        id: commit
         env:
           GH_TOKEN: ${{ github.token }}
           GIT_TOKEN: ${{ github.token }}
@@ -102,3 +121,45 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: bash tools/commit_data.sh
+
+  # 收集失敗告警(M3 第 01 張;SPEC §11 collector-failure;AC-O04、AC-O06、AC-O07)。
+  # always():前兩個 job 失敗、逾時或被略過時仍執行;兩個都成功時用來關掉先前開的單。
+  # 整輪連一個 job 都沒啟動(例如帳務封鎖)時這裡也不會跑:由站台看門狗與外部存活回報補。
+  alert:
+    needs: [collect, commit]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 判定是純函式(tests/test_alert_state.py);輸入只經 env,這一步拿不到 token
+      - name: Decide alert state
+        id: state
+        env:
+          COLLECT_RESULT: ${{ needs.collect.result }}
+          COMMIT_RESULT: ${{ needs.commit.result }}
+          STEP_TESTS: ${{ needs.collect.outputs.tests }}
+          STEP_COLLECT: ${{ needs.collect.outputs.collect }}
+          STEP_UPLOAD: ${{ needs.collect.outputs.upload }}
+          STEP_GATE: ${{ needs.commit.outputs.gate }}
+          STEP_COMMIT: ${{ needs.commit.outputs.commit }}
+          REASON: ${{ needs.commit.outputs.reason }}
+          PR: ${{ needs.commit.outputs.pr }}
+          BRANCH: ${{ needs.commit.outputs.branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -m collector.alert_state >> "$GITHUB_OUTPUT"
+      # 指派給 ALERT_ASSIGNEE(儲存庫變數),預設儲存庫擁有者;指派失敗仍開單(tools/alert_issue.sh)
+      - name: Open, update, or close the collector-failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.state.outputs.state }}
+          DETAIL: ${{ steps.state.outputs.detail }}
+        run: bash tools/alert_issue.sh collector-failure "$STATE" "$DETAIL"
+

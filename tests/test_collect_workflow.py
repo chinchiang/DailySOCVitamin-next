@@ -13,6 +13,12 @@
     步驟本身的 env;步驟順序為 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門 → 提交(下載只新增、覆寫,
     不會刪檔:M2 第 03 張先清掉 `docs/data/archive/`,收集 job 依保留天數刪掉的月份才會跟著提交;第 04 張先刪
     `state/source-freshness.json`,收集 job 遷入歷史檔後刪掉的舊檔才會跟著提交)。
+  - 告警 job(M3 第 01 張;SPEC §11、AC-O04、AC-O06、AC-O07):`needs: [collect, commit]`、`if: always()` 且只在 main
+    (收集或提交失敗、逾時時仍會執行;排隊中被取代的執行整輪不會開始,所以不開單)、逾時 5 分鐘、
+    權限恰為 contents: read 與 issues: write;不執行收集程式;token 只在執行 tools/alert_issue.sh 的步驟;
+    先判定(collector.alert_state)再開關單;判定要的每個輸入(兩個 job 的結果、collector.alert_state 列出的每個步驟的結果、
+    提交腳本寫出的 reason / pr / branch)都由 `needs.*` 經 env 傳入,collect 與 commit 兩個 job 也確實宣告了這些輸出;
+    `run:` 裡不得直接內插 `${{ }}`(說明文字含 PR 網址等外來內容,只能經 env)。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應通過」與「應失敗」的測試。
 """
@@ -26,6 +32,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from workflow_lint import strip_comments  # noqa: E402
 
+from collector import alert_state  # noqa: E402
+
 WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 
 CRONS = {"23 0 * * *", "23 11 * * *"}
@@ -33,6 +41,24 @@ STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集
 COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
 COMMIT_ORDER = (("rm -rf docs/data/archive", "清掉舊封存"), ("rm -f state/source-freshness.json", "清掉舊新鮮度檔"),
                 ("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"), ("tools/commit_data.sh", "提交"))
+ALERT_PERMISSIONS = {"contents: read", "issues: write"}
+ALERT_ORDER = (("collector.alert_state", "判定"), ("tools/alert_issue.sh", "開關告警單"))
+# 告警 job 的 env → 它必須取自哪個運算式;步驟代號以 collector.alert_state 為準(那邊多一個步驟,這裡就要求多一條線)
+ALERT_INPUTS = {
+    "COLLECT_RESULT": "needs.collect.result", "COMMIT_RESULT": "needs.commit.result",
+    **{f"STEP_{name.upper()}": f"needs.collect.outputs.{name}" for name in alert_state.COLLECT_STEPS},
+    **{f"STEP_{name.upper()}": f"needs.commit.outputs.{name}" for name in alert_state.COMMIT_STEPS},
+    "REASON": "needs.commit.outputs.reason", "PR": "needs.commit.outputs.pr", "BRANCH": "needs.commit.outputs.branch",
+}
+# job 輸出 → 它必須取自哪個運算式(步驟的結果用 outcome:conclusion 會被 continue-on-error 改寫)
+JOB_OUTPUTS = {
+    "collect": {name: f"steps.{name}.outcome" for name in alert_state.COLLECT_STEPS},
+    "commit": {**{name: f"steps.{name}.outcome" for name in alert_state.COMMIT_STEPS},
+               **{key: f"steps.commit.outputs.{key}" for key in ("reason", "pr", "branch")}},
+}
+# 步驟代號 → 該步驟必須執行的東西(代號貼錯步驟時,告警單會說錯失敗的地方)
+STEP_IDS = {"collect": {"tests": "unittest discover", "collect": "collector.collect_job", "upload": "upload-artifact@"},
+            "commit": {"gate": "collector.public_gate", "commit": "tools/commit_data.sh"}}
 TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|GIT_TOKEN|github\.token")
 
 
@@ -93,7 +119,59 @@ def violations(text):
             v.append("上傳內容必須恰為 docs/data/ 與 state/")
         if not re.search(r"retention-days: 7\s*$", upload, re.M):
             v.append("上傳產物必須保留 7 天(retention-days: 7)")
-    return v + commit_violations(body)
+    return v + commit_violations(body) + alert_violations(body)
+
+
+def _expr(name, source):
+    return re.compile(rf"^\s+{re.escape(name)}: \$\{{\{{ {re.escape(source)} \}}\}}\s*$", re.M)
+
+
+def alert_violations(body):
+    block = _job_block(body, "alert")
+    if not block:
+        return ["找不到名為 alert 的 job"]
+    v = []
+    if not re.search(r"^    needs: \[collect, commit\]\s*$", block, re.M):
+        v.append("alert 必須 needs: [collect, commit]")
+    if not re.search(r"^    if: always\(\) && github\.ref == (['\"])refs/heads/main\1\s*$", block, re.M):
+        v.append("alert 必須是 if: always() && github.ref == 'refs/heads/main'")
+    if not re.search(r"^    timeout-minutes: 5\s*$", block, re.M):
+        v.append("alert 的逾時必須是 5 分鐘")
+    pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
+    entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
+    if entries != ALERT_PERMISSIONS:
+        v.append(f"alert 的權限必須恰為 {sorted(ALERT_PERMISSIONS)},實際 {sorted(entries)}")
+    steps = _steps(block)
+    for step in steps:
+        if "collector.pipeline" in step or "collector.collect_job" in step:
+            v.append("alert 不得執行收集程式")
+        if TOKEN_REF.search(step) and "tools/alert_issue.sh" not in step:
+            v.append("token 只能出現在執行 tools/alert_issue.sh 的步驟")
+        run = step.split("        run:", 1)[1] if "        run:" in step else ""
+        if "${{" in run:
+            v.append("alert 的 run: 不得直接內插 ${{ }}(只能經 env)")
+    pos = [next((n for n, s in enumerate(steps) if key in s), -1) for key, _ in ALERT_ORDER]
+    for (_, label), at in zip(ALERT_ORDER, pos):
+        if at < 0:
+            v.append(f"alert 缺少步驟:{label}")
+    if all(at >= 0 for at in pos) and pos != sorted(pos):
+        v.append("alert 的步驟順序必須是 判定 → 開關告警單")
+    decide = steps[pos[0]] if pos[0] >= 0 else ""
+    for name, source in ALERT_INPUTS.items():
+        if not _expr(name, source).search(decide):
+            v.append(f"alert 的判定步驟必須以 env 傳入 {name}: ${{{{ {source} }}}}")
+    for job, outputs in JOB_OUTPUTS.items():
+        job_block = _job_block(body, job)
+        om = re.search(r"^    outputs:\n((?:      .*\n)+)", job_block, re.M)
+        declared = om.group(1) if om else ""
+        for name, source in outputs.items():
+            if not _expr(name, source).search(declared):
+                v.append(f"{job} 必須宣告輸出 {name}: ${{{{ {source} }}}}")
+        for step_id, marker in STEP_IDS[job].items():
+            owners = [s for s in _steps(job_block) if re.search(rf"^\s+id: {step_id}\s*$", s, re.M)]
+            if len(owners) != 1 or marker not in owners[0]:
+                v.append(f"{job} 的步驟代號 {step_id} 必須恰好標在執行 {marker} 的步驟上")
+    return v
 
 
 def commit_violations(body):
@@ -232,9 +310,8 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_commit_before_gate_is_caught(self):  # AC-P07、INV-41 提交前
         start = self.text.index("      - name: Public gate before commit")
         commit = self.text.index("      - name: Commit data, merge via PR, trigger deploy")
-        swapped = self.text[:start] + self.text[commit:] + self.text[start:commit]
-        if not swapped.endswith("\n"):
-            swapped += "\n"
+        end = self.text.index("  # 收集失敗告警")                          # commit job 之後接著 alert job
+        swapped = self.text[:start] + self.text[commit:end] + self.text[start:commit] + self.text[end:]
         self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(swapped)), violations(swapped))
 
     def test_upload_before_collection_is_caught(self):
@@ -253,3 +330,58 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AlertJobTest(unittest.TestCase):
+    """M3 第 01 張:告警 job 的接線逐項改壞,檢查器都要抓到。"""
+
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def broken(self, old, new, expect):
+        self.assertIn(old, self.text, f"真實工作流程裡找不到要改的片段:{old!r}")
+        found = violations(self.text.replace(old, new, 1))
+        self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
+
+    def test_the_job_must_exist(self):
+        self.broken("  alert:\n", "  alarm:\n", "找不到名為 alert 的 job")
+
+    def test_it_runs_even_when_the_round_failed_and_only_on_main(self):   # AC-O04、AC-O06
+        self.broken("    if: always() && github.ref == 'refs/heads/main'", "    if: github.ref == 'refs/heads/main'", "alert 必須是 if: always()")
+        self.broken("    if: always() && github.ref == 'refs/heads/main'", "    if: always()", "alert 必須是 if: always()")
+        self.broken("    if: always() && github.ref == 'refs/heads/main'", "    if: failure() && github.ref == 'refs/heads/main'",
+                    "alert 必須是 if: always()")                             # 只在失敗時跑就關不了單(AC-O07)
+        self.broken("    needs: [collect, commit]", "    needs: [commit]", "alert 必須 needs: [collect, commit]")
+        self.broken("    timeout-minutes: 5\n", "    timeout-minutes: 50\n", "alert 的逾時必須是 5 分鐘")
+
+    def test_permissions_are_exactly_read_contents_and_write_issues(self):
+        self.broken("      issues: write\n", "      issues: write\n      contents: write\n", "alert 的權限必須恰為")
+        self.broken("      issues: write\n", "", "alert 的權限必須恰為")
+
+    def test_the_token_stays_in_the_issue_step_and_nothing_is_interpolated_into_a_script(self):
+        self.broken("        run: python3 -m collector.alert_state", "        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -m collector.alert_state",
+                    "token 只能出現在執行 tools/alert_issue.sh 的步驟")
+        self.broken('"$DETAIL"', '"${{ steps.state.outputs.detail }}"', "alert 的 run: 不得直接內插")
+        self.broken("        run: python3 -m collector.alert_state", "        run: python3 -m collector.collect_job", "alert 不得執行收集程式")
+
+    def test_decide_then_write(self):
+        self.broken("python3 -m collector.alert_state", "true", "alert 缺少步驟:判定")
+        self.broken("bash tools/alert_issue.sh", "true", "alert 缺少步驟:開關告警單")
+
+    def test_every_input_of_the_decision_is_wired(self):
+        self.assertEqual(len(ALERT_INPUTS), 10)
+        for name, source in ALERT_INPUTS.items():
+            with self.subTest(name=name):
+                line = f"          {name}: ${{{{ {source} }}}}\n"
+                self.broken(line, "", f"以 env 傳入 {name}:")
+        self.broken("COLLECT_RESULT: ${{ needs.collect.result }}", "COLLECT_RESULT: ${{ needs.commit.result }}", "以 env 傳入 COLLECT_RESULT")
+
+    def test_both_jobs_declare_the_outputs_and_the_step_ids_sit_on_the_right_steps(self):
+        for job, outputs in JOB_OUTPUTS.items():
+            for name, source in outputs.items():
+                with self.subTest(job=job, name=name):
+                    self.broken(f"      {name}: ${{{{ {source} }}}}\n", "", f"{job} 必須宣告輸出 {name}:")
+        self.broken("      tests: ${{ steps.tests.outcome }}", "      tests: ${{ steps.tests.conclusion }}", "collect 必須宣告輸出 tests")
+        self.broken("        id: upload\n", "", "步驟代號 upload 必須恰好標在")
+        self.broken("        id: gate\n        run: python -m collector.public_gate", "        run: python -m collector.public_gate", "步驟代號 gate")
+

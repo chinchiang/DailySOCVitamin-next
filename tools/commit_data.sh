@@ -10,12 +10,20 @@
 # 環境變數(必填):GH_REPO、RUN_ID、RUN_ATTEMPT、GH_TOKEN(給 gh)、GIT_TOKEN(給 git,經 credential helper)
 # 環境變數(可選,測試用):COMMIT_ATTEMPTS(3)、VALIDATION_POLLS(30)、VALIDATION_POLL_SECONDS(10)、RETRY_BACKOFF_SECONDS(5)
 # 結束碼:0 已合併或沒有資料變更;1 驗證失敗、找不到驗證執行或重試用盡(PR 留著);2 設定錯誤
+#
+# job 輸出(有 GITHUB_OUTPUT 時;M3 第 01 張,給 alert job 開 collector-failure 單):失敗時 reason=<原因代碼>
+#   (清單與說明在 collector/alert_state.py 的 COMMIT_REASONS);分支推上去後 branch=、PR 開成後 pr=。
+# 成功合併後清掉先前失敗留下的 intel/collect-* 資料 PR 與分支(本輪已含完整的樹);清理失敗只警示。
 set -u
+
+output() { [ -z "${GITHUB_OUTPUT:-}" ] || printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; }
+# fail <結束碼> <原因代碼>
+fail() { output reason "$2"; exit "$1"; }
 
 for name in GH_REPO RUN_ID RUN_ATTEMPT GH_TOKEN GIT_TOKEN; do
   if [ -z "${!name:-}" ]; then
     echo "::error title=提交設定錯誤::缺少環境變數 $name"
-    exit 2
+    fail 2 config
   fi
 done
 attempts="${COMMIT_ATTEMPTS:-3}"
@@ -30,17 +38,43 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git config --local credential.helper ''
 git config --local --add credential.helper '!f() { echo username=x-access-token; echo "password=$GIT_TOKEN"; }; f'
 
-git add -A docs/data/ state/ || { echo "::error title=提交失敗::git add 失敗"; exit 2; }
+git add -A docs/data/ state/ || { echo "::error title=提交失敗::git add 失敗"; fail 2 config; }
 if git diff --cached --quiet; then
   echo "沒有資料變更,本輪不提交、不部署"
   exit 0
 fi
 msg="chore(intel): 排程收集 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M') CST(UTC+8)"   # 臺北時間;註明 UTC+8,免得誤讀成美國中部時間
 branch="intel/collect-${RUN_ID}-${RUN_ATTEMPT}"
-git commit -q -m "$msg" || { echo "::error title=提交失敗::git commit 失敗,本輪不推送"; exit 2; }
+git commit -q -m "$msg" || { echo "::error title=提交失敗::git commit 失敗,本輪不推送"; fail 2 config; }
 # 先把本輪資料原樣推到專屬分支保存:之後就算每次對齊 main 都衝突,資料也留在分支上,不只剩產物
-git push -q --force origin "HEAD:refs/heads/$branch" \
-  || echo "::warning title=保存分支失敗::本輪資料暫時只在產物裡;稍後的嘗試會再推送"
+if git push -q --force origin "HEAD:refs/heads/$branch"; then
+  output branch "$branch"                 # 推上去了才宣稱資料保留在分支上
+else
+  echo "::warning title=保存分支失敗::本輪資料暫時只在產物裡;稍後的嘗試會再推送"
+fi
+
+# 成功合併後:關掉其他開啟中的資料 PR、刪掉其他資料分支。只認 intel/collect-<數字>-<數字>,其他 ref 一律不碰
+cleanup_stale() {
+  local rows refs n ref
+  if rows="$(gh pr list --state open --base main --json number,headRefName \
+      --jq '.[] | select(.headRefName | startswith("intel/collect-")) | .number')"; then
+    for n in $rows; do
+      gh pr close "$n" --comment "較新的一輪排程收集(run ${RUN_ID})已合併,內含完整的資料;這張保留資料的 PR 不再需要。" > /dev/null \
+        || echo "::warning title=清理失敗::關不掉舊的資料 PR #$n"
+    done
+  else
+    echo "::warning title=清理失敗::查不到開啟中的資料 PR"
+  fi
+  if refs="$(gh api "repos/$GH_REPO/git/matching-refs/heads/intel/collect-" --jq '.[].ref')"; then
+    for ref in $refs; do
+      [[ "$ref" =~ ^refs/heads/intel/collect-[0-9]+-[0-9]+$ ]] || continue
+      [ "$ref" = "refs/heads/$branch" ] && continue
+      gh api -X DELETE "repos/$GH_REPO/git/$ref" > /dev/null || echo "::warning title=清理失敗::刪不掉舊的資料分支 ${ref#refs/heads/}"
+    done
+  else
+    echo "::warning title=清理失敗::查不到舊的資料分支"
+  fi
+}
 
 pr=""
 for attempt in $(seq 1 "$attempts"); do
@@ -50,21 +84,26 @@ for attempt in $(seq 1 "$attempts"); do
     conflicts="$(git diff --name-only --diff-filter=U | tr '\n' ' ')"
     git rebase --abort 2>/dev/null || true
     echo "::warning title=對齊 main 失敗::第 $attempt 次嘗試;衝突檔案:${conflicts:-(無;可能是網路或工作目錄狀態)}(不自動解決)"
+    last=rebase
     continue
   fi
   # 規則集只保護 main;本輪專屬分支可以強推(rebase 後重推)
   if ! git push -q --force origin "HEAD:refs/heads/$branch"; then
     echo "::warning title=推送分支失敗::第 $attempt 次嘗試"
+    last=push
     continue
   fi
+  output branch "$branch"
   sha="$(git rev-parse HEAD)"
   if [ -z "$pr" ]; then
     pr="$(gh pr create --base main --head "$branch" --title "$msg" \
       --body "排程收集(run ${RUN_ID})自動開立;方法論驗證通過後由同一執行自動合併。")" || {
       pr=""
       echo "::warning title=開立 PR 失敗::第 $attempt 次嘗試"
+      last=pr-create
       continue
     }
+    output pr "$pr"
   fi
   run=""
   for _ in $(seq 1 "$polls"); do
@@ -78,7 +117,7 @@ for attempt in $(seq 1 "$attempts"); do
   done
   if [ -z "$run" ]; then
     echo "::error title=找不到驗證執行::$sha 的 pull_request 驗證沒有出現;PR $pr 留著待人工處理"
-    exit 1
+    fail 1 no-validation-run
   fi
   # 機器開的 PR,驗證會停在 action_required,要以 API 核准才會執行(舊庫實測)
   if ! status="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion)"; then
@@ -88,7 +127,7 @@ for attempt in $(seq 1 "$attempts"); do
   if [ "$status" = "action_required" ]; then
     gh api -X POST "repos/$GH_REPO/actions/runs/$run/approve" > /dev/null || {
       echo "::error title=無法核准驗證::run $run;請核准後手動合併 PR $pr"
-      exit 1
+      fail 1 approve-failed
     }
   fi
   # 兩道都要過:watch 回非 0 即失敗;watch 回 0 也只認 success(neutral、skipped、cancelled 不得當成通過)
@@ -98,7 +137,7 @@ for attempt in $(seq 1 "$attempts"); do
   final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
   if [ "$watch_code" -ne 0 ] || [ "$final" != "success" ]; then
     echo "::error title=方法論驗證失敗::$branch 的驗證結論是 ${final:-未知},不是 success;PR $pr 留著待人工審查"
-    exit 1
+    fail 1 validation-failed
   fi
   # --match-head-commit:被合併的就是驗證過的;分支在驗證期間被改動時合併會被拒
   if gh pr merge "$pr" --squash --match-head-commit "$sha" --subject "$msg" --body ""; then
@@ -108,9 +147,11 @@ for attempt in $(seq 1 "$attempts"); do
       echo "::warning title=觸發部署失敗::資料已合併;站台維持上一份,下一輪會部署完整的樹(INV-54)"
     fi
     echo "已合併 $pr"
+    cleanup_stale
     exit 0
   fi
   echo "::warning title=合併被拒::第 $attempt 次嘗試;重新對齊 main 後重驗"
+  last=merge-rejected
 done
 echo "::error title=提交失敗::$attempts 次嘗試都沒有合併;PR ${pr:-(未開立)} 留著,資料在分支 $branch"
-exit 1
+fail 1 "exhausted:$last"
