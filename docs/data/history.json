@@ -448,6 +448,34 @@
       },
       "ok": 11,
       "total": 14
+    },
+    {
+      "ts": "2026-11-25T19:28:55+08:00",
+      "kpis": {
+        "ransomLeak": 0,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 0
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 3,
+        "total": 67
+      },
+      "prioCounts": {
+        "P0": 1,
+        "P1": 69,
+        "P2": 6,
+        "P3": 67
+      },
+      "confCounts": {
+        "confirmed": 70,
+        "credible": 23,
+        "unverified": 50
+      },
+      "ok": 11,
+      "total": 14
     }
   ],
   "events": {
@@ -462,20 +490,30 @@
         "mic"
       ],
       "group": "thegentlemen"
+    },
+    "b7be2c2b209d4c40": {
+      "date": "2026-11-25",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#bd50e0] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "priority": "P2",
+      "companies": [],
+      "group": "thegentlemen"
     }
   },
   "sourceLastKept": {
-    "cisa_kev": "2026-11-24T00:41:35.684552+00:00",
-    "twcert_news": "2026-11-11T07:38:01.742391+00:00",
-    "ransomware_live": "2026-11-24T00:41:35.684552+00:00",
-    "ransomlook": "2026-11-24T00:41:35.684552+00:00",
-    "news_bleeping": "2026-11-24T00:41:35.684552+00:00",
-    "news_hackernews": "2026-11-23T11:28:24.863940+00:00",
-    "news_databreaches": "2026-11-24T00:41:35.684552+00:00",
-    "community": "2026-11-24T00:41:35.684552+00:00",
-    "news_securityweek": "2026-11-23T11:28:24.863940+00:00",
-    "news_therecord": "2026-11-24T00:41:35.684552+00:00",
-    "twcert": "2026-11-24T00:41:35.684552+00:00"
+    "cisa_kev": "2026-11-25T11:28:55.494753+00:00",
+    "twcert_news": "2026-11-25T11:28:55.494753+00:00",
+    "ransomware_live": "2026-11-25T11:28:55.494753+00:00",
+    "ransomlook": "2026-11-25T11:28:55.494753+00:00",
+    "news_bleeping": "2026-11-25T11:28:55.494753+00:00",
+    "news_hackernews": "2026-11-25T11:28:55.494753+00:00",
+    "news_databreaches": "2026-11-25T11:28:55.494753+00:00",
+    "community": "2026-11-25T11:28:55.494753+00:00",
+    "news_securityweek": "2026-11-25T11:28:55.494753+00:00",
+    "news_therecord": "2026-11-25T11:28:55.494753+00:00",
+    "twcert": "2026-11-25T11:28:55.494753+00:00"
   },
   "sourceFirstSeen": {
     "cisa_kev": "2026-11-11T07:38:01.742391+00:00",
