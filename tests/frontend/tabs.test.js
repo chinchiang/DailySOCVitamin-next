@@ -1986,3 +1986,49 @@ test('start:資料到了但繪製丟例外 → 退回錯誤畫面與重試鍵,�
   await settle();
   assert.ok(!isError(win.el.innerHTML));
 });
+
+test('start:15 秒只管「有沒有回應」;回應開始後本文另有 60 秒,慢但有在傳的大檔不會被切掉', async () => {
+  let finish;
+  const routes = ARCH_ROUTES();
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: () => new Promise((r) => { finish = () => r(FIX); }) });
+  const win = withTimers(archWin(routes, { hash: '#p1' }));
+  app.start(win);
+  await settle();
+  assert.deepEqual(win.timers.map((t) => [t.ms, t.cleared]), [[15000, true], [60000, false]], '回應一到就換成本文的時限');
+  win.timers[0].f();                                                 // 就算第一個計時器沒被清掉而到期,也不該中斷
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+  finish();
+  await settle();
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+  assert.ok(win.timers.every((t) => t.cleared));
+  assert.equal(win.aborted, 0);
+});
+
+test('start:回應開始後本文掛住,60 秒後算載入失敗並中斷(AC-F03)', async () => {
+  const routes = ARCH_ROUTES();
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: never });
+  const win = withTimers(archWin(routes, { hash: '#p1' }));
+  app.start(win);
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+  win.expire();
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  assert.equal(win.aborted, 1);
+});
+
+test('start:資料到了但繪製丟例外時,原因寫到主控台(沒有主控台也不中斷)', async () => {
+  for (const withConsole of [true, false]) {
+    const win = archWin(ARCH_ROUTES(), { hash: '#p1' });
+    const logged = [];
+    if (withConsole) win.console = { error: (...a) => logged.push(a) };
+    let boom = 1;
+    Object.defineProperty(win.location, 'hash', { get() { if (boom-- > 0) throw new Error('render blew up'); return '#p1'; } });
+    app.start(win);
+    await settle();
+    assert.ok(isError(win.el.innerHTML));
+    assert.equal(logged.length, withConsole ? 1 : 0);
+    if (withConsole) assert.match(String(logged[0][0] && logged[0][0].message), /render blew up/);
+  }
+});
