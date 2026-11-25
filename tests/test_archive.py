@@ -190,6 +190,20 @@ class ReadMonthsTest(unittest.TestCase):
         self.assertEqual(merged.months["2026-10"][kev_id]["firstSeen"], legacy[kev_id]["firstSeen"])
         self.assertEqual(merged.dirty, {"2026-10"})
 
+    def test_a_month_whose_content_cannot_be_read_is_unreadable_and_the_others_still_read(self):   # M3 第 05 張(L2-09)
+        import unreadable
+        for kind in unreadable.KINDS:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp) / "data" / "archive"
+                folder.mkdir(parents=True)
+                (folder / "2026-10.json").write_text('{"items": {"a": {"id": "a"}}}', encoding="utf-8")
+                unreadable.make(folder / "2026-09.json", kind)
+                loaded = archive.read_months(Path(tmp))
+                self.assertEqual(loaded.unreadable, {"2026-09"})
+                self.assertEqual(set(loaded.months), {"2026-10"})
+                [warning] = loaded.warnings
+                self.assertIn("封存 2026-09 無法讀取", warning)
+
     def test_a_damaged_month_is_reported_unreadable_and_the_others_still_read(self):   # 決議 D3
         good = {"a": {**item("a", date="2026-10-01T08:00:00+08:00"), "firstSeen": NOW_ISO, "lastSeen": NOW_ISO}}
         for name, text in (("不是 JSON", "{broken"), ("頂層不是字典", "[]"), ("items 不是字典", '{"items": []}')):

@@ -3,6 +3,7 @@
 預期值取自規格:門檻 20(嚴格大於)、翻轉紀錄保留 60 天(附錄 E `params`),以字面值寫在測試裡。
 """
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -162,6 +163,15 @@ class ReadTest(unittest.TestCase):
     def test_a_snapshot_round_trips_through_its_json_shape(self):                      # §6.5.1 `{updatedAt, flags, flips}`
         snap = kev_flags.Snapshot("x", {"CVE-1": "Known"}, {"CVE-1": "y"})
         self.assertEqual(snap.to_json(), {"updatedAt": "x", "flags": {"CVE-1": "Known"}, "flips": {"CVE-1": "y"}})
+
+    def test_content_that_cannot_be_read_is_a_first_run_with_a_problem(self):          # M3 第 05 張(L2-09)
+        import unreadable
+        for kind in unreadable.KINDS:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                snapshot, problem = kev_flags.read(unreadable.make(Path(tmp) / "private-dir" / "flags.json", kind))
+                self.assertIsNone(snapshot)
+                self.assertIn("KEV 勒索旗標快照", problem)
+                self.assertNotIn("private-dir", problem)
 
     def test_a_damaged_file_is_a_first_run_with_a_problem(self):                      # 決議 F3
         for text in ("{not json", "[]", '{"flags": []}', '{"flags": {"CVE-1": 3}}', '{"flags": {}, "flips": []}'):

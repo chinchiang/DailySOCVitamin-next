@@ -58,7 +58,7 @@ def read_months(docs):
             data = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(data, dict) or not isinstance(data.get("items"), dict):
                 raise TypeError("items 不是 {id: 紀錄} 字典")
-        except (ValueError, TypeError) as exc:
+        except (OSError, ValueError, TypeError, RecursionError) as exc:    # 含讀取錯誤與巢狀過深(M3 第 05 張)
             unreadable.add(month)
             warnings.append(f"封存 {month} 無法讀取({type(exc).__name__}),本輪不改寫該月")
             continue

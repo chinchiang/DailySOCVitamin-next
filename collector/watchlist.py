@@ -201,6 +201,10 @@ def _member(company):
     return row
 
 
+class WatchlistError(Exception):
+    """監控名單檔讀不了或解析不了。訊息會進日誌,不帶路徑與檔案內容。"""
+
+
 class Watchlist:
     """監控名單與其比對規則。編譯結果與關鍵字快取屬於物件本身,以另一份名單建立的物件不會沿用本份的快取。"""
 
@@ -222,8 +226,19 @@ class Watchlist:
         }
 
     @classmethod
-    def load(cls, path=DEFAULT_PATH):
-        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path=None):
+        """讀監控名單檔。讀不了或解析不了丟 `WatchlistError`(訊息不帶路徑):用空的名單判定會把所有項目判錯,
+        所以呼叫端(整輪)應中止,不得以空名單繼續(M3 第 05 張;與確認清單、來源帳一致,INV-50)。"""
+        try:
+            data = json.loads(Path(path or DEFAULT_PATH).read_text(encoding="utf-8"))
+        except OSError as exc:
+            raise WatchlistError(f"監控名單無法讀取({type(exc).__name__})") from None
+        except (ValueError, RecursionError) as exc:           # 壞位元組(UnicodeDecodeError 是 ValueError)也在這裡
+            raise WatchlistError(f"監控名單無法解析({type(exc).__name__})") from None
+        try:
+            return cls(data)
+        except ValueError as exc:                             # 是 JSON 但內容不合格(`validate` 的訊息,不含檔案內容以外的東西)
+            raise WatchlistError(str(exc)) from None
 
     @property
     def meta(self):

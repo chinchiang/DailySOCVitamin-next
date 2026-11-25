@@ -35,10 +35,12 @@ def read_history(path):
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return _empty(), []
+    except (OSError, UnicodeDecodeError) as exc:          # 讀不到內容也是損毀:不得當成第一輪而以空白覆寫(M3 第 05 張)
+        raise HistoryCorrupt(f"history.json 無法讀取({type(exc).__name__})") from None
     try:
         data = json.loads(text)
-    except ValueError as exc:
-        raise HistoryCorrupt(f"history.json 無法解析({type(exc).__name__})") from exc
+    except (ValueError, RecursionError) as exc:
+        raise HistoryCorrupt(f"history.json 無法解析({type(exc).__name__})") from None
     if not isinstance(data, dict) or not isinstance(data.get("runs"), list) or not isinstance(data.get("events"), dict):
         raise HistoryCorrupt("history.json 缺少 runs 清單或 events 物件")
     warnings = []

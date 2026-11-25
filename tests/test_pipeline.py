@@ -183,6 +183,18 @@ class ReadPreviousTest(unittest.TestCase):
     def assert_empty(self, previous):
         self.assertEqual((previous.items, previous.by_id, previous.generated_at), ([], {}, None))
 
+    def test_a_file_whose_content_cannot_be_read_is_empty_with_a_warning(self):   # M3 第 05 張(L2-09)
+        """提交在 main 上的檔案含壞位元組時,若在這裡崩潰,之後每一輪都會崩潰、不會自己恢復。"""
+        import unreadable
+        for kind in unreadable.KINDS:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                path = unreadable.make(Path(tmp) / "secret-dir" / "latest.json", kind)
+                previous, warnings = pipeline.read_previous(path)
+                self.assert_empty(previous)
+                [warning] = warnings
+                self.assertIn("上一輪 latest.json 無法讀取", warning)
+                self.assertNotIn("secret-dir", warning)                   # 警示會進公開的 run-status:不帶路徑
+
     def test_missing_file_is_a_first_round(self):
         previous, warnings = self.read()
         self.assert_empty(previous)
@@ -1121,7 +1133,7 @@ class HistoryRoundTest(unittest.TestCase):
         self.assertEqual(latest["runsSummary"], hist["runs"])                            # 不足 12 輪時全給
         self.assert_history_contract()
 
-    def test_a_damaged_history_aborts_the_round_before_any_write(self):   # INV-29、決議 H1
+    def test_a_damaged_history_aborts_the_round_before_any_write(self):   # AC-O02、INV-29、決議 H1
         path = self.repo.root / "docs/data/history.json"
         path.parent.mkdir(parents=True)
         path.write_text("{broken", encoding="utf-8")
@@ -1610,6 +1622,103 @@ class RejudgeRoundTest(unittest.TestCase):
         self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-COMPANY-VERIFY"), "其餘判定照常重算")
         self.assertEqual(self.repo.read("docs/data/history.json")["events"][iid]["kinds"], ["unverified"])
 
+
+
+class UnreadableFilesRoundTest(unittest.TestCase):
+    """M3 第 05 張(M2 報告 L2-09):磁碟上的檔案讀不到內容時,整輪照 SPEC 處理,不以未攔的例外崩潰。
+
+    | 檔案 | 行為 |
+    | 上一輪 latest.json | 視為沒有上一輪並警示,整輪照常(§7.1 第 3 步) |
+    | history.json | 整輪中止、結束碼 2、一個檔都不寫(§5.1、INV-29、AC-O02) |
+    | KEV 旗標快照 | 視同首次執行並警示,整輪照常(§6.5.1) |
+    | 某月封存 | 該月不改寫並警示,整輪照常(決議 D3) |
+    | 監控名單 | 整輪中止、結束碼 2(擁有者 2026-11-24 裁示;與確認清單、來源帳一致,INV-50) |
+    """
+
+    def setUp(self):
+        import unreadable
+        self.kinds = unreadable.KINDS
+        self.make = unreadable.make
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def fresh(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        return self.repo
+
+    def test_an_unreadable_previous_latest_does_not_stop_the_round(self):
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                repo = self.fresh()
+                if kind == "是目錄":
+                    continue                                   # 目錄佔住輸出路徑時寫不出 latest.json:屬寫檔出口的事,這裡不測
+                self.make(repo.root / "docs/data/latest.json", kind)
+                result = repo.run()
+                self.assertTrue(any("上一輪 latest.json 無法讀取" in w for w in result.run_status["warnings"]))
+                self.assertTrue(repo.read("docs/data/latest.json")["items"])
+
+    def test_an_unreadable_history_aborts_before_any_write(self):   # AC-O02、INV-29
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                repo = self.fresh()
+                self.make(repo.root / "docs/data/history.json", kind)
+                with self.assertRaises(pipeline.Abort):
+                    repo.run()
+                self.assertEqual(repo.writes, [])
+                out, err = io.StringIO(), io.StringIO()
+                code = pipeline.main([], root=repo.root, fetch=serving(world()), now=NOW, stdout=out, stderr=err)
+                self.assertEqual((code, out.getvalue()), (2, ""))
+                self.assertIn("history.json", err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
+
+    def test_an_unreadable_kev_snapshot_is_a_first_run_with_a_warning(self):
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                repo = self.fresh()
+                if kind == "是目錄":
+                    continue                                   # 同上:目錄佔住輸出路徑
+                self.make(repo.root / pipeline.KEV_FLAGS, kind)
+                result = repo.run()
+                self.assertTrue(any("KEV 勒索旗標快照" in w for w in result.run_status["warnings"]), result.run_status["warnings"])
+                self.assertTrue(repo.read("docs/data/latest.json")["items"])
+
+    def test_an_unreadable_archive_month_is_left_alone_and_the_round_goes_on(self):
+        for kind in self.kinds:
+            with self.subTest(kind=kind):
+                repo = self.fresh()
+                month = self.make(repo.root / "docs/data/archive/2026-09.json", kind)
+                before = None if month.is_dir() else month.read_bytes()
+                result = repo.run()
+                self.assertTrue(any("封存 2026-09 無法讀取" in w for w in result.run_status["warnings"]))
+                self.assertEqual(None if month.is_dir() else month.read_bytes(), before)        # 不以空殼覆寫
+                self.assertTrue(repo.read("docs/data/latest.json")["items"])
+
+    def test_an_unreadable_watchlist_aborts_and_says_which_file(self):
+        for kind in self.kinds:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                repo = self.fresh()
+                bad = self.make(Path(tmp) / "watchlist.json", kind)
+                with mock.patch.object(pipeline.watchlist_module, "DEFAULT_PATH", bad):
+                    out, err = io.StringIO(), io.StringIO()
+                    code = pipeline.main([], root=repo.root, fetch=serving(world()), now=NOW, stdout=out, stderr=err)
+                self.assertEqual((code, out.getvalue()), (2, ""))
+                self.assertIn("監控名單", err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
+                self.assertFalse((repo.root / "docs" / "data" / "latest.json").exists())        # 真的沒有寫出
+
+    def test_a_watchlist_that_parses_but_is_not_a_watchlist_aborts_too(self):
+        for text in ("{}", "[]", "null", '{"companies": "x"}'):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as tmp:
+                repo = self.fresh()
+                bad = Path(tmp) / "watchlist.json"
+                bad.write_text(text, encoding="utf-8")
+                with mock.patch.object(pipeline.watchlist_module, "DEFAULT_PATH", bad):
+                    out, err = io.StringIO(), io.StringIO()
+                    code = pipeline.main([], root=repo.root, fetch=serving(world()), now=NOW, stdout=out, stderr=err)
+                self.assertEqual((code, out.getvalue()), (2, ""))
+                self.assertIn("監控名單不合格", err.getvalue())
+                self.assertFalse((repo.root / "docs" / "data" / "latest.json").exists())
 
 
 class UniqueIdRoundTest(unittest.TestCase):

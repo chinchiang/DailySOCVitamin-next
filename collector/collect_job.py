@@ -40,7 +40,7 @@ def main(*, run=pipeline.main, gate=public_gate.check_public_tree, root=ROOT, st
     if code == 1:
         _command("warning", "遮蔽丟棄", "有項目因遮蔽失敗被丟棄,其餘照常寫出(筆數見上方日誌)", stdout)
     elif code == 2:
-        _command("error", "收集中止", "私有輸入或歷史檔缺失、損毀,整輪中止,未寫任何檔案(原因見上方日誌)", stdout)
+        _command("error", "收集中止", "私有輸入、監控名單或歷史檔缺失、損毀,整輪中止,未寫任何檔案(原因見上方日誌)", stdout)
         return 2
     elif code != 0:
         _command("error", "收集失敗", f"主流程以非預期的結束碼 {code} 結束,不跑守門", stdout)

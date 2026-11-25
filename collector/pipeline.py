@@ -19,6 +19,7 @@ from pathlib import Path
 from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
+from collector import watchlist as watchlist_module
 from collector.watchlist import Watchlist
 
 SCHEMA_VERSION = 1
@@ -143,15 +144,14 @@ def read_previous(path):
 
     回傳 `(Previous, 警示清單)`;只留帶字串 `id` 的物件項目(§5.2 型別容錯)。"""
     try:
-        text = path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return Previous(), []
-    try:
-        data = json.loads(text)
+        data = json.loads(path.read_text(encoding="utf-8"))
         items = data["items"]
         if not isinstance(items, list):
             raise TypeError("items 不是清單")
-    except (ValueError, TypeError, KeyError) as exc:
+    except FileNotFoundError:
+        return Previous(), []
+    # 讀不到內容(壞位元組、讀取錯誤、巢狀過深)也照「損毀」處理:這個檔提交在 main 上,在這裡崩潰的話每一輪都會崩潰(M3 第 05 張)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
         return Previous(), [f"上一輪 latest.json 無法讀取({type(exc).__name__}),本輪不沿用上一輪資料"]
     kept = [i for i in items if isinstance(i, dict) and isinstance(i.get("id"), str)]
     by_id = {}
@@ -334,9 +334,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     try:                                                                  # 第 0 步
         confirmation_set = confirmations.load_confirmations(root / CONFIRMATIONS, now)
         ledger = source_ledger.load_ledger(root / LEDGER_MANUAL, root / LEDGER_AUTO)
-    except (confirmations.ConfirmationError, source_ledger.LedgerError) as exc:
+        watchlist = watchlist or Watchlist.load()       # 讀不了就中止:用空的名單判定會把所有項目判錯(M3 第 05 張)
+    except (confirmations.ConfirmationError, source_ledger.LedgerError, watchlist_module.WatchlistError) as exc:
         raise Abort(str(exc)) from exc
-    watchlist = watchlist or Watchlist.load()
     run = sc.Run(monotonic=monotonic)                                     # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
     hist, history_warnings, legacy_freshness = _load_history(root)
@@ -442,7 +442,7 @@ def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None):
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):
     """結束碼:0 寫出完成(含有來源失敗,由 `criticalErrors` 反映);1 有項目因遮蔽失敗被丟棄;
-    2 整輪中止(私有輸入或歷史檔缺失、損毀;未寫任何檔案)。"""
+    2 整輪中止(私有輸入、監控名單或歷史檔缺失、損毀;未寫任何檔案)。"""
     argparse.ArgumentParser(description="跑一輪收集並寫出 latest.json、history.json、月封存與 run-status.json").parse_args(argv)
     now = now or datetime.now(timezone.utc)
     try:
