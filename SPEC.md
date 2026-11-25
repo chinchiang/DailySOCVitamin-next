@@ -398,7 +398,7 @@
 
 ### 5.3 `latest.json` 頂層
 
-`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`watchlistMeta`。
+`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`staleAfterHours`（18；取自 `params.siteStaleHours`，前端新鮮度燈號的門檻，F-2）、`watchlistMeta`。
 
 `items` 只含**顯示清單**（暗網項目有上限 60 筆，`DARKWEB_LIMIT`）；封存、歷史、先制簡報一律用**完整清單**。
 

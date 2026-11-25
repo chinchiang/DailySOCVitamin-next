@@ -38,7 +38,7 @@ class BuildLatestContractTest(unittest.TestCase):
         self.assertEqual(list(data), [
             "schemaVersion", "generatedAt", "timezone", "rulesVersion", "kevCatalogTotal", "kpis", "trend",
             "prioCounts", "confCounts", "newCounts", "runsSummary", "items", "health", "nextRuns", "kpiWindowDays",
-            "watchlistMeta"])
+            "staleAfterHours", "watchlistMeta"])
         self.assertEqual((data["schemaVersion"], data["timezone"], data["rulesVersion"]),
                          (1, "Asia/Taipei", rules_table.RULES_VERSION))
         self.assertEqual(data["generatedAt"], "2026-11-10T12:00:00+08:00")
@@ -50,6 +50,9 @@ class BuildLatestContractTest(unittest.TestCase):
         self.assertEqual(data["newCounts"], {"P0": 0, "P1": 0, "total": 0})
         self.assertEqual((data["runsSummary"], data["items"], data["health"], data["nextRuns"]), ([], [], [], []))
         self.assertEqual(data["kpiWindowDays"], 30)
+        # 前端新鮮度燈號的門檻(F-2、M3 第 07 張):與站台看門狗同一個參數,前端不另寫一份
+        self.assertEqual(data["staleAfterHours"], rules_table.PARAMS["siteStaleHours"])
+        self.assertEqual(data["staleAfterHours"], 18)
         self.assertEqual(data["watchlistMeta"], WL.meta)
         self.assertEqual(data["kevCatalogTotal"], 0)
 

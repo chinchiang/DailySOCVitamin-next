@@ -103,6 +103,7 @@ def build_latest(run, ranked, now, watchlist):
         "health": [h.to_dict() for h in run.health.values()],
         "nextRuns": [],                                                       # 排程在第 23 張
         "kpiWindowDays": rt.PARAMS["kpiWindowDays"],
+        "staleAfterHours": rt.PARAMS["siteStaleHours"],                     # F-2:前端燈號的門檻,與站台看門狗同源
         "watchlistMeta": watchlist.meta,
     }
 
