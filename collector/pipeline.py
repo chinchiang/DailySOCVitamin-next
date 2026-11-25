@@ -274,6 +274,30 @@ def _load_history(root):
     return hist, warnings, legacy_freshness
 
 
+DUPLICATE_IDS_SHOWN = 5
+
+
+def _unique_by_id(items):
+    """同 id 只留第一筆;回傳 (留下的項目, 被丟掉的各筆的 id)。
+
+    來源各自該去重;這裡是最後一道(M3 第 04 張、M2 報告 L2-12):提交資料契約遇到重複 id 會讓資料 PR 的驗證失敗,
+    之後每一輪都卡住。丟掉的一定要進警示,否則來源模組的錯誤會被無聲無息地蓋過。"""
+    seen, kept, repeated = set(), [], []
+    for item in items:
+        if item["id"] in seen:
+            repeated.append(item["id"])
+        else:
+            seen.add(item["id"])
+            kept.append(item)
+    return kept, repeated
+
+
+def _duplicate_warning(repeated):
+    ids = list(dict.fromkeys(repeated))
+    more = "…" if len(ids) > DUPLICATE_IDS_SHOWN else ""
+    return f"duplicate-id: {len(repeated)} 筆項目 id 重複,只保留第一筆:" + "、".join(ids[:DUPLICATE_IDS_SHOWN]) + more
+
+
 def _write_archive(stored, full, now, *, root, write, remove, rejudged=()):
     """第 17 步:本輪完整清單併入月封存(INV-24),寫出有變動的月份、刪除過期月份、寫出索引。
     `rejudged` 是封存重判(§7.2)改寫過的月份,即使沒有本輪項目進來也要寫出。
@@ -364,6 +388,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
                               probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)))
     # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡以本輪 book 重判(決議 E1)
     judged = dedupe.dedupe(judged, lambda it: judge_with(book)(it, False))
+    judged, repeated = _unique_by_id(judged)              # 最後一道:寫出的 id 不得重複(M3 第 04 張)
+    if repeated:
+        warnings.append(_duplicate_warning(repeated))
     judged, screened = write_gate.screen(judged)          # 遮不了的項目先剔除,計數與上限才與寫出的檔案一致
     run.record_health("community", 7, "社群/未驗證訊號(人工複核佇列)", "Community / unverified signals", "derived",
                       items=sum(1 for i in judged if i.get("unverifiedClaim")),

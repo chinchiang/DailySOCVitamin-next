@@ -40,7 +40,8 @@ CRONS = {"23 0 * * *", "23 11 * * *"}
 STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集與公開守門"), ("upload-artifact@", "上傳產物"))
 COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
 COMMIT_ORDER = (("rm -rf docs/data/archive", "清掉舊封存"), ("rm -f state/source-freshness.json", "清掉舊新鮮度檔"),
-                ("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"), ("tools/commit_data.sh", "提交"))
+                ("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"),
+                ("collector.commit_guard", "封存下限保護"), ("tools/commit_data.sh", "提交"))
 ALERT_PERMISSIONS = {"contents: read", "issues: write"}
 ALERT_ORDER = (("collector.alert_state", "判定"), ("tools/alert_issue.sh", "開關告警單"))
 # 告警 job 的 env → 它必須取自哪個運算式;步驟代號以 collector.alert_state 為準(那邊多一個步驟,這裡就要求多一條線)
@@ -58,7 +59,7 @@ JOB_OUTPUTS = {
 }
 # 步驟代號 → 該步驟必須執行的東西(代號貼錯步驟時,告警單會說錯失敗的地方)
 STEP_IDS = {"collect": {"tests": "unittest discover", "collect": "collector.collect_job", "upload": "upload-artifact@"},
-            "commit": {"gate": "collector.public_gate", "commit": "tools/commit_data.sh"}}
+            "commit": {"gate": "collector.public_gate", "guard": "collector.commit_guard", "commit": "tools/commit_data.sh"}}
 TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|GIT_TOKEN|github\.token")
 
 
@@ -183,8 +184,8 @@ def commit_violations(body):
         v.append("commit 必須 needs: collect")
     if not re.search(r"^    if: github\.ref == (['\"])refs/heads/main\1\s*$", block, re.M):
         v.append("commit 必須限定 if: github.ref == 'refs/heads/main'")
-    if not re.search(r"^    timeout-minutes: 30\s*$", block, re.M):
-        v.append("commit 的逾時必須是 30 分鐘")
+    if not re.search(r"^    timeout-minutes: 45\s*$", block, re.M):
+        v.append("commit 的逾時必須是 45 分鐘")
     pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
     entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
     if entries != COMMIT_PERMISSIONS:
@@ -200,7 +201,7 @@ def commit_violations(body):
         if at < 0:
             v.append(f"commit 缺少步驟:{label}")
     if all(at >= 0 for at in pos) and pos != sorted(pos):
-        v.append("commit 的步驟順序必須是 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門 → 提交")
+        v.append("commit 的步驟順序必須是 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門 → 封存下限保護 → 提交")
     return v
 
 
@@ -281,7 +282,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
 
     def test_commit_job_rules(self):
         self.broken("    needs: collect", "    needs: []", "commit 必須 needs: collect")
-        self.broken("    timeout-minutes: 30", "    timeout-minutes: 60", "commit 的逾時必須是 30")
+        self.broken("    timeout-minutes: 45", "    timeout-minutes: 60", "commit 的逾時必須是 45")
         self.broken("      actions: write\n", "      actions: write\n      pages: write\n", "commit 的權限必須恰為")
         self.broken("      actions: write\n", "", "commit 的權限必須恰為")
         self.broken("        run: python -m collector.public_gate", "        run: python -m collector.collect_job",
@@ -290,6 +291,17 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                     "        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python -m collector.public_gate",
                     "token 只能出現在執行 tools/commit_data.sh 的步驟")
         self.broken("        run: python -m collector.public_gate", "        run: true", "commit 缺少步驟:公開守門")
+        self.broken("        run: python -m collector.commit_guard", "        run: true", "commit 缺少步驟:封存下限保護")
+
+    def test_the_archive_guard_runs_after_the_download_and_before_the_commit(self):   # M3 第 04 張(L2-11)
+        start = self.text.index("      # 封存下限保護")
+        commit = self.text.index("      # 只有這一步拿得到 token")
+        end = self.text.index("  # 收集失敗告警")
+        swapped = self.text[:start] + self.text[commit:end] + self.text[start:commit] + self.text[end:]
+        self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(swapped)), violations(swapped))
+        download = self.text.index("      # 產物只有資料(JSON)")
+        early = self.text[:download] + self.text[start:commit] + self.text[download:start] + self.text[commit:]
+        self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(early)), violations(early))
 
     def test_the_archive_is_cleared_before_the_download(self):   # M2 第 03 張:過期月份的刪除要進提交
         self.broken("        run: rm -rf docs/data/archive", "        run: true", "commit 缺少步驟:清掉舊封存")
@@ -369,7 +381,7 @@ class AlertJobTest(unittest.TestCase):
         self.broken("bash tools/alert_issue.sh", "true", "alert 缺少步驟:開關告警單")
 
     def test_every_input_of_the_decision_is_wired(self):
-        self.assertEqual(len(ALERT_INPUTS), 10)
+        self.assertEqual(len(ALERT_INPUTS), 11)
         for name, source in ALERT_INPUTS.items():
             with self.subTest(name=name):
                 line = f"          {name}: ${{{{ {source} }}}}\n"

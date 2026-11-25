@@ -3,7 +3,7 @@ name: Collect intel
 # 排程收集(SPEC §3.4、§7.4;第 23、24 張):
 #   collect(只有 contents: read):測試與編譯檢查 → 收集與公開守門 → 上傳產物
 #   commit(只有它有寫入權限,不執行解析外部 feed 的程式):清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門
-#     → 經 PR 進 main → 觸發部署 → 清掉先前失敗留下的資料 PR 與分支
+#     → 封存下限保護 → 經 PR 進 main → 觸發部署 → 清掉先前失敗留下的資料 PR 與分支
 #   alert(M3 第 01 張;SPEC §11;只有 issues: write):前兩個 job 失敗或逾時時開 collector-failure 單,恢復時關單。
 #     排隊中被較新的排程取代的執行整輪不會開始,所以不開單(AC-O06)。
 # 檢查器:tests/test_collect_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
@@ -70,8 +70,8 @@ jobs:
     needs: collect
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # 最壞情況:3 次嘗試,每次等驗證出現最多 5 分鐘加上驗證約 1 分鐘
-    timeout-minutes: 30
+    # 最壞情況:3 次嘗試,每次等驗證出現最多約 5 分鐘、核准前後各等它結束(每次最多多看 2 分鐘,加上驗證約 1 分鐘),合計約 32 分鐘
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
@@ -79,6 +79,7 @@ jobs:
     # reason / pr / branch 由 tools/commit_data.sh 寫出:失敗的原因代碼、保留資料的 PR 與分支
     outputs:
       gate: ${{ steps.gate.outcome }}
+      guard: ${{ steps.guard.outcome }}
       commit: ${{ steps.commit.outcome }}
       reason: ${{ steps.commit.outputs.reason }}
       pr: ${{ steps.commit.outputs.pr }}
@@ -111,6 +112,11 @@ jobs:
       - name: Public gate before commit
         id: gate
         run: python -m collector.public_gate
+      # 封存下限保護(M3 第 04 張):上面先刪了整個封存目錄,產物若少了月份,缺的會被當成刪除提交。
+      # main 上尚未到期的月份檔(以 git ls-tree HEAD 列出)本輪產物都要有;缺了就停在這裡,不開資料 PR
+      - name: Archive floor guard before commit
+        id: guard
+        run: python -m collector.commit_guard
       # 只有這一步拿得到 token;憑證經 git credential helper 由環境變數即時提供(見 tools/commit_data.sh)
       - name: Commit data, merge via PR, trigger deploy
         id: commit
@@ -147,6 +153,7 @@ jobs:
           STEP_COLLECT: ${{ needs.collect.outputs.collect }}
           STEP_UPLOAD: ${{ needs.collect.outputs.upload }}
           STEP_GATE: ${{ needs.commit.outputs.gate }}
+          STEP_GUARD: ${{ needs.commit.outputs.guard }}
           STEP_COMMIT: ${{ needs.commit.outputs.commit }}
           REASON: ${{ needs.commit.outputs.reason }}
           PR: ${{ needs.commit.outputs.pr }}

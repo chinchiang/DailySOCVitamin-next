@@ -24,6 +24,7 @@ COLLECT_STEPS = {
 }
 COMMIT_STEPS = {
     "gate": "提交前的公開守門失敗,資料沒有提交;本輪資料只在產物裡(保留 7 天)",
+    "guard": "封存下限保護擋下(本輪產物缺少 main 上尚未到期的封存月份,或無法判定;原因見該步驟的日誌),資料沒有提交;本輪資料只在產物裡(保留 7 天)",
     "commit": "資料已採到並通過公開守門,但沒能合併進 main",
 }
 # tools/commit_data.sh 寫出的原因代碼 → 說明(腳本的每個失敗出口各一個;tests/test_commit_data.py 鎖住兩邊一致)
@@ -32,6 +33,8 @@ COMMIT_REASONS = {
     "no-validation-run": "資料 PR 的驗證執行沒有出現",
     "approve-failed": "無法核准資料 PR 的驗證執行",
     "validation-failed": "資料 PR 的方法論驗證失敗",
+    "validation-unfinished": "資料 PR 的驗證沒有在時限內結束(不是失敗);看它的結果,通過後手動合併該 PR 即可",
+    "awaiting-approval": "資料 PR 的驗證停在等待核准(核准後一直沒有開始執行);到該 PR 核准驗證即可",
     "exhausted:rebase": "重試用盡;最後一次卡在對齊 main(衝突不自動解決)",
     "exhausted:push": "重試用盡;最後一次卡在推送分支",
     "exhausted:pr-create": "重試用盡;最後一次卡在開立 PR",

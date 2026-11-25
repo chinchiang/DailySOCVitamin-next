@@ -44,13 +44,14 @@ class CommitCase(ScriptCase):
         self.write("docs/data/latest.json", {"generatedAt": "new"})
         self.write("state/source-freshness.json", {"lastKept": {"cisa_kev": "x"}})
 
-    def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success",
+    def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success", later=(),
               watch_codes=(0,), merge_codes=(0,), dispatch_code=0, create_code=0, approve_code=0,
               stale_prs="", stale_prs_code=0, stale_refs="", stale_refs_code=0, close_code=0):
         self.gh_rules([
             {"re": r"^pr create", "out": "" if create_code else PR_URL, "code": create_code},
             {"re": r"^run list", "seq": list(run_seq), "codes": list(run_codes)},
-            {"re": r"^api repos/o/r/actions/runs/123 --jq \.conclusion", "seq": [conclusion, final],
+            # 依序回:找到執行後第一次查的結論、等待結束後的結論、(補核准後)再等一次之後的結論…
+            {"re": r"^api repos/o/r/actions/runs/123 --jq \.conclusion", "seq": [conclusion, final, *later],
              "codes": [conclusion_code, 0]},
             {"re": r"^api -X POST repos/o/r/actions/runs/123/approve", "out": "", "code": approve_code},
             {"re": r"^run watch 123", "codes": list(watch_codes)},
@@ -64,7 +65,8 @@ class CommitCase(ScriptCase):
 
     def run_script(self, **env):
         base = {"GH_REPO": REPO, "RUN_ID": "77", "RUN_ATTEMPT": "1", "GH_TOKEN": TOKEN, "GIT_TOKEN": TOKEN,
-                "VALIDATION_POLLS": "3", "VALIDATION_POLL_SECONDS": "0", "RETRY_BACKOFF_SECONDS": "0"}
+                "VALIDATION_POLLS": "3", "VALIDATION_POLL_SECONDS": "0", "RETRY_BACKOFF_SECONDS": "0",
+                "VALIDATION_SETTLE_POLLS": "2"}
         base.update(env)
         full = self.isolated(**{k: v for k, v in base.items() if v is not None})
         for k in [k for k, v in base.items() if v is None]:
@@ -172,6 +174,189 @@ class ValidationTest(CommitCase):
         self.assertIn("::error title=找不到驗證執行::", out)
         self.assertEqual(len(self.calls("run list")), 3)                             # VALIDATION_POLLS 次
         self.assertEqual(self.calls("pr merge"), [])
+
+
+class LateApprovalTest(CommitCase):
+    """機器開的資料 PR,驗證會停在 action_required,要核准才會跑。腳本只在找到執行後查一次結論:那一刻執行若還沒進入
+    等待核准(結論是空的)就不會核准。等待後發現停在 action_required 而還沒核准過時,要補核准、再等一次。
+    預防性的情境:線上沒有觀察到這個順序(第 36、37 次執行的事故是另一種,見 SettleAfterApprovalTest)。"""
+
+    APPROVE = "gh api -X POST repos/o/r/actions/runs/123/approve"
+
+    def test_a_run_that_reaches_action_required_only_after_the_first_look_is_approved_then_merged(self):
+        self.rules(conclusion="", final="action_required", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])
+        self.assertEqual(len(self.calls("run watch")), 2)                              # 核准後再等一次
+        self.assertEqual(len(self.calls("pr merge")), 1)
+        self.assertEqual(len(self.calls("workflow run")), 1)
+        log = self.gh_calls()
+        self.assertLess(log.index(self.APPROVE), max(n for n, c in enumerate(log) if c.startswith("gh run watch")))
+
+    def test_a_run_still_waiting_after_a_late_approval_fails_after_the_limit(self):
+        self.rules(conclusion="", final="action_required", later=("action_required",), watch_codes=(1, 1))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])                    # 一個執行只核准一次
+        self.assertEqual(len(self.calls("run watch")), 4)                              # 補核准前 1 次;之後 1 + VALIDATION_SETTLE_POLLS 次
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(outputs, {"reason": "awaiting-approval", "pr": PR_URL, "branch": BRANCH})
+        self.assertIn("::error title=驗證停在等待核准::", out)
+
+    def test_a_late_approval_that_fails_is_reported_as_such(self):
+        self.rules(conclusion="", final="action_required", watch_codes=(1,), approve_code=1)
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(outputs["reason"], "approve-failed")
+        self.assertEqual(len(self.calls("run watch")), 1)
+        self.assertEqual(self.calls("pr merge"), [])
+
+    def test_a_validation_that_really_failed_is_not_approved(self):
+        self.rules(conclusion="", final="failure", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [])
+        self.assertEqual(outputs["reason"], "validation-failed")
+
+    def test_after_a_late_approval_a_failed_validation_is_still_a_failure(self):
+        self.rules(conclusion="", final="action_required", later=("failure",), watch_codes=(1, 1))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(outputs["reason"], "validation-failed")
+        self.assertIn("驗證結論是 failure,", out)
+
+    def test_each_retry_gets_its_own_approval(self):
+        """合併被拒後重新對齊、重新驗證:新的一次驗證同樣可能晚一步才等待核准。"""
+        self.rules(conclusion="", final="action_required", later=("success", "", "action_required", "success"),
+                   watch_codes=(1, 0, 1, 0), merge_codes=(1, 0))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("api -X POST")), 2)
+        self.assertEqual(len(self.calls("pr merge")), 2)
+
+
+class SettleAfterApprovalTest(CommitCase):
+    """2026-11-24 19:23 與 11-25 08:23 兩輪的事故(collect.yml 第 36、37 次執行)。腳本有核准、核准也生效(驗證的第 2 次嘗試
+    在核准後 1～2 秒開始、之後成功),但核准後立刻 `gh run watch` 時,執行在 API 上還是核准前「已結束、action_required」的樣子
+    (第 36 次),或剛被重新排入、還沒有結論(第 37 次);watch 馬上返回,腳本就當成驗證失敗。
+    核准後要等到執行真的結束(有結論、且不是核准前的 action_required)才下判斷;等待有上限(VALIDATION_SETTLE_POLLS,測試設 2)。"""
+
+    APPROVE = "gh api -X POST repos/o/r/actions/runs/123/approve"
+
+    def assert_merged_after_one_approval(self, watches):
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])
+        self.assertEqual(len(self.calls("run watch")), watches)
+        self.assertEqual(len(self.calls("pr merge")), 1)
+        self.assertEqual(len(self.calls("workflow run")), 1)
+
+    def test_run_36_the_approved_run_still_reads_action_required_right_after_approval(self):
+        self.rules(conclusion="action_required", final="action_required", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        self.assert_merged_after_one_approval(watches=2)
+
+    def test_run_37_the_approved_run_has_no_conclusion_yet_when_the_watch_returns(self):
+        for first_watch in (1, 0):                                                    # 當時 watch 的結束碼沒有留下紀錄,兩種都要撐得住
+            with self.subTest(first_watch=first_watch):
+                self.log.unlink(missing_ok=True)
+                for state in self.base.glob("gh.log.seq*"):
+                    state.unlink()
+                git(self.work, "reset", "-q", "--hard", "origin/main")
+                self.rules(conclusion="action_required", final="", later=("success",), watch_codes=(first_watch, 0))
+                self.new_data()
+                self.assert_merged_after_one_approval(watches=2)
+
+    def test_a_run_that_takes_two_looks_to_settle_is_still_merged(self):
+        self.rules(conclusion="action_required", final="action_required", later=("", "success"), watch_codes=(1, 1, 0))
+        self.new_data()
+        self.assert_merged_after_one_approval(watches=3)
+
+    def test_a_run_without_approval_that_has_no_conclusion_yet_is_waited_for_too(self):
+        self.rules(conclusion="", final="", later=("success",), watch_codes=(0, 0))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), [])
+        self.assertEqual(len(self.calls("run watch")), 2)
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+    def test_an_approved_run_that_never_leaves_action_required_fails_after_the_limit(self):
+        self.rules(conclusion="action_required", final="action_required", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])                    # 一個執行只核准一次
+        self.assertEqual(len(self.calls("run watch")), 3)                              # 第一次 + VALIDATION_SETTLE_POLLS 次
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(outputs, {"reason": "awaiting-approval", "pr": PR_URL, "branch": BRANCH})
+        self.assertIn("::error title=驗證停在等待核准::", out)
+
+    def test_a_run_that_never_gets_a_conclusion_fails_after_the_limit(self):
+        self.rules(conclusion="action_required", final="", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.calls("run watch")), 3)
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(outputs["reason"], "validation-unfinished")                   # 沒有失敗,只是沒等到;說法要分得開
+        self.assertIn("::error title=驗證沒有在時限內結束::", out)
+        self.assertNotIn("方法論驗證失敗", out)
+
+    def test_a_watch_that_failed_on_a_run_that_succeeded_is_looked_at_again(self):
+        """watch 自己出錯(暫時性的 API 錯誤)回非 0、結論卻是 success:再看一次,已結束的 success 會讓 watch 回 0。"""
+        self.rules(conclusion="action_required", final="success", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        self.assert_merged_after_one_approval(watches=2)
+
+    def test_a_watch_that_keeps_failing_on_a_successful_run_does_not_merge_and_says_so(self):
+        self.rules(final="success", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.calls("run watch")), 3)
+        self.assertEqual(self.calls("pr merge"), [])                                   # 兩道都要過
+        self.assertEqual(outputs["reason"], "validation-failed")
+        self.assertIn("結論是 success,但 gh run watch 回報失敗", out)
+        self.assertNotIn("success,不是 success", out)
+
+    def test_a_limit_that_is_not_a_number_is_a_setup_error(self):
+        for bad in ("abc", "-1", ""):
+            with self.subTest(bad=bad):
+                self.rules()
+                code, outputs, out = self.run_with_outputs(VALIDATION_SETTLE_POLLS=bad)
+                self.assertEqual((code, outputs), (2, {"reason": "config"}) if bad else (0, {}), out)
+
+    def test_the_limit_is_configurable_and_zero_means_one_look_only(self):
+        self.rules(conclusion="action_required", final="action_required", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs(VALIDATION_SETTLE_POLLS="0")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.calls("run watch")), 1)
+        self.assertEqual(outputs["reason"], "awaiting-approval")
+
+    def test_a_validation_that_really_failed_after_approval_is_not_waited_for(self):
+        for final in ("failure", "cancelled", "timed_out", "neutral", "skipped"):
+            with self.subTest(final=final):
+                self.log.unlink(missing_ok=True)
+                for state in self.base.glob("gh.log.seq*"):
+                    state.unlink()
+                git(self.work, "reset", "-q", "--hard", "origin/main")
+                self.rules(conclusion="action_required", final=final, later=("success",), watch_codes=(1, 0))
+                self.new_data()
+                code, outputs, out = self.run_with_outputs()
+                self.assertEqual(code, 1, out)
+                self.assertEqual(len(self.calls("run watch")), 1)
+                self.assertEqual(self.calls("pr merge"), [])
+                self.assertEqual(outputs["reason"], "validation-failed")
+                self.assertIn(f"驗證結論是 {final},", out)
 
 
 class RetryTest(CommitCase):

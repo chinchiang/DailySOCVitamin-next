@@ -13,7 +13,8 @@ from collector import alert_state
 RUN = "https://github.com/o/r/actions/runs/77"
 PR = "https://github.com/o/r/pull/9"
 BRANCH = "intel/collect-77-1"
-OK = {"tests": "success", "collect": "success", "upload": "success", "gate": "success", "commit": "success"}
+OK = {"tests": "success", "collect": "success", "upload": "success", "gate": "success", "guard": "success",
+      "commit": "success"}
 
 
 def decide(collect_job="success", commit_job="success", reason="", pr="", branch="", **steps):
@@ -88,12 +89,25 @@ class CommitFailureTest(unittest.TestCase):
         self.assertIn("提交前的公開守門失敗", detail)
         self.assertIn("產物", detail)
 
+    def test_the_archive_guard_stopping_the_commit_says_so(self):
+        """M3 第 04 張:封存下限保護擋下時,告警單要說得出是這一步(不是「公開守門失敗」)。"""
+        detail = self.failing(guard="failure", commit="skipped")
+        self.assertIn("封存下限保護", detail)
+        self.assertIn("產物", detail)
+        self.assertNotIn("公開守門失敗", detail)
+
+    def test_the_commit_steps_are_named_in_the_order_they_run(self):
+        self.assertEqual(list(alert_state.COMMIT_STEPS), ["gate", "guard", "commit"])
+        self.assertIn("公開守門失敗", self.failing(gate="failure", guard="skipped", commit="skipped"))
+
     def test_every_reason_the_script_writes_has_its_own_explanation(self):
         expected = {
             "config": "設定",
             "no-validation-run": "驗證執行沒有出現",
             "approve-failed": "無法核准",
             "validation-failed": "方法論驗證失敗",
+            "validation-unfinished": "沒有在時限內結束",
+            "awaiting-approval": "等待核准",
             "exhausted:rebase": "對齊 main",
             "exhausted:push": "推送分支",
             "exhausted:pr-create": "開立 PR",

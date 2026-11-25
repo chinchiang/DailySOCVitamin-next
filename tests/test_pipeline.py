@@ -1612,6 +1612,91 @@ class RejudgeRoundTest(unittest.TestCase):
 
 
 
+class UniqueIdRoundTest(unittest.TestCase):
+    """M3 第 04 張(M2 報告 L2-12):整輪的最後一道保護——寫出的項目 id 不得重複。
+
+    提交資料契約(tests/test_committed_data.py)遇到重複 id 會讓資料 PR 的驗證失敗,之後每一輪都卡住。
+    來源各自該去重(Ransomware.live 已做);這裡擋的是任何來源日後再出同樣的錯:只留第一筆並記警示,不讓收集停擺。
+
+    實際會漏到這裡的情況比盤點寫的窄:同來源、同標題、相隔不到 `incidentMergeDays`(7 天)的兩筆,跨來源去重(§6.10)
+    本來就會以標題併掉;相隔更久(但都在 14 天視窗內)、或網址與標題寫法都不同的,才會留下兩筆同 id。測試用相隔 10 天的兩筆。
+    """
+
+    FIRST, SECOND = "2026-11-09 10:00:00", "2026-10-30 10:00:00"
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.a = self.twin("https://www.ransomware.live/id/AAA", self.FIRST)
+        self.b = self.twin("https://www.ransomware.live/id/BBB", self.SECOND)
+
+    def run_with_live_items(self, *items):
+        with mock.patch.object(pipeline.ransomware_live, "collect", lambda ctx, fetch, now: list(items)):
+            return self.repo.run()
+
+    def twin(self, url, when):
+        posted = datetime.fromisoformat(when).replace(tzinfo=UTC)
+        return rlive.build_item({"victim": "Acme Corp", "group": "Storm", "url": url, "description": "x", "country": "us"}, posted)
+
+    def test_the_premise_two_items_with_one_id_survive_the_cross_source_dedupe(self):
+        """前提:沒有這道保護時,這兩筆真的會一起落地(否則下面的測試什麼都沒驗到)。"""
+        self.assertEqual(self.a["id"], self.b["id"])
+        with mock.patch.object(pipeline, "_unique_by_id", lambda items: (items, [])):
+            self.run_with_live_items(self.a, self.b)
+        ids = [i["id"] for i in self.repo.read("docs/data/latest.json")["items"]]
+        self.assertEqual(ids.count(self.a["id"]), 2)
+
+    def test_two_items_with_one_id_land_as_one_and_the_data_contract_holds(self):
+        import test_committed_data as contract
+        result = self.run_with_live_items(self.a, self.b)
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertEqual([i["id"] for i in latest["items"]].count(self.a["id"]), 1)
+        text = (self.repo.root / "docs/data/latest.json").read_text(encoding="utf-8")
+        self.assertEqual(contract.contract_violations(latest, text, result.run_status), [])
+        self.assertEqual(contract.archive_violations(self.repo.root / "docs"), [])
+
+    def test_the_first_one_is_the_one_kept_everywhere(self):
+        self.run_with_live_items(self.a, self.b)
+        [item] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["id"] == self.a["id"]]
+        self.assertEqual(item["date"][:10], "2026-11-09")
+        archived = [rec for month in sorted((self.repo.root / "docs/data/archive").glob("20*.json"))
+                    for key, rec in json.loads(month.read_text(encoding="utf-8"))["items"].items() if key == self.a["id"]]
+        self.assertEqual(len(archived), 1)                                   # 封存用的是同一份清單,不會兩個月各一筆
+
+    def test_the_drop_is_a_warning_that_names_the_id(self):
+        result = self.run_with_live_items(self.a, self.b)
+        [warning] = [w for w in result.run_status["warnings"] if w.startswith("duplicate-id:")]
+        self.assertIn("1 筆", warning)
+        self.assertIn(self.a["id"], warning)
+
+    def test_a_normal_round_has_no_such_warning(self):
+        result = self.repo.run()
+        self.assertEqual([w for w in result.run_status["warnings"] if w.startswith("duplicate-id:")], [])
+
+
+class UniqueByIdTest(unittest.TestCase):
+    def test_the_first_of_each_id_is_kept_in_order_and_the_rest_reported(self):
+        items = [{"id": "a", "n": 1}, {"id": "b", "n": 2}, {"id": "a", "n": 3}, {"id": "c", "n": 4}, {"id": "a", "n": 5},
+                 {"id": "b", "n": 6}]
+        kept, repeated = pipeline._unique_by_id(items)
+        self.assertEqual([i["n"] for i in kept], [1, 2, 4])
+        self.assertEqual(repeated, ["a", "a", "b"])
+
+    def test_nothing_repeated_returns_the_same_items(self):
+        items = [{"id": "a"}, {"id": "b"}]
+        self.assertEqual(pipeline._unique_by_id(items), (items, []))
+        self.assertEqual(pipeline._unique_by_id([]), ([], []))
+
+    def test_the_warning_counts_every_dropped_item_and_lists_at_most_five_ids(self):
+        self.assertEqual(pipeline._duplicate_warning(["a", "a", "b"]),
+                         "duplicate-id: 3 筆項目 id 重複,只保留第一筆:a、b")
+        text = pipeline._duplicate_warning([f"id{n}" for n in range(7)])
+        self.assertIn("7 筆", text)
+        self.assertTrue(text.endswith("id0、id1、id2、id3、id4…"), text)
+        self.assertNotIn("id5", text)
+        self.assertTrue(pipeline._duplicate_warning([f"id{n}" for n in range(5)]).endswith("id4"))     # 剛好五個:全部列出
+
+
 class FetchBudgetRoundTest(unittest.TestCase):
     """M3 第 03 張(M2 報告 L2-08):一個不回應的來源在自己的時間預算內停下,不拖垮排在後面的關鍵來源(INV-20)。
 
