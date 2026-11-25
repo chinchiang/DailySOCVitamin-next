@@ -3,12 +3,13 @@
 # 工作目錄是已蓋上本輪產物的 main 簽出。測試:tests/test_commit_data.py(假 gh + 真的 git 裸庫)。
 #
 # 流程:只提交 docs/data/ 與 state/ → 推到 intel/collect-<run>-<attempt> → 開 PR → 等該 PR 的 pull_request 驗證
-#   (停在 action_required 時以 API 核准;找到執行時與等待結束後各看一次,每個執行只核准一次)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
+#   (停在 action_required 時以 API 核准,每個執行只核准一次;核准後等到它真的結束才下判斷,見 await_run)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
 # 每次嘗試先重新對齊最新 main;rebase 衝突不自動解決(列出衝突檔案後放棄該次嘗試)。最多 COMMIT_ATTEMPTS 次。
 # 驗證失敗即停、PR 留著不關,資料不丟。觸發部署失敗只警示(INV-54)。
 #
 # 環境變數(必填):GH_REPO、RUN_ID、RUN_ATTEMPT、GH_TOKEN(給 gh)、GIT_TOKEN(給 git,經 credential helper)
-# 環境變數(可選,測試用):COMMIT_ATTEMPTS(3)、VALIDATION_POLLS(30)、VALIDATION_POLL_SECONDS(10)、RETRY_BACKOFF_SECONDS(5)
+# 環境變數(可選,測試用):COMMIT_ATTEMPTS(3)、VALIDATION_POLLS(30)、VALIDATION_POLL_SECONDS(10)、VALIDATION_SETTLE_POLLS(12)、
+#   RETRY_BACKOFF_SECONDS(5)
 # 結束碼:0 已合併或沒有資料變更;1 驗證失敗、找不到驗證執行或重試用盡(PR 留著);2 設定錯誤
 #
 # job 輸出(有 GITHUB_OUTPUT 時;M3 第 01 張,給 alert job 開 collector-failure 單):失敗時 reason=<原因代碼>
@@ -29,6 +30,7 @@ done
 attempts="${COMMIT_ATTEMPTS:-3}"
 polls="${VALIDATION_POLLS:-30}"
 poll_seconds="${VALIDATION_POLL_SECONDS:-10}"
+settle="${VALIDATION_SETTLE_POLLS:-12}"
 backoff="${RETRY_BACKOFF_SECONDS:-5}"
 
 git config user.name "github-actions[bot]"
@@ -86,11 +88,22 @@ approve_run() {
   }
   approved=1
 }
-# 等目前這個驗證執行結束;結果放在 watch_code(watch 的結束碼)與 final(結論)
+# 等目前這個驗證執行結束;結果放在 watch_code(最後一次 watch 的結束碼)與 final(結論)。
+# watch 返回不等於執行結束:核准之後的頭幾秒,執行在 API 上還是核准前「已結束、action_required」的樣子,或剛重新排入、還沒有結論,
+# watch 會立刻返回(2026-11-24、11-25 第 36、37 次執行的事故:那時驗證其實才剛開始,約一分鐘後通過)。
+# 所以沒有結論、或已核准卻還讀到 action_required 時,隔一個輪詢間隔再看,最多多看 VALIDATION_SETTLE_POLLS 次;
+# 有了別的結論(success、failure、cancelled…)就立刻返回。還沒核准的 action_required 也立刻返回,由呼叫端補核准。
 await_run() {
-  watch_code=0
-  gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null || watch_code=$?
-  final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
+  local look
+  for look in $(seq 0 "$settle"); do
+    [ "$look" -gt 0 ] && sleep "$poll_seconds"
+    watch_code=0
+    gh run watch "$run" --exit-status --interval "$poll_seconds" > /dev/null || watch_code=$?
+    final="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion 2>/dev/null)" || final=""
+    [ -z "$final" ] && continue
+    [ "$final" = "action_required" ] && [ "$approved" -eq 1 ] && continue
+    return 0
+  done
 }
 
 pr=""
@@ -148,14 +161,15 @@ for attempt in $(seq 1 "$attempts"); do
   # 兩道都要過:watch 回非 0 即失敗;watch 回 0 也只認 success(neutral、skipped、cancelled 不得當成通過)
   # 結論不論 watch 結果都查一次,失敗訊息才寫得出實際結論(failure、cancelled…)而不是「未知」
   await_run
-  # 上面只在找到執行的那一刻查過一次:那時執行可能還沒進入等待核准(結論是空的),之後才停在 action_required。
-  # 等待結束後發現停在那裡就補核准、再等一次;每個執行只核准一次(2026-11-24 第 36 次執行的事故)
+  # 上面只在找到執行的那一刻查過一次:那時執行若還沒進入等待核准(結論是空的)就不會核准。
+  # 等待後發現停在 action_required 而還沒核准過,就補核准、再等一次;每個執行只核准一次。
+  # (預防性的:線上沒有觀察到這個順序;第 36、37 次執行的事故是 await_run 檔頭寫的那一種)
   if [ "$final" = "action_required" ] && [ "$approved" -eq 0 ]; then
     approve_run
     await_run
   fi
   if [ "$final" = "action_required" ]; then
-    echo "::error title=驗證停在等待核准::run $run 核准後仍沒有執行;請到 PR $pr 核准驗證後手動合併"
+    echo "::error title=驗證停在等待核准::run $run 核准後一直沒有開始執行;請到 PR $pr 核准驗證後手動合併"
     fail 1 awaiting-approval
   fi
   if [ "$watch_code" -ne 0 ] || [ "$final" != "success" ]; then
