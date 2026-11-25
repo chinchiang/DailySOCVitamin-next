@@ -1256,9 +1256,8 @@
       if (loading) return;
       if (failed || !data) { load(); return; }
       loading = true;
-      getJson('data/latest.json')
+      fetchLatest()
         .then(function (d) {
-          if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
           pollFails = 0;
           return d.generatedAt !== data.generatedAt ? d : null;
         })
@@ -1395,12 +1394,17 @@
     // 主資料:不是物件、或 items 不是陣列,同樣算載入失敗(不畫空殼;第 06 張決議 Q2)。
     // 請求進行中再按重試不多發請求(決議 Q3)。
     var loading = false;
+    function fetchLatest() {
+      return getJson('data/latest.json').then(function (d) {
+        if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
+        return d;
+      });
+    }
     function load() {
       if (loading) return;
       loading = true;
-      getJson('data/latest.json')
+      fetchLatest()
         .then(function (d) {
-          if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
           data = d; failed = false; runStatus = null; pollFails = 0;
         })
         .catch(function () { failed = true; })

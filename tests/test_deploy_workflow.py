@@ -536,7 +536,8 @@ class SiteTreeTest(unittest.TestCase):
         # 月份另經 YYYY-MM 檢查)
         self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["url"])
         calls = re.findall(r"getJson\(([^)]*)\)", js)
-        self.assertEqual(sorted(calls), sorted(["url", "'data/latest.json'", "'data/archive/index.json'", "'data/archive/' + m + '.json'"]), calls)
+        self.assertEqual(sorted(calls), sorted(["url", "'data/latest.json'", "'data/run-status.json'", "'data/archive/index.json'",
+                                                "'data/archive/' + m + '.json'"]), calls)
 
     def test_index_is_noindex(self):
         html = (SITE / "index.html").read_text(encoding="utf-8")
