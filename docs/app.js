@@ -1178,6 +1178,8 @@
 
   var FETCH_TIMEOUT_MS = 15000;                                  // 等回應開始的時限(第 06 張決議 Q1)
   var BODY_TIMEOUT_MS = 60000;                                   // 回應開始後讀完本文的時限
+  var POLL_MS = 300000;                                          // F-1:每 5 分鐘重抓一次
+  var POLL_FAILS_OFFLINE = 2;                                    // 連續幾次輪詢失敗才算 OFFLINE(第 07 張決議 Q2)
 
   // 載入流程:輪值每次載入只算一次;hash 切換只重繪,不重抓資料、不換值班;
   // 載入失敗顯示錯誤橫幅與重試鍵,沒有資料時切分頁不繪製空殼(AC-F03)。
@@ -1217,11 +1219,67 @@
       });
     }
 
+    // ── 新鮮度與輪詢(F-1、F-2、F-4;M3 第 07 張)──
+    // 離線:瀏覽器回報離線,或連續 POLL_FAILS_OFFLINE 次輪詢失敗。輪詢失敗時已顯示的資料留著,只改燈號。
+    var runStatus = null, pollFails = 0, drawn = '';
+    function nowMs() { return win.Date && typeof win.Date.now === 'function' ? win.Date.now() : Date.now(); }
+    function isOffline() { return Boolean(win.navigator && win.navigator.onLine === false) || pollFails >= POLL_FAILS_OFFLINE; }
+    function liveNow() {
+      var live = freshness(data, nowMs(), isOffline());
+      live.runStatus = runStatus;
+      return live;
+    }
+    // 畫面上與新鮮度有關的部分只有燈號與過期橫幅的時數;這個鍵沒變就不必重繪(AC-F06)
+    function statusKey(live) { return live.led + (live.led === 'stale' ? ':' + live.ageHours : ''); }
+    // 重繪但保留捲動位置(分頁在 hash、封存篩選在 arch,本來就不受重繪影響)
+    function redraw() {
+      var y = win.scrollY || 0;
+      render();
+      if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
+    }
+    function refreshLed() {
+      if (failed || !data) return;
+      if (statusKey(liveNow()) !== drawn) redraw();
+    }
+    // run-status 只在 generatedAt 與本輪相同時採用(AC-F08);抓不到或對不上就當作沒有,不算錯誤
+    function fetchRunStatus() {
+      var round = data.generatedAt;
+      getJson('data/run-status.json').then(function (rs) {
+        if (!data || data.generatedAt !== round) return;              // 等待期間又換了一輪
+        if (!rs || typeof rs !== 'object' || rs.generatedAt !== round) return;
+        runStatus = rs;
+        if (route(win.location && win.location.hash) === 'sources') redraw();
+      }).catch(function () { /* 沒有 run-status 也能運作 */ });
+    }
+    // 輪詢:相同資料不重繪;新資料重繪並重抓 run-status;錯誤畫面時等於自動重試;請求進行中不另發
+    function poll() {
+      if (loading) return;
+      if (failed || !data) { load(); return; }
+      loading = true;
+      getJson('data/latest.json')
+        .then(function (d) {
+          if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
+          pollFails = 0;
+          return d.generatedAt !== data.generatedAt ? d : null;
+        })
+        .catch(function () { pollFails += 1; return null; })
+        .then(function (fresh) {
+          loading = false;
+          if (!fresh) { refreshLed(); return; }
+          data = fresh;
+          runStatus = null;
+          redraw();
+          fetchRunStatus();
+        });
+    }
+
     function render() {
       var hash = win.location && win.location.hash, view = route(hash);
       if (view === 'archive') prepareArchive(archiveMonth(hash));
+      var live = liveNow();
+      drawn = statusKey(live);
       target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
-        renderer.renderShell(view, data, duty, lang, arch);
+        renderer.renderShell(view, data, duty, lang, arch, live);
       hideBrokenImages(target);
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
       onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
@@ -1343,11 +1401,12 @@
       getJson('data/latest.json')
         .then(function (d) {
           if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
-          data = d; failed = false;
+          data = d; failed = false; runStatus = null; pollFails = 0;
         })
         .catch(function () { failed = true; })
         .then(function () {
           loading = false;
+          if (!failed) fetchRunStatus();
           try { render(); } catch (err) {                         // 資料到了但畫不出來:退回錯誤畫面,仍可重試
             if (failed) throw err;
             if (win.console && typeof win.console.error === 'function') win.console.error(err);   // 原因留在主控台
@@ -1375,9 +1434,12 @@
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
+      win.addEventListener('online', refreshLed);
+      win.addEventListener('offline', refreshLed);
       win.addEventListener('beforeprint', beforePrint);
       win.addEventListener('afterprint', afterPrint);
     }
+    if (typeof win.setInterval === 'function') win.setInterval(poll, POLL_MS);
     applyLang();
     load();
   }

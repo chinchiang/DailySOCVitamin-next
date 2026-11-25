@@ -689,6 +689,7 @@ function fakeImg({ complete = false, naturalWidth = 0 } = {}) {
   const ls = {};
   return { complete, naturalWidth, hidden: false, ls, addEventListener: (t, f) => { ls[t] = f; } };
 }
+const RUN_STATUS_URL = 'data/run-status.json';
 function fakeWin(fetchImpl, { hash = '', storage, imgs = () => [], localStorageThrows = false } = {}) {
   const winLs = {};
   const retry = { ls: {}, addEventListener(t, f) { this.ls[t] = f; } };
@@ -697,7 +698,8 @@ function fakeWin(fetchImpl, { hash = '', storage, imgs = () => [], localStorageT
     el, retry, winLs, fetches: 0, scrolled: 0,
     location: { hash },
     document: { getElementById: (id) => (id === 'app' ? el : null) },
-    fetch: (...a) => { win.fetches += 1; win.lastFetch = a; return fetchImpl(...a); },
+    // fetches 只數主資料與封存的請求;run-status(M3 第 07 張,載入成功後另抓)在這個假環境裡一律 404,另有專屬測試
+    fetch: (...a) => { if (a[0] === RUN_STATUS_URL) return Promise.reject(new Error('404')); win.fetches += 1; win.lastFetch = a; return fetchImpl(...a); },
     addEventListener: (t, f) => { winLs[t] = f; },
     scrollTo: () => { win.scrolled += 1; },
   };
@@ -1229,7 +1231,7 @@ function fakeWinL7(fetchImpl, { hash = '', storage, localStorageThrows = false, 
     el, parts, ls, fetches: 0, scrollY, scrolls: [],
     location: { hash },
     document: { getElementById: (id) => (id === 'app' ? el : null), documentElement: { lang: 'zh-Hant-TW' } },
-    fetch: (...a) => { win.fetches += 1; return fetchImpl(...a); },
+    fetch: (...a) => { if (a[0] === RUN_STATUS_URL) return Promise.reject(new Error('404')); win.fetches += 1; return fetchImpl(...a); },
     addEventListener: (t, f) => { ls[t] = f; },
     scrollTo: (x, y) => { win.scrolls.push([x, y]); },
   };
@@ -1670,7 +1672,7 @@ const ARCH_INDEX = { months: [{ month: '2026-10', count: 1 }, { month: '2026-11'
 const monthFile = (...items) => ({ items: Object.fromEntries(items.map((i) => [i.id, i])) });
 const ARCH_ROUTES = () => ({ 'data/latest.json': FIX, 'data/archive/index.json': ARCH_INDEX,
   'data/archive/2026-11.json': monthFile(FIX.items[0], FIX.items[1]), 'data/archive/2026-10.json': monthFile(FIX.items[2]) });
-const fetched = (win) => win.requests.map((r) => r[0]);
+const fetched = (win) => win.requests.map((r) => r[0]).filter((u) => u !== RUN_STATUS_URL);   // 主資料與封存的請求;run-status 另計
 
 test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月份與索引再進來不重抓', async () => {
   const win = archWin(ARCH_ROUTES(), { hash: '#overview' });
@@ -1686,7 +1688,7 @@ test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月
   win.location.hash = '#p1'; win.winLs.hashchange();
   win.location.hash = '#archive'; win.winLs.hashchange();
   await tick();
-  assert.equal(win.requests.length, 3, '成功的結果有快取');
+  assert.equal(fetched(win).length, 3, '成功的結果有快取');
   win.location.hash = '#archive/2026-10'; win.winLs.hashchange();
   await tick();
   assert.deepEqual(fetched(win).slice(3), ['data/archive/2026-10.json']);
@@ -2102,4 +2104,183 @@ test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵�
     assertSafeHtml(odd, LIVE_OPTS);
     assert.ok(odd.includes('ok'), '形狀異常不丟例外,只列字串');
   }
+});
+
+// start() 的輪詢:假時鐘、假 setInterval、可切換的 navigator.onLine;draws 計算重繪次數(innerHTML 被指定的次數)
+function liveWin(routes, { hash = '#p1', now = GEN_MS + 1 * H, onLine = true } = {}) {
+  const win = archWin(routes, { hash });
+  let html = '';
+  win.draws = 0;
+  Object.defineProperty(win.el, 'innerHTML', { get: () => html, set: (v) => { html = v; win.draws += 1; } });
+  win.clock = now;
+  win.Date = { now: () => win.clock };
+  win.navigator = { onLine };
+  win.intervals = [];
+  win.setInterval = (f, ms) => { win.intervals.push({ f, ms }); return win.intervals.length; };
+  win.scrollY = 0;
+  win.scrolls = [];
+  win.scrollTo = (x, y) => { win.scrolls.push([x, y]); };
+  win.poll = async () => { win.intervals[0].f(); await settle(); await settle(); };
+  return win;
+}
+const LATEST = () => dataAt();
+const RS = (over) => ({ schemaVersion: 1, generatedAt: GEN, criticalErrors: ['cisa_kev: timeout'], criticalStale: [], warnings: ['duplicate-id: 2 筆'], ...over });
+const liveRoutes = (over) => ({ ...ARCH_ROUTES(), 'data/latest.json': LATEST(), 'data/run-status.json': RS(), ...over });
+const ledOf = (win) => (win.el.innerHTML.match(/class="led led-([a-z]+)"/) || [])[1];
+const count = (win, url) => win.requests.filter((r) => r[0] === url).length;
+
+test('start:依資料時間與門檻畫燈號;每 5 分鐘輪詢一次(F-1、F-2)', async () => {
+  for (const [hours, led] of [[1, 'live'], [18, 'live'], [19, 'stale'], [72, 'stale']]) {
+    const win = liveWin(liveRoutes(), { now: GEN_MS + hours * H });
+    app.start(win);
+    await settle();
+    assert.equal(ledOf(win), led, `${hours} 小時`);
+    assert.equal(win.el.innerHTML.includes('class="stale-banner"'), led === 'stale');
+    assert.deepEqual(win.intervals.map((i) => i.ms), [300000]);
+  }
+  const noLimit = liveWin(liveRoutes({ 'data/latest.json': dataAt({ staleAfterHours: undefined }) }));
+  app.start(noLimit);
+  await settle();
+  assert.equal(ledOf(noLimit), 'unknown', '資料檔沒帶門檻:不亮 LIVE');
+});
+
+test('start:輪詢拿到相同資料 → 不重繪,分頁、封存篩選、捲動位置都不動(AC-F06)', async () => {
+  const win = liveWin(liveRoutes(), { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  press(win, 'arch-prio', (d) => d.archPrio === 'P3');
+  win.scrollY = 640;
+  const before = { draws: win.draws, html: win.el.innerHTML };
+  await win.poll();
+  await win.poll();
+  assert.equal(count(win, 'data/latest.json'), 3, '有去抓');
+  assert.equal(win.draws, before.draws, '沒有重繪');
+  assert.equal(win.el.innerHTML, before.html);
+  assert.deepEqual(win.scrolls, []);
+  assert.equal(count(win, 'data/run-status.json'), 1, '資料沒變就不重抓 run-status');
+});
+
+test('start:輪詢拿到新資料 → 重繪成新內容,保留分頁、封存篩選與捲動位置(F-1)', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes, { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  press(win, 'arch-prio', (d) => d.archPrio === 'P3');
+  const filtered = cardIds(win.el.innerHTML);
+  win.scrollY = 640;
+  const NEW = '2026-11-25T08:46:00+08:00';
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW, rulesVersion: 'new-rules' });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  win.clock = Date.parse(NEW) + H;
+  const draws = win.draws;
+  await win.poll();
+  assert.ok(win.draws > draws);
+  assert.ok(win.el.innerHTML.includes('new-rules') && win.el.innerHTML.includes('2026-11-25 08:46'));
+  assert.match(win.el.innerHTML, /href="#archive" aria-current="page"/);
+  assert.deepEqual(cardIds(win.el.innerHTML), filtered, '篩選保留');
+  assert.ok(win.scrolls.length > 0 && win.scrolls.every(([x, y]) => x === 0 && y === 640), '捲動位置還原');
+  assert.equal(count(win, 'data/run-status.json'), 2, '新的一輪重抓 run-status');
+});
+
+test('start:資料沒變但放到超過門檻 → 輪詢時燈號改成 STALE 並出現橫幅,捲動位置保留(AC-F05)', async () => {
+  const win = liveWin(liveRoutes(), { now: GEN_MS + 17 * H });
+  app.start(win);
+  await settle();
+  assert.equal(ledOf(win), 'live');
+  win.scrollY = 300;
+  win.clock = GEN_MS + 19 * H;
+  await win.poll();
+  assert.equal(ledOf(win), 'stale');
+  assert.match(win.el.innerHTML, /資料已 19 小時沒有更新/);
+  assert.deepEqual(win.scrolls, [[0, 300]]);
+  const draws = win.draws;
+  await win.poll();                                                  // 同一個小時內再輪詢:不重繪
+  assert.equal(win.draws, draws);
+  win.clock = GEN_MS + 20 * H;
+  await win.poll();
+  assert.match(win.el.innerHTML, /資料已 20 小時沒有更新/);
+});
+
+test('start:輪詢失敗時已顯示的資料留著;連續 2 次才 OFFLINE,成功後恢復(AC-F05)', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  const draws = win.draws;
+  await win.poll();
+  assert.equal(ledOf(win), 'live', '單次失敗不變燈');
+  assert.equal(win.draws, draws);
+  await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  assert.ok(!isError(win.el.innerHTML) && win.el.innerHTML.includes('data-id="fire0"'), '資料還在,不是錯誤畫面');
+  await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  routes['data/latest.json'] = good;
+  await win.poll();
+  assert.equal(ledOf(win), 'live');
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ items: 'bad' }) });
+  await win.poll(); await win.poll();
+  assert.equal(ledOf(win), 'offline', '形狀不對的回應也算輪詢失敗,不取代已顯示的資料');
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+});
+
+test('start:瀏覽器離線立刻 OFFLINE;online/offline 事件即時更新燈號(AC-F05)', async () => {
+  const win = liveWin(liveRoutes(), { onLine: false });
+  app.start(win);
+  await settle();
+  assert.equal(ledOf(win), 'offline');
+  win.navigator.onLine = true;
+  win.winLs.online();
+  assert.equal(ledOf(win), 'live');
+  win.navigator.onLine = false;
+  win.winLs.offline();
+  assert.equal(ledOf(win), 'offline');
+  const noNav = liveWin(liveRoutes());
+  delete noNav.navigator;
+  app.start(noNav);
+  await settle();
+  assert.equal(ledOf(noNav), 'live', '沒有 navigator 的環境不當成離線');
+});
+
+test('start:run-status 與本輪相同才顯示在來源健康分頁;不同、抓不到、形狀不對都不顯示也不算錯誤(F-4、AC-F08)', async () => {
+  const shown = liveWin(liveRoutes(), { hash: '#sources' });
+  app.start(shown);
+  await settle(); await settle();
+  assert.deepEqual(shown.requests.find((r) => r[0] === 'data/run-status.json')[1].cache, 'no-store');
+  assert.ok(shown.el.innerHTML.includes('<section class="run-status">') && shown.el.innerHTML.includes('cisa_kev: timeout'));
+  for (const rs of [RS({ generatedAt: '2026-11-23T19:28:00+08:00' }), undefined, null, 'text',
+    () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })]) {
+    const routes = liveRoutes();
+    if (rs === undefined) delete routes['data/run-status.json']; else routes['data/run-status.json'] = rs;
+    const win = liveWin(routes, { hash: '#sources' });
+    app.start(win);
+    await settle(); await settle();
+    assert.ok(!win.el.innerHTML.includes('run-status') && !win.el.innerHTML.includes('cisa_kev: timeout'), String(rs));
+    assert.ok(!isError(win.el.innerHTML) && win.el.innerHTML.includes('來源健康'), String(rs));
+  }
+});
+
+test('start:錯誤畫面時輪詢等於自動重試;請求進行中的輪詢不另發請求', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  routes['data/latest.json'] = good;
+  await win.poll();
+  assert.ok(!isError(win.el.innerHTML));
+  assert.equal(ledOf(win), 'live');
+
+  const slow = liveRoutes();
+  slow['data/latest.json'] = never;
+  const hung = liveWin(slow);
+  app.start(hung);
+  await settle();
+  hung.intervals[0].f(); hung.intervals[0].f();
+  await settle();
+  assert.equal(count(hung, 'data/latest.json'), 1, '第一次載入還沒回來,輪詢不重發');
 });
