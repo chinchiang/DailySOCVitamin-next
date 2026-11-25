@@ -1241,12 +1241,12 @@
       if (failed || !data) return;
       if (statusKey(liveNow()) !== drawn) redraw();
     }
-    // run-status 只在 generatedAt 與本輪相同時採用(AC-F08);抓不到或對不上就當作沒有,不算錯誤
+    // run-status:抓到就留著,要不要顯示由繪製端比對 generatedAt 決定(AC-F08);抓不到就當作沒有,不算錯誤。
+    // 等待期間主資料又換了一輪時不採用:舊一輪的回應晚到,不得蓋掉新一輪的
     function fetchRunStatus() {
       var round = data.generatedAt;
       getJson('data/run-status.json').then(function (rs) {
-        if (!data || data.generatedAt !== round) return;              // 等待期間又換了一輪
-        if (!rs || typeof rs !== 'object' || rs.generatedAt !== round) return;
+        if (data.generatedAt !== round) return;
         runStatus = rs;
         if (route(win.location && win.location.hash) === 'sources') redraw();
       }).catch(function () { /* 沒有 run-status 也能運作 */ });
@@ -1266,7 +1266,6 @@
           loading = false;
           if (!fresh) { refreshLed(); return; }
           data = fresh;
-          runStatus = null;
           redraw();
           fetchRunStatus();
         });
@@ -1405,7 +1404,7 @@
       loading = true;
       fetchLatest()
         .then(function (d) {
-          data = d; failed = false; runStatus = null; pollFails = 0;
+          data = d; failed = false; pollFails = 0;
         })
         .catch(function () { failed = true; })
         .then(function () {

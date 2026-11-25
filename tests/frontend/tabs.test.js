@@ -2054,7 +2054,7 @@ test('freshness:門檻內 LIVE、超過 STALE(剛好等於門檻仍是 LIVE)、�
 test('freshness:判斷不了就不亮 LIVE(門檻缺漏或不是正數、generatedAt 缺漏或解析不了、時間在未來)', () => {
   const now = GEN_MS + 1 * H;
   for (const bad of [{ staleAfterHours: undefined }, { staleAfterHours: null }, { staleAfterHours: '18' }, { staleAfterHours: 0 },
-    { staleAfterHours: -1 }, { generatedAt: undefined }, { generatedAt: 'not a date' }, { generatedAt: 20261124 }]) {
+    { staleAfterHours: -1 }, { generatedAt: undefined }, { generatedAt: 'not a date' }, { generatedAt: 20261124 }, { generatedAt: 2026 }]) {
     assert.equal(app.freshness(dataAt(bad), now, false).led, 'unknown', JSON.stringify(bad));
     assert.equal(app.freshness(dataAt(bad), now, true).led, 'offline', JSON.stringify(bad));
   }
@@ -2082,6 +2082,10 @@ test('renderShell:燈號有文字與各自的圖示(不只靠顏色),中英文�
     }
   }
   assert.ok(!app.renderShell('overview', dataAt(), DUTY).includes('class="led'), '沒有給狀態時不畫燈號');
+  for (const led of ['weird', undefined, 'constructor', 'LIVE']) {
+    const html = liveShell({ led, ageHours: 1 }, 'zh');
+    assert.ok(html.includes('class="led led-unknown"') && !html.includes('LIVE'), `不在表裡的狀態(${led})當成無法判斷`);
+  }
 });
 
 test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵來源錯誤、長期無資料與警示(皆跳脫);不同或沒有就不顯示(F-4、AC-F08)', () => {
@@ -2102,7 +2106,7 @@ test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵�
     assert.ok(calm.includes('<section class="run-status">') && calm.includes(lang === 'zh' ? '本輪沒有降級或警示' : 'No degradation or warnings this round'));
     const odd = liveShell(live({ generatedAt: GEN, criticalErrors: 'x', criticalStale: [1, null, {}, 'ok'], warnings: undefined }), lang, 'sources');
     assertSafeHtml(odd, LIVE_OPTS);
-    assert.ok(odd.includes('ok'), '形狀異常不丟例外,只列字串');
+    assert.ok(odd.includes('<li>ok</li>') && odd.split('<li>').length === 2, '形狀異常不丟例外,只列字串');
   }
 });
 
@@ -2283,4 +2287,33 @@ test('start:錯誤畫面時輪詢等於自動重試;請求進行中的輪詢不�
   hung.intervals[0].f(); hung.intervals[0].f();
   await settle();
   assert.equal(count(hung, 'data/latest.json'), 1, '第一次載入還沒回來,輪詢不重發');
+});
+
+test('start:輪詢的請求還沒回來時再輪詢,不另發請求', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = never;
+  win.intervals[0].f(); win.intervals[0].f(); win.intervals[0].f();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 2, '第一次載入 1 個、進行中的輪詢 1 個');
+});
+
+test('start:舊一輪的 run-status 晚到,不蓋掉新一輪的(來源健康分頁仍顯示新的)', async () => {
+  const NEW = '2026-11-25T08:46:00+08:00';
+  const routes = liveRoutes();
+  let releaseOld;
+  routes['data/run-status.json'] = () => new Promise((r) => { releaseOld = () => r({ ok: true, json: () => Promise.resolve(RS()) }); });
+  const win = liveWin(routes, { hash: '#sources' });
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW, criticalErrors: ['twcert: new round'] });
+  win.clock = Date.parse(NEW) + H;
+  await win.poll();
+  assert.ok(win.el.innerHTML.includes('twcert: new round'));
+  releaseOld();
+  await settle();
+  assert.ok(win.el.innerHTML.includes('twcert: new round') && !win.el.innerHTML.includes('cisa_kev: timeout'));
 });
