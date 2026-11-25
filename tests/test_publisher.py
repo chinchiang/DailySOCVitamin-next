@@ -384,6 +384,24 @@ class AwaitLiveTest(unittest.TestCase):
             self.assertEqual(pages_artifact.main(["await-live", "--url", self.URL, "--expected", "T1"]), 0)
         self.assertNotIn("::warning", out.getvalue())
 
+    def test_cli_writes_the_outcome_for_the_alert_job(self):   # M3 第 11 張:部署後不一致要開單,結束碼仍是 0(AC-G12)
+        for site, expected in (("T1", "live=matched\n"), ("OLD", "live=timeout\n")):
+            with self.subTest(site=site), tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp) / "out"
+                with self.fake_world(site), contextlib.redirect_stdout(io.StringIO()):
+                    code = pages_artifact.main(["await-live", "--url", self.URL, "--expected", "T1",
+                                                "--github-output", str(target)])
+                self.assertEqual(code, 0)
+                self.assertEqual(target.read_text(encoding="utf-8"), expected)
+
+    def test_cli_appends_to_the_output_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "out"
+            target.write_text("other=1\n", encoding="utf-8")
+            with self.fake_world("T1"), contextlib.redirect_stdout(io.StringIO()):
+                pages_artifact.main(["await-live", "--url", self.URL, "--expected", "T1", "--github-output", str(target)])
+            self.assertEqual(target.read_text(encoding="utf-8"), "other=1\nlive=matched\n")
+
     def test_cli_rejects_non_https_without_touching_the_network(self):
         with self.fake_world("T1") as calls, contextlib.redirect_stderr(io.StringIO()), \
                 contextlib.redirect_stdout(io.StringIO()):

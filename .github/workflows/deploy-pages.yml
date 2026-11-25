@@ -73,6 +73,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    # 核對的結果(matched / timeout)給 alert job;逾時仍不使本 job 失敗(AC-G12)
+    outputs:
+      live: ${{ steps.live.outputs.live }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,10 +85,47 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify live site generatedAt
+        id: live
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           EXPECTED_GENERATED_AT: ${{ needs.deploy.outputs.generated_at }}
-        run: python3 -m publisher await-live --url "${PAGE_URL}data/latest.json" --expected "$EXPECTED_GENERATED_AT"
+        run: >-
+          python3 -m publisher await-live --url "${PAGE_URL}data/latest.json" --expected "$EXPECTED_GENERATED_AT"
+          --github-output "$GITHUB_OUTPUT"
+
+  # 部署告警(M3 第 11 張;SPEC §11 data-quality、§7.4 第 3 步):部署失敗、或部署後公開站台沒有變成剛部署的那一份時
+  # 開 data-quality 單(標題與資料品質的單不同,各管各的);下一次部署正常時關單。不影響部署本身的結果。
+  # always():deploy 失敗時 verify 被略過,這個 job 仍要執行。不使用任何機密。
+  alert:
+    needs: [deploy, verify]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      # 判定是純函式(tests/test_data_quality.py);這一步拿不到 token
+      - name: Decide deploy alert state
+        id: state
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          LIVE: ${{ needs.verify.outputs.live }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -m collector.data_quality deploy >> "$GITHUB_OUTPUT"
+      - name: Open, update, or close the deploy issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.state.outputs.state }}
+          DETAIL: ${{ steps.state.outputs.detail }}
+        run: bash tools/alert_issue.sh deploy-quality "$STATE" "$DETAIL"
 
   # 外部存活回報(healthchecks.io;SPEC §4.3、§11、決議 D-5):平台層故障(例如帳務封鎖)時,
   # 看門狗與收集器都跑不起來,外部服務是唯一獨立於平台的訊號。

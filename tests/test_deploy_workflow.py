@@ -42,6 +42,67 @@ def _job_block(body: str, job: str) -> str:
     return m.group(1) if m else ""
 
 
+ALERT_PERMISSIONS = {"contents: read", "issues: write"}
+ALERT_INPUTS = {"DEPLOY_RESULT": "needs.deploy.result", "VERIFY_RESULT": "needs.verify.result",
+                "LIVE": "needs.verify.outputs.live"}
+
+
+def alert_violations(body: str, vblock: str) -> list:
+    """M3 第 11 張(SPEC §11 `data-quality`、§7.4 第 3 步):部署失敗或部署後不一致要開單,但不得使部署失敗。
+
+    - verify job 把部署後核對的結果寫成輸出 `live`(await-live 的 --github-output,步驟代號 live);
+    - alert job:needs [deploy, verify]、if: always() 且只在 main、逾時 5 分鐘、權限恰為 contents: read 與 issues: write、
+      不使用機密;先判定(collector.data_quality deploy)再開關單(tools/alert_issue.sh deploy-quality);
+      判定的三個輸入經 env 由 needs.* 傳入;token 只在開關單的步驟;run: 不得直接內插 ${{ }}。
+    """
+    v = []
+    if vblock:
+        if not re.search(r"^      live: \$\{\{ steps\.live\.outputs\.live \}\}\s*$", vblock, re.M):
+            v.append("verify 必須宣告輸出 live: ${{ steps.live.outputs.live }}")
+        steps = re.split(r"^      - ", vblock, flags=re.M)[1:]
+        owners = [s for s in steps if re.search(r"^\s+id: live\s*$", s, re.M)]
+        if len(owners) != 1 or "await-live" not in owners[0] or '--github-output "$GITHUB_OUTPUT"' not in owners[0]:
+            v.append("步驟代號 live 必須恰好標在 await-live 上,且帶 --github-output")
+    block = _job_block(body, "alert")
+    if not block:
+        return v + ["找不到名為 alert 的 job"]
+    if not re.search(r"^    needs: \[deploy, verify\]\s*$", block, re.M):
+        v.append("alert 必須 needs: [deploy, verify]")
+    if not re.search(r"^    if: always\(\) && github\.ref == 'refs/heads/main'\s*$", block, re.M):
+        v.append("alert 必須是 if: always() && github.ref == 'refs/heads/main'")
+    if not re.search(r"^    timeout-minutes: 5\s*$", block, re.M):
+        v.append("alert 的逾時必須是 5 分鐘")
+    pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
+    entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
+    if entries != ALERT_PERMISSIONS:
+        v.append(f"alert 的權限必須恰為 {sorted(ALERT_PERMISSIONS)},實際 {sorted(entries)}")
+    steps = re.split(r"^      - ", block, flags=re.M)[1:]
+    for step in steps:
+        if re.search(r"GITHUB_TOKEN|GH_TOKEN|github\.token", step) and "tools/alert_issue.sh" not in step:
+            v.append("alert 的 token 只能出現在執行 tools/alert_issue.sh 的步驟")
+        run = step.split("        run:", 1)[1] if "        run:" in step else ""
+        if "${{" in run:
+            v.append("alert 的 run: 不得直接內插 ${{ }}(只能經 env)")
+    order = (("collector.data_quality deploy", "判定"), ("tools/alert_issue.sh deploy-quality", "開關告警單"))
+    pos = [next((n for n, s in enumerate(steps) if key in s), -1) for key, _ in order]
+    for (_, label), at in zip(order, pos):
+        if at < 0:
+            v.append(f"alert 缺少步驟:{label}")
+    if all(at >= 0 for at in pos) and pos != sorted(pos):
+        v.append("alert 的步驟順序必須是 判定 → 開關告警單")
+    if all(at >= 0 for at in pos):
+        if not re.search(r"^\s+id: state\s*$", steps[pos[0]], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[pos[0]]:
+            v.append("alert 的判定步驟必須是 id: state 並把輸出導向 $GITHUB_OUTPUT")
+        for name in ("state", "detail"):
+            if not re.search(rf"^\s+{name.upper()}: \$\{{\{{ steps\.state\.outputs\.{name} \}}\}}\s*$", steps[pos[1]], re.M):
+                v.append(f"alert 的開單步驟必須取 steps.state.outputs.{name}")
+    decide = steps[pos[0]] if pos[0] >= 0 else ""
+    for name, source in ALERT_INPUTS.items():
+        if not re.search(rf"^\s+{name}: \$\{{\{{ {re.escape(source)} \}}\}}\s*$", decide, re.M):
+            v.append(f"alert 的判定步驟必須以 env 傳入 {name}: ${{{{ {source} }}}}")
+    return v
+
+
 def violations(text: str) -> list:
     body = strip_comments(text)
     v = []
@@ -129,6 +190,8 @@ def violations(text: str) -> list:
             v.append(f"verify 的權限必須恰為 {sorted(VERIFY_PERMISSIONS)},實際 {sorted(ventries)}")
         if "await-live" not in vblock:
             v.append("verify 缺少部署後核對步驟 await-live")
+
+    v += alert_violations(body, vblock)
 
     for m in re.finditer(r"actions/checkout@\S+", body):
         window = body[m.end(): m.end() + 200].split("\n      - ")[0]
@@ -482,3 +545,57 @@ class SiteTreeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeployAlertJobTest(unittest.TestCase):
+    """M3 第 11 張:部署告警的接線逐項改壞,檢查器都要抓到。"""
+
+    def setUp(self):
+        self.good = WORKFLOW.read_text(encoding="utf-8")
+
+    def broken(self, old, new, expect):
+        self.assertIn(old, self.good, f"測試前提不成立:找不到 {old!r}")
+        found = violations(self.good.replace(old, new, 1))
+        self.assertTrue(any(expect in f for f in found), f"應偵測到「{expect}」,實際 {found}")
+
+    def test_the_job_and_its_conditions(self):
+        self.broken("  alert:\n", "  alarm:\n", "找不到名為 alert 的 job")
+        self.broken("    needs: [deploy, verify]", "    needs: [deploy]", "alert 必須 needs: [deploy, verify]")
+        self.broken("    if: always() && github.ref == 'refs/heads/main'", "    if: failure() && github.ref == 'refs/heads/main'",
+                    "alert 必須是 if: always()")                              # 只在失敗時跑就關不了單
+        self.broken("    if: always() && github.ref == 'refs/heads/main'", "    if: always()", "alert 必須是 if: always()")
+        self.broken("    timeout-minutes: 5\n", "    timeout-minutes: 15\n", "alert 的逾時必須是 5 分鐘")
+
+    def test_permissions_and_token(self):
+        self.broken("      issues: write\n", "      issues: write\n      pages: write\n", "alert 的權限必須恰為")
+        self.broken("      issues: write\n", "", "alert 的權限必須恰為")
+        self.broken("        run: python3 -m collector.data_quality deploy",
+                    "        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -m collector.data_quality deploy",
+                    "alert 的 token 只能出現在")
+        self.broken('deploy-quality "$STATE" "$DETAIL"', 'deploy-quality "${{ steps.state.outputs.state }}" "$DETAIL"',
+                    "alert 的 run: 不得直接內插")
+
+    def test_steps_and_inputs(self):
+        self.broken("python3 -m collector.data_quality deploy", "true", "alert 缺少步驟:判定")
+        self.broken("bash tools/alert_issue.sh deploy-quality", "bash tools/alert_issue.sh data-quality", "alert 缺少步驟:開關告警單")
+        for name, source in ALERT_INPUTS.items():
+            with self.subTest(name=name):
+                self.broken(f"          {name}: ${{{{ {source} }}}}\n", "", f"以 env 傳入 {name}:")
+        self.broken("DEPLOY_RESULT: ${{ needs.deploy.result }}", "DEPLOY_RESULT: ${{ needs.verify.result }}", "以 env 傳入 DEPLOY_RESULT")
+
+    def test_the_decision_reaches_the_issue_step(self):
+        self.broken("        id: state\n", "", "alert 的判定步驟必須是 id: state")
+        self.broken('python3 -m collector.data_quality deploy >> "$GITHUB_OUTPUT"', "python3 -m collector.data_quality deploy",
+                    "alert 的判定步驟必須是 id: state")
+        self.broken("STATE: ${{ steps.state.outputs.state }}", "STATE: failing", "alert 的開單步驟必須取 steps.state.outputs.state")
+        self.broken("DETAIL: ${{ steps.state.outputs.detail }}", "DETAIL: x", "alert 的開單步驟必須取 steps.state.outputs.detail")
+
+    def test_the_verify_job_reports_the_outcome(self):
+        self.broken("      live: ${{ steps.live.outputs.live }}\n", "", "verify 必須宣告輸出 live")
+        self.broken("        id: live\n", "", "步驟代號 live 必須恰好標在 await-live 上")
+        self.broken('--expected "$EXPECTED_GENERATED_AT"\n          --github-output "$GITHUB_OUTPUT"\n',
+                    '--expected "$EXPECTED_GENERATED_AT"\n', "步驟代號 live 必須恰好標在 await-live 上")
+
+    def test_the_alert_job_uses_no_secrets(self):
+        self.broken("          GH_TOKEN: ${{ github.token }}", "          GH_TOKEN: ${{ secrets.SOME_PAT }}", "使用了機密")
+

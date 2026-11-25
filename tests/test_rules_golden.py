@@ -425,6 +425,7 @@ SPEC_PARAMS = {
     "kevFlipSuspect": 20,
     "kevFlipDays": 60,
     "siteStaleHours": 18,     # §11、INV-54(M3 第 02 張)
+    "minSourceRatio": 0.7,    # §11(M3 第 11 張)
 }
 
 
