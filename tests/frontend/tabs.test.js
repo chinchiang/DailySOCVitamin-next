@@ -2076,7 +2076,8 @@ test('renderShell:燈號有文字與各自的圖示(不只靠顏色),中英文�
       if (led !== 'live') assert.ok(!html.includes('LIVE'), `${lang} ${led}:不得出現 LIVE`);
     }
     const stale = liveShell({ led: 'stale', ageHours: 30 }, lang);
-    assert.match(stale, lang === 'zh' ? /<div class="stale-banner" role="alert"><p>資料已 30 小時沒有更新/ : /<div class="stale-banner" role="alert"><p>Data has not been updated for 30 hours/);
+    assert.match(stale, lang === 'zh' ? /<div class="stale-banner"><p>資料已 30 小時沒有更新/ : /<div class="stale-banner"><p>Data has not been updated for 30 hours/);
+    assert.ok(!stale.includes('role="alert"'), '橫幅不帶 role=alert:每次整頁重繪(切分頁、篩選)都會被讀屏軟體重唸');
     for (const v of ['overview', 'p1', 'tw', 'sector', 'dark', 'archive', 'sources']) {
       assert.ok(liveShell({ led: 'stale', ageHours: 30 }, lang, v).includes('class="stale-banner"'), `${v}:每個分頁都看得到`);
     }
@@ -2104,9 +2105,15 @@ test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵�
     }
     const calm = liveShell(live({ generatedAt: GEN, criticalErrors: [], criticalStale: [], warnings: [] }), lang, 'sources');
     assert.ok(calm.includes('<section class="run-status">') && calm.includes(lang === 'zh' ? '本輪沒有降級或警示' : 'No degradation or warnings this round'));
-    const odd = liveShell(live({ generatedAt: GEN, criticalErrors: 'x', criticalStale: [1, null, {}, 'ok'], warnings: undefined }), lang, 'sources');
-    assertSafeHtml(odd, LIVE_OPTS);
-    assert.ok(odd.includes('<li>ok</li>') && odd.split('<li>').length === 2, '形狀異常不丟例外,只列字串');
+    // 形狀不對(三個清單缺一、不是陣列、或含非字串)→ 整段不顯示;不得把「看不懂」說成「沒有降級或警示」
+    const full = { generatedAt: GEN, criticalErrors: [], criticalStale: [], warnings: ['ok'] };
+    for (const bad of [{ criticalErrors: undefined }, { criticalStale: 'x' }, { warnings: null }, { warnings: {} },
+      { criticalStale: [1] }, { warnings: ['ok', null] }, { criticalErrors: [{ code: 'x' }] }, { warnings: [''] }]) {
+      const odd = liveShell(live({ ...full, ...bad }), lang, 'sources');
+      assertSafeHtml(odd, LIVE_OPTS);
+      assert.ok(!odd.includes('run-status'), JSON.stringify(bad));
+    }
+    assert.ok(liveShell(live(full), lang, 'sources').includes('<li>ok</li>'));
   }
 });
 
@@ -2115,7 +2122,7 @@ function liveWin(routes, { hash = '#p1', now = GEN_MS + 1 * H, onLine = true } =
   const win = archWin(routes, { hash });
   let html = '';
   win.draws = 0;
-  Object.defineProperty(win.el, 'innerHTML', { get: () => html, set: (v) => { html = v; win.draws += 1; } });
+  Object.defineProperty(win.el, 'innerHTML', { configurable: true, get: () => html, set: (v) => { html = v; win.draws += 1; } });
   win.clock = now;
   win.Date = { now: () => win.clock };
   win.navigator = { onLine };
@@ -2125,6 +2132,17 @@ function liveWin(routes, { hash = '#p1', now = GEN_MS + 1 * H, onLine = true } =
   win.scrolls = [];
   win.scrollTo = (x, y) => { win.scrolls.push([x, y]); };
   win.poll = async () => { win.intervals[0].f(); await settle(); await settle(); };
+  // 展開的 Admiralty 依據:每次重繪都是新的節點(預設收合);測試把某一個設成展開,看重繪後有沒有還原
+  win.details = [];
+  const mkDetails = () => { win.details = [{ open: false }, { open: false }, { open: false }]; };
+  mkDetails();
+  const inner = Object.getOwnPropertyDescriptor(win.el, 'innerHTML');
+  Object.defineProperty(win.el, 'innerHTML', { get: inner.get, set: (v) => { inner.set(v); mkDetails(); } });
+  const qsa = win.el.querySelectorAll;
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? win.details : qsa(sel));
+  win.docLs = {};
+  win.document.visibilityState = 'visible';
+  win.document.addEventListener = (t, f) => { win.docLs[t] = f; };
   return win;
 }
 const LATEST = () => dataAt();
@@ -2316,4 +2334,42 @@ test('start:舊一輪的 run-status 晚到,不蓋掉新一輪的(來源健康分
   releaseOld();
   await settle();
   assert.ok(win.el.innerHTML.includes('twcert: new round') && !win.el.innerHTML.includes('cisa_kev: timeout'));
+});
+
+test('start:資料沒變的重繪(燈號改變)保留使用者展開的 Admiralty 依據;換了新資料就不還原(卡片順序可能不同)', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes, { now: GEN_MS + 17 * H });
+  app.start(win);
+  await settle();
+  win.details[1].open = true;
+  win.clock = GEN_MS + 19 * H;
+  await win.poll();
+  assert.equal(ledOf(win), 'stale');
+  assert.deepEqual(win.details.map((d) => d.open), [false, true, false], '同一份資料:展開狀態還原');
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await win.poll();
+  assert.deepEqual(win.details.map((d) => d.open), [false, false, false], '新資料:不照舊位置展開');
+});
+
+test('start:分頁回到前景、或網路恢復時立刻輪詢,不必等到下一個 5 分鐘', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  win.document.visibilityState = 'hidden';
+  win.docLs.visibilitychange();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 1, '轉到背景不抓');
+  win.document.visibilityState = 'visible';
+  win.docLs.visibilitychange();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 2, '回到前景立刻抓');
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  await win.poll(); await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  routes['data/latest.json'] = good;
+  win.winLs.online();
+  await settle(); await settle();
+  assert.equal(ledOf(win), 'live', '連續失敗造成的 OFFLINE,網路恢復時立刻重抓而解除');
 });

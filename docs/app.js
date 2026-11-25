@@ -579,7 +579,7 @@
       rulesVersion: '規則版本 ',
       kevTotal: ' · KEV 目錄共 {n} 筆',
       retry: '重試',
-      ledLiveNote: '資料正常更新', ledStaleNote: '資料過期', ledOfflineNote: '離線,顯示的是先前的資料', ledUnknownNote: '無法判斷資料新鮮度',
+      ledLiveNote: '資料正常更新', ledStaleNote: '資料過期', ledOfflineNote: '連不上站台,顯示的是先前的資料', ledUnknownNote: '無法判斷資料新鮮度',
       staleBanner: '資料已 {n} 小時沒有更新,內容可能不是最新狀況。',
       rsTitle: '本輪執行狀態', rsErrors: '關鍵來源錯誤', rsStale: '關鍵來源長期沒有新資料', rsWarnings: '警示', rsCalm: '本輪沒有降級或警示',
       loadFailed: '資料載入失敗',
@@ -719,7 +719,7 @@
       rulesVersion: 'Rules version ',
       kevTotal: ' · KEV catalog: {n} entries',
       retry: 'Retry',
-      ledLiveNote: 'Data is current', ledStaleNote: 'Data is out of date', ledOfflineNote: 'Offline, showing earlier data', ledUnknownNote: 'Freshness unknown',
+      ledLiveNote: 'Data is current', ledStaleNote: 'Data is out of date', ledOfflineNote: 'Cannot reach the site, showing earlier data', ledUnknownNote: 'Freshness unknown',
       staleBanner: 'Data has not been updated for {n} hours and may be out of date.',
       rsTitle: 'This round', rsErrors: 'Critical source errors', rsStale: 'Critical sources with no new data', rsWarnings: 'Warnings', rsCalm: 'No degradation or warnings this round',
       loadFailed: 'Data failed to load',
@@ -1105,18 +1105,23 @@
           led.word + ' · ' + s[led.note] + '</span>';
       }
 
-      // 過期時的頁首橫幅(L2-14):每個分頁都看得到
+      // 過期時的頁首橫幅(L2-14):每個分頁都看得到。不帶 role=alert:整頁重繪(切分頁、篩選)時讀屏軟體會每次重唸
       function staleBanner(live) {
         return live.led === 'stale' && typeof live.ageHours === 'number' ?
-          '<div class="stale-banner" role="alert"><p>' + fmt(s.staleBanner, { n: e(live.ageHours) }) + '</p></div>' : '';
+          '<div class="stale-banner"><p>' + fmt(s.staleBanner, { n: e(live.ageHours) }) + '</p></div>' : '';
       }
 
       // run-status(F-4、AC-F08、INV-30):只有 generatedAt 與本輪 latest.json 相同才採用;不同、缺漏或形狀不對就整段不顯示
       function runStatusSection(rs, generatedAt) {
         rs = obj(rs);
         if (typeof generatedAt !== 'string' || rs.generatedAt !== generatedAt) return '';
+        // 三個清單都要是非空字串的陣列;看不懂就整段不顯示,不得落到「本輪沒有降級或警示」
+        var lists = [rs.criticalErrors, rs.criticalStale, rs.warnings];
+        var wellFormed = lists.every(function (rows) {
+          return Array.isArray(rows) && rows.every(function (x) { return typeof x === 'string' && x; });
+        });
+        if (!wellFormed) return '';
         function block(title, rows) {
-          rows = list(rows).filter(function (x) { return typeof x === 'string' && x; });
           return rows.length ? '<h3>' + title + '</h3><ul>' + rows.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul>' : '';
         }
         var body = block(s.rsErrors, rs.criticalErrors) + block(s.rsStale, rs.criticalStale) + block(s.rsWarnings, rs.warnings);
@@ -1231,16 +1236,22 @@
     }
     // 畫面上與新鮮度有關的部分只有燈號與過期橫幅的時數;這個鍵沒變就不必重繪(AC-F06)
     function statusKey(live) { return live.led + (live.led === 'stale' ? ':' + live.ageHours : ''); }
-    // 重繪但保留捲動位置(分頁在 hash、封存篩選在 arch,本來就不受重繪影響)
-    function redraw() {
+    // 重繪但保留捲動位置(分頁在 hash、封存篩選在 arch,本來就不受重繪影響)。
+    // sameData:資料沒變(只是燈號或 run-status 變了)時,卡片順序不變,把使用者展開的 Admiralty 依據照原位置展開回去;
+    // 換了新資料就不還原(同一個位置可能是別張卡)
+    function redraw(sameData) {
       var y = win.scrollY || 0;
+      var opened = sameData ? Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; }) : [];
       render();
+      Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
     }
     function refreshLed() {
       if (failed || !data) return;
-      if (statusKey(liveNow()) !== drawn) redraw();
+      if (statusKey(liveNow()) !== drawn) redraw(true);
     }
+    // 網路恢復、分頁回到前景:先更新燈號,再立刻輪詢一次(不必等到下一個間隔)
+    function wake() { refreshLed(); poll(); }
     // run-status:抓到就留著,要不要顯示由繪製端比對 generatedAt 決定(AC-F08);抓不到就當作沒有,不算錯誤。
     // 等待期間主資料又換了一輪時不採用:舊一輪的回應晚到,不得蓋掉新一輪的
     function fetchRunStatus() {
@@ -1248,7 +1259,7 @@
       getJson('data/run-status.json').then(function (rs) {
         if (data.generatedAt !== round) return;
         runStatus = rs;
-        if (route(win.location && win.location.hash) === 'sources') redraw();
+        if (route(win.location && win.location.hash) === 'sources') redraw(true);
       }).catch(function () { /* 沒有 run-status 也能運作 */ });
     }
     // 輪詢:相同資料不重繪;新資料重繪並重抓 run-status;錯誤畫面時等於自動重試;請求進行中不另發
@@ -1266,7 +1277,7 @@
           loading = false;
           if (!fresh) { refreshLed(); return; }
           data = fresh;
-          redraw();
+          redraw(false);
           fetchRunStatus();
         });
     }
@@ -1437,12 +1448,15 @@
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
-      win.addEventListener('online', refreshLed);
+      win.addEventListener('online', wake);
       win.addEventListener('offline', refreshLed);
       win.addEventListener('beforeprint', beforePrint);
       win.addEventListener('afterprint', afterPrint);
     }
     if (typeof win.setInterval === 'function') win.setInterval(poll, POLL_MS);
+    if (typeof win.document.addEventListener === 'function') {      // 背景分頁的計時器會被凍結或延後:回到前景時補一次
+      win.document.addEventListener('visibilitychange', function () { if (win.document.visibilityState === 'visible') wake(); });
+    }
     applyLang();
     load();
   }
