@@ -106,6 +106,7 @@ class CommitFailureTest(unittest.TestCase):
             "no-validation-run": "驗證執行沒有出現",
             "approve-failed": "無法核准",
             "validation-failed": "方法論驗證失敗",
+            "validation-unfinished": "沒有在時限內結束",
             "awaiting-approval": "等待核准",
             "exhausted:rebase": "對齊 main",
             "exhausted:push": "推送分支",

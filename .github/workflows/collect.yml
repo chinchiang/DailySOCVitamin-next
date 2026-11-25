@@ -70,8 +70,8 @@ jobs:
     needs: collect
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # 最壞情況:3 次嘗試,每次等驗證出現最多 5 分鐘加上驗證約 1 分鐘
-    timeout-minutes: 30
+    # 最壞情況:3 次嘗試,每次等驗證出現最多約 5 分鐘、核准前後各等它結束(每次最多多看 2 分鐘,加上驗證約 1 分鐘),合計約 32 分鐘
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write

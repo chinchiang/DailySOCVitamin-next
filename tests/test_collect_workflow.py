@@ -184,8 +184,8 @@ def commit_violations(body):
         v.append("commit 必須 needs: collect")
     if not re.search(r"^    if: github\.ref == (['\"])refs/heads/main\1\s*$", block, re.M):
         v.append("commit 必須限定 if: github.ref == 'refs/heads/main'")
-    if not re.search(r"^    timeout-minutes: 30\s*$", block, re.M):
-        v.append("commit 的逾時必須是 30 分鐘")
+    if not re.search(r"^    timeout-minutes: 45\s*$", block, re.M):
+        v.append("commit 的逾時必須是 45 分鐘")
     pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
     entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
     if entries != COMMIT_PERMISSIONS:
@@ -282,7 +282,7 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
 
     def test_commit_job_rules(self):
         self.broken("    needs: collect", "    needs: []", "commit 必須 needs: collect")
-        self.broken("    timeout-minutes: 30", "    timeout-minutes: 60", "commit 的逾時必須是 30")
+        self.broken("    timeout-minutes: 45", "    timeout-minutes: 60", "commit 的逾時必須是 45")
         self.broken("      actions: write\n", "      actions: write\n      pages: write\n", "commit 的權限必須恰為")
         self.broken("      actions: write\n", "", "commit 的權限必須恰為")
         self.broken("        run: python -m collector.public_gate", "        run: python -m collector.collect_job",

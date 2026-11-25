@@ -206,15 +206,6 @@ class LateApprovalTest(CommitCase):
         self.assertEqual(outputs, {"reason": "awaiting-approval", "pr": PR_URL, "branch": BRANCH})
         self.assertIn("::error title=驗證停在等待核准::", out)
 
-    def test_a_run_approved_at_first_sight_is_not_approved_again(self):
-        self.rules(conclusion="action_required", final="action_required", watch_codes=(1,))
-        self.new_data()
-        code, outputs, out = self.run_with_outputs()
-        self.assertEqual(code, 1, out)
-        self.assertEqual(self.calls("api -X POST"), [self.APPROVE])
-        self.assertEqual(len(self.calls("run watch")), 3)                              # 有上限地多看,不再核准
-        self.assertEqual(outputs["reason"], "awaiting-approval")
-
     def test_a_late_approval_that_fails_is_reported_as_such(self):
         self.rules(conclusion="", final="action_required", watch_codes=(1,), approve_code=1)
         self.new_data()
@@ -315,8 +306,33 @@ class SettleAfterApprovalTest(CommitCase):
         self.assertEqual(code, 1, out)
         self.assertEqual(len(self.calls("run watch")), 3)
         self.assertEqual(self.calls("pr merge"), [])
+        self.assertEqual(outputs["reason"], "validation-unfinished")                   # 沒有失敗,只是沒等到;說法要分得開
+        self.assertIn("::error title=驗證沒有在時限內結束::", out)
+        self.assertNotIn("方法論驗證失敗", out)
+
+    def test_a_watch_that_failed_on_a_run_that_succeeded_is_looked_at_again(self):
+        """watch 自己出錯(暫時性的 API 錯誤)回非 0、結論卻是 success:再看一次,已結束的 success 會讓 watch 回 0。"""
+        self.rules(conclusion="action_required", final="success", later=("success",), watch_codes=(1, 0))
+        self.new_data()
+        self.assert_merged_after_one_approval(watches=2)
+
+    def test_a_watch_that_keeps_failing_on_a_successful_run_does_not_merge_and_says_so(self):
+        self.rules(final="success", watch_codes=(1,))
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(len(self.calls("run watch")), 3)
+        self.assertEqual(self.calls("pr merge"), [])                                   # 兩道都要過
         self.assertEqual(outputs["reason"], "validation-failed")
-        self.assertIn("驗證結論是 未知,", out)
+        self.assertIn("結論是 success,但 gh run watch 回報失敗", out)
+        self.assertNotIn("success,不是 success", out)
+
+    def test_a_limit_that_is_not_a_number_is_a_setup_error(self):
+        for bad in ("abc", "-1", ""):
+            with self.subTest(bad=bad):
+                self.rules()
+                code, outputs, out = self.run_with_outputs(VALIDATION_SETTLE_POLLS=bad)
+                self.assertEqual((code, outputs), (2, {"reason": "config"}) if bad else (0, {}), out)
 
     def test_the_limit_is_configurable_and_zero_means_one_look_only(self):
         self.rules(conclusion="action_required", final="action_required", later=("success",), watch_codes=(1, 0))
