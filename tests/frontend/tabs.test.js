@@ -2032,3 +2032,74 @@ test('start:資料到了但繪製丟例外時,原因寫到主控台(沒有主控
     if (withConsole) assert.match(String(logged[0][0] && logged[0][0].message), /render blew up/);
   }
 });
+
+// ── M3 第 07 張:新鮮度燈號、輪詢、run-status(F-1、F-2、F-4;AC-F05、AC-F06、AC-F08)──
+const H = 3600 * 1000;
+const GEN = '2026-11-24T08:41:35+08:00', GEN_MS = Date.parse(GEN);
+const dataAt = (over) => ({ ...FIX, generatedAt: GEN, staleAfterHours: 18, ...over });
+
+test('freshness:門檻內 LIVE、超過 STALE(剛好等於門檻仍是 LIVE)、離線 OFFLINE;門檻取自資料檔(AC-F05)', () => {
+  const f = (data, now, offline) => app.freshness(data, now, offline);
+  assert.deepEqual(f(dataAt(), GEN_MS + 1 * H, false), { led: 'live', ageHours: 1 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 18 * H, false), { led: 'live', ageHours: 18 }, '剛好 18 小時不算過期(與站台看門狗相同)');
+  assert.deepEqual(f(dataAt(), GEN_MS + 18 * H + 1, false), { led: 'stale', ageHours: 18 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 50.9 * H, false), { led: 'stale', ageHours: 50 });
+  assert.deepEqual(f(dataAt({ staleAfterHours: 6 }), GEN_MS + 7 * H, false), { led: 'stale', ageHours: 7 }, '門檻讀資料檔,不是寫死 18');
+  assert.deepEqual(f(dataAt(), GEN_MS + 1 * H, true), { led: 'offline', ageHours: 1 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 99 * H, true), { led: 'offline', ageHours: 99 }, '離線優先於過期');
+});
+
+test('freshness:判斷不了就不亮 LIVE(門檻缺漏或不是正數、generatedAt 缺漏或解析不了、時間在未來)', () => {
+  const now = GEN_MS + 1 * H;
+  for (const bad of [{ staleAfterHours: undefined }, { staleAfterHours: null }, { staleAfterHours: '18' }, { staleAfterHours: 0 },
+    { staleAfterHours: -1 }, { generatedAt: undefined }, { generatedAt: 'not a date' }, { generatedAt: 20261124 }]) {
+    assert.equal(app.freshness(dataAt(bad), now, false).led, 'unknown', JSON.stringify(bad));
+    assert.equal(app.freshness(dataAt(bad), now, true).led, 'offline', JSON.stringify(bad));
+  }
+  assert.equal(app.freshness(null, now, false).led, 'unknown');
+  assert.deepEqual(app.freshness(dataAt(), GEN_MS - 10 * 60 * 1000, false), { led: 'live', ageHours: 0 }, '使用者時鐘略慢:不算過期,時數不為負');
+});
+
+const LIVE_OPTS = { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'role', 'aria-hidden'] };
+const liveShell = (live, lang, v = 'overview') => app.renderShell(v, dataAt(), DUTY, lang, undefined, live);
+
+test('renderShell:燈號有文字與各自的圖示(不只靠顏色),中英文都有;STALE 另有頁首橫幅寫明時數(F-2、L2-14)', () => {
+  const cases = { live: ['LIVE', '●'], stale: ['STALE', '▲'], offline: ['OFFLINE', '✕'], unknown: ['—', '○'] };
+  for (const lang of ['zh', 'en']) {
+    for (const [led, [word, icon]] of Object.entries(cases)) {
+      const html = liveShell({ led, ageHours: 30 }, lang);
+      assertSafeHtml(html, LIVE_OPTS);
+      assert.ok(html.includes(`<span class="led led-${led}" role="status"><span class="led-icon" aria-hidden="true">${icon}</span>${word}`), `${lang} ${led}`);
+      assert.equal(html.includes('class="stale-banner"'), led === 'stale', `${lang} ${led}`);
+      if (led !== 'live') assert.ok(!html.includes('LIVE'), `${lang} ${led}:不得出現 LIVE`);
+    }
+    const stale = liveShell({ led: 'stale', ageHours: 30 }, lang);
+    assert.match(stale, lang === 'zh' ? /<div class="stale-banner" role="alert"><p>資料已 30 小時沒有更新/ : /<div class="stale-banner" role="alert"><p>Data has not been updated for 30 hours/);
+    for (const v of ['overview', 'p1', 'tw', 'sector', 'dark', 'archive', 'sources']) {
+      assert.ok(liveShell({ led: 'stale', ageHours: 30 }, lang, v).includes('class="stale-banner"'), `${v}:每個分頁都看得到`);
+    }
+  }
+  assert.ok(!app.renderShell('overview', dataAt(), DUTY).includes('class="led'), '沒有給狀態時不畫燈號');
+});
+
+test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵來源錯誤、長期無資料與警示(皆跳脫);不同或沒有就不顯示(F-4、AC-F08)', () => {
+  const rs = { generatedAt: GEN, criticalErrors: ['cisa_kev: <b>timeout</b>'], criticalStale: ['twcert: 9 天'], warnings: ['duplicate-id: 2 筆', 'privacy: x'] };
+  const live = (runStatus) => ({ led: 'live', ageHours: 1, runStatus });
+  for (const lang of ['zh', 'en']) {
+    const html = liveShell(live(rs), lang, 'sources');
+    assertSafeHtml(html, LIVE_OPTS);
+    assert.ok(html.includes('<section class="run-status">'));
+    assert.ok(html.includes('cisa_kev: &lt;b&gt;timeout&lt;/b&gt;') && !html.includes('<b>timeout'));
+    assert.ok(html.includes('twcert: 9 天') && html.includes('duplicate-id: 2 筆') && html.includes('privacy: x'));
+    assert.ok(!liveShell(live(rs), lang, 'overview').includes('run-status'), '只在來源健康分頁');
+    for (const other of [undefined, null, { ...rs, generatedAt: '2026-11-23T19:28:00+08:00' }, { ...rs, generatedAt: undefined }, 'x', []]) {
+      const out = liveShell(live(other), lang, 'sources');
+      assert.ok(!out.includes('run-status') && !out.includes('cisa_kev: '), JSON.stringify(other));
+    }
+    const calm = liveShell(live({ generatedAt: GEN, criticalErrors: [], criticalStale: [], warnings: [] }), lang, 'sources');
+    assert.ok(calm.includes('<section class="run-status">') && calm.includes(lang === 'zh' ? '本輪沒有降級或警示' : 'No degradation or warnings this round'));
+    const odd = liveShell(live({ generatedAt: GEN, criticalErrors: 'x', criticalStale: [1, null, {}, 'ok'], warnings: undefined }), lang, 'sources');
+    assertSafeHtml(odd, LIVE_OPTS);
+    assert.ok(odd.includes('ok'), '形狀異常不丟例外,只列字串');
+  }
+});
