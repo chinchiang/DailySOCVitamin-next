@@ -70,10 +70,11 @@ for name in GH_TOKEN GH_REPO; do
 done
 assignee="${ASSIGNEE:-}"
 # 多行的明細(可空)接在單行說明之後;只用在開單與留言,不印到日誌。只從檔案讀(BODY_FILE 是路徑):
-# 明細若放在環境變數裡,Actions 會把它印在步驟日誌的開頭。healthy 時不帶明細
+# 明細若放在環境變數裡,Actions 會把它印在步驟日誌的開頭。檔案不存在或是空的就當作沒有明細。
+# 關單(healthy)的留言只用單行說明,不帶明細
 details=""
-if [ "$state" = failing ] && [ -n "${BODY_FILE:-}" ] && [ -s "$BODY_FILE" ]; then
-  details="$(cat "$BODY_FILE")"
+if [ -n "${BODY_FILE:-}" ]; then
+  details="$(cat "$BODY_FILE" 2> /dev/null)" || details=""
 fi
 content="$detail"
 [ -z "$details" ] || content="$detail"$'\n\n'"$details"
