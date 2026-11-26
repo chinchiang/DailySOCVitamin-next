@@ -335,7 +335,6 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     try:                                                                  # 第 0 步
         confirmation_set = confirmations.load_confirmations(root / CONFIRMATIONS, now)
         ledger = source_ledger.load_ledger(root / LEDGER_MANUAL, root / LEDGER_AUTO)
-        ledger_auto = source_ledger.read_auto(root / LEDGER_AUTO)     # 上一輪結束時的自動檔:本輪結束時據此算下一版
         watchlist = watchlist or Watchlist.load()       # 讀不了就中止:用空的名單判定會把所有項目判錯(M3 第 05 張)
     except (confirmations.ConfirmationError, source_ledger.LedgerError, watchlist_module.WatchlistError) as exc:
         raise Abort(str(exc)) from exc
@@ -406,6 +405,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 第 17 步的 isNew 移到排序前算:它只看 id,與排序無關;排序後再算就得同時改 full 與 shown
     judged = transition.mark_new(judged, set(archived) | set(previous.by_id))
     ranked = rank_items(judged)                                           # 第 16 步:排序只做一次
+    # 來源帳自動檔的下一版(§5.9;M3 第 10 張):在第一個寫檔之前算好(算不出來就整輪不寫),寫在診斷檔之後。
+    # 依據是一輪開始時讀的那份自動檔與本輪的完整清單(INV-24,不是顯示清單);本輪判定用的仍是開始時的快照
+    next_ledger_auto = source_ledger.next_auto(ledger.auto_data, ranked.full, run.health.values(), id_aliases)
     # §7.2:封存 120 天內的紀錄以現行規則重判(在升降級之後:比較基準是重判前的封存)。確認清單照常套用,
     # 但用另一本 book,命中不計入本輪診斷(§6.11 只有加回本輪清單者才算)
     months, rejudged, recent = rejudge.archive(stored, {i["id"] for i in ranked.full},
@@ -430,9 +432,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
-    # 來源帳的自動檔(§5.9;M3 第 10 張):判定之後才更新、與當輪資料同一次提交。本輪判定用的是上面讀的快照;
-    # 人工檔只由分析師經 PR 改,這裡永不寫它。用完整清單(INV-24),不是顯示清單
-    write(root / LEDGER_AUTO, source_ledger.next_auto(ledger_auto, ranked.full, run.health.values(), id_aliases))
+    write(root / LEDGER_AUTO, next_ledger_auto)        # 與當輪資料同一次提交;人工檔只由分析師經 PR 改,這裡永不寫它
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
