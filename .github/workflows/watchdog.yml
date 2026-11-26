@@ -135,3 +135,19 @@ jobs:
           STATE: ${{ steps.pages.outputs.state }}
           DETAIL: ${{ steps.pages.outputs.detail }}
         run: bash tools/alert_issue.sh pages-source "$STATE" "$DETAIL"
+      # 確認清單覆核(M3 第 09 張;SPEC §7.1 第 22 步、§11;AC-G07):讀 main 上已提交的 state/confirmation-diagnostics.json,
+      # 有待覆核的項目就開 confirmation-review 單。判定不連網、拿不到 token;明細只經多行輸出 body 交給開單步驟,不印到日誌。
+      - name: Decide confirmation review
+        id: confirmations
+        if: always()
+        run: python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"
+      - name: Open, update, or close the confirmation-review issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.confirmations.outputs.state }}
+          DETAIL: ${{ steps.confirmations.outputs.detail }}
+          BODY: ${{ steps.confirmations.outputs.body }}
+        run: bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"

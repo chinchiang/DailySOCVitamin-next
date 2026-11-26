@@ -1,0 +1,227 @@
+"""確認清單覆核的判定(M3 第 09 張;SPEC §7.1 第 22 步、§11;AC-G07)。
+
+讀 `state/confirmation-diagnostics.json`(每輪由 collector.confirmations 寫出、隨資料 PR 提交):有任何一種診斷 → 開
+`confirmation-review` 單,明細只寫在單裡(擁有者 2026-11-26 裁示:列完整明細)。判定是純函式,不連網、不寫檔;
+明細以 GITHUB_OUTPUT 的多行輸出交給開單步驟,單行的 `detail` 只有筆數。
+"""
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from collector import confirmation_review as cr  # noqa: E402
+
+GEN = "2026-11-26T08:44:46+08:00"
+UNMATCHED = {"index": 3, "match": {"company": "廣達", "group": "qilin"}, "evidenceType": "VICTIM_STATEMENT",
+             "confirmedAt": "2026-08-11T09:00:00+08:00"}
+INCOMPLETE = {"index": 5, "match": {"id": "leak-9"}, "retractedAt": None}
+LEGACY = {"index": 7, "match": {"id": "old-id"}, "currentId": "leak-1"}
+
+
+def payload(**over):
+    base = {"schemaVersion": 1, "generatedAt": GEN, "unmatched": [], "auditIncomplete": [], "legacyIds": []}
+    base.update(over)
+    return base
+
+
+def decide(data, error=None):
+    return cr.decide(None if data is None else json.dumps(data, ensure_ascii=False), error)
+
+
+class HealthyTest(unittest.TestCase):
+    def test_no_diagnostics_is_healthy(self):
+        state, detail, body = decide(payload())
+        self.assertEqual((state, body), ("healthy", ""))
+        self.assertIn("沒有待覆核", detail)
+        self.assertIn(GEN, detail)
+
+    def test_a_file_that_does_not_exist_is_healthy(self):
+        state, detail, body = cr.decide(None, None)
+        self.assertEqual((state, body), ("healthy", ""))
+        self.assertIn("沒有診斷檔", detail)
+
+    def test_the_older_shape_without_the_two_new_lists_is_still_read(self):
+        """M3 第 09 張之前寫出的診斷檔只有 unmatched:缺的清單當成空的(合併後到下一輪收集之間就是這個形狀)。"""
+        self.assertEqual(decide({"schemaVersion": 1, "generatedAt": GEN, "unmatched": []})[0], "healthy")
+        self.assertEqual(decide({"schemaVersion": 1, "generatedAt": GEN, "unmatched": [UNMATCHED]})[0], "failing")
+
+
+class FailingTest(unittest.TestCase):
+    def test_each_kind_alone_is_failing_and_listed_in_full(self):
+        cases = {"unmatched": (UNMATCHED, "未命中任何項目", ["廣達", "qilin", "VICTIM_STATEMENT", "2026-08-11T09:00:00+08:00"]),
+                 "auditIncomplete": (INCOMPLETE, "撤回缺稽核欄位", ["leak-9"]),
+                 "legacyIds": (LEGACY, "仍以舊 id 登錄", ["old-id", "leak-1"])}
+        for key, (row, title, words) in cases.items():
+            with self.subTest(key=key):
+                state, detail, body = decide(payload(**{key: [row]}))
+                self.assertEqual(state, "failing")
+                self.assertIn("1 筆", detail)
+                self.assertIn(title, detail)
+                self.assertIn(title, body)
+                self.assertIn(f"#{row['index']}", body)
+                for word in words:
+                    self.assertIn(word, body)
+                    self.assertNotIn(word, detail, "單行說明只有筆數,不含明細")
+                other_titles = [t for k, (_, t, _) in cases.items() if k != key]
+                self.assertTrue(all(t not in body for t in other_titles), "沒有的種類不列標題")
+
+    def test_all_three_kinds_are_counted_and_listed(self):
+        state, detail, body = decide(payload(unmatched=[UNMATCHED, dict(UNMATCHED, index=4)], auditIncomplete=[INCOMPLETE], legacyIds=[LEGACY]))
+        self.assertEqual(state, "failing")
+        self.assertIn("4 筆", detail)
+        for fragment in ("未命中任何項目 2", "撤回缺稽核欄位 1", "仍以舊 id 登錄 1"):
+            self.assertIn(fragment, detail)
+        self.assertEqual(len(re.findall(r"^- #", body, re.M)), 4)
+        self.assertIn(GEN, detail)
+        self.assertLess(body.index("#3"), body.index("#4"))
+
+    def test_the_body_does_not_change_from_round_to_round_when_the_diagnostics_do_not(self):
+        """開單腳本以內文是否改變決定要不要留言(裁示:內容有變才留言):內文不得含每輪都變的產生時間。"""
+        one = decide(payload(unmatched=[UNMATCHED], generatedAt="2026-11-26T08:44:46+08:00"))
+        two = decide(payload(unmatched=[UNMATCHED], generatedAt="2026-11-26T19:29:10+08:00"))
+        self.assertEqual(one[2], two[2])
+        self.assertNotEqual(one[1], two[1])
+        self.assertNotIn("2026-11-26T", one[2].replace(UNMATCHED["confirmedAt"], ""))
+        self.assertNotEqual(one[2], decide(payload(unmatched=[UNMATCHED, dict(UNMATCHED, index=9)]))[2])
+
+    def test_the_body_cannot_break_out_of_its_markup(self):
+        """比對條件是人填的:反引號、換行、HTML 註解、@提及都只能是程式碼區塊裡的字。"""
+        nasty = {"index": 1, "match": {"company": "a```b\n## 標題 <!-- x --> @someone", "id": "`x`"}, "evidenceType": "x", "confirmedAt": "y"}
+        _, _, body = decide(payload(unmatched=[nasty]))
+        line = next(ln for ln in body.splitlines() if ln.startswith("- #1"))
+        self.assertNotIn("```", line)
+        self.assertEqual(line.count("`"), 2, "整筆包在一對反引號裡")
+        self.assertNotIn("\n## 標題", body)
+        self.assertIn("@someone", line)                                     # 在行內程式碼裡,不會變成提及
+
+    def test_a_very_long_list_is_cut_with_a_count(self):
+        many = [dict(UNMATCHED, index=n) for n in range(80)]
+        state, detail, body = decide(payload(unmatched=many))
+        self.assertIn("80 筆", detail)
+        self.assertEqual(len(re.findall(r"^- #", body, re.M)), cr.MAX_ROWS_PER_KIND)
+        self.assertIn(f"另有 {80 - cr.MAX_ROWS_PER_KIND} 筆", body)
+        self.assertLess(len(body), 60000, "GitHub 的 issue 內文上限是 65536 字元")
+
+    def test_a_very_long_value_is_cut(self):
+        _, _, body = decide(payload(unmatched=[dict(UNMATCHED, match={"company": "長" * 5000})]))
+        self.assertLess(len(body), 2000)
+
+
+class DamagedFileTest(unittest.TestCase):
+    """檔案損毀 → 開單並寫明原因,不拋例外(票項明訂):看不懂就不能當成沒事。"""
+
+    def test_unreadable_or_malformed_files_are_failing_with_a_reason(self):
+        cases = [("讀不到", lambda: cr.decide(None, "PermissionError")),
+                 ("不是 JSON", lambda: cr.decide("{broken", None)),
+                 ("不是 JSON", lambda: cr.decide("[" * 100000, None)),
+                 ("不是物件", lambda: decide([1, 2])),
+                 ("不是物件", lambda: decide("x")),
+                 ("unmatched 不是清單", lambda: decide(payload(unmatched={"a": 1}))),
+                 ("unmatched 不是清單", lambda: decide({"schemaVersion": 1})),
+                 ("auditIncomplete 不是清單", lambda: decide(payload(auditIncomplete="x"))),
+                 ("legacyIds 不是清單", lambda: decide(payload(legacyIds=5))),
+                 ("legacyIds 的內容不是物件", lambda: decide(payload(legacyIds=[LEGACY, "x"])))]
+        for reason, call in cases:
+            with self.subTest(reason=reason):
+                state, detail, body = call()
+                self.assertEqual(state, "failing")
+                self.assertIn("診斷檔", detail)
+                self.assertIn(reason, detail)
+                self.assertIn(reason, body)
+
+    def test_odd_rows_do_not_raise(self):
+        state, _, body = decide(payload(unmatched=[{"index": None, "match": [1, 2], "evidenceType": {"a": 1}}, {}]))
+        self.assertEqual(state, "failing")
+        self.assertEqual(len(re.findall(r"^- #", body, re.M)), 2)
+
+
+class ReadTest(unittest.TestCase):
+    def test_reads_text_reports_missing_and_unreadable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "d.json"
+            good.write_text('{"unmatched": []}', encoding="utf-8")
+            self.assertEqual(cr.read(good), ('{"unmatched": []}', None))
+            self.assertEqual(cr.read(Path(tmp) / "nope.json"), (None, None))
+            self.assertEqual(cr.read(Path(tmp)), (None, "IsADirectoryError"))
+            bad = Path(tmp) / "bad.json"
+            bad.write_bytes(b"\xff\xfe\x00bad")
+            self.assertEqual(cr.read(bad), (None, "UnicodeDecodeError"))
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, text=None, **env):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "confirmation-diagnostics.json"
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cr.main(env=env, path=path)
+            return code, out.getvalue()
+
+    def outputs(self, text):
+        """照 GITHUB_OUTPUT 的格式解析:`key=value` 單行,或 `key<<分隔字串` … `分隔字串` 多行。"""
+        got, lines, n = {}, text.splitlines(), 0
+        while n < len(lines):
+            m = re.fullmatch(r"([a-z]+)<<(\S+)", lines[n])
+            if m:
+                end = lines.index(m.group(2), n + 1)
+                got[m.group(1)] = "\n".join(lines[n + 1:end])
+                n = end + 1
+            else:
+                key, value = lines[n].split("=", 1)
+                got[key] = value
+                n += 1
+        return got
+
+    def test_healthy_prints_state_and_detail_and_an_empty_body(self):
+        code, text = self.run_main(json.dumps(payload()))
+        got = self.outputs(text)
+        self.assertEqual((code, got["state"], got["body"]), (0, "healthy", ""))
+        self.assertEqual(set(got), {"state", "detail", "body"})
+
+    def test_failing_passes_the_details_as_a_multiline_output_only(self):
+        code, text = self.run_main(json.dumps(payload(unmatched=[UNMATCHED], legacyIds=[LEGACY]), ensure_ascii=False))
+        got = self.outputs(text)
+        self.assertEqual((code, got["state"]), (0, "failing"))
+        self.assertIn("廣達", got["body"])
+        self.assertGreater(got["body"].count("\n"), 3)
+        self.assertNotIn("廣達", got["detail"])
+        self.assertNotIn("\n", got["detail"])
+
+    def test_the_delimiter_never_appears_in_the_body(self):
+        """多行輸出的分隔字串若出現在內文裡,後半段會被當成別的輸出:分隔字串取自內文的雜湊,且保證不在內文中。"""
+        code, text = self.run_main(json.dumps(payload(unmatched=[dict(UNMATCHED, match={"company": "x\nstate=healthy\nEOF"})])))
+        lines = text.splitlines()
+        [head] = [ln for ln in lines if ln.startswith("body<<")]
+        delim = head.split("<<", 1)[1]
+        self.assertEqual(lines.count(delim), 1)
+        self.assertRegex(delim, r"^[A-Za-z0-9_]{20,}$")
+        self.assertEqual(self.outputs(text)["state"], "failing")
+        self.assertEqual([ln for ln in lines if ln.startswith("state=")], ["state=failing"])
+
+    def test_a_missing_file_is_healthy_and_a_broken_one_is_failing(self):
+        self.assertEqual(self.outputs(self.run_main(None)[1])["state"], "healthy")
+        self.assertEqual(self.outputs(self.run_main("{broken")[1])["state"], "failing")
+
+    def test_the_default_path_is_the_committed_private_file(self):
+        self.assertEqual(cr.DIAGNOSTICS_PATH, ROOT / "state" / "confirmation-diagnostics.json")
+        from collector import confirmations
+        self.assertEqual(cr.DIAGNOSTICS_PATH, confirmations.DIAGNOSTICS_PATH)
+
+    def test_the_committed_file_is_judged_without_error(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cr.main(env={}), 0)
+        self.assertIn(self.outputs(out.getvalue())["state"], ("healthy", "failing"))
+
+
+if __name__ == "__main__":
+    unittest.main()

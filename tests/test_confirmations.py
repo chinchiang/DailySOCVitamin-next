@@ -606,7 +606,34 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertNotIn(forbidden, text)
         self.assertEqual(b.diagnostics("t")["unmatched"][0]["index"], 0)
         self.assertEqual((payload["schemaVersion"], payload["generatedAt"]), (1, "2026-11-02T20:00:00+08:00"))
-        self.assertEqual(set(payload), {"schemaVersion", "generatedAt", "unmatched"})
+        self.assertEqual(set(payload), {"schemaVersion", "generatedAt", "unmatched", "auditIncomplete", "legacyIds"})
+        self.assertEqual((payload["auditIncomplete"], payload["legacyIds"]), ([], []))
+
+    def test_a_retraction_without_its_audit_fields_is_reported(self):                   # §7.1 第 22 步;M3 第 09 張
+        """撤回缺 retracted_reason 或有效的 retracted_at:稽核軌跡不完整。連 match 指認不了對象的撤回列也要報(它不會出現在卡片上)。"""
+        complete = row(status="retracted", retracted_reason=REASON, retracted_at="2026-08-20T10:00:00+08:00")
+        no_reason = row(status="retracted", retracted_reason=cf, retracted_at="2026-08-20T10:00:00+08:00", match={"company": "廣達"})
+        no_time = row(status="retracted", retracted_reason=REASON, retracted_at="not a date", match={"id": "leak-9"}, confirmed_at=None)
+        nobody = row(status="retracted", retracted_reason=cf, retracted_at=cf, match={"nonsense": "x"})
+        payload = book(complete, no_reason, no_time, nobody).diagnostics("t")
+        self.assertEqual(payload["auditIncomplete"], [
+            {"index": 1, "match": {"company": "廣達"}, "retractedAt": "2026-08-20T10:00:00+08:00"},
+            {"index": 2, "match": {"id": "leak-9"}, "retractedAt": None},
+            {"index": 3, "match": {"nonsense": "x"}, "retractedAt": None}])
+        text = json.dumps(payload, ensure_ascii=False)
+        for forbidden in (NOTE, URL, REASON, "retracted_reason", "not a date"):
+            self.assertNotIn(forbidden, text)
+
+    def test_a_confirmation_still_registered_under_an_old_id_is_reported(self):         # §7.1 第 22 步;M3 第 09 張
+        """以遷移前的舊 id 登錄、經別名表命中的有效確認:仍已套用,但該改用現行 id。直接以現行 id 命中的不報。"""
+        old = row(match={"id": "old-id"}, confirmed_at=None)
+        current = row(match={"id": "leak-2"}, confirmed_at=None)
+        b = book(old, current, aliases={"old-id": "leak-1"})
+        b.apply(leak())
+        b.apply(leak("Quanta Computer", id="leak-2"))
+        payload = b.diagnostics("t")
+        self.assertEqual(payload["legacyIds"], [{"index": 0, "match": {"id": "old-id"}, "currentId": "leak-1"}])
+        self.assertEqual((payload["unmatched"], payload["auditIncomplete"]), ([], []))
 
     def test_default_path_is_private_and_outside_docs(self):
         self.assertEqual(cf.DIAGNOSTICS_PATH, ROOT / "state" / "confirmation-diagnostics.json")

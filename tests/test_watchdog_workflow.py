@@ -135,8 +135,26 @@ def repo_violations(body):
                 v.append(f"{label}的步驟必須以 env 給 GH_REPO")
             if not re.search(r"^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$", steps[at], re.M):
                 v.append(f"{label}的步驟必須以 env 給 GH_TOKEN(工作流程自己的權杖)")
+    # 確認清單覆核(M3 第 09 張):讀庫內的診斷檔,判定步驟不連網、拿不到 token;明細經多行輸出 body 交給開單步驟
+    decide = next((n for n, s in enumerate(steps) if "collector.confirmation_review " in s), -1)
+    alert = next((n for n, s in enumerate(steps) if "tools/alert_issue.sh confirmation-review " in s), -1)
+    if decide < 0 or alert < 0:
+        v.append("repo 缺少確認清單覆核的判定或開單步驟")
+    else:
+        order += [decide, alert]
+        if not re.search(r"^\s+id: confirmations\s*$", steps[decide], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide]:
+            v.append("確認清單覆核的判定步驟必須是 id: confirmations 並把輸出導向 $GITHUB_OUTPUT")
+        if TOKEN_REF.search(steps[decide]):
+            v.append("確認清單覆核的判定步驟不得拿到 token(它只讀庫內的檔案)")
+        for name in ("state", "detail", "body"):
+            if not re.search(rf"^\s+{name.upper()}: \$\{{\{{ steps\.confirmations\.outputs\.{name} \}}\}}\s*$", steps[alert], re.M):
+                v.append(f"確認清單覆核的開單步驟必須取 steps.confirmations.outputs.{name}")
+        if "$BODY" in (steps[alert].split("        run:", 1)[1] if "        run:" in steps[alert] else ""):
+            v.append("明細不得出現在指令列(只經環境變數 BODY)")
+        if re.search(r"\bcat\b|\becho\b|\btee\b", steps[decide].split("        run:", 1)[1] if "        run:" in steps[decide] else ""):
+            v.append("確認清單覆核的判定步驟不得把輸出印到日誌")
     if order != sorted(order):
-        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源,每項先判定再開關單")
+        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源 → 確認清單覆核,每項先判定再開關單")
     for n in order[1:]:
         if not re.search(r"^        if: always\(\)\s*$", steps[n], re.M):
             v.append("repo 第一步以外的步驟必須 if: always()(前一項失敗時後面的仍要判)")
@@ -271,6 +289,25 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    needs: site\n", "repo 不得有 needs")
         in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    if: github.event_name == 'schedule'\n", "repo 不得有 needs")
         in_repo("        id: pages\n", "        id: pages\n        continue-on-error: true\n", "不得 continue-on-error")
+        # 確認清單覆核(M3 第 09 張)
+        in_repo("python3 -m collector.confirmation_review ", "true ", "repo 缺少確認清單覆核的判定或開單步驟")
+        in_repo("bash tools/alert_issue.sh confirmation-review ", "bash tools/alert_issue.sh ruleset-drift ", "repo 缺少確認清單覆核的判定或開單步驟")
+        in_repo("        id: confirmations\n", "", "確認清單覆核的判定步驟必須是 id: confirmations")
+        in_repo('python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"', "python3 -m collector.confirmation_review ",
+                "確認清單覆核的判定步驟必須是 id: confirmations")
+        in_repo('        run: python3 -m collector.confirmation_review',
+                '        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -m collector.confirmation_review',
+                "確認清單覆核的判定步驟不得拿到 token")
+        for name in ("state", "detail", "body"):
+            in_repo(f"{name.upper()}: ${{{{ steps.confirmations.outputs.{name} }}}}", f"{name.upper()}: ${{{{ steps.pages.outputs.{name} }}}}",
+                    f"確認清單覆核的開單步驟必須取 steps.confirmations.outputs.{name}")
+        in_repo('bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"', 'bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL $BODY"',
+                "明細不得出現在指令列")
+        in_repo('python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"', 'python3 -m collector.confirmation_review | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_OUTPUT"',
+                "不得把輸出印到日誌")
+        last_if = self.text.rindex("        if: always()\n")
+        no_always = self.text[:last_if] + self.text[last_if + len("        if: always()\n"):]
+        self.assertTrue(any("if: always()" in f for f in violations(no_always)), violations(no_always))
         # 順序:把規則集那一組搬到最前面
         ruleset_at = self.text.index("      - name: Decide ruleset drift")
         pages_at = self.text.index("      - name: Decide Pages source")
