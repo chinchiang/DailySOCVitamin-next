@@ -313,8 +313,8 @@ def serving(table):
 
 
 class Repo:
-    """暫存的儲存庫根目錄:確認清單取自本庫現有檔案(空的);來源帳一律從空帳開始——庫裡的自動檔每輪由收集器改寫
-    (M3 第 10 張),測試不得跟著線上資料變動。"""
+    """暫存的儲存庫根目錄:確認清單取本庫現有檔案的外框(範本欄位照留),但**清單一律清空**;來源帳一律從空帳開始。
+    庫裡的自動檔每輪由收集器改寫、確認清單與人工檔由分析師經 PR 填(M3 第 10 張),測試不得跟著線上資料變動。"""
 
     EMPTY_LEDGER = {"schemaVersion": 1, "sources": {}}
 
@@ -323,7 +323,8 @@ class Repo:
         self.root = Path(self.tmp.name)
         rel = "confirmations/confirmed_incidents.json"
         (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / rel, self.root / rel)
+        shipped = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        (self.root / rel).write_text(json.dumps({**shipped, "confirmations": []}, ensure_ascii=False), encoding="utf-8")
         for rel in ("state/source-ledger-manual.json", "state/source-ledger-auto.json"):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.root / rel).write_text(json.dumps(self.EMPTY_LEDGER), encoding="utf-8")
