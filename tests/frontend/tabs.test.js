@@ -689,6 +689,7 @@ function fakeImg({ complete = false, naturalWidth = 0 } = {}) {
   const ls = {};
   return { complete, naturalWidth, hidden: false, ls, addEventListener: (t, f) => { ls[t] = f; } };
 }
+const RUN_STATUS_URL = 'data/run-status.json';
 function fakeWin(fetchImpl, { hash = '', storage, imgs = () => [], localStorageThrows = false } = {}) {
   const winLs = {};
   const retry = { ls: {}, addEventListener(t, f) { this.ls[t] = f; } };
@@ -697,7 +698,8 @@ function fakeWin(fetchImpl, { hash = '', storage, imgs = () => [], localStorageT
     el, retry, winLs, fetches: 0, scrolled: 0,
     location: { hash },
     document: { getElementById: (id) => (id === 'app' ? el : null) },
-    fetch: (...a) => { win.fetches += 1; win.lastFetch = a; return fetchImpl(...a); },
+    // fetches 只數主資料與封存的請求;run-status(M3 第 07 張,載入成功後另抓)在這個假環境裡一律 404,另有專屬測試
+    fetch: (...a) => { if (a[0] === RUN_STATUS_URL) return Promise.reject(new Error('404')); win.fetches += 1; win.lastFetch = a; return fetchImpl(...a); },
     addEventListener: (t, f) => { winLs[t] = f; },
     scrollTo: () => { win.scrolled += 1; },
   };
@@ -1229,7 +1231,7 @@ function fakeWinL7(fetchImpl, { hash = '', storage, localStorageThrows = false, 
     el, parts, ls, fetches: 0, scrollY, scrolls: [],
     location: { hash },
     document: { getElementById: (id) => (id === 'app' ? el : null), documentElement: { lang: 'zh-Hant-TW' } },
-    fetch: (...a) => { win.fetches += 1; return fetchImpl(...a); },
+    fetch: (...a) => { if (a[0] === RUN_STATUS_URL) return Promise.reject(new Error('404')); win.fetches += 1; return fetchImpl(...a); },
     addEventListener: (t, f) => { ls[t] = f; },
     scrollTo: (x, y) => { win.scrolls.push([x, y]); },
   };
@@ -1670,7 +1672,7 @@ const ARCH_INDEX = { months: [{ month: '2026-10', count: 1 }, { month: '2026-11'
 const monthFile = (...items) => ({ items: Object.fromEntries(items.map((i) => [i.id, i])) });
 const ARCH_ROUTES = () => ({ 'data/latest.json': FIX, 'data/archive/index.json': ARCH_INDEX,
   'data/archive/2026-11.json': monthFile(FIX.items[0], FIX.items[1]), 'data/archive/2026-10.json': monthFile(FIX.items[2]) });
-const fetched = (win) => win.requests.map((r) => r[0]);
+const fetched = (win) => win.requests.map((r) => r[0]).filter((u) => u !== RUN_STATUS_URL);   // 主資料與封存的請求;run-status 另計
 
 test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月份與索引再進來不重抓', async () => {
   const win = archWin(ARCH_ROUTES(), { hash: '#overview' });
@@ -1686,7 +1688,7 @@ test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月
   win.location.hash = '#p1'; win.winLs.hashchange();
   win.location.hash = '#archive'; win.winLs.hashchange();
   await tick();
-  assert.equal(win.requests.length, 3, '成功的結果有快取');
+  assert.equal(fetched(win).length, 3, '成功的結果有快取');
   win.location.hash = '#archive/2026-10'; win.winLs.hashchange();
   await tick();
   assert.deepEqual(fetched(win).slice(3), ['data/archive/2026-10.json']);
@@ -2031,4 +2033,343 @@ test('start:資料到了但繪製丟例外時,原因寫到主控台(沒有主控
     assert.equal(logged.length, withConsole ? 1 : 0);
     if (withConsole) assert.match(String(logged[0][0] && logged[0][0].message), /render blew up/);
   }
+});
+
+// ── M3 第 07 張:新鮮度燈號、輪詢、run-status(F-1、F-2、F-4;AC-F05、AC-F06、AC-F08)──
+const H = 3600 * 1000;
+const GEN = '2026-11-24T08:41:35+08:00', GEN_MS = Date.parse(GEN);
+const dataAt = (over) => ({ ...FIX, generatedAt: GEN, staleAfterHours: 18, ...over });
+
+test('freshness:門檻內 LIVE、超過 STALE(剛好等於門檻仍是 LIVE)、離線 OFFLINE;門檻取自資料檔(AC-F05)', () => {
+  const f = (data, now, offline) => app.freshness(data, now, offline);
+  assert.deepEqual(f(dataAt(), GEN_MS + 1 * H, false), { led: 'live', ageHours: 1 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 18 * H, false), { led: 'live', ageHours: 18 }, '剛好 18 小時不算過期(與站台看門狗相同)');
+  assert.deepEqual(f(dataAt(), GEN_MS + 18 * H + 1, false), { led: 'stale', ageHours: 18 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 50.9 * H, false), { led: 'stale', ageHours: 50 });
+  assert.deepEqual(f(dataAt({ staleAfterHours: 6 }), GEN_MS + 7 * H, false), { led: 'stale', ageHours: 7 }, '門檻讀資料檔,不是寫死 18');
+  assert.deepEqual(f(dataAt(), GEN_MS + 1 * H, true), { led: 'offline', ageHours: 1 });
+  assert.deepEqual(f(dataAt(), GEN_MS + 99 * H, true), { led: 'offline', ageHours: 99 }, '離線優先於過期');
+});
+
+test('freshness:判斷不了就不亮 LIVE(門檻缺漏或不是正數、generatedAt 缺漏或解析不了、時間在未來)', () => {
+  const now = GEN_MS + 1 * H;
+  for (const bad of [{ staleAfterHours: undefined }, { staleAfterHours: null }, { staleAfterHours: '18' }, { staleAfterHours: 0 },
+    { staleAfterHours: -1 }, { generatedAt: undefined }, { generatedAt: 'not a date' }, { generatedAt: 20261124 }, { generatedAt: 2026 }]) {
+    assert.equal(app.freshness(dataAt(bad), now, false).led, 'unknown', JSON.stringify(bad));
+    assert.equal(app.freshness(dataAt(bad), now, true).led, 'offline', JSON.stringify(bad));
+  }
+  assert.equal(app.freshness(null, now, false).led, 'unknown');
+  assert.deepEqual(app.freshness(dataAt(), GEN_MS - 10 * 60 * 1000, false), { led: 'live', ageHours: 0 }, '使用者時鐘略慢:不算過期,時數不為負');
+});
+
+const LIVE_OPTS = { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'role', 'aria-hidden'] };
+const liveShell = (live, lang, v = 'overview') => app.renderShell(v, dataAt(), DUTY, lang, undefined, live);
+
+test('renderShell:燈號有文字與各自的圖示(不只靠顏色),中英文都有;STALE 另有頁首橫幅寫明時數(F-2、L2-14)', () => {
+  const cases = { live: ['LIVE', '●'], stale: ['STALE', '▲'], offline: ['OFFLINE', '✕'], unknown: ['—', '○'] };
+  for (const lang of ['zh', 'en']) {
+    for (const [led, [word, icon]] of Object.entries(cases)) {
+      const html = liveShell({ led, ageHours: 30 }, lang);
+      assertSafeHtml(html, LIVE_OPTS);
+      assert.ok(html.includes(`<span class="led led-${led}" role="status"><span class="led-icon" aria-hidden="true">${icon}</span>${word}`), `${lang} ${led}`);
+      assert.equal(html.includes('class="stale-banner"'), led === 'stale', `${lang} ${led}`);
+      if (led !== 'live') assert.ok(!html.includes('LIVE'), `${lang} ${led}:不得出現 LIVE`);
+    }
+    const stale = liveShell({ led: 'stale', ageHours: 30 }, lang);
+    assert.match(stale, lang === 'zh' ? /<div class="stale-banner"><p>資料已 30 小時沒有更新/ : /<div class="stale-banner"><p>Data has not been updated for 30 hours/);
+    assert.ok(!stale.includes('role="alert"'), '橫幅不帶 role=alert:每次整頁重繪(切分頁、篩選)都會被讀屏軟體重唸');
+    for (const v of ['overview', 'p1', 'tw', 'sector', 'dark', 'archive', 'sources']) {
+      assert.ok(liveShell({ led: 'stale', ageHours: 30 }, lang, v).includes('class="stale-banner"'), `${v}:每個分頁都看得到`);
+    }
+  }
+  assert.ok(!app.renderShell('overview', dataAt(), DUTY).includes('class="led'), '沒有給狀態時不畫燈號');
+  for (const led of ['weird', undefined, 'constructor', 'LIVE']) {
+    const html = liveShell({ led, ageHours: 1 }, 'zh');
+    assert.ok(html.includes('class="led led-unknown"') && !html.includes('LIVE'), `不在表裡的狀態(${led})當成無法判斷`);
+  }
+});
+
+test('renderShell:run-status 與本輪相同時,來源健康分頁列出關鍵來源錯誤、長期無資料與警示(皆跳脫);不同或沒有就不顯示(F-4、AC-F08)', () => {
+  const rs = { generatedAt: GEN, criticalErrors: ['cisa_kev: <b>timeout</b>'], criticalStale: ['twcert: 9 天'], warnings: ['duplicate-id: 2 筆', 'privacy: x'] };
+  const live = (runStatus) => ({ led: 'live', ageHours: 1, runStatus });
+  for (const lang of ['zh', 'en']) {
+    const html = liveShell(live(rs), lang, 'sources');
+    assertSafeHtml(html, LIVE_OPTS);
+    assert.ok(html.includes('<section class="run-status">'));
+    assert.ok(html.includes('cisa_kev: &lt;b&gt;timeout&lt;/b&gt;') && !html.includes('<b>timeout'));
+    assert.ok(html.includes('twcert: 9 天') && html.includes('duplicate-id: 2 筆') && html.includes('privacy: x'));
+    assert.ok(!liveShell(live(rs), lang, 'overview').includes('run-status'), '只在來源健康分頁');
+    for (const other of [undefined, null, { ...rs, generatedAt: '2026-11-23T19:28:00+08:00' }, { ...rs, generatedAt: undefined }, 'x', []]) {
+      const out = liveShell(live(other), lang, 'sources');
+      assert.ok(!out.includes('run-status') && !out.includes('cisa_kev: '), JSON.stringify(other));
+    }
+    const calm = liveShell(live({ generatedAt: GEN, criticalErrors: [], criticalStale: [], warnings: [] }), lang, 'sources');
+    assert.ok(calm.includes('<section class="run-status">') && calm.includes(lang === 'zh' ? '本輪沒有降級或警示' : 'No degradation or warnings this round'));
+    // 形狀不對(三個清單缺一、不是陣列、或含非字串)→ 整段不顯示;不得把「看不懂」說成「沒有降級或警示」
+    const full = { generatedAt: GEN, criticalErrors: [], criticalStale: [], warnings: ['ok'] };
+    for (const bad of [{ criticalErrors: undefined }, { criticalStale: 'x' }, { warnings: null }, { warnings: {} },
+      { criticalStale: [1] }, { warnings: ['ok', null] }, { criticalErrors: [{ code: 'x' }] }, { warnings: [''] }]) {
+      const odd = liveShell(live({ ...full, ...bad }), lang, 'sources');
+      assertSafeHtml(odd, LIVE_OPTS);
+      assert.ok(!odd.includes('run-status'), JSON.stringify(bad));
+    }
+    assert.ok(liveShell(live(full), lang, 'sources').includes('<li>ok</li>'));
+  }
+});
+
+// start() 的輪詢:假時鐘、假 setInterval、可切換的 navigator.onLine;draws 計算重繪次數(innerHTML 被指定的次數)
+function liveWin(routes, { hash = '#p1', now = GEN_MS + 1 * H, onLine = true } = {}) {
+  const win = archWin(routes, { hash });
+  let html = '';
+  win.draws = 0;
+  Object.defineProperty(win.el, 'innerHTML', { configurable: true, get: () => html, set: (v) => { html = v; win.draws += 1; } });
+  win.clock = now;
+  win.Date = { now: () => win.clock };
+  win.navigator = { onLine };
+  win.intervals = [];
+  win.setInterval = (f, ms) => { win.intervals.push({ f, ms }); return win.intervals.length; };
+  win.scrollY = 0;
+  win.scrolls = [];
+  win.scrollTo = (x, y) => { win.scrolls.push([x, y]); };
+  win.poll = async () => { win.intervals[0].f(); await settle(); await settle(); };
+  // 展開的 Admiralty 依據:每次重繪都是新的節點(預設收合);測試把某一個設成展開,看重繪後有沒有還原
+  win.details = [];
+  const mkDetails = () => { win.details = [{ open: false }, { open: false }, { open: false }]; };
+  mkDetails();
+  const inner = Object.getOwnPropertyDescriptor(win.el, 'innerHTML');
+  Object.defineProperty(win.el, 'innerHTML', { get: inner.get, set: (v) => { inner.set(v); mkDetails(); } });
+  const qsa = win.el.querySelectorAll;
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? win.details : qsa(sel));
+  win.docLs = {};
+  win.document.visibilityState = 'visible';
+  win.document.addEventListener = (t, f) => { win.docLs[t] = f; };
+  return win;
+}
+const LATEST = () => dataAt();
+const RS = (over) => ({ schemaVersion: 1, generatedAt: GEN, criticalErrors: ['cisa_kev: timeout'], criticalStale: [], warnings: ['duplicate-id: 2 筆'], ...over });
+const liveRoutes = (over) => ({ ...ARCH_ROUTES(), 'data/latest.json': LATEST(), 'data/run-status.json': RS(), ...over });
+const ledOf = (win) => (win.el.innerHTML.match(/class="led led-([a-z]+)"/) || [])[1];
+const count = (win, url) => win.requests.filter((r) => r[0] === url).length;
+
+test('start:依資料時間與門檻畫燈號;每 5 分鐘輪詢一次(F-1、F-2)', async () => {
+  for (const [hours, led] of [[1, 'live'], [18, 'live'], [19, 'stale'], [72, 'stale']]) {
+    const win = liveWin(liveRoutes(), { now: GEN_MS + hours * H });
+    app.start(win);
+    await settle();
+    assert.equal(ledOf(win), led, `${hours} 小時`);
+    assert.equal(win.el.innerHTML.includes('class="stale-banner"'), led === 'stale');
+    assert.deepEqual(win.intervals.map((i) => i.ms), [300000]);
+  }
+  const noLimit = liveWin(liveRoutes({ 'data/latest.json': dataAt({ staleAfterHours: undefined }) }));
+  app.start(noLimit);
+  await settle();
+  assert.equal(ledOf(noLimit), 'unknown', '資料檔沒帶門檻:不亮 LIVE');
+});
+
+test('start:輪詢拿到相同資料 → 不重繪,分頁、封存篩選、捲動位置都不動(AC-F06)', async () => {
+  const win = liveWin(liveRoutes(), { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  press(win, 'arch-prio', (d) => d.archPrio === 'P3');
+  win.scrollY = 640;
+  const before = { draws: win.draws, html: win.el.innerHTML };
+  await win.poll();
+  await win.poll();
+  assert.equal(count(win, 'data/latest.json'), 3, '有去抓');
+  assert.equal(win.draws, before.draws, '沒有重繪');
+  assert.equal(win.el.innerHTML, before.html);
+  assert.deepEqual(win.scrolls, []);
+  assert.equal(count(win, 'data/run-status.json'), 1, '資料沒變就不重抓 run-status');
+});
+
+test('start:輪詢拿到新資料 → 重繪成新內容,保留分頁、封存篩選與捲動位置(F-1)', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes, { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  press(win, 'arch-prio', (d) => d.archPrio === 'P3');
+  const filtered = cardIds(win.el.innerHTML);
+  win.scrollY = 640;
+  const NEW = '2026-11-25T08:46:00+08:00';
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW, rulesVersion: 'new-rules' });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  win.clock = Date.parse(NEW) + H;
+  const draws = win.draws;
+  await win.poll();
+  assert.ok(win.draws > draws);
+  assert.ok(win.el.innerHTML.includes('new-rules') && win.el.innerHTML.includes('2026-11-25 08:46'));
+  assert.match(win.el.innerHTML, /href="#archive" aria-current="page"/);
+  assert.deepEqual(cardIds(win.el.innerHTML), filtered, '篩選保留');
+  assert.ok(win.scrolls.length > 0 && win.scrolls.every(([x, y]) => x === 0 && y === 640), '捲動位置還原');
+  assert.equal(count(win, 'data/run-status.json'), 2, '新的一輪重抓 run-status');
+});
+
+test('start:資料沒變但放到超過門檻 → 輪詢時燈號改成 STALE 並出現橫幅,捲動位置保留(AC-F05)', async () => {
+  const win = liveWin(liveRoutes(), { now: GEN_MS + 17 * H });
+  app.start(win);
+  await settle();
+  assert.equal(ledOf(win), 'live');
+  win.scrollY = 300;
+  win.clock = GEN_MS + 19 * H;
+  await win.poll();
+  assert.equal(ledOf(win), 'stale');
+  assert.match(win.el.innerHTML, /資料已 19 小時沒有更新/);
+  assert.deepEqual(win.scrolls, [[0, 300]]);
+  const draws = win.draws;
+  await win.poll();                                                  // 同一個小時內再輪詢:不重繪
+  assert.equal(win.draws, draws);
+  win.clock = GEN_MS + 20 * H;
+  await win.poll();
+  assert.match(win.el.innerHTML, /資料已 20 小時沒有更新/);
+});
+
+test('start:輪詢失敗時已顯示的資料留著;連續 2 次才 OFFLINE,成功後恢復(AC-F05)', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  const draws = win.draws;
+  await win.poll();
+  assert.equal(ledOf(win), 'live', '單次失敗不變燈');
+  assert.equal(win.draws, draws);
+  await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  assert.ok(!isError(win.el.innerHTML) && win.el.innerHTML.includes('data-id="fire0"'), '資料還在,不是錯誤畫面');
+  await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  routes['data/latest.json'] = good;
+  await win.poll();
+  assert.equal(ledOf(win), 'live');
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ items: 'bad' }) });
+  await win.poll(); await win.poll();
+  assert.equal(ledOf(win), 'offline', '形狀不對的回應也算輪詢失敗,不取代已顯示的資料');
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+});
+
+test('start:瀏覽器離線立刻 OFFLINE;online/offline 事件即時更新燈號(AC-F05)', async () => {
+  const win = liveWin(liveRoutes(), { onLine: false });
+  app.start(win);
+  await settle();
+  assert.equal(ledOf(win), 'offline');
+  win.navigator.onLine = true;
+  win.winLs.online();
+  assert.equal(ledOf(win), 'live');
+  win.navigator.onLine = false;
+  win.winLs.offline();
+  assert.equal(ledOf(win), 'offline');
+  const noNav = liveWin(liveRoutes());
+  delete noNav.navigator;
+  app.start(noNav);
+  await settle();
+  assert.equal(ledOf(noNav), 'live', '沒有 navigator 的環境不當成離線');
+});
+
+test('start:run-status 與本輪相同才顯示在來源健康分頁;不同、抓不到、形狀不對都不顯示也不算錯誤(F-4、AC-F08)', async () => {
+  const shown = liveWin(liveRoutes(), { hash: '#sources' });
+  app.start(shown);
+  await settle(); await settle();
+  assert.deepEqual(shown.requests.find((r) => r[0] === 'data/run-status.json')[1].cache, 'no-store');
+  assert.ok(shown.el.innerHTML.includes('<section class="run-status">') && shown.el.innerHTML.includes('cisa_kev: timeout'));
+  for (const rs of [RS({ generatedAt: '2026-11-23T19:28:00+08:00' }), undefined, null, 'text',
+    () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })]) {
+    const routes = liveRoutes();
+    if (rs === undefined) delete routes['data/run-status.json']; else routes['data/run-status.json'] = rs;
+    const win = liveWin(routes, { hash: '#sources' });
+    app.start(win);
+    await settle(); await settle();
+    assert.ok(!win.el.innerHTML.includes('run-status') && !win.el.innerHTML.includes('cisa_kev: timeout'), String(rs));
+    assert.ok(!isError(win.el.innerHTML) && win.el.innerHTML.includes('來源健康'), String(rs));
+  }
+});
+
+test('start:錯誤畫面時輪詢等於自動重試;請求進行中的輪詢不另發請求', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  routes['data/latest.json'] = good;
+  await win.poll();
+  assert.ok(!isError(win.el.innerHTML));
+  assert.equal(ledOf(win), 'live');
+
+  const slow = liveRoutes();
+  slow['data/latest.json'] = never;
+  const hung = liveWin(slow);
+  app.start(hung);
+  await settle();
+  hung.intervals[0].f(); hung.intervals[0].f();
+  await settle();
+  assert.equal(count(hung, 'data/latest.json'), 1, '第一次載入還沒回來,輪詢不重發');
+});
+
+test('start:輪詢的請求還沒回來時再輪詢,不另發請求', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = never;
+  win.intervals[0].f(); win.intervals[0].f(); win.intervals[0].f();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 2, '第一次載入 1 個、進行中的輪詢 1 個');
+});
+
+test('start:舊一輪的 run-status 晚到,不蓋掉新一輪的(來源健康分頁仍顯示新的)', async () => {
+  const NEW = '2026-11-25T08:46:00+08:00';
+  const routes = liveRoutes();
+  let releaseOld;
+  routes['data/run-status.json'] = () => new Promise((r) => { releaseOld = () => r({ ok: true, json: () => Promise.resolve(RS()) }); });
+  const win = liveWin(routes, { hash: '#sources' });
+  app.start(win);
+  await settle();
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW, criticalErrors: ['twcert: new round'] });
+  win.clock = Date.parse(NEW) + H;
+  await win.poll();
+  assert.ok(win.el.innerHTML.includes('twcert: new round'));
+  releaseOld();
+  await settle();
+  assert.ok(win.el.innerHTML.includes('twcert: new round') && !win.el.innerHTML.includes('cisa_kev: timeout'));
+});
+
+test('start:資料沒變的重繪(燈號改變)保留使用者展開的 Admiralty 依據;換了新資料就不還原(卡片順序可能不同)', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes, { now: GEN_MS + 17 * H });
+  app.start(win);
+  await settle();
+  win.details[1].open = true;
+  win.clock = GEN_MS + 19 * H;
+  await win.poll();
+  assert.equal(ledOf(win), 'stale');
+  assert.deepEqual(win.details.map((d) => d.open), [false, true, false], '同一份資料:展開狀態還原');
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await win.poll();
+  assert.deepEqual(win.details.map((d) => d.open), [false, false, false], '新資料:不照舊位置展開');
+});
+
+test('start:分頁回到前景、或網路恢復時立刻輪詢,不必等到下一個 5 分鐘', async () => {
+  const routes = liveRoutes();
+  const good = routes['data/latest.json'];
+  const win = liveWin(routes);
+  app.start(win);
+  await settle();
+  win.document.visibilityState = 'hidden';
+  win.docLs.visibilitychange();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 1, '轉到背景不抓');
+  win.document.visibilityState = 'visible';
+  win.docLs.visibilitychange();
+  await settle();
+  assert.equal(count(win, 'data/latest.json'), 2, '回到前景立刻抓');
+  routes['data/latest.json'] = () => Promise.reject(new Error('down'));
+  await win.poll(); await win.poll();
+  assert.equal(ledOf(win), 'offline');
+  routes['data/latest.json'] = good;
+  win.winLs.online();
+  await settle(); await settle();
+  assert.equal(ledOf(win), 'live', '連續失敗造成的 OFFLINE,網路恢復時立刻重抓而解除');
 });

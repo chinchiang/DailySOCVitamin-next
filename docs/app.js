@@ -579,6 +579,9 @@
       rulesVersion: '規則版本 ',
       kevTotal: ' · KEV 目錄共 {n} 筆',
       retry: '重試',
+      ledLiveNote: '資料正常更新', ledStaleNote: '資料過期', ledOfflineNote: '連不上站台,顯示的是先前的資料', ledUnknownNote: '無法判斷資料新鮮度',
+      staleBanner: '資料已 {n} 小時沒有更新,內容可能不是最新狀況。',
+      rsTitle: '本輪執行狀態', rsErrors: '關鍵來源錯誤', rsStale: '關鍵來源長期沒有新資料', rsWarnings: '警示', rsCalm: '本輪沒有降級或警示',
       loadFailed: '資料載入失敗',
       loadError: '無法載入資料,請稍後重試。',
       opsTitle: '營運概況',
@@ -716,6 +719,9 @@
       rulesVersion: 'Rules version ',
       kevTotal: ' · KEV catalog: {n} entries',
       retry: 'Retry',
+      ledLiveNote: 'Data is current', ledStaleNote: 'Data is out of date', ledOfflineNote: 'Cannot reach the site, showing earlier data', ledUnknownNote: 'Freshness unknown',
+      staleBanner: 'Data has not been updated for {n} hours and may be out of date.',
+      rsTitle: 'This round', rsErrors: 'Critical source errors', rsStale: 'Critical sources with no new data', rsWarnings: 'Warnings', rsCalm: 'No degradation or warnings this round',
       loadFailed: 'Data failed to load',
       loadError: 'Could not load data. Please try again later.',
       opsTitle: 'Operations',
@@ -858,6 +864,23 @@
   function taipeiDateTime(value) {
     var iso = taipeiIso(value);
     return iso ? iso.slice(0, 10) + ' ' + iso.slice(11, 16) : '—';
+  }
+
+  // 新鮮度燈號(F-2、AC-F05;M3 第 07 張):門檻讀資料檔的 staleAfterHours(收集端取自 params.siteStaleHours,與站台看門狗同源)。
+  // 「超過」才算過期,剛好等於門檻仍是 live(與看門狗相同)。判斷不了(門檻或時間缺漏、解析不了)回 unknown,不亮 LIVE。
+  // offline 由呼叫端決定(瀏覽器離線或連續輪詢失敗),優先於其他狀態。ageHours 無條件捨去、不為負;時間解析不了時是 null。
+  // 燈號的字樣(LIVE／STALE／OFFLINE)是規格用語,兩種語言相同;說明文字在字串表
+  var LED = { live: { icon: '●', word: 'LIVE', note: 'ledLiveNote' }, stale: { icon: '▲', word: 'STALE', note: 'ledStaleNote' },
+    offline: { icon: '✕', word: 'OFFLINE', note: 'ledOfflineNote' }, unknown: { icon: '○', word: '—', note: 'ledUnknownNote' } };
+  function freshness(data, nowMs, offline) {
+    var d = data && typeof data === 'object' ? data : {};
+    var at = typeof d.generatedAt === 'string' ? Date.parse(d.generatedAt) : NaN;
+    var age = isNaN(at) ? null : Math.max(0, nowMs - at);
+    var ageHours = age === null ? null : Math.floor(age / 3600000);
+    var limit = d.staleAfterHours;
+    if (offline) return { led: 'offline', ageHours: ageHours };
+    if (age === null || typeof limit !== 'number' || !(limit > 0)) return { led: 'unknown', ageHours: ageHours };
+    return { led: age > limit * 3600000 ? 'stale' : 'live', ageHours: ageHours };
   }
 
   // 繪製器:e、u 是跳脫函式(測試會換成不跳脫的版本,證明測試有牙齒)。每種語言各組一份,
@@ -1075,12 +1098,47 @@
           '<footer class="disclaimer"><p>' + s.disclaimer + '</p></footer></div></div>';
       }
 
-      function renderShell(viewId, data, duty, arch) {
+      // 燈號:文字加各自的圖示,不只靠顏色(比照 F-7);不在表裡的狀態一律當成 unknown
+      function ledHtml(live) {
+        var name = own(LED, live.led) ? live.led : 'unknown', led = LED[name];
+        return ' <span class="led led-' + name + '" role="status"><span class="led-icon" aria-hidden="true">' + led.icon + '</span>' +
+          led.word + ' · ' + s[led.note] + '</span>';
+      }
+
+      // 過期時的頁首橫幅(L2-14):每個分頁都看得到。不帶 role=alert:整頁重繪(切分頁、篩選)時讀屏軟體會每次重唸
+      function staleBanner(live) {
+        return live.led === 'stale' && typeof live.ageHours === 'number' ?
+          '<div class="stale-banner"><p>' + fmt(s.staleBanner, { n: e(live.ageHours) }) + '</p></div>' : '';
+      }
+
+      // run-status(F-4、AC-F08、INV-30):只有 generatedAt 與本輪 latest.json 相同才採用;不同、缺漏或形狀不對就整段不顯示
+      function runStatusSection(rs, generatedAt) {
+        rs = obj(rs);
+        if (typeof generatedAt !== 'string' || rs.generatedAt !== generatedAt) return '';
+        // 三個清單都要是非空字串的陣列;看不懂就整段不顯示,不得落到「本輪沒有降級或警示」
+        var lists = [rs.criticalErrors, rs.criticalStale, rs.warnings];
+        var wellFormed = lists.every(function (rows) {
+          return Array.isArray(rows) && rows.every(function (x) { return typeof x === 'string' && x; });
+        });
+        if (!wellFormed) return '';
+        function block(title, rows) {
+          return rows.length ? '<h3>' + title + '</h3><ul>' + rows.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul>' : '';
+        }
+        var body = block(s.rsErrors, rs.criticalErrors) + block(s.rsStale, rs.criticalStale) + block(s.rsWarnings, rs.warnings);
+        return '<section class="run-status"><h2>' + s.rsTitle + '</h2>' + (body || '<p class="empty">' + s.rsCalm + '</p>') + '</section>';
+      }
+
+      // live(可省略):{ led, ageHours, runStatus };start() 每次繪製都會帶,單獨呼叫時不帶就不畫燈號與 run-status
+      function renderShell(viewId, data, duty, arch, live) {
         data = obj(data);
+        live = live && typeof live === 'object' ? live : null;
         return frame(viewId, duty, highRisk(data.items).length,
-          '<p class="generated">' + fmt(s.dataTime, { t: e(taipeiDateTime(data.generatedAt)) }) + '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
-          fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>',
-          function (id) { return renderView(id, data, duty, arch); });
+          '<p class="generated">' + fmt(s.dataTime, { t: e(taipeiDateTime(data.generatedAt)) }) + (live ? ledHtml(live) : '') +
+          '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
+          fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>' + (live ? staleBanner(live) : ''),
+          function (id) {
+            return renderView(id, data, duty, arch) + (live && id === 'sources' ? runStatusSection(live.runStatus, data.generatedAt) : '');
+          });
       }
 
       // 載入失敗:頁首顯示錯誤與重試鍵,主內容只說載入失敗,不繪製需要資料的區塊(AC-F03)
@@ -1101,7 +1159,7 @@
     return {
       renderCard: function (it, lang) { return pick(lang).renderCard(it); },
       renderView: function (viewId, data, duty, lang, arch) { return pick(lang).renderView(viewId, data, duty, arch); },
-      renderShell: function (viewId, data, duty, lang, arch) { return pick(lang).renderShell(viewId, data, duty, arch); },
+      renderShell: function (viewId, data, duty, lang, arch, live) { return pick(lang).renderShell(viewId, data, duty, arch, live); },
       renderError: function (message, viewId, duty, lang, arch) { return pick(lang).renderError(message, viewId, duty, arch); },
       kit: byLang.zh.kit,
       kitFor: function (lang) { return pick(lang).kit; }
@@ -1125,6 +1183,8 @@
 
   var FETCH_TIMEOUT_MS = 15000;                                  // 等回應開始的時限(第 06 張決議 Q1)
   var BODY_TIMEOUT_MS = 60000;                                   // 回應開始後讀完本文的時限
+  var POLL_MS = 300000;                                          // F-1:每 5 分鐘重抓一次
+  var POLL_FAILS_OFFLINE = 2;                                    // 連續幾次輪詢失敗才算 OFFLINE(第 07 張決議 Q2)
 
   // 載入流程:輪值每次載入只算一次;hash 切換只重繪,不重抓資料、不換值班;
   // 載入失敗顯示錯誤橫幅與重試鍵,沒有資料時切分頁不繪製空殼(AC-F03)。
@@ -1164,11 +1224,71 @@
       });
     }
 
+    // ── 新鮮度與輪詢(F-1、F-2、F-4;M3 第 07 張)──
+    // 離線:瀏覽器回報離線,或連續 POLL_FAILS_OFFLINE 次輪詢失敗。輪詢失敗時已顯示的資料留著,只改燈號。
+    var runStatus = null, pollFails = 0, drawn = '';
+    function nowMs() { return win.Date && typeof win.Date.now === 'function' ? win.Date.now() : Date.now(); }
+    function isOffline() { return Boolean(win.navigator && win.navigator.onLine === false) || pollFails >= POLL_FAILS_OFFLINE; }
+    function liveNow() {
+      var live = freshness(data, nowMs(), isOffline());
+      live.runStatus = runStatus;
+      return live;
+    }
+    // 畫面上與新鮮度有關的部分只有燈號與過期橫幅的時數;這個鍵沒變就不必重繪(AC-F06)
+    function statusKey(live) { return live.led + (live.led === 'stale' ? ':' + live.ageHours : ''); }
+    // 重繪但保留捲動位置(分頁在 hash、封存篩選在 arch,本來就不受重繪影響)。
+    // sameData:資料沒變(只是燈號或 run-status 變了)時,卡片順序不變,把使用者展開的 Admiralty 依據照原位置展開回去;
+    // 換了新資料就不還原(同一個位置可能是別張卡)
+    function redraw(sameData) {
+      var y = win.scrollY || 0;
+      var opened = sameData ? Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; }) : [];
+      render();
+      Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
+      if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
+    }
+    function refreshLed() {
+      if (failed || !data) return;
+      if (statusKey(liveNow()) !== drawn) redraw(true);
+    }
+    // 網路恢復、分頁回到前景:先更新燈號,再立刻輪詢一次(不必等到下一個間隔)
+    function wake() { refreshLed(); poll(); }
+    // run-status:抓到就留著,要不要顯示由繪製端比對 generatedAt 決定(AC-F08);抓不到就當作沒有,不算錯誤。
+    // 等待期間主資料又換了一輪時不採用:舊一輪的回應晚到,不得蓋掉新一輪的
+    function fetchRunStatus() {
+      var round = data.generatedAt;
+      getJson('data/run-status.json').then(function (rs) {
+        if (data.generatedAt !== round) return;
+        runStatus = rs;
+        if (route(win.location && win.location.hash) === 'sources') redraw(true);
+      }).catch(function () { /* 沒有 run-status 也能運作 */ });
+    }
+    // 輪詢:相同資料不重繪;新資料重繪並重抓 run-status;錯誤畫面時等於自動重試;請求進行中不另發
+    function poll() {
+      if (loading) return;
+      if (failed || !data) { load(); return; }
+      loading = true;
+      fetchLatest()
+        .then(function (d) {
+          pollFails = 0;
+          return d.generatedAt !== data.generatedAt ? d : null;
+        })
+        .catch(function () { pollFails += 1; return null; })
+        .then(function (fresh) {
+          loading = false;
+          if (!fresh) { refreshLed(); return; }
+          data = fresh;
+          redraw(false);
+          fetchRunStatus();
+        });
+    }
+
     function render() {
       var hash = win.location && win.location.hash, view = route(hash);
       if (view === 'archive') prepareArchive(archiveMonth(hash));
+      var live = liveNow();
+      drawn = statusKey(live);
       target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
-        renderer.renderShell(view, data, duty, lang, arch);
+        renderer.renderShell(view, data, duty, lang, arch, live);
       hideBrokenImages(target);
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
       onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
@@ -1284,17 +1404,23 @@
     // 主資料:不是物件、或 items 不是陣列,同樣算載入失敗(不畫空殼;第 06 張決議 Q2)。
     // 請求進行中再按重試不多發請求(決議 Q3)。
     var loading = false;
+    function fetchLatest() {
+      return getJson('data/latest.json').then(function (d) {
+        if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
+        return d;
+      });
+    }
     function load() {
       if (loading) return;
       loading = true;
-      getJson('data/latest.json')
+      fetchLatest()
         .then(function (d) {
-          if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
-          data = d; failed = false;
+          data = d; failed = false; pollFails = 0;
         })
         .catch(function () { failed = true; })
         .then(function () {
           loading = false;
+          if (!failed) fetchRunStatus();
           try { render(); } catch (err) {                         // 資料到了但畫不出來:退回錯誤畫面,仍可重試
             if (failed) throw err;
             if (win.console && typeof win.console.error === 'function') win.console.error(err);   // 原因留在主控台
@@ -1322,8 +1448,14 @@
         render();
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
+      win.addEventListener('online', wake);
+      win.addEventListener('offline', refreshLed);
       win.addEventListener('beforeprint', beforePrint);
       win.addEventListener('afterprint', afterPrint);
+    }
+    if (typeof win.setInterval === 'function') win.setInterval(poll, POLL_MS);
+    if (typeof win.document.addEventListener === 'function') {      // 背景分頁的計時器會被凍結或延後:回到前景時補一次
+      win.document.addEventListener('visibilitychange', function () { if (win.document.visibilityState === 'visible') wake(); });
     }
     applyLang();
     load();
@@ -1331,7 +1463,7 @@
 
   return {
     esc: esc, safeUrl: safeUrl, route: route, archiveMonth: archiveMonth, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
-    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start,
+    renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start, freshness: freshness,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button']
   };

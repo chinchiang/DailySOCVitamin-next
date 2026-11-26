@@ -252,6 +252,23 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   color: #ffd1da; background: rgba(255,45,85,.12); border: 1px solid rgba(255,45,85,.5); border-radius: 10px;
 }
 .error-banner p, .error-box p { margin: 0; }
+
+/* 新鮮度燈號(F-2;M3 第 07 張):文字加圖示,顏色只是輔助 */
+.led { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.led-icon { margin-right: 4px; }
+.led-live { color: var(--ok); }
+.led-stale { color: var(--p1); }
+.led-offline { color: var(--err); }
+.led-unknown { color: var(--ink-3); }
+.stale-banner {
+  margin: 10px 0 0; padding: 10px 14px; color: #ffe2b8; background: rgba(255,149,0,.12);
+  border: 1px solid rgba(255,149,0,.55); border-radius: 10px; font-weight: 700;
+}
+.stale-banner p { margin: 0; }
+.run-status { margin-top: 18px; }
+.run-status h3 { font-size: 14px; margin: 12px 0 4px; color: var(--ink-2); }
+.run-status ul { margin: 0; padding-left: 20px; }
+.run-status li { overflow-wrap: anywhere; }
 .retry, .arch-retry {
   font: inherit; font-weight: 700; color: #fff; background: var(--p0-badge); border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer;
 }
@@ -309,6 +326,7 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
     --conf-confirmed: #047857; --conf-credible: #8a6d00; --conf-unverified: #a21caf;
     --ok: #047857; --err: #c1121f; --unc: #8a6d00;
   }
+  .stale-banner { color: #000; background: none; border-color: #000; }   /* 印出來也要看得到這句警語 */
   html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
   .side, .mobile-head, .lang-toggle, .retry, .scope, .skip, .hero-art, .deputy img, .more,
   .arch-more, .arch-retry, .arch-prio[aria-pressed="false"], .arch-conf[aria-pressed="false"] { display: none !important; }
