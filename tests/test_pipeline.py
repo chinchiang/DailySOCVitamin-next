@@ -660,6 +660,15 @@ class ClaimIdMigrationRoundTest(unittest.TestCase):
         card = {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}[self.new]
         self.assertTrue(card["independentConfirmation"])
 
+    def test_the_source_ledger_follows_the_migration_and_does_not_count_the_claim_twice(self):   # M3 第 10 張、§5.9
+        """來源帳的去重清單存的是舊 id:遷移後換成現行 id,同一宣稱仍只算一筆(不經別名表的話會變成新舊各一筆)。"""
+        ledger = self.repo.root / "state/source-ledger-auto.json"
+        ledger.write_text(json.dumps({"schemaVersion": 1, "sources": {"ransomware_live": {
+            "runs_observed": 1, "confirmed_claims": 1, "confirmed_claim_ids": [self.old]}}}), encoding="utf-8")
+        self.later()
+        row = self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]
+        self.assertEqual((row["confirmed_claims"], row["confirmed_claim_ids"]), (1, [self.new]))
+
     def test_archive_history_and_previous_move_to_the_new_id_and_the_claim_is_not_new(self):   # 票第 2 項、INV-26
         self.later()
         archive_ids = list(self.repo.read("docs/data/archive/2026-11.json")["items"])
@@ -894,6 +903,20 @@ class PublicGateRoundTest(unittest.TestCase):
         self.assertEqual([str(f) for f in public_gate.check_public_tree(
             self.repo.root / "docs", [self.repo.root / "confirmations", self.repo.root / "state"])], [])
         self.assertEqual(self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]["confirmed_claims"], 3)
+
+    def test_a_confirmed_claim_cut_by_the_display_cap_is_still_credited(self):               # M3 第 10 張、INV-24
+        """來源帳用完整清單:被暗網顯示上限截掉、沒出現在 latest.json 的宣稱,確認了一樣要記。"""
+        rows = [{"victim": f"Victim {n:02d}", "discovered": f"2026-11-09 {n % 24:02d}:{n // 24:02d}:00"}
+                for n in range(pipeline.DARKWEB_LIMIT + 5)]
+        self.LIVE = live_rows(*rows)
+        self.run_with()
+        shown = {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]}
+        cut = sorted(set(self.repo.read("docs/data/archive/2026-11.json")["items"]) - shown)
+        self.assertTrue(cut, "前提:有宣稱被顯示上限截掉")
+        self.run_with({"match": {"id": cut[0]}})
+        self.assertNotIn(cut[0], {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]}, "前提:確認後仍在上限之外")
+        row = self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]
+        self.assertEqual(row["confirmed_claim_ids"], [cut[0]])
 
     def test_a_retraction_with_a_short_reason_passes_and_the_reason_stays_private(self):  # AC-G13
         self.assertEqual(self.run_with({"match": {"company": "Quanta Computer"}, "status": "retracted",

@@ -481,6 +481,25 @@ class NextAutoTest(unittest.TestCase):
         self.assertEqual((record.runs_observed, record.confirmed_claims, record.effective_confirmed), (1, 1, 1))
 
 
+class ReadAutoTest(TmpCase):
+    """`read_auto`:給 `next_auto` 當上一輪的帳。缺失、損毀、頂層結構不對都要在一輪開始時就拋(INV-50),不能拖到寫檔階段。"""
+
+    def test_reads_the_raw_content(self):
+        data = {"schemaVersion": 1, "sources": {"s": {"runs_observed": 3, "confirmed_claim_ids": ["a"]}}}
+        self.auto.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(sl.read_auto(self.auto), data)
+
+    def test_missing_corrupt_or_malformed_files_are_refused(self):
+        self.auto.unlink(missing_ok=True)
+        with self.assertRaises(sl.LedgerError):
+            sl.read_auto(self.auto)
+        for text in ("{broken", "[]", '{"sources": []}', '{"schemaVersion": 2, "sources": {}}', '{"schemaVersion": 1}'):
+            with self.subTest(text=text):
+                self.auto.write_text(text, encoding="utf-8")
+                with self.assertRaises(sl.LedgerError):
+                    sl.read_auto(self.auto)
+
+
 class CountHelperTest(unittest.TestCase):
     def test_count(self):
         for value, want in ((3, 3), (3.9, 3), (0, 0), (-1, 0), (-0.5, 0), (True, 0), (False, 0), ("3", 0), (None, 0),
