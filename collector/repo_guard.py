@@ -141,7 +141,7 @@ def fetch_ruleset(gh, repo, name):
 
 def decide_ruleset(definition, result, has_token):
     """`result` 是 fetch_ruleset 的回傳;`has_token`:有沒有設 RULESET_READ_TOKEN(決定讀不到旁路名單時怎麼算)。"""
-    if not isinstance(result, dict) or result.get("error") or "live" not in result:
+    if not isinstance(result, dict) or "live" not in result:          # 查詢失敗時 fetch_ruleset 只回 error、沒有 live
         reason = result.get("error") if isinstance(result, dict) and result.get("error") else "查詢結果不存在"
         return "noop", f"無法讀取線上的規則集:{reason},本輪不開也不關單"
     live = result["live"]

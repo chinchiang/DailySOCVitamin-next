@@ -38,6 +38,7 @@ class VisibilityTest(unittest.TestCase):                                     # A
                 self.assertIn("無法確認", detail)
         self.assertIn("HTTP 502", repo_guard.decide_visibility(None, "HTTP 502")[1])
         self.assertEqual(repo_guard.decide_visibility(False, "HTTP 502")[0], "noop", "有錯誤時不採用值")
+        self.assertEqual(repo_guard.decide_visibility(True, "HTTP 502")[0], "noop", "有錯誤時不採用值(不得因此關單)")
 
 
 class RulesetDriftTest(unittest.TestCase):                                   # AC-G11
