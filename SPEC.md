@@ -493,14 +493,18 @@
 | 檔案 | 寫入者 | 每來源欄位 |
 |---|---|---|
 | `state/source-ledger-manual.json` | 分析師（經 PR） | `manual_reliability`（A–F）、`manual_basis`、`contradicted_claims`（無可機械判定的訊號，只能人工維護）、`confirmed_claims_adjustment`（對自動累計值的上修或下修差額） |
-| `state/source-ledger-auto.json` | 收集器（與當輪資料同一次提交） | `runs_observed`（觀測輪數）、`confirmed_claims`（依確認清單自動累計，撤回時扣除；leak-site 宣稱以正規化「集團｜受害者」去重計數） |
+| `state/source-ledger-auto.json` | 收集器（與當輪資料同一次提交） | `runs_observed`（觀測輪數）、`confirmed_claims`（依確認清單自動累計，撤回時扣除；leak-site 宣稱以正規化「集團｜受害者」去重計數）、`confirmed_claim_ids`（已計入的項目 id，只供跨輪去重，判定不讀） |
 
 - 有效的人工確認數 ＝ `confirmed_claims` ＋ `confirmed_claims_adjustment`。
 - 判定時使用的是**上一輪結束時**的帳（「昨日的帳」），本輪的累計在本輪判定之後才更新。
 - **營運可用率與內容正確率分開**：可用率（`runs_observed`）永遠不得單獨調高可靠度等級（INV-61）。
 - 撤回時，若該項目已滾出本輪，引擎無從得知，分析師直接改人工檔的調整值即可。
 - 欄位型別錯誤（非數字、非物件）一律視為 0 或空帳，不得使整輪中止（INV-29）。
-- **B 級提醒**：自動欄位的計算細節（原 `pcs._update_source_ledger`）我只讀了呼叫端，動工前請另行盤點。
+- **自動欄位的計算**（`source_ledger.next_auto`；M3 第 10 張盤點原 `pcs._update_source_ledger` 後定案）：每輪判定之後，以上一輪的自動檔、本輪判定後的完整清單與各來源的狀態算出下一版。
+  - `runs_observed`：該來源本輪狀態為正常或衍生才加一；失敗、未設定的輪次不算。
+  - `confirmed_claims`：本輪有獨立確認的項目記給它的主要來源（`sourceKey`；同一宣稱另一個也報過的聚合器不記）；只剩撤回紀錄、沒有有效確認的項目扣除。恆等於 `confirmed_claim_ids` 的筆數。
+  - `confirmed_claim_ids` 存項目 id、不存名稱（宣稱的 id 本身就是正規化「集團｜受害者」的雜湊）；id 規則變更時經別名表（§5.7）換成現行 id，同一宣稱不重複計。
+  - 本輪沒觀測到的來源保留原值；自動檔裡出現的人工欄位不帶到下一版；原實作的其他統計（成功／失敗輪數、累計項目數、最後狀態等）不帶。
 
 ---
 

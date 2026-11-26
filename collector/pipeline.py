@@ -335,6 +335,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     try:                                                                  # 第 0 步
         confirmation_set = confirmations.load_confirmations(root / CONFIRMATIONS, now)
         ledger = source_ledger.load_ledger(root / LEDGER_MANUAL, root / LEDGER_AUTO)
+        ledger_auto = source_ledger.read_auto(root / LEDGER_AUTO)     # 上一輪結束時的自動檔:本輪結束時據此算下一版
         watchlist = watchlist or Watchlist.load()       # 讀不了就中止:用空的名單判定會把所有項目判錯(M3 第 05 張)
     except (confirmations.ConfirmationError, source_ledger.LedgerError, watchlist_module.WatchlistError) as exc:
         raise Abort(str(exc)) from exc
@@ -429,6 +430,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
+    # 來源帳的自動檔(§5.9;M3 第 10 張):判定之後才更新、與當輪資料同一次提交。本輪判定用的是上面讀的快照;
+    # 人工檔只由分析師經 PR 改,這裡永不寫它。用完整清單(INV-24),不是顯示清單
+    write(root / LEDGER_AUTO, source_ledger.next_auto(ledger_auto, ranked.full, run.health.values(), id_aliases))
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())

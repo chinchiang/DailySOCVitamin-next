@@ -38,13 +38,27 @@ def ledger(manual_sources=None, auto_sources=None):
 
 
 class CommittedFilesTest(unittest.TestCase):
-    def test_both_empty_ledger_files_ship_with_the_repo(self):
+    def test_both_ledger_files_ship_with_the_repo_and_load(self):
+        """兩個檔都在庫裡、讀得進來。**不得斷言內容是空的**:自動檔每輪由收集器改寫並隨資料 PR 提交(M3 第 10 張),
+        人工檔由分析師經 PR 填;資料 PR 的驗證會跑這個測試,斷言空檔會讓每一輪收集都合併不了。"""
         self.assertEqual(sl.MANUAL_PATH, ROOT / "state" / "source-ledger-manual.json")
         self.assertEqual(sl.AUTO_PATH, ROOT / "state" / "source-ledger-auto.json")
         for path in (sl.MANUAL_PATH, sl.AUTO_PATH):
-            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), EMPTY, path.name)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(data["schemaVersion"], 1, path.name)
+            self.assertIsInstance(data["sources"], dict, path.name)
         loaded = sl.load_ledger()
-        self.assertEqual((len(loaded), loaded.keys()), (0, []))
+        self.assertEqual(loaded.keys(), sorted(loaded.keys()))
+
+    def test_the_committed_auto_file_holds_only_what_the_collector_writes(self):
+        """自動檔的每個來源只有收集器寫的三個鍵,數字不為負,確認數等於去重清單的大小;檔裡沒有人工欄位。"""
+        sources = json.loads(sl.AUTO_PATH.read_text(encoding="utf-8"))["sources"]
+        for key, row in sources.items():
+            self.assertEqual(set(row), {"runs_observed", "confirmed_claims", "confirmed_claim_ids"}, key)
+            self.assertGreaterEqual(row["runs_observed"], 0, key)
+            self.assertEqual(row["confirmed_claims"], len(row["confirmed_claim_ids"]), key)
+            self.assertEqual(row["confirmed_claim_ids"], sorted(set(row["confirmed_claim_ids"])), key)
+        self.assertEqual(sl.next_auto(sl.read_auto(), [], [])["sources"], sources, "現有內容經一次不加料的重算不變")
 
     def test_the_committed_files_pass_the_public_gate_against_docs(self):
         findings = public_gate.check_public_tree(ROOT / "docs", [ROOT / "confirmations", ROOT / "state"])
@@ -340,6 +354,131 @@ class ReliabilityOverrideTest(unittest.TestCase):
     def test_effective_confirmed_not_raw_automatic_count_is_reported(self):
         _, zh, _ = self.apply("C", {"confirmed_claims_adjustment": -3}, {"confirmed_claims": 2})
         self.assertIn("人工確認 0", zh)                                                      # 下修後不低於 0
+
+
+class H:
+    """健康紀錄的替身:只有 key 與 status(本模組只讀這兩個)。"""
+
+    def __init__(self, key, status="ok"):
+        self.key, self.status = key, status
+
+
+def claim(item_id, source="ransomware_live", confirmed=False, retracted=False):
+    return {"id": item_id, "sourceKey": source, "independentConfirmation": confirmed,
+            "confirmationRetractions": [{"status": "retracted"}] if retracted else []}
+
+
+def auto(**sources):
+    return {"schemaVersion": 1, "sources": sources}
+
+
+class NextAutoTest(unittest.TestCase):
+    """自動檔的下一版(M3 第 10 張;SPEC §5.9):由上一輪的自動檔、本輪判定後的完整清單、本輪各來源的狀態算出。
+    擁有者 2026-11-26 裁示:觀測輪數只算正常回應的輪次;確認記給項目的主要來源;去重清單存項目 id、不存名稱;不帶其他統計。"""
+
+    def next(self, previous=None, items=(), healths=(), aliases=None):
+        return sl.next_auto(previous if previous is not None else auto(), list(items), list(healths), aliases)
+
+    def test_a_source_that_answered_normally_gains_one_run(self):
+        out = self.next(healths=[H("cisa_kev"), H("social", "derived"), H("twcert", "error"), H("otx", "unconfigured")])
+        self.assertEqual(out, {"schemaVersion": 1, "sources": {
+            "cisa_kev": {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": []},
+            "social": {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": []}}})
+
+    def test_runs_accumulate_and_a_failed_round_does_not_count(self):
+        previous = auto(cisa_kev={"runs_observed": 41, "confirmed_claims": 0}, twcert={"runs_observed": 7})
+        out = self.next(previous, healths=[H("cisa_kev"), H("twcert", "error")])["sources"]
+        self.assertEqual((out["cisa_kev"]["runs_observed"], out["twcert"]["runs_observed"]), (42, 7))
+
+    def test_a_source_not_seen_this_round_keeps_its_record(self):
+        previous = auto(retired={"runs_observed": 9, "confirmed_claims": 2, "confirmed_claim_ids": ["a", "b"]})
+        self.assertEqual(self.next(previous)["sources"]["retired"],
+                         {"runs_observed": 9, "confirmed_claims": 2, "confirmed_claim_ids": ["a", "b"]})
+
+    def test_a_confirmed_claim_is_credited_once_to_its_primary_source(self):
+        items = [claim("c1", confirmed=True), claim("c2"), claim("n1", "news_reuters", confirmed=True)]
+        out = self.next(items=items, healths=[H("ransomware_live"), H("ransomlook"), H("news_reuters")])["sources"]
+        self.assertEqual((out["ransomware_live"]["confirmed_claims"], out["ransomware_live"]["confirmed_claim_ids"]), (1, ["c1"]))
+        self.assertEqual(out["news_reuters"]["confirmed_claim_ids"], ["n1"])
+        self.assertEqual(out["ransomlook"]["confirmed_claims"], 0, "另一個也報過的聚合器不記(裁示)")
+        again = self.next({"schemaVersion": 1, "sources": out}, items=items, healths=[H("ransomware_live")])["sources"]
+        self.assertEqual(again["ransomware_live"]["confirmed_claims"], 1, "同一宣稱跨輪不重複計")
+
+    def test_confirmations_accumulate_after_the_item_has_rolled_out(self):
+        previous = auto(ransomware_live={"runs_observed": 3, "confirmed_claims": 2, "confirmed_claim_ids": ["old1", "old2"]})
+        out = self.next(previous, items=[claim("c1", confirmed=True)], healths=[H("ransomware_live")])["sources"]["ransomware_live"]
+        self.assertEqual((out["confirmed_claims"], out["confirmed_claim_ids"]), (3, ["c1", "old1", "old2"]))
+
+    def test_a_retraction_removes_the_claim(self):
+        previous = auto(ransomware_live={"runs_observed": 3, "confirmed_claims": 2, "confirmed_claim_ids": ["c1", "c2"]})
+        out = self.next(previous, items=[claim("c1", retracted=True)], healths=[H("ransomware_live")])["sources"]["ransomware_live"]
+        self.assertEqual((out["confirmed_claims"], out["confirmed_claim_ids"]), (1, ["c2"]))
+
+    def test_a_claim_that_is_confirmed_again_after_a_retraction_still_counts(self):
+        """同一張卡同時有撤回紀錄與有效確認(另一筆確認仍成立):以有效確認為準。"""
+        out = self.next(items=[claim("c1", confirmed=True, retracted=True)], healths=[H("ransomware_live")])["sources"]["ransomware_live"]
+        self.assertEqual(out["confirmed_claim_ids"], ["c1"])
+
+    def test_a_confirmation_counts_even_when_its_source_failed_this_round(self):
+        """確認是對內容的判斷,與來源這一輪有沒有回應無關(項目可能來自上一輪的資料)。觀測輪數不加。"""
+        out = self.next(items=[claim("c1", confirmed=True)], healths=[H("ransomware_live", "error")])["sources"]["ransomware_live"]
+        self.assertEqual(out, {"runs_observed": 0, "confirmed_claims": 1, "confirmed_claim_ids": ["c1"]})
+
+    def test_stored_ids_follow_an_id_migration(self):
+        """id 規則變更(§5.7 別名表):存的舊 id 換成現行 id,同一宣稱不因此算兩次。"""
+        previous = auto(ransomware_live={"runs_observed": 1, "confirmed_claims": 1, "confirmed_claim_ids": ["old-id"]})
+        out = self.next(previous, items=[claim("new-id", confirmed=True)], healths=[H("ransomware_live")],
+                        aliases={"old-id": "mid-id", "mid-id": "new-id"})["sources"]["ransomware_live"]
+        self.assertEqual((out["confirmed_claims"], out["confirmed_claim_ids"]), (1, ["new-id"]))
+        loop = self.next(previous, aliases={"old-id": "x", "x": "old-id"})["sources"]["ransomware_live"]
+        self.assertEqual(loop["confirmed_claims"], 1, "循環的別名表不得卡住")
+
+    def test_the_count_is_always_the_size_of_the_stored_set(self):
+        """上一輪檔案裡的 confirmed_claims 若被人改過,以清單為準(人工調整只能寫在人工檔)。"""
+        previous = auto(ransomware_live={"runs_observed": 1, "confirmed_claims": 99, "confirmed_claim_ids": ["a"]})
+        self.assertEqual(self.next(previous)["sources"]["ransomware_live"]["confirmed_claims"], 1)
+
+    def test_malformed_previous_values_are_tolerated(self):                              # INV-29
+        previous = auto(a="x", b={"runs_observed": "many", "confirmed_claim_ids": "abc"},
+                        c={"runs_observed": 2.9, "confirmed_claim_ids": ["ok", 5, None, "", "ok", {"x": 1}]}, d=None)
+        out = self.next(previous, healths=[H("a"), H("b")])["sources"]
+        self.assertEqual(out["a"], {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": []})
+        self.assertEqual(out["b"], {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": []})
+        self.assertEqual(out["c"], {"runs_observed": 2, "confirmed_claims": 1, "confirmed_claim_ids": ["ok"]})
+        self.assertNotIn("d", out, "不是物件、這一輪也沒觀測到的來源不留空殼")
+
+    def test_malformed_items_and_healths_are_tolerated(self):
+        items = [None, "x", {"id": 5, "sourceKey": "s", "independentConfirmation": True}, {"id": "ok", "independentConfirmation": True},
+                 {"id": "c9", "sourceKey": "s", "independentConfirmation": "yes"}]
+        out = self.next(items=items, healths=[H("s"), H(None), H(5), H("")])["sources"]
+        self.assertEqual(out, {"s": {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": []}})
+
+    def test_only_the_auto_fields_are_written_and_nothing_names_a_victim(self):
+        previous = auto(s={"runs_observed": 1, "manual_reliability": "A", "manual_basis": "x", "contradicted_claims": 3,
+                           "confirmed_claims_adjustment": 5, "last_error": "boom"})
+        item = dict(claim("c1", "s", confirmed=True), victimName="Inventec", group="qilin", title="Inventec — claimed by qilin")
+        out = self.next(previous, items=[item], healths=[H("s")])
+        self.assertEqual(set(out["sources"]["s"]), {"runs_observed", "confirmed_claims", "confirmed_claim_ids"})
+        self.assertNotIn("Inventec", json.dumps(out))
+
+    def test_the_output_is_deterministic_and_does_not_touch_its_inputs(self):
+        previous = auto(b={"runs_observed": 1, "confirmed_claim_ids": ["z", "a"]}, a={"runs_observed": 1})
+        snapshot = json.dumps(previous, sort_keys=True)
+        out = self.next(previous, healths=[H("b"), H("a")])
+        self.assertEqual(list(out["sources"]), ["a", "b"])
+        self.assertEqual(out["sources"]["b"]["confirmed_claim_ids"], ["a", "z"])
+        self.assertEqual(json.dumps(previous, sort_keys=True), snapshot)
+
+    def test_a_previous_file_with_a_bad_top_level_is_refused(self):                      # INV-50
+        for bad in ([], {"sources": []}, {"schemaVersion": 2, "sources": {}}):
+            with self.assertRaises(sl.LedgerError):
+                self.next(bad)
+
+    def test_the_result_reads_back_as_the_same_counts(self):
+        """寫出的檔由讀取端讀回:觀測輪數與確認數就是判定下一輪會用的值;去重清單不影響讀取。"""
+        out = self.next(items=[claim("c1", "s", confirmed=True)], healths=[H("s")])
+        record = sl.Ledger.from_data(auto(), out).get("s")
+        self.assertEqual((record.runs_observed, record.confirmed_claims, record.effective_confirmed), (1, 1, 1))
 
 
 class CountHelperTest(unittest.TestCase):
