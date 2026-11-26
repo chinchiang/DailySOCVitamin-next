@@ -152,6 +152,13 @@ def repo_violations(body):
         v.append("規則集的判定步驟必須以 env 綁 RULESET_READ_TOKEN")
     if body.count(READ_TOKEN) != 1:
         v.append("RULESET_READ_TOKEN 在整個工作流程只能出現一次")
+    if re.search(r"secrets\s*\[|toJSON\(\s*secrets", body):
+        v.append("不得以 secrets[...] 或 toJSON(secrets) 取用機密(繞過逐一綁定的檢查)")
+    # 三項各判各的:整個 job 或個別步驟不得被跳過或吞掉失敗
+    if re.search(r"^    (?:needs|if):", block, re.M):
+        v.append("repo 不得有 needs 或 job 層級的 if(site 失敗時 repo 仍要判)")
+    if "continue-on-error" in block:
+        v.append("repo 的步驟不得 continue-on-error(判定失敗要看得見)")
     return v
 
 
@@ -257,6 +264,13 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n", "", "規則集的判定步驟必須以 env 綁 RULESET_READ_TOKEN")
         in_repo("          GH_TOKEN: ${{ github.token }}\n", "          GH_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
                 "RULESET_READ_TOKEN 只能綁在規則集的判定步驟")
+        in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
+                "          RULESET_READ_TOKEN: ${{ secrets['RULESET_READ_TOKEN'] }}\n", "不得以 secrets[...]")
+        in_repo("          GH_REPO: ${{ github.repository }}\n", "          GH_REPO: ${{ github.repository }}\n          ALL: ${{ toJSON(secrets) }}\n",
+                "不得以 secrets[...]")
+        in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    needs: site\n", "repo 不得有 needs")
+        in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    if: github.event_name == 'schedule'\n", "repo 不得有 needs")
+        in_repo("        id: pages\n", "        id: pages\n        continue-on-error: true\n", "不得 continue-on-error")
         # 順序:把規則集那一組搬到最前面
         ruleset_at = self.text.index("      - name: Decide ruleset drift")
         pages_at = self.text.index("      - name: Decide Pages source")

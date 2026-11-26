@@ -105,6 +105,10 @@ class RulesetDriftTest(unittest.TestCase):                                   # A
         diffs, notes = self.drift()
         self.assertEqual(diffs, [])
         self.assertEqual(notes, ["本輪未比對旁路名單"])
+        self.live["bypass_actors"] = None                                  # 文件寫的是省略這個鍵;回 null 時同樣當成讀不到,不誤報
+        self.assertEqual(self.drift(), ([], ["本輪未比對旁路名單"]))
+        self.live["bypass_actors"] = []                                    # 空陣列是真的「沒有旁路對象」,與定義檔不同
+        self.assertTrue(self.drift()[0])
 
     def test_the_definition_spells_out_every_parameter_the_api_returns(self):
         """線上多出定義檔沒寫的參數即判漂移,所以定義檔必須寫出全部參數(鍵取自舊庫 2026-10-07 的實際回應)。"""
@@ -145,6 +149,19 @@ class DecideRulesetTest(unittest.TestCase):
         self.assertEqual(state, "failing")
         for word in ("旁路對象", "enforcement", "legacy"):
             self.assertIn(word, detail)
+
+    def test_a_ruleset_that_does_not_apply_to_main_is_failing_even_if_its_content_matches(self):
+        state, detail = self.decide({"live": self.live(), "others": [], "applies": False})
+        self.assertEqual(state, "failing")
+        self.assertIn("沒有作用在 main", detail)
+        self.assertEqual(self.decide({"live": self.live(), "others": [], "applies": True})[0], "healthy")
+        self.assertEqual(self.decide({"live": self.live(), "others": []})[0], "healthy", "沒有這個鍵時不另外判(舊形狀)")
+
+    def test_a_missing_ruleset_points_at_the_runbook_that_exists(self):
+        _, detail = self.decide({"live": None, "others": []})
+        self.assertIn("reports/emergency-runbook.md", detail)
+        self.assertTrue((ROOT / "reports" / "emergency-runbook.md").exists())
+        self.assertNotIn("README", detail)
 
     def test_a_long_list_of_differences_is_cut_with_a_count(self):
         live = self.live()
@@ -236,11 +253,17 @@ class FetchRulesetTest(unittest.TestCase):
 
     def test_finds_the_ruleset_and_the_other_rulesets_that_apply_to_main(self):
         got = self.fetch(self.routes())
-        self.assertEqual(got, {"live": {"id": 1, "name": self.NAME}, "others": ["legacy"]})   # tags-only 不作用在 main
+        self.assertEqual(got, {"live": {"id": 1, "name": self.NAME}, "others": ["legacy"], "applies": True})   # tags-only 不作用在 main
+
+    def test_a_ruleset_that_exists_but_does_not_apply_to_main_is_flagged(self):
+        """內容與定義檔相同、卻沒有作用在 main 上(例如預設分支被改掉,`~DEFAULT_BRANCH` 指到別的分支):main 實際沒有保護。"""
+        got = self.fetch(self.routes(**{"rules/branches/main": [{"type": "creation", "ruleset_id": 2}]}))
+        self.assertEqual(got["applies"], False)
+        self.assertEqual(got["live"], {"id": 1, "name": self.NAME})
 
     def test_a_ruleset_that_does_not_exist_is_reported_as_missing_not_as_an_error(self):
         got = self.fetch(self.routes(rulesets=[{"id": 2, "name": "legacy"}]))
-        self.assertEqual(got, {"live": None, "others": ["legacy"]})
+        self.assertEqual(got, {"live": None, "others": ["legacy"], "applies": False})
 
     def test_every_failed_query_is_an_error(self):
         for key in ("rulesets", "rules/branches/main", "rulesets/1"):

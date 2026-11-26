@@ -903,7 +903,7 @@
 ### 10.2 儲存庫與權限
 
 - 儲存庫必須維持 **Private**：它含程式、確認清單與來源帳。改為 Public 等同公開全部內容與 git 歷史，因此每 6 小時檢查（看門狗的 `repo` job，§11），非 Private 即開 `repo-visibility` 單；查詢失敗屬「無法判定」，僅留工作流程警示。
-- `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，每日與線上比對漂移。
+- `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，由看門狗每 6 小時與線上比對漂移（§11）。
 - 啟用 secret scanning 與 push protection、Dependabot（只管 Actions 版本）；第三方 Actions 一律以完整 commit SHA 固定。
 - Actions 預設 `permissions: {}`；收集 job 只有 `contents: read`；提交 job 僅持 `contents`、`pull-requests`、`actions` 寫入，且不執行解析外部 feed 的程式；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的程式從頭到尾拿不到寫入權限。
 - **發布 job 的權限僅限** `contents: read`、`pages: write`、`id-token: write`，且不持有任何跨儲存庫憑證（INV-49）。
@@ -968,7 +968,7 @@
 
 `data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤或長期無新資料、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
 
-`repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**查詢失敗一律屬無法判定**：不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時屬無法判定。該權杖只綁在查規則集的那一步。
+`repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**查詢失敗一律屬無法判定**：不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時屬無法判定。該權杖只綁在查規則集的那一步。
 
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 

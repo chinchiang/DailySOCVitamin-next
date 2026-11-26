@@ -89,7 +89,7 @@ def ruleset_drift(definition, live, others):
     for key in ("target", "enforcement", "conditions"):
         if live.get(key) != definition.get(key):
             diffs.append(f"{key}:線上 {_show(live.get(key))} ≠ 定義檔 {_show(definition.get(key))}")
-    if "bypass_actors" in live:
+    if live.get("bypass_actors") is not None:              # 讀不到時 API 省略這個鍵;回 null 同樣當成讀不到
         have, want = _actors(live["bypass_actors"]), _actors(definition.get("bypass_actors"))
         if have != want or len(have) != len(live["bypass_actors"] if isinstance(live["bypass_actors"], list) else []):
             diffs.append(f"旁路對象:線上 {_show(live['bypass_actors'])} ≠ 定義檔 {_show(definition.get('bypass_actors'))}")
@@ -114,7 +114,8 @@ def ruleset_drift(definition, live, others):
 
 
 def fetch_ruleset(gh, repo, name):
-    """查線上的規則集。回傳 {"live": <規則集或 None>, "others": [名稱…]},查詢失敗或回應看不懂時是 {"error": 說明}。
+    """查線上的規則集。回傳 {"live": <規則集或 None>, "others": [名稱…], "applies": 是否作用在 main},
+    查詢失敗或回應看不懂時是 {"error": 說明}。
 
     `others`:名稱不同、但確實作用在 main 上的規則集(以 main 的生效規則反查),它們同樣會改變 main 的規則。
     """
@@ -130,13 +131,14 @@ def fetch_ruleset(gh, repo, name):
     others = [str(r.get("name")) for r in listing if r.get("name") != name and r.get("id") in on_main]
     ids = [r.get("id") for r in listing if r.get("name") == name]
     if not ids:
-        return {"live": None, "others": others}
+        return {"live": None, "others": others, "applies": False}
     live, err = gh(f"repos/{repo}/rulesets/{ids[0]}")
     if err:
         return {"error": f"規則集 {ids[0]} 查詢失敗:{err}"}
     if not isinstance(live, dict):
         return {"error": "規則集查詢的回應不是預期的形狀"}
-    return {"live": live, "others": others}
+    # 內容與定義檔相同、卻沒有作用在 main(例如預設分支被改掉)時,main 實際沒有保護:交給 decide_ruleset 判
+    return {"live": live, "others": others, "applies": ids[0] in on_main}
 
 
 def decide_ruleset(definition, result, has_token):
@@ -147,11 +149,13 @@ def decide_ruleset(definition, result, has_token):
     live = result["live"]
     if live is None:
         return "failing", (f"線上找不到規則集「{definition.get('name')}」:main 沒有受到保護。"
-                           "請依 README 匯入 .github/rulesets/main-require-pr-and-ci.json")
+                           "請依 reports/emergency-runbook.md 的步驟匯入 .github/rulesets/main-require-pr-and-ci.json")
     if not isinstance(live, dict):
         return "noop", "無法讀取線上的規則集:回應不是預期的形狀,本輪不開也不關單"
     others = result.get("others")
     diffs, notes = ruleset_drift(definition, live, [str(n) for n in others] if isinstance(others, list) else [])
+    if result.get("applies") is False:
+        diffs.insert(0, f"規則集「{definition.get('name')}」沒有作用在 main 上(main 的生效規則裡沒有它)")
     if notes and has_token:
         return "noop", ("RULESET_READ_TOKEN 讀不到旁路名單(權限不足或已失效),無法完整比對規則集,本輪不開也不關單;"
                         "請確認權杖只限本庫、具 Administration: Read-only")
