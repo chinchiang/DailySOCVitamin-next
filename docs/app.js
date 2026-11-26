@@ -1123,6 +1123,9 @@
     try { return win.localStorage; } catch (err) { return null; }   // Safari 封鎖時連讀取屬性都會拋例外
   }
 
+  var FETCH_TIMEOUT_MS = 15000;                                  // 等回應開始的時限(第 06 張決議 Q1)
+  var BODY_TIMEOUT_MS = 60000;                                   // 回應開始後讀完本文的時限
+
   // 載入流程:輪值每次載入只算一次;hash 切換只重繪,不重抓資料、不換值班;
   // 載入失敗顯示錯誤橫幅與重試鍵,沒有資料時切分頁不繪製空殼(AC-F03)。
   function start(win) {
@@ -1207,11 +1210,36 @@
     }
 
     // ── 封存(M2 第 14 張)──
+    // 請求掛住(不回應也不斷線)時算失敗,畫面才會出現錯誤與重試(AC-F03、AC-F04)。時限分兩段:
+    // 等回應開始最多 FETCH_TIMEOUT_MS;回應開始後,讀完本文另有 BODY_TIMEOUT_MS(慢但有在傳的大檔不該被切掉)。
+    // 到期時中斷請求(有 AbortController 的話);逾時後才回來的結果不採用。沒有 setTimeout 的環境不設時限。
     function getJson(url) {
-      return win.fetch(url, { cache: 'no-store' }).then(function (res) {
+      var opts = { cache: 'no-store' };
+      var ctl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+      if (ctl) opts.signal = ctl.signal;
+      var timed = typeof win.setTimeout === 'function';
+      var timer = null, expire;
+      var limit = new Promise(function (resolve, reject) { expire = reject; });
+      function disarm() {
+        if (timer !== null && typeof win.clearTimeout === 'function') win.clearTimeout(timer);
+        timer = null;
+      }
+      function arm(ms) {
+        disarm();
+        var mine = timer = win.setTimeout(function () {
+          if (mine !== timer) return;                             // 已經換成下一段或已結束
+          if (ctl) ctl.abort();
+          expire(new Error('timeout'));
+        }, ms);
+      }
+      if (timed) arm(FETCH_TIMEOUT_MS);
+      var req = win.fetch(url, opts).then(function (res) {
+        if (timed) arm(BODY_TIMEOUT_MS);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       });
+      if (!timed) return req;
+      return Promise.race([req, limit]).then(function (d) { disarm(); return d; }, function (err) { disarm(); throw err; });
     }
 
     function onArchiveView() { return route(win.location && win.location.hash) === 'archive'; }
@@ -1253,10 +1281,27 @@
         .then(function () { if (onArchiveView()) render(); });
     }
 
+    // 主資料:不是物件、或 items 不是陣列,同樣算載入失敗(不畫空殼;第 06 張決議 Q2)。
+    // 請求進行中再按重試不多發請求(決議 Q3)。
+    var loading = false;
     function load() {
+      if (loading) return;
+      loading = true;
       getJson('data/latest.json')
-        .then(function (d) { data = d; failed = false; render(); })
-        .catch(function () { failed = true; render(); });
+        .then(function (d) {
+          if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
+          data = d; failed = false;
+        })
+        .catch(function () { failed = true; })
+        .then(function () {
+          loading = false;
+          try { render(); } catch (err) {                         // 資料到了但畫不出來:退回錯誤畫面,仍可重試
+            if (failed) throw err;
+            if (win.console && typeof win.console.error === 'function') win.console.error(err);   // 原因留在主控台
+            failed = true;
+            render();
+          }
+        });
     }
 
     // 列印(AC-F11):Admiralty 依據收在 <details> 裡,列印前全部展開,列印後只關回原本關著的

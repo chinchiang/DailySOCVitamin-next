@@ -1693,7 +1693,7 @@ test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月
   assert.deepEqual(cardIds(win.el.innerHTML), [FIX.items[2].id]);
 });
 
-test('start:月份或索引讀取失敗時顯示錯誤與重試鈕;重試重新請求,失敗不快取(離開再回來也會重抓)(F-3)', async () => {
+test('start:月份或索引讀取失敗時顯示錯誤與重試鈕;重試重新請求,失敗不快取(離開再回來也會重抓)(F-3、AC-F04)', async () => {
   for (const [url, which] of [['data/archive/2026-11.json', 'month'], ['data/archive/index.json', 'index']]) {
     const routes = ARCH_ROUTES(), good = routes[url];
     let fails = 2;
@@ -1789,7 +1789,7 @@ test('start:月份讀完時已經離開封存分頁,就不重繪目前的分頁'
   assert.deepEqual(cardIds(win.el.innerHTML), [FIX.items[0].id], '結果有存下來,回來時直接畫');
 });
 
-test('start:月份檔 items 不是物件、索引 months 不是陣列時算讀取失敗,不快取、可重試(F-3)', async () => {
+test('start:月份檔 items 不是物件、索引 months 不是陣列時算讀取失敗,不快取、可重試(F-3、AC-F04)', async () => {
   for (const [url, bad, which] of [['data/archive/2026-11.json', { items: ['x'] }, 'month'], ['data/archive/2026-11.json', 'x', 'month'],
     ['data/archive/index.json', { months: {} }, 'index'], ['data/archive/index.json', null, 'index']]) {
     const routes = ARCH_ROUTES(), good = routes[url];
@@ -1824,4 +1824,211 @@ test('start:按篩選鈕或「顯示更多」重繪後,焦點留在同一顆按�
   press(win, 'arch-conf', (d) => d.archConf === 'all');
   press(win, 'arch-more');                                         // 120 筆:按一次後還有更多
   assert.deepEqual(win.el.focused, { cls: 'arch-more', dataset: {} });
+});
+
+// ── M3 第 06 張:逾時、主資料形狀、重試連按(AC-F03、AC-F04)──
+// 假計時器:記下 start() 設的計時器,測試自己決定何時到期;AbortController 記下有沒有被中斷
+function withTimers(win, { abortable = true } = {}) {
+  win.timers = [];
+  win.aborted = 0;
+  win.setTimeout = (f, ms) => { const t = { f, ms, cleared: false }; win.timers.push(t); return t; };
+  win.clearTimeout = (t) => { if (t) t.cleared = true; };
+  if (abortable) win.AbortController = function AbortController() { this.signal = { tag: 'signal' }; this.abort = () => { win.aborted += 1; }; };
+  win.expire = () => win.timers.filter((t) => !t.cleared).forEach((t) => { t.cleared = true; t.f(); });
+  return win;
+}
+const never = () => new Promise(() => {});
+const settle = async () => { await tick(); await tick(); await tick(); };
+
+test('start:latest.json 掛住不回應,15 秒後算載入失敗(錯誤橫幅與重試鍵),請求被中斷;重試成功後恢復(AC-F03)', async () => {
+  for (const abortable of [true, false]) {                           // 沒有 AbortController 的瀏覽器:只計時、不中斷
+    const routes = ARCH_ROUTES();
+    let hang = true;
+    routes['data/latest.json'] = () => (hang ? never() : Promise.resolve({ ok: true, json: () => Promise.resolve(FIX) }));
+    const win = withTimers(archWin(routes, { hash: '#p1' }), { abortable });
+    app.start(win);
+    await settle();
+    assert.ok(!isError(win.el.innerHTML), '時限內不算失敗');
+    assert.deepEqual(win.timers.map((t) => t.ms), [15000]);
+    assert.equal(win.requests[0][1].cache, 'no-store');
+    assert.equal(win.requests[0][1].signal !== undefined, abortable);
+    win.expire();
+    await settle();
+    assert.ok(isError(win.el.innerHTML), `abortable=${abortable}`);
+    assert.equal(win.aborted, abortable ? 1 : 0);
+    hang = false;
+    press(win, 'retry');
+    await settle();
+    assert.ok(!isError(win.el.innerHTML));
+    assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+    assert.ok(win.timers.every((t) => t.cleared), '成功後計時器已清掉,不會事後把畫面改成錯誤');
+  }
+});
+
+test('start:逾時之後才回來的 latest.json 不會蓋掉錯誤畫面;成功的請求計時器到期也不影響', async () => {
+  let release;
+  const routes = ARCH_ROUTES();
+  routes['data/latest.json'] = () => new Promise((r) => { release = () => r({ ok: true, json: () => Promise.resolve(FIX) }); });
+  const win = withTimers(archWin(routes, { hash: '#p1' }));
+  app.start(win);
+  await settle();
+  win.expire();
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  release();
+  await settle();
+  assert.ok(isError(win.el.innerHTML), '逾時的請求事後回來,不改畫面');
+
+  const down = withTimers(archWin({ ...ARCH_ROUTES(), 'data/latest.json': () => Promise.reject(new Error('down')) }, { hash: '#p1' }));
+  app.start(down);
+  await settle();
+  assert.ok(isError(down.el.innerHTML));
+  assert.ok(down.timers.length === 1 && down.timers[0].cleared, '請求自己失敗時也清掉計時器');
+
+  const fine = withTimers(archWin(ARCH_ROUTES(), { hash: '#p1' }));
+  app.start(fine);
+  await settle();
+  fine.timers.forEach((t) => t.f());                                 // 就算計時器沒被清掉而到期
+  await settle();
+  assert.ok(!isError(fine.el.innerHTML));
+});
+
+test('start:封存索引或月份掛住不回應,15 秒後顯示錯誤與重試鈕;重試重新請求(AC-F04)', async () => {
+  for (const [url, which] of [['data/archive/2026-11.json', 'month'], ['data/archive/index.json', 'index']]) {
+    const routes = ARCH_ROUTES(), good = routes[url];
+    let hang = true;
+    routes[url] = () => (hang ? never() : Promise.resolve({ ok: true, json: () => Promise.resolve(good) }));
+    const win = withTimers(archWin(routes));
+    app.start(win);
+    await settle();
+    assert.ok(!win.el.innerHTML.includes('arch-retry'), which);
+    win.expire();
+    await settle();
+    assert.ok(win.el.innerHTML.includes(`data-arch-retry="${which}"`), which);
+    assert.equal(win.aborted, 1, which);
+    hang = false;
+    press(win, 'arch-retry');
+    await settle();
+    assert.ok(!win.el.innerHTML.includes('arch-retry'), which);
+    assert.equal(cardIds(win.el.innerHTML).length, 2, which);
+    assert.equal(fetched(win).filter((u) => u === url).length, 2, which);
+  }
+});
+
+test('start:沒有 setTimeout 的環境照常載入(不設時限)', async () => {
+  const win = archWin(ARCH_ROUTES(), { hash: '#p1' });
+  app.start(win);
+  await settle();
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+  assert.deepEqual(win.requests[0], ['data/latest.json', { cache: 'no-store' }]);
+});
+
+test('start:latest.json 是合法 JSON 但不是物件、或 items 不是陣列 → 載入失敗,不畫空殼;重試成功後恢復(AC-F03)', async () => {
+  for (const bad of [null, [], 'text', 42, true, {}, { items: null }, { items: {} }, { items: 'x' }]) {
+    const routes = ARCH_ROUTES();
+    let first = true;
+    routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: () => Promise.resolve(first ? (first = false, bad) : FIX) });
+    const win = archWin(routes, { hash: '#p1' });
+    app.start(win);
+    await settle();
+    const label = JSON.stringify(bad);
+    assert.ok(isError(win.el.innerHTML), label);
+    win.location.hash = '#sources';
+    win.winLs.hashchange();                                          // 切分頁有反應,仍是錯誤畫面
+    assert.ok(isError(win.el.innerHTML), label);
+    assert.match(win.el.innerHTML, /href="#sources" aria-current="page"/, label);
+    press(win, 'retry');
+    await settle();
+    assert.ok(!isError(win.el.innerHTML), label);
+  }
+});
+
+test('start:items 是空陣列的 latest.json 是正常資料,不算失敗', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': { ...FIX, items: [] } };
+  const win = archWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+});
+
+test('start:重試的請求還沒回來時再按重試,不多發請求;回來之後才能再重試', async () => {
+  const pending = [];
+  const routes = ARCH_ROUTES();
+  let calls = 0;
+  routes['data/latest.json'] = () => (calls++ === 0 ? Promise.reject(new Error('down')) : new Promise((r) => pending.push(r)));
+  const win = archWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  const count = () => fetched(win).filter((u) => u === 'data/latest.json').length;
+  press(win, 'retry'); press(win, 'retry'); press(win, 'retry');
+  await settle();
+  assert.equal(count(), 2, '進行中的重試只發一個請求');
+  pending[0]({ ok: false, status: 503, json: () => Promise.resolve({}) });   // 這次重試失敗
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  press(win, 'retry');                                               // 結果回來後可以再試
+  await settle();
+  assert.equal(count(), 3);
+  pending[1]({ ok: true, json: () => Promise.resolve(FIX) });
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+});
+
+test('start:資料到了但繪製丟例外 → 退回錯誤畫面與重試鍵,不留下空白頁', async () => {
+  const win = archWin(ARCH_ROUTES(), { hash: '#p1' });
+  let boom = 1;
+  Object.defineProperty(win.location, 'hash', { get() { if (boom-- > 0) throw new Error('render blew up'); return '#p1'; } });
+  app.start(win);
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  press(win, 'retry');
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+});
+
+test('start:15 秒只管「有沒有回應」;回應開始後本文另有 60 秒,慢但有在傳的大檔不會被切掉', async () => {
+  let finish;
+  const routes = ARCH_ROUTES();
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: () => new Promise((r) => { finish = () => r(FIX); }) });
+  const win = withTimers(archWin(routes, { hash: '#p1' }));
+  app.start(win);
+  await settle();
+  assert.deepEqual(win.timers.map((t) => [t.ms, t.cleared]), [[15000, true], [60000, false]], '回應一到就換成本文的時限');
+  win.timers[0].f();                                                 // 就算第一個計時器沒被清掉而到期,也不該中斷
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+  finish();
+  await settle();
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+  assert.ok(win.timers.every((t) => t.cleared));
+  assert.equal(win.aborted, 0);
+});
+
+test('start:回應開始後本文掛住,60 秒後算載入失敗並中斷(AC-F03)', async () => {
+  const routes = ARCH_ROUTES();
+  routes['data/latest.json'] = () => Promise.resolve({ ok: true, json: never });
+  const win = withTimers(archWin(routes, { hash: '#p1' }));
+  app.start(win);
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+  win.expire();
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  assert.equal(win.aborted, 1);
+});
+
+test('start:資料到了但繪製丟例外時,原因寫到主控台(沒有主控台也不中斷)', async () => {
+  for (const withConsole of [true, false]) {
+    const win = archWin(ARCH_ROUTES(), { hash: '#p1' });
+    const logged = [];
+    if (withConsole) win.console = { error: (...a) => logged.push(a) };
+    let boom = 1;
+    Object.defineProperty(win.location, 'hash', { get() { if (boom-- > 0) throw new Error('render blew up'); return '#p1'; } });
+    app.start(win);
+    await settle();
+    assert.ok(isError(win.el.innerHTML));
+    assert.equal(logged.length, withConsole ? 1 : 0);
+    if (withConsole) assert.match(String(logged[0][0] && logged[0][0].message), /render blew up/);
+  }
 });
