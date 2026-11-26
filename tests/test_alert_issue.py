@@ -319,13 +319,14 @@ class RepoGuardKindsTest(AlertIssueCase):
             self.assertEqual((code, self.gh_calls()), (0, []), out)
 
     def test_every_title_is_different_from_every_other_kind(self):
-        titles = [t for _, t in self.KINDS.values()] + [TITLE, STALE_TITLE, DataQualityKindsTest.DQ_TITLE, DataQualityKindsTest.DEPLOY_TITLE]
-        self.assertEqual(len(set(titles)), 7)
+        titles = [t for _, t in self.KINDS.values()] + [TITLE, STALE_TITLE, DataQualityKindsTest.DQ_TITLE, DataQualityKindsTest.DEPLOY_TITLE,
+                                                          ActionsUsageKindTest.TITLE, ConfirmationReviewKindTest.TITLE_CR]
+        self.assertEqual(len(set(titles)), 9)
 
 
 class ActionsUsageKindTest(AlertIssueCase):
     """M3 第 14 張(AC-O09):Actions 用量提醒用 `data-quality` 標籤、自己的標題,與另外兩種 data-quality 單互不開關。
-    看門狗每 6 小時重判,已有單時不重複留言。"""
+    已有單時,**級別改變才留言**(接近預算 ↔ 超過預算);數字平常的漲跌不留言。級別由工作流程經 FP_KEY 傳入,當作指紋的來源。"""
     TITLE = "Actions 用量接近預算"
 
     def test_it_opens_its_own_issue_under_the_data_quality_label(self):
@@ -349,15 +350,71 @@ class ActionsUsageKindTest(AlertIssueCase):
         [close] = self.calls("issue close")
         self.assertIn("issue close 32", close)
 
-    def test_it_does_not_comment_again_while_open_and_noop_touches_nothing(self):
-        self.rules(open_issues=rows((32, self.TITLE)))
-        self.run_script("failing", "近 30 天 Actions 用量 2600 分鐘", label="actions-usage")
+    FP = re.compile(r"<!-- fp:([0-9a-f]{16}) -->")
+    NEAR, OVER = "近 30 天 Actions 用量 2600 分鐘", "近 30 天 Actions 用量 3100 分鐘,已超過預算"
+
+    def usage(self, detail, level, state="failing"):
+        return self.run_script(state, detail, label="actions-usage", FP_KEY=level)
+
+    def fingerprint(self, level):
+        self.setUp()
+        self.rules()
+        self.usage(self.NEAR, level)
+        [fp] = self.FP.findall("\n".join(self.gh_calls()))
+        return fp
+
+    def view(self, *texts):
+        return json.dumps({"body": texts[0], "comments": [{"body": t} for t in texts[1:]]}, ensure_ascii=False)
+
+    def test_the_fingerprint_follows_the_level_not_the_numbers(self):
+        self.assertNotEqual(self.fingerprint("near-budget"), self.fingerprint("over-budget"))
+        self.setUp()
+        self.rules()
+        self.usage("近 30 天 Actions 用量 2999 分鐘", "near-budget")
+        [other_number] = self.FP.findall("\n".join(self.gh_calls()))
+        self.assertEqual(other_number, self.fingerprint("near-budget"), "數字不同、級別相同 → 指紋相同")
+
+    def test_the_same_level_is_not_posted_again_when_only_the_numbers_move(self):
+        fp = self.fingerprint("near-budget")
+        self.setUp()
+        self.rules(open_issues=rows((32, self.TITLE)), view=self.view(f"開單內文\n\n<!-- fp:{fp} -->"))
+        code, out = self.usage("近 30 天 Actions 用量 2750 分鐘", "near-budget")
+        self.assertEqual(code, 0, out)
         self.assertEqual(self.calls("issue comment"), [])
         self.assertEqual(self.calls("issue create"), [])
+
+    def test_going_over_the_budget_comments_once_on_the_same_issue(self):
+        """擁有者 2026-11-26 裁示:已有「接近預算」的單,漲過預算時在同一張單留言一次;之後維持超過預算不再留言。"""
+        near, over = self.fingerprint("near-budget"), self.fingerprint("over-budget")
         self.setUp()
+        self.rules(open_issues=rows((32, self.TITLE)), view=self.view(f"開單內文\n\n<!-- fp:{near} -->"))
+        self.usage(self.OVER, "over-budget")
+        [comment] = self.calls("issue comment")
+        self.assertIn("issue comment 32", comment)
+        self.assertIn("已超過預算", "\n".join(self.gh_calls()))
+        self.assertEqual(self.calls("issue create"), [])
+        self.setUp()
+        self.rules(open_issues=rows((32, self.TITLE)), view=self.view(f"開單內文\n\n<!-- fp:{near} -->", f"更新\n\n<!-- fp:{over} -->"))
+        self.usage("近 30 天 Actions 用量 3300 分鐘,已超過預算", "over-budget")
+        self.assertEqual(self.calls("issue comment"), [])
+
+    def test_coming_back_under_the_budget_comments_once_too(self):
+        near, over = self.fingerprint("near-budget"), self.fingerprint("over-budget")
+        self.setUp()
+        self.rules(open_issues=rows((32, self.TITLE)), view=self.view(f"x\n<!-- fp:{near} -->", f"y\n<!-- fp:{over} -->"))
+        self.usage(self.NEAR, "near-budget")
+        self.assertEqual(len(self.calls("issue comment")), 1)
+
+    def test_noop_touches_nothing(self):
         self.rules(open_issues=rows((32, self.TITLE)))
-        code, out = self.run_script("noop", "無法取得 Actions 用量", label="actions-usage")
+        code, out = self.run_script("noop", "無法取得 Actions 用量", label="actions-usage", FP_KEY="")
         self.assertEqual((code, self.gh_calls()), (0, []))
+
+    def test_the_key_is_ignored_by_kinds_that_do_not_compare_fingerprints(self):
+        self.rules(open_issues=rows((15, STALE_TITLE)))
+        self.run_script("failing", label=STALE, FP_KEY="anything")
+        self.assertEqual(self.calls("issue comment"), [])
+        self.assertNotIn("<!-- fp:", "\n".join(self.gh_calls()))
 
 
 class ConfirmationReviewKindTest(AlertIssueCase):

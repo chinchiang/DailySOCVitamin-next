@@ -104,6 +104,7 @@ REPO_CHECKS = (("collector.repo_guard visibility", "visibility", "repo-visibilit
                ("collector.repo_guard ruleset", "ruleset", "ruleset-drift", "規則集"),
                ("collector.repo_guard pages", "pages", "pages-source", "Pages 來源"),
                ("collector.actions_usage", "usage", "actions-usage", "Actions 用量"))
+LAST_CHECK = "usage"
 READ_TOKEN = "secrets.RULESET_READ_TOKEN"
 
 
@@ -120,14 +121,16 @@ def repo_violations(body):
     if entries != REPO_PERMISSIONS:
         v.append(f"repo 的權限必須恰為 {sorted(REPO_PERMISSIONS)},實際 {sorted(entries)}")
     steps = re.split(r"^      - ", block, flags=re.M)[1:]
-    order = []
+    order, late = [], []                 # late:排在確認清單覆核之後的檢查(Actions 用量:量得慢也擠不掉前面的告警)
     for command, step_id, kind, label in REPO_CHECKS:
         decide = next((n for n, s in enumerate(steps) if f"{command} " in s), -1)
         alert = next((n for n, s in enumerate(steps) if f"tools/alert_issue.sh {kind} " in s), -1)
         if decide < 0 or alert < 0:
             v.append(f"repo 缺少{label}的判定或開單步驟")
             continue
-        order += [decide, alert]
+        (late if step_id == LAST_CHECK else order).extend([decide, alert])
+        if step_id == LAST_CHECK and not re.search(r"^\s+FP_KEY: \$\{\{ steps\.usage\.outputs\.level \}\}\s*$", steps[alert], re.M):
+            v.append("Actions 用量的開單步驟必須以 env 給 FP_KEY: steps.usage.outputs.level(級別改變才留言)")
         if not re.search(rf"^\s+id: {step_id}\s*$", steps[decide], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide]:
             v.append(f"{label}的判定步驟必須是 id: {step_id} 並把輸出導向 $GITHUB_OUTPUT")
         for name in ("state", "detail"):
@@ -165,8 +168,9 @@ def repo_violations(body):
             v.append("明細不得經步驟輸出或環境變數傳遞(會印在日誌裡)")
         if re.search(r"\bcat\b|\becho\b|\btee\b", decide_run + alert_run):
             v.append("確認清單覆核的步驟不得把明細印到日誌")
+    order += late
     if order != sorted(order):
-        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源 → 確認清單覆核,每項先判定再開關單")
+        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源 → 確認清單覆核 → Actions 用量,每項先判定再開關單")
     for n in order[1:]:
         if not re.search(r"^        if: always\(\)\s*$", steps[n], re.M):
             v.append("repo 第一步以外的步驟必須 if: always()(前一項失敗時後面的仍要判)")
@@ -277,6 +281,13 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("      pages: read\n", "      pages: write\n", "repo 的權限必須恰為")
         in_repo("      actions: read\n", "      actions: write\n", "repo 的權限必須恰為")
         in_repo("      actions: read\n", "", "repo 的權限必須恰為")
+        in_repo("          FP_KEY: ${{ steps.usage.outputs.level }}\n", "", "Actions 用量的開單步驟必須以 env 給 FP_KEY")
+        in_repo("          FP_KEY: ${{ steps.usage.outputs.level }}\n", "          FP_KEY: ${{ steps.usage.outputs.detail }}\n",
+                "Actions 用量的開單步驟必須以 env 給 FP_KEY")
+        usage_at = self.text.index("      # Actions 用量(M3 第 14 張;")
+        review_at = self.text.index("      # 確認清單覆核(M3 第 09 張;")
+        moved = self.text[:review_at] + self.text[usage_at:].rstrip("\n") + "\n" + self.text[review_at:usage_at]
+        self.assertTrue(any("repo 的步驟順序必須是" in f for f in violations(moved)), "用量排在確認清單覆核之前要被抓到")
         for command, step_id, kind, label in REPO_CHECKS:
             in_repo(f"python3 -m {command} ", "true ", f"repo 缺少{label}的判定或開單步驟")
             in_repo(f"bash tools/alert_issue.sh {kind} ", "bash tools/alert_issue.sh site-stale ", f"repo 缺少{label}的判定或開單步驟")
