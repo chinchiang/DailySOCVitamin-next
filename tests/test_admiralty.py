@@ -1,5 +1,6 @@
 """Admiralty 評鑑兩軸(SPEC §6.4;INV-05、INV-10、INV-11;AC-A01~A16、AC-R27。AC-A17 屬 `assessment`,在第 13 張)。"""
 import inspect
+import json
 import random
 import re
 import sys
@@ -276,8 +277,9 @@ class LedgerTest(unittest.TestCase):
         out = rated(base(sourceKey="news_csn"), led)
         basis = out["admiraltyBasis"]
         self.assertEqual((out["admiralty"], basis["rel"]), ("B3", "B"))
-        self.assertEqual(basis["relZh"], "人工覆核之歷史基準:三年來無誤報")
-        self.assertEqual(basis["relEn"], "Analyst-reviewed historical baseline: 三年來無誤報")
+        self.assertEqual(basis["relZh"], "經人工覆核調整(依據保存在私有的來源帳)")
+        self.assertEqual(basis["relEn"], "Adjusted after analyst review (basis kept in the private source ledger)")
+        self.assertNotIn("三年來無誤報", json.dumps(out, ensure_ascii=False), "分析師填的依據不進公開輸出(R-6)")
 
     def test_manual_override_needs_grade_and_basis_and_never_touches_grade_a(self):
         for entry in ({"manual_reliability": "B"}, {"manual_basis": "x"}, {"manual_reliability": "B", "manual_basis": "  "},
@@ -294,20 +296,25 @@ class LedgerTest(unittest.TestCase):
         out = rated(base(sourceKey="news_csn"), led)
         basis = out["admiraltyBasis"]
         self.assertEqual(basis["rel"], "C")
-        self.assertTrue(basis["relZh"].endswith(";歷史帳:觀測 99999 輪、人工確認 500、反駁 0"))
-        self.assertTrue(basis["relEn"].endswith("; ledger: 99999 runs, 500 analyst-confirmed, 0 contradicted"))
+        plain = rated(base(sourceKey="news_csn"))["admiraltyBasis"]
+        self.assertEqual(basis, plain, "有帳沒有人工覆蓋:公開的理由與沒有帳時完全相同(R-6:帳的數值不公開)")
+        text = json.dumps(out, ensure_ascii=False)
+        for leaked in ("99999", "500", "歷史帳", "ledger"):
+            self.assertNotIn(leaked, text)
 
     def test_ac_a12_effective_confirmations_combine_both_files(self):
         led = ledger_of({"news_csn": {"confirmed_claims_adjustment": -1, "contradicted_claims": 2}},
                         {"news_csn": {"runs_observed": 7, "confirmed_claims": 5}})
-        basis = rated(base(sourceKey="news_csn"), led)["admiraltyBasis"]
-        self.assertIn("觀測 7 輪、人工確認 4、反駁 2", basis["relZh"])
+        record = led.get("news_csn")
+        self.assertEqual((record.runs_observed, record.effective_confirmed, record.contradicted_claims), (7, 4, 2))
+        plain = rated(base(sourceKey="news_csn"))["admiraltyBasis"]
+        self.assertEqual(rated(base(sourceKey="news_csn"), led)["admiraltyBasis"], plain, "帳的數值不進公開的理由(R-6)")
         # 欄位歸屬嚴格:自動檔裡的人工欄位、手動檔裡的自動欄位都不生效
         led = ledger_of({"news_csn": {"runs_observed": 50, "confirmed_claims": 50}},
                         {"news_csn": {"manual_reliability": "A", "manual_basis": "x"}})
-        basis = rated(base(sourceKey="news_csn"), led)["admiraltyBasis"]
-        self.assertEqual(basis["rel"], "C")
-        self.assertIn("觀測 0 輪、人工確認 0、反駁 0", basis["relZh"])
+        record = led.get("news_csn")
+        self.assertEqual((record.runs_observed, record.confirmed_claims, record.has_manual_override), (0, 0, False))
+        self.assertEqual(rated(base(sourceKey="news_csn"), led)["admiraltyBasis"], plain)
 
     def test_the_ledger_changes_only_the_reliability_axis(self):
         item = base(sourceKey="news_csn", corroboration=2)

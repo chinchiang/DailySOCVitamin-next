@@ -313,15 +313,21 @@ def serving(table):
 
 
 class Repo:
-    """暫存的儲存庫根目錄:私有輸入取自本庫現有檔案(空確認清單、空來源帳)。"""
+    """暫存的儲存庫根目錄:確認清單取本庫現有檔案的外框(範本欄位照留),但**清單一律清空**;來源帳一律從空帳開始。
+    庫裡的自動檔每輪由收集器改寫、確認清單與人工檔由分析師經 PR 填(M3 第 10 張),測試不得跟著線上資料變動。"""
+
+    EMPTY_LEDGER = {"schemaVersion": 1, "sources": {}}
 
     def __init__(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        for rel in ("confirmations/confirmed_incidents.json", "state/source-ledger-manual.json",
-                    "state/source-ledger-auto.json"):
+        rel = "confirmations/confirmed_incidents.json"
+        (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+        shipped = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        (self.root / rel).write_text(json.dumps({**shipped, "confirmations": []}, ensure_ascii=False), encoding="utf-8")
+        for rel in ("state/source-ledger-manual.json", "state/source-ledger-auto.json"):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / rel, self.root / rel)
+            (self.root / rel).write_text(json.dumps(self.EMPTY_LEDGER), encoding="utf-8")
         self.writes = []
 
     def write(self, path, payload, **kw):
@@ -362,7 +368,9 @@ class RoundTest(unittest.TestCase):
                                             "docs/data/archive/index.json",
                                             "docs/data/latest.json", "docs/data/history.json",
                                             "state/kev-ransom-flags.json",                     # 第 21 步(M2 第 11 張)
-                                            "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
+                                            "state/confirmation-diagnostics.json",
+                                            "state/source-ledger-auto.json",                   # 判定之後(M3 第 10 張)
+                                            "docs/data/run-status.json"])
         latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
         self.assertEqual(status["generatedAt"], latest["generatedAt"])
         self.assertEqual([i["sourceKey"] for i in latest["items"]], ["cisa_kev"])
@@ -370,6 +378,81 @@ class RoundTest(unittest.TestCase):
         for rel in ("docs/data/latest.json", "docs/data/run-status.json"):                  # 公開 JSON 頂層
             self.assertEqual(self.repo.read(rel)["schemaVersion"], 1)
 
+
+    # ── 來源帳自動欄位(M3 第 10 張;SPEC §5.9;AC-A10、AC-A12)──
+    LEDGER = "state/source-ledger-auto.json"
+    MANUAL = "state/source-ledger-manual.json"
+
+    CLAIM_WORLD = {rlive.RECENT_API_URL: json.dumps([{"victim": "Acme Widgets", "group": "storm",
+                                                      "discovered": "2026-11-09 08:00:00"}]).encode()}
+
+    def claim_card(self):
+        """本輪 latest.json 裡那張暗網宣稱的卡(聚合器不是 A 級來源:人工覆核能改它的等級)。"""
+        [item] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "ransomware_live"]
+        return item
+
+    def published(self):
+        """docs/ 下所有檔案的文字:斷言「公開輸出裡找不到」用。"""
+        return "\n".join(p.read_text(encoding="utf-8") for p in sorted((self.repo.root / "docs").rglob("*")) if p.is_file())
+
+    def test_each_round_adds_one_run_for_sources_that_answered_and_none_for_those_that_failed(self):
+        table = world()
+        table[twcert.SOURCES[0].url] = http_fetch.FetchError("network", "連線失敗")
+        self.repo.run(table)
+        sources = self.repo.read(self.LEDGER)["sources"]
+        self.assertEqual(sources["cisa_kev"], {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": {}})
+        self.assertNotIn(twcert.SOURCES[0].spec.key, sources, "失敗的來源這一輪不算觀測")
+        self.repo.run(table, now=NOW + timedelta(hours=11))
+        self.assertEqual(self.repo.read(self.LEDGER)["sources"]["cisa_kev"]["runs_observed"], 2)
+
+    def test_the_tally_never_changes_a_card_and_never_reaches_the_published_files(self):   # AC-A10、INV-61、R-6
+        """帳累積了幾輪,卡的等級與理由都不變;docs/ 裡找不到帳的任何數字或欄位名(擁有者 2026-11-26 裁示:來源帳不公開)。"""
+        self.repo.run(world(**self.CLAIM_WORLD))
+        first = self.claim_card()
+        for hours in (11, 22, 33):
+            self.repo.run(world(**self.CLAIM_WORLD), now=NOW + timedelta(hours=hours))
+        self.assertEqual(self.repo.read(self.LEDGER)["sources"]["ransomware_live"]["runs_observed"], 4)   # 前提:帳真的有內容
+        later = self.claim_card()
+        self.assertEqual((later["admiralty"], later["admiraltyBasis"], later["priority"], later["confidence"]),
+                         (first["admiralty"], first["admiraltyBasis"], first["priority"], first["confidence"]))
+        text = self.published()
+        for leaked in ("歷史帳", "ledger", "runs_observed", "confirmed_claim", "觀測 "):
+            self.assertNotIn(leaked, text)
+
+    def test_the_manual_file_is_never_written_and_an_override_shows_no_private_text(self):   # AC-A09、AC-A12、R-6
+        basis = "SENTINEL-人工依據-三年逐筆核對"
+        manual = {"schemaVersion": 1, "sources": {"ransomware_live": {
+            "manual_reliability": "B", "manual_basis": basis, "confirmed_claims_adjustment": 4, "contradicted_claims": 1}}}
+        (self.repo.root / self.MANUAL).write_text(json.dumps(manual, ensure_ascii=False), encoding="utf-8")
+        before = (self.repo.root / self.MANUAL).read_bytes()
+        self.repo.run(world(**self.CLAIM_WORLD))
+        self.repo.run(world(**self.CLAIM_WORLD), now=NOW + timedelta(hours=11))
+        self.assertEqual((self.repo.root / self.MANUAL).read_bytes(), before)
+        self.assertNotIn(self.MANUAL, self.repo.writes)
+        auto = self.repo.read(self.LEDGER)["sources"]["ransomware_live"]
+        self.assertEqual(set(auto), {"runs_observed", "confirmed_claims", "confirmed_claim_ids"}, "人工欄位不會被抄進自動檔")
+        card = self.claim_card()
+        self.assertEqual(card["admiraltyBasis"]["rel"], "B", "人工覆核的等級照樣生效")
+        self.assertEqual(card["admiraltyBasis"]["relZh"], "經人工覆核調整(依據保存在私有的來源帳)")
+        self.assertNotIn(basis, self.published(), "分析師填的依據不進任何公開檔")
+        text = self.published()
+        for leaked in ("SENTINEL", "contradicted_claims", "confirmed_claims_adjustment", "manual_basis", "manual_reliability"):
+            self.assertNotIn(leaked, text)
+
+    def test_the_ledger_is_written_through_the_gate_and_never_reaches_docs(self):
+        self.repo.run()
+        self.assertIn(self.LEDGER, self.repo.writes)
+        docs = "\n".join(p.read_text(encoding="utf-8") for p in (self.repo.root / "docs").rglob("*.json"))
+        self.assertNotIn("runs_observed", docs)
+        self.assertNotIn("confirmed_claim_ids", docs)
+
+    def test_an_aborted_round_leaves_the_ledger_untouched(self):
+        before = (self.repo.root / self.LEDGER).read_bytes()
+        (self.repo.root / "docs/data").mkdir(parents=True, exist_ok=True)
+        (self.repo.root / "docs/data/history.json").write_text("{broken", encoding="utf-8")
+        with self.assertRaises(pipeline.Abort):
+            self.repo.run()
+        self.assertEqual((self.repo.root / self.LEDGER).read_bytes(), before)
 
     def test_missing_or_corrupt_private_input_aborts_before_any_write(self):                 # INV-50、AC-G01
         for rel in ("confirmations/confirmed_incidents.json", "state/source-ledger-manual.json",
@@ -589,6 +672,15 @@ class ClaimIdMigrationRoundTest(unittest.TestCase):
         card = {i["id"]: i for i in self.repo.read("docs/data/latest.json")["items"]}[self.new]
         self.assertTrue(card["independentConfirmation"])
 
+    def test_the_source_ledger_follows_the_migration_and_does_not_count_the_claim_twice(self):   # M3 第 10 張、§5.9
+        """來源帳的去重清單存的是舊 id:遷移後換成現行 id,同一宣稱仍只算一筆(不經別名表的話會變成新舊各一筆)。"""
+        ledger = self.repo.root / "state/source-ledger-auto.json"
+        ledger.write_text(json.dumps({"schemaVersion": 1, "sources": {"ransomware_live": {
+            "runs_observed": 1, "confirmed_claims": 1, "confirmed_claim_ids": {self.old: 1}}}}), encoding="utf-8")
+        self.later()
+        row = self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]
+        self.assertEqual((row["confirmed_claims"], row["confirmed_claim_ids"]), (1, {self.new: 1}))
+
     def test_archive_history_and_previous_move_to_the_new_id_and_the_claim_is_not_new(self):   # 票第 2 項、INV-26
         self.later()
         archive_ids = list(self.repo.read("docs/data/archive/2026-11.json")["items"])
@@ -806,6 +898,37 @@ class PublicGateRoundTest(unittest.TestCase):
                 confirmed = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["independentConfirmation"]]
                 self.assertEqual([hit(i) for i in confirmed], [True])            # 前提:確實命中,守門通過才有意義
                 self.assertEqual(findings, [])
+
+    def test_a_ledger_that_remembers_several_confirmed_claims_still_passes_the_gate(self):   # M3 第 10 張
+        """來源帳的自動檔存已計入的項目 id,而這些 id 也出現在公開的 latest.json:守門比對的是私有檔的整個子物件,
+        不是單一字串。清單有兩筆以上(長到會被拿來比對)時仍須通過,否則一登錄第二筆確認,每一輪都不能提交。"""
+        self.LIVE = live_rows({"victim": "Quanta Computer", "group": "ransomhub", "country": "TW", "description": "leak"},
+                              {"victim": "Wistron", "group": "ransomhub", "country": "TW", "description": "leak"},
+                              {"victim": "Compal", "group": "ransomhub", "country": "TW", "description": "leak"})
+        ids = [claims.claim_id("ransomhub", v) for v in ("Quanta Computer", "Wistron", "Compal")]
+        findings = self.run_with(*[{"match": {"id": i}} for i in ids])
+        ledger = self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]
+        self.assertEqual((ledger["confirmed_claims"], ledger["confirmed_claim_ids"]), (3, {i: 1 for i in sorted(ids)}))   # 前提:真的記了三筆
+        self.assertGreaterEqual(len(json.dumps(ledger["confirmed_claim_ids"])), public_gate.MIN_SUB_LEN)
+        self.assertEqual(findings, [])
+        self.repo.run(world(**{rlive.RECENT_API_URL: self.LIVE}), now=NOW + timedelta(hours=11))   # 第二輪:帳已有內容
+        self.assertEqual([str(f) for f in public_gate.check_public_tree(
+            self.repo.root / "docs", [self.repo.root / "confirmations", self.repo.root / "state"])], [])
+        self.assertEqual(self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]["confirmed_claims"], 3)
+
+    def test_a_confirmed_claim_cut_by_the_display_cap_is_still_credited(self):               # M3 第 10 張、INV-24
+        """來源帳用完整清單:被暗網顯示上限截掉、沒出現在 latest.json 的宣稱,確認了一樣要記。"""
+        rows = [{"victim": f"Victim {n:02d}", "discovered": f"2026-11-09 {n % 24:02d}:{n // 24:02d}:00"}
+                for n in range(pipeline.DARKWEB_LIMIT + 5)]
+        self.LIVE = live_rows(*rows)
+        self.run_with()
+        shown = {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]}
+        cut = sorted(set(self.repo.read("docs/data/archive/2026-11.json")["items"]) - shown)
+        self.assertTrue(cut, "前提:有宣稱被顯示上限截掉")
+        self.run_with({"match": {"id": cut[0]}})
+        self.assertNotIn(cut[0], {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]}, "前提:確認後仍在上限之外")
+        row = self.repo.read("state/source-ledger-auto.json")["sources"]["ransomware_live"]
+        self.assertEqual(row["confirmed_claim_ids"], {cut[0]: 1})
 
     def test_a_retraction_with_a_short_reason_passes_and_the_reason_stays_private(self):  # AC-G13
         self.assertEqual(self.run_with({"match": {"company": "Quanta Computer"}, "status": "retracted",
@@ -1177,7 +1300,8 @@ class HistoryRoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json", "docs/data/archive/index.json",
                                             "docs/data/latest.json", "docs/data/history.json",
                                             "刪除 state/source-freshness.json", "state/kev-ransom-flags.json",
-                                            "state/confirmation-diagnostics.json", "docs/data/run-status.json"])
+                                            "state/confirmation-diagnostics.json", "state/source-ledger-auto.json",
+                                            "docs/data/run-status.json"])
         findings = public_gate.check_public_tree(self.repo.root / "docs",
                                                  [self.repo.root / "confirmations", self.repo.root / "state"])
         self.assertEqual([str(f) for f in findings], [])

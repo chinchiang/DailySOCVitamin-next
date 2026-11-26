@@ -10,7 +10,7 @@
 
 > **本規格的可信度分級**
 > - **A 級（已對照原始碼逐行核對）**：第 4–7 章中的判定規則、Admiralty 評鑑、KPI 計算、升降級、封存與歷史、收集流程順序、常數。
-> - **B 級（依 README、術語表、工作流程整理，未逐行核對實作）**：先制簡報、來源帳的自動欄位計算、前端互動細節。這幾章只規範**外部可觀察行為**與驗收條件，內部演算法請重製前另行盤點 `preempt.py`，以及 `pcs.py` 中的 `_update_source_ledger`。
+> - **B 級（依 README、術語表、工作流程整理，未逐行核對實作）**：先制簡報、前端互動細節。這幾章只規範**外部可觀察行為**與驗收條件，內部演算法請重製前另行盤點 `preempt.py`。（來源帳的自動欄位計算已於 M3 第 10 張盤點原 `pcs._update_source_ledger` 後定案，見 §5.9。）
 > - **C 級（§0 決議帶來的新設計，既有實作沒有）**：單庫與拆庫接縫（§3.5）、公開守門（§10.1）、私有欄位白名單（§10.4）、可設定的監控名單與 KPI 群組（§5.8、§6.8）、來源帳拆檔（§5.9）、規則變更紀律（§6.13）。這些是設計決議，建議動工前各做一次小型原型驗證。
 > - 各章標題旁以【A】、【B】或【C】標示。
 
@@ -177,7 +177,7 @@
 - **R-3 發布失敗不影響資料**：資料提交與部署解耦。部署失敗時，下一輪部署完整樹（冪等）；站台落後由看門狗以公開站台的 `generatedAt` 偵測（INV-54）。
 - **R-4 回復**：重新部署 `main` 上最近一次通過守門的提交即可覆蓋站台（暴露窗口＝兩次部署之間）。
 - **R-5 公開不可逆**：已部署的內容可能被快取、截圖或被第三方封存，一律視為已公開（INV-44）。
-- **R-6 刻意透明**：前端原始碼本身就是站台資產，無法保密；站台上的方法論頁、`priorityRule`、`admiraltyBasis` 揭露判定概要。**不公開**的是：收集器與判定層的實作、確認流程的細節與清單、來源帳、測試與工作流程。
+- **R-6 刻意透明**：前端原始碼本身就是站台資產，無法保密；站台上的方法論頁、`priorityRule`、`admiraltyBasis` 揭露判定概要。**不公開**的是：收集器與判定層的實作、確認流程的細節與清單、來源帳（含它的數值與分析師填的依據：`admiraltyBasis` 的理由不帶這兩者，§6.4.1）、測試與工作流程。
 
 **日後拆庫的接縫（今日不實作）**
 
@@ -486,21 +486,28 @@
 
 **驗證**：預設資料集以 §13.11 的回放驗收，須與既有系統的 KPI 鍵與數值逐筆一致（AC-W02）。
 
-### 5.9 來源帳（source ledger）【B／C】
+### 5.9 來源帳（source ledger）【C】
 
-來源帳用於 Admiralty 來源可靠度的歷史附註與人工覆核（§6.4.1）。原實作把人工欄位與機器欄位混存於 PCS 狀態檔；重製版**拆成兩個檔案、由不同角色寫入**，避免人工編輯與機器提交互相覆蓋：
+來源帳用於 Admiralty 來源可靠度的人工覆核（§6.4.1），並累積各來源的歷史供分析師覆核時參考；**它的數值與分析師填的依據不進任何公開輸出**（R-6）。原實作把人工欄位與機器欄位混存於 PCS 狀態檔；重製版**拆成兩個檔案、由不同角色寫入**，避免人工編輯與機器提交互相覆蓋：
 
 | 檔案 | 寫入者 | 每來源欄位 |
 |---|---|---|
 | `state/source-ledger-manual.json` | 分析師（經 PR） | `manual_reliability`（A–F）、`manual_basis`、`contradicted_claims`（無可機械判定的訊號，只能人工維護）、`confirmed_claims_adjustment`（對自動累計值的上修或下修差額） |
-| `state/source-ledger-auto.json` | 收集器（與當輪資料同一次提交） | `runs_observed`（觀測輪數）、`confirmed_claims`（依確認清單自動累計，撤回時扣除；leak-site 宣稱以正規化「集團｜受害者」去重計數） |
+| `state/source-ledger-auto.json` | 收集器（與當輪資料同一次提交） | `runs_observed`（觀測輪數）、`confirmed_claims`（依確認清單自動累計，撤回時扣除；leak-site 宣稱以正規化「集團｜受害者」去重計數）、`confirmed_claim_ids`（已計入的項目 id，寫成以 id 為鍵的物件：`{"<id>": 1}` 是一筆確認，`{"<併入的 id>": "<那一筆的 id>"}` 是它的別名；只供跨輪去重，判定不讀） |
 
 - 有效的人工確認數 ＝ `confirmed_claims` ＋ `confirmed_claims_adjustment`。
 - 判定時使用的是**上一輪結束時**的帳（「昨日的帳」），本輪的累計在本輪判定之後才更新。
 - **營運可用率與內容正確率分開**：可用率（`runs_observed`）永遠不得單獨調高可靠度等級（INV-61）。
 - 撤回時，若該項目已滾出本輪，引擎無從得知，分析師直接改人工檔的調整值即可。
 - 欄位型別錯誤（非數字、非物件）一律視為 0 或空帳，不得使整輪中止（INV-29）。
-- **B 級提醒**：自動欄位的計算細節（原 `pcs._update_source_ledger`）我只讀了呼叫端，動工前請另行盤點。
+- **自動欄位的計算**（`source_ledger.next_auto`；M3 第 10 張盤點原 `pcs._update_source_ledger` 後定案）：每輪判定之後，以上一輪的自動檔、本輪判定後的完整清單與各來源的狀態算出下一版。
+  - `runs_observed`：該來源本輪狀態為正常或衍生才加一；失敗、未設定的輪次不算。
+  - `confirmed_claims`：本輪有獨立確認的項目記給它的主要來源（`sourceKey`；同一宣稱另一個也報過的聚合器不記）；只剩撤回紀錄、沒有有效確認的項目扣除。恆等於 `confirmed_claim_ids` 裡值為 `1` 的筆數。
+  - **一筆確認只屬於一個來源**：項目的主要來源會隨聚合器失敗而換，同一張卡也可能這一輪以主卡的 id、下一輪以被併入那張卡的 id 出現。所以記帳時把卡的 `mergedIds` 一併記成那一筆的別名（值是那一筆的 id、不計數）；卡的任何一個 id 已在帳上就不再記；撤回時經別名找回那一筆，連同它所有的別名一起移除。確認被直接刪除（不是撤回）時帳不扣，由分析師以人工檔的調整值修正。
+  - `confirmed_claim_ids` 存項目 id、不存名稱（宣稱的 id 本身就是正規化「集團｜受害者」的雜湊）；id 規則變更時經別名表（§5.7）換成現行 id，同一宣稱不重複計。寫成物件而不是字串清單：公開守門比對私有檔每個子物件的雜湊，字串清單可能與某張卡的 `mergedIds` 完全相同而被擋。
+  - 本輪沒觀測到的來源保留原值；自動檔裡出現的人工欄位不帶到下一版；原實作的其他統計（成功／失敗輪數、累計項目數、最後狀態等）不帶。
+  - 下一版在本輪第一個寫檔之前算好（算不出來整輪不寫），依據是一輪開始時讀的那一份自動檔。
+- **人工檔不隨收集產物走**：收集的產物排除 `state/source-ledger-manual.json`，提交 job 下載產物後把它換回 `main` 的版本，提交腳本也在提交前換回（`main` 沒有就移除）。收集期間 `main` 上的人工檔若經 PR 更新，舊產物不會把它蓋回去。
 
 ---
 
@@ -560,7 +567,7 @@
 | ∈ {`ransomware_live`,`ransomlook`} | **D** |
 | 其他 | **C**（保守起評） |
 
-**來源帳覆蓋**（§5.9）：若來源可靠度不是 A，且來源帳有人工填入 `manual_reliability`（A–F）**與** `manual_basis`（非空）→ 採人工值；否則若有來源帳，僅在理由後附註歷史（觀測輪數、人工確認數、反駁數），**不得**單憑可用率調整等級（營運可用率 ≠ 內容正確率）。
+**來源帳覆蓋**（§5.9）：若來源可靠度不是 A，且來源帳有人工填入 `manual_reliability`（A–F）**與** `manual_basis`（非空）→ 採人工等級，理由改為固定文字「經人工覆核調整（依據保存在私有的來源帳）」，**不含**分析師填的依據；其餘情況等級與理由都不變——帳上的觀測輪數、確認數、反駁數**不進理由**（R-6：理由會進公開輸出），也**不得**單憑可用率調整等級（營運可用率 ≠ 內容正確率）。
 
 #### 6.4.2 資訊可信度（評本則主張，不得引用來源等級作理由）
 
@@ -748,8 +755,8 @@
 18. 遷移歷史 id；持久化必要別名；重驗歷史事件；標記來源新鮮度；更新歷史事件；計算 KPI 與走勢；追加 `runs`（保留 180）。
 19. 寫 `latest.json`。
 20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
-21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`、來源帳自動欄位。
-22. 確認清單診斷寫入 `state/confirmation-diagnostics.json`：`unmatched`（有效確認一輪下來未命中任何項目）、`auditIncomplete`（撤回缺 `retracted_reason` 或有效的 `retracted_at`，含無法指認對象的撤回列）、`legacyIds`（仍以舊 id 登錄，附現行 id）；不含 `note`、撤回理由與證據網址。由看門狗開 `confirmation-review` 單（§11）；**不得**寫入任何 `docs/` 檔案。
+21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`。
+22. 確認清單診斷寫入 `state/confirmation-diagnostics.json`：`unmatched`（有效確認一輪下來未命中任何項目）、`auditIncomplete`（撤回缺 `retracted_reason` 或有效的 `retracted_at`，含無法指認對象的撤回列）、`legacyIds`（仍以舊 id 登錄，附現行 id）；不含 `note`、撤回理由與證據網址。由看門狗開 `confirmation-review` 單（§11）；**不得**寫入任何 `docs/` 檔案。接著寫來源帳自動欄位（`state/source-ledger-auto.json`，§5.9；內容在第 17 步寫檔之前就算好）。
 23. **最後**寫 `run-status.json`（先制簡報等元件都跑完，警示才完整）。
 
 ### 7.2 封存
@@ -774,11 +781,11 @@
 
 1. 測試與編譯檢查（單元測試、`py_compile`、`node --check`、煙霧測試）。測試只用固定資料，**不得使用任何機密**（INV-53）。
 2. 收集與公開守門（§10.1 檢查 1–4、6）。
-3. 守門通過才把 `docs/data/`、`state/` 上傳為工作流程產物，交給提交 job。
+3. 守門通過才把 `docs/data/`、`state/` 上傳為工作流程產物，交給提交 job；**排除來源帳的人工檔**（`state/source-ledger-manual.json`，§5.9：它只由分析師經 PR 改）。
 
 **提交 job**（`needs: collect`；只有它持 `contents`、`pull-requests`、`actions` 寫入；不執行解析外部 feed 的程式）
 
-1. 取 `main` 最新內容，下載本輪產物蓋上 `docs/data/`、`state/`。
+1. 取 `main` 最新內容，下載本輪產物蓋上 `docs/data/`、`state/`；之後把來源帳的人工檔換回 `main` 的版本（提交腳本在提交前再換回一次；`main` 沒有就移除）。
 2. 公開守門（§10.1 檢查 1–4、6）——**必須在提交之前**；`main` 可能在收集期間改變，私有比對要重做。接著是**封存下限保護**（`collector/commit_guard.py`）：`main` 上現有、尚未到期的封存月份檔（到期判準同收集端，時間取本輪 `generatedAt`；基準是月份檔本身，不是索引），本輪產物都必須有；缺了或無法判定即失敗、不提交。產物若少了封存目錄或月份，第 1 步清掉的封存會被當成刪除提交，這一步擋的就是它。只檢查月份，不檢查筆數。
 3. 提交 `docs/data/`、`state/`；無變更則結束。
 4. 走 §3.4 的 PR 流程（`main`）；對齊最新 `main` 發生 rebase 衝突時不自動解決，重試用盡即失敗並保留分支。
@@ -1132,8 +1139,8 @@
 | AC-A06 | 二手轉載（`news_reuters`） | 可靠度 C | U |
 | AC-A07 | 兩家媒體報導同一事件 | `corroboration = 2` 仍評 3，不得評 1 | U |
 | AC-A08 | `threatfox`／`otx` | 可靠度 B、可信度 3 | U |
-| AC-A09 | 來源帳有 `manual_reliability = B` 與非空 `manual_basis`（來源原為 C） | 採 B，理由寫明人工基準 | U |
-| AC-A10 | 來源帳只有高可用率、無人工值 | 不調整等級，僅在理由後附註歷史 | U |
+| AC-A09 | 來源帳有 `manual_reliability = B` 與非空 `manual_basis`（來源原為 C） | 採 B，理由為固定文字（經人工覆核調整），不含 `manual_basis` 的原文 | U |
+| AC-A10 | 來源帳只有高可用率、無人工值 | 等級與理由都不變（帳的數值不進公開理由） | U |
 | AC-A11 | 每個項目 | `admiraltyBasis` 同時含兩軸的中英文書面理由 | U |
 | AC-A12 | 來源帳人工檔與自動檔同時被修改 | 互不覆蓋（由不同角色寫入不同檔案）；有效確認數 ＝ 自動值 ＋ 調整值 | I |
 | AC-A13 | 來源標臺灣（`victimCountry = TW`），內文含 `in China`／`中國企業`，無臺灣關鍵字，未命中監控名單 | 資訊可信度 5（例 `D5`）、`confidence = unverified`、`P3`／`R-UNVERIFIED`；不貼 `taiwan` 標籤；`admiraltyBasis` 寫明國別矛盾 | U |
@@ -1280,7 +1287,7 @@
 2. 同一組輸入執行兩次，產出（排除 `generatedAt`）位元組相同。
 3. 所有 AC 的自動化項目綠燈；人工項目有簽核紀錄。
 4. 連續 7 天、14 輪排程中，無關鍵來源靜默漏收，且告警都能正確開關。
-5. **公開面驗收**：抓取公開站台的全部檔案，搜尋私有特徵字串（確認清單備註與撤回原因、來源帳數值、原始碼識別字如 `classify_priority`），命中數必須為 0。
+5. **公開面驗收**：抓取公開站台的全部檔案，搜尋私有特徵字串（確認清單備註與撤回原因、來源帳數值與人工依據、原始碼識別字如 `classify_priority`），命中數必須為 0。來源帳這一項由整輪測試保證：帳與人工檔都有內容時，`docs/` 下找不到帳的欄位名、附註字樣與 `manual_basis` 原文，且帳累積幾輪前後卡的等級與理由完全相同（`tests/test_pipeline.py` 的 `RoundTest`）。
 
 ### 13.12 零相依與工程約束
 
@@ -1353,7 +1360,7 @@
 | 站台揭露判定概要 | 規則代號與 Admiralty 理由在站台上可見 | 刻意透明（§0 N-1）；若日後想隱藏，需改前端顯示，但卡片仍須能被分析師稽核 |
 | 規則變更不需第二人核准 | 決議 6：擁有者自行合併 | 回放報告與還原方式是唯一的制衡；若團隊擴大，改為 CODEOWNERS 要求第二人核准 |
 | 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
-| 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算須自行重寫 |
+| 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算已重寫（M3 第 10 張，`source_ledger.next_auto`） |
 | 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
 | 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 已決議保留（見 F-13） |
 | 儲存 | git 內 JSON | 若需查詢或多使用者，改用資料庫與 API（本次決議為不改） |
@@ -1437,7 +1444,7 @@
 |---|---|---|
 | §4 收集 | `collector/collect.py`（`collect_*`、`RSS_SOURCES`、`fetch`、`parse_feed`、`guarded`） | |
 | §5.6、§6.3 宣稱與確認 | `collector/claims.py`、`collector/confirmed_incidents.json` | 確認清單移到 `confirmations/`（與程式同在私有庫，不發布） |
-| §5.9 來源帳 | `collect.py`：`_load_source_ledger`、`_apply_source_track_record`；`pcs.py`：`_update_source_ledger` | 自動欄位計算要自行重寫，動工前先盤點 |
+| §5.9 來源帳 | `collect.py`：`_load_source_ledger`、`_apply_source_track_record`；`pcs.py`：`_update_source_ledger` | 自動欄位計算已重寫（`collector/source_ledger.py` 的 `next_auto`；M3 第 10 張） |
 | §6 判定 | `collect.py`：`classify_priority`、`admiralty_rate`、`assess`、`finalize`、`event_kinds`、`apply_transitions`、`dedupe_items` | |
 | §6.8 KPI | `collect.py`：`_incident_starts`、`compute_kpis` | 需泛化為可設定群組 |
 | §6.5.1 KEV 翻轉 | `collect.py`：`kev_ransom_flips`、`kev_flag_anomaly`、`apply_kev_ransom_flips` | 快照沿用 `state/kev-ransom-flags.json` |

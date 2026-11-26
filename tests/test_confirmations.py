@@ -61,12 +61,14 @@ def book(*rows, aliases=None):
 
 
 class CommittedFileTest(unittest.TestCase):
-    def test_the_repo_ships_an_empty_valid_list(self):
+    def test_the_repo_ships_a_valid_list(self):
+        """只驗結構與讀得進來。**不斷言清單是空的**:分析師經 PR 填入確認之後,資料 PR 的驗證會跑這個測試,
+        斷言空清單會讓之後每一輪收集都合併不了(M3 第 10 張)。"""
         self.assertEqual(cf.CONFIRMATIONS_PATH, ROOT / "confirmations" / "confirmed_incidents.json")
         data = json.loads(cf.CONFIRMATIONS_PATH.read_text(encoding="utf-8"))
-        self.assertEqual((data["schemaVersion"], data["confirmations"]), (1, []))
-        s = cf.load_confirmations(now=NOW)
-        self.assertEqual((s.confirmed, s.retractions, s.warnings), ([], [], []))
+        self.assertEqual(data["schemaVersion"], 1)
+        self.assertIsInstance(data["confirmations"], list)
+        cf.load_confirmations(now=NOW)                    # 讀得進來、不拋
 
     def test_the_documented_template_is_a_valid_row_once_filled_in(self):
         template = json.loads(cf.CONFIRMATIONS_PATH.read_text(encoding="utf-8"))["_TEMPLATE"]
