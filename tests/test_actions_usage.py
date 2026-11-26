@@ -70,7 +70,8 @@ class BillableMinutesTest(unittest.TestCase):
     def test_times_that_cannot_be_trusted_are_refused_not_counted_as_zero(self):
         """起訖顛倒、看不懂的時間、不是物件:少算會漏報,所以整體算無法判定(拋 UsageError),不默默當 0。"""
         bad = [job(30, started_at="2026-11-26T11:00:00Z", completed_at="2026-11-26T10:00:00Z"),
-               job(30, started_at="yesterday"), job(30, completed_at=12345), job(30, started_at=None), "job", None, []]
+               job(30, started_at="yesterday"), job(30, completed_at=12345), job(30, started_at=None), "job", None, [],
+               job(30, started_at="2026-11-26T10:00:00", completed_at="2026-11-26T10:00:30")]          # 沒有時區
         for j in bad:
             with self.subTest(job=j):
                 with self.assertRaises(au.UsageError):
@@ -80,10 +81,12 @@ class BillableMinutesTest(unittest.TestCase):
 class SummarizeTest(unittest.TestCase):
     def test_minutes_are_added_up_per_workflow_with_distinct_run_counts(self):
         jobs = [job(30, workflow="Watchdog", run_id=1), job(30, workflow="Watchdog", run_id=1),
-                job(30, workflow="Watchdog", run_id=2), job(130, workflow="Collect", run_id=3)]
+                job(30, workflow="Watchdog", run_id=2), job(130, workflow="Collect", run_id=3),
+                job(30, workflow="Alpha", run_id=4), job(200, workflow="Zeta", run_id=5), job(130, workflow="Deploy", run_id=6)]
         total, rows = au.summarize(jobs, NOW)
-        self.assertEqual(total, 6)
-        self.assertEqual(rows, [("Collect", 1, 3), ("Watchdog", 2, 3)])       # (工作流程, 執行次數, 分鐘);分鐘多的在前,同分依名稱
+        self.assertEqual(total, 14)
+        # (工作流程, 執行次數, 分鐘);分鐘多的在前,同分依名稱
+        self.assertEqual(rows, [("Zeta", 1, 4), ("Collect", 1, 3), ("Deploy", 1, 3), ("Watchdog", 2, 3), ("Alpha", 1, 1)])
 
     def test_only_jobs_that_finished_inside_the_window_count(self):
         edge = 30 * 24
@@ -215,6 +218,12 @@ class FetchJobsTest(unittest.TestCase):
         jobs, error = self.fetch(gh)
         self.assertIsNone(jobs)
         self.assertIn("1000", error)
+
+    def test_a_day_with_exactly_as_many_runs_as_the_api_returns_is_accepted(self):
+        gh = FakeGh({"2026-11-26": [{"id": n} for n in range(1, 1001)]}, {})
+        jobs, error = self.fetch(gh)
+        self.assertEqual((jobs, error), ([], None))
+        self.assertEqual(len([c for c in gh.calls if "created=2026-11-26" in c]), 10)
 
     def test_running_out_of_time_refuses_the_whole_result(self):
         ticks = iter(range(0, 100000, 40))
