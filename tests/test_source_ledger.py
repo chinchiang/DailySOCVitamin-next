@@ -452,14 +452,16 @@ class NextAutoTest(unittest.TestCase):
     def test_merged_ids_count_as_the_same_claim(self):
         """跨來源去重後的主卡帶著被併掉的卡的 id(`mergedIds`):其中任何一個已記過,就不再記;撤回時一起移除。"""
         previous = auto(ransomware_live={"runs_observed": 3, "confirmed_claim_ids": ids("c1", "keep")})
-        merged = dict(claim("c9", "ransomlook", confirmed=True), mergedIds=["c1", 5, ""])
+        merged = dict(claim("c9", "ransomlook", confirmed=True), mergedIds=["c1", 5, "", ["x"], None])
         out = self.next(previous, items=[merged], healths=[H("ransomlook")])["sources"]
         self.assertEqual((out["ransomware_live"]["confirmed_claim_ids"], out["ransomlook"]["confirmed_claim_ids"]), (ids("c1", "keep"), {}))
         gone = dict(claim("c9", "ransomlook", retracted=True), mergedIds=["c1"])
         out = self.next(previous, items=[gone], healths=[H("ransomlook")])["sources"]
         self.assertEqual(out["ransomware_live"]["confirmed_claim_ids"], ids("keep"))
-        fresh = dict(claim("c9", "ransomlook", confirmed=True), mergedIds="c1")
-        self.assertEqual(self.next(items=[fresh])["sources"]["ransomlook"]["confirmed_claim_ids"], ids("c9"), "mergedIds 不是清單時當成沒有")
+        for not_a_list in ("c1", 5, {"c1": 1}):
+            fresh = dict(claim("c9", "ransomlook", confirmed=True), mergedIds=not_a_list)
+            out = self.next(auto(ransomware_live={"confirmed_claim_ids": ids("c", "1", "c1")}), items=[fresh])["sources"]
+            self.assertEqual(out["ransomlook"]["confirmed_claim_ids"], ids("c9"), f"mergedIds 不是清單時當成沒有:{not_a_list!r}")
 
     def test_an_id_stored_under_two_sources_is_kept_under_one(self):
         """舊檔或遷移讓同一個 id 落在兩個來源:只留一邊(來源 key 字典序在前者),總數不重複。"""
@@ -498,7 +500,8 @@ class NextAutoTest(unittest.TestCase):
 
     def test_malformed_items_and_healths_are_tolerated(self):
         items = [None, "x", {"id": 5, "sourceKey": "s", "independentConfirmation": True}, {"id": "ok", "independentConfirmation": True},
-                 {"id": "c9", "sourceKey": "s", "independentConfirmation": "yes"}]
+                 {"id": "c9", "sourceKey": "s", "independentConfirmation": "yes"},
+                 {"id": "", "sourceKey": "s", "independentConfirmation": True}, {"id": "z", "sourceKey": "", "independentConfirmation": True}]
         out = self.next(items=items, healths=[H("s"), H(None), H(5), H("")])["sources"]
         self.assertEqual(out, {"s": {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": ids()}})
 
