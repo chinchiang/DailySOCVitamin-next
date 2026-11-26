@@ -410,6 +410,30 @@ class ActionsUsageKindTest(AlertIssueCase):
         code, out = self.run_script("noop", "無法取得 Actions 用量", label="actions-usage", FP_KEY="")
         self.assertEqual((code, self.gh_calls()), (0, []))
 
+    def test_a_missing_level_does_not_fall_back_to_the_numbers(self):
+        """級別沒傳到(輸出行遺失)時,不得退回用含數字的說明當指紋——那會每天留言一則。改用固定字串。"""
+        self.rules()
+        self.usage("近 30 天 Actions 用量 2600 分鐘", "")
+        [first] = self.FP.findall("\n".join(self.gh_calls()))
+        self.setUp()
+        self.rules()
+        self.usage("近 30 天 Actions 用量 2999 分鐘", "")
+        [second] = self.FP.findall("\n".join(self.gh_calls()))
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, self.fingerprint("near-budget"))
+
+    def test_the_key_only_affects_the_usage_kind(self):
+        """FP_KEY 只給 actions-usage 用:別的「內容有變才留言」的種類(確認清單覆核)即使環境裡有它,指紋仍看明細。"""
+        def review(key):
+            self.setUp()
+            self.rules()
+            path = self.base / "body.md"
+            path.write_text("明細甲", encoding="utf-8")
+            self.run_script("failing", "摘要", label="confirmation-review", BODY_FILE=str(path), **({"FP_KEY": key} if key else {}))
+            [fp] = self.FP.findall("\n".join(self.gh_calls()))
+            return fp
+        self.assertEqual(review(""), review("anything"))
+
     def test_the_key_is_ignored_by_kinds_that_do_not_compare_fingerprints(self):
         self.rules(open_issues=rows((15, STALE_TITLE)))
         self.run_script("failing", label=STALE, FP_KEY="anything")

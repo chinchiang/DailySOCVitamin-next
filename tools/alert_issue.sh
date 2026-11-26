@@ -17,7 +17,7 @@
 #   healthy:自己開啟中的單全部留言並關閉
 #   noop:什麼都不做
 # 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派);BODY_FILE(可空:存放多行明細的檔案路徑,接在說明之後);
-#   FP_KEY(可空:again=changed 的種類用它當指紋的來源,不含機密、不含明細)
+#   FP_KEY(可空:只有 actions-usage 讀它,當指紋的來源;不含機密、不含明細)
 # 結束碼:0 完成;1 查不到現有的單或開不成單;2 用法錯誤
 set -u
 
@@ -85,12 +85,14 @@ fi
 content="$detail"
 [ -z "$details" ] || content="$detail"$'\n\n'"$details"
 # again=changed 的種類:每次貼文附一個指紋,與自己上一次貼的比對,內容有變才留言。
-# 指紋的來源依序是:FP_KEY(有給的話;actions-usage 用它傳「級別」,說明裡的數字每次都變)、明細、單行說明。
-# 單行說明可能含每輪都變的時間或數字,不能讓它觸發留言
+# 指紋的來源:actions-usage 只看 FP_KEY(級別;說明裡的數字每次都變,沒傳到時用固定字串,不退回看說明);
+# 其他種類看明細(有的話),沒有明細才看單行說明——單行說明可能含每輪都變的時間,不能讓它觸發留言
 marker=""
 if [ "$again" = changed ]; then
   # 用 python3 算(腳本本來就依賴它):開發機不一定有 sha256sum
-  marker="<!-- fp:$(printf '%s' "${FP_KEY:-${details:-$detail}}" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])') -->"
+  fp_source="${details:-$detail}"
+  [ "$kind" != actions-usage ] || fp_source="${FP_KEY:-level-unknown}"
+  marker="<!-- fp:$(printf '%s' "$fp_source" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])') -->"
 fi
 
 # 查不到現況就停:不得當成「沒有單」而重複開單,也不得略過關單卻回報成功

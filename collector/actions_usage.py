@@ -7,7 +7,8 @@
     本庫的 job 都在 Linux 執行機上(倍率 1)。被略過的、還沒跑完的、沒有實際執行的(排隊中就被取消)不計;同一個 job 只算一次。
   - **只算本庫**:工作流程自己的權杖讀不到別的庫。舊庫並行期間(到 M5 完成,SPEC §15.4)的用量由擁有者從帳務頁人工記錄。
   - **一天量一次、避開收集時段**:量一次要對每個執行各查一次(幾百個請求),而權杖的額度每庫每小時 1,000 次、全庫共用。
-    排程觸發時只在 UTC 18 點之後的那一輪量(離 00:23、11:23 兩次收集最遠);手動觸發與 push 一律量。量之前先查剩餘額度,不到一半就不量。
+    排程觸發時只在 UTC 18 點之後的那一輪量(離 00:23、11:23 兩次收集最遠);手動觸發一律量;其他觸發(push)不量。
+    量之前先查剩餘額度,列完執行後再算一次:查完會低於保留量(200)就不量。
   - **超過預算時留言一次**:輸出第三行 `level`(空、`near-budget`、`over-budget`)給開單腳本當指紋,級別改變才留言。
   - 門檻在 `rules_table.PARAMS`:`actionsBudgetMinutes`、`actionsAlertMinutes`、`actionsWindowDays`。
 
@@ -41,7 +42,8 @@ DEADLINE_SEC = 90               # repo job 逾時 5 分鐘,這是最後一組步
 TOP_ROWS = 3
 UNNAMED = "(未命名)"
 MEASURE_FROM_HOUR_UTC = 18      # 排程的看門狗每 6 小時一輪(常延遲幾分鐘):18 點之後、隔天 0 點之前的那一輪才量
-MIN_QUOTA_SHARE = 0.5           # 剩餘額度不到上限的這個比例就不量
+QUOTA_RESERVE = 200             # 量完至少要留這麼多 API 額度給收集、部署與告警(額度每庫每小時 1,000 次,全庫共用)
+MANUAL_EVENTS = ("workflow_dispatch", "")   # 手動觸發;本機執行沒有事件名稱
 NEAR, OVER = "near-budget", "over-budget"
 
 
@@ -163,13 +165,19 @@ def _pages(gh, path, key, check):
         page += 1
 
 
-def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_include=None):
+def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_include=None, quota_left=None):
     """取本庫近 `days` 天所有執行的 job。回傳 `(job 清單, None)` 或 `(None, 錯誤)`;任何一步失敗都不回部分資料。
 
     執行列表一天查一次(避開單次查詢 1,000 筆的上限),往前多查一天:執行在視窗前建立、job 在視窗內完成的也要算到。
     `must_include`:本次執行的編號;它一定在今天的列表裡,不在就代表列表沒有涵蓋到該涵蓋的範圍,不下判斷。
+    `quota_left`:開始前的剩餘 API 額度;列完執行就知道還要幾個請求(每個執行至少一個),查完會動到保留量就不展開。
     """
     started = clock()
+    listing = []
+
+    def listed(path):
+        listing.append(path)
+        return gh(path)
 
     def check():
         if clock() - started > DEADLINE_SEC:
@@ -182,7 +190,7 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
         run_ids = []
         for back in range(days + 2):
             day = (now - timedelta(days=back)).strftime("%Y-%m-%d")
-            runs, error = _pages(gh, f"repos/{repo}/actions/runs?created={day}..{day}", "workflow_runs", check)
+            runs, error = _pages(listed, f"repos/{repo}/actions/runs?created={day}..{day}", "workflow_runs", check)
             if error:
                 return None, error
             for run in runs:
@@ -192,9 +200,13 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
                 run_ids.append(run_id)
         if must_include is not None and must_include not in run_ids:
             return None, f"列到的執行裡沒有本次執行({must_include}):列表沒有涵蓋到應有的範圍"
+        wanted = list(dict.fromkeys(run_ids))
+        if quota_left is not None and quota_left - len(listing) - len(wanted) < QUOTA_RESERVE:
+            return None, (f"還要 {len(wanted)} 個請求,剩餘額度約 {quota_left - len(listing)} 個,查完會低於保留量 {QUOTA_RESERVE}:"
+                          "這一輪不量,把額度留給收集與告警")
         jobs = []
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-            for found, error in pool.map(jobs_of, dict.fromkeys(run_ids)):
+            for found, error in pool.map(jobs_of, wanted):
                 if error:                              # 提早離開時,pool.map 會取消還沒開始的請求,不把幾百個查完
                     return None, error
                 jobs += found
@@ -219,8 +231,11 @@ def quota(gh):
 
 
 def should_measure(event, now):
-    """排程觸發時只在一天的最後一輪量;其他觸發方式(手動、push、本機執行)一律量。"""
-    return event != "schedule" or now.hour >= MEASURE_FROM_HOUR_UTC
+    """排程觸發時只在一天的最後一輪量;手動觸發(與本機執行)一律量;其他觸發(規則集定義檔變更的 push)不量——
+    那與用量無關,而且可能落在收集時段。"""
+    if event == "schedule":
+        return now.hour >= MEASURE_FROM_HOUR_UTC
+    return event in MANUAL_EVENTS
 
 
 # ── 進入點 ──────────────────────────────────────────────────────────────────
@@ -239,15 +254,15 @@ def _judge(repo, gh, now, run_id):
     remaining, limit, error = quota(gh)
     if error:
         return (*decide(None, [], error), "")
-    if remaining < limit * MIN_QUOTA_SHARE:
-        return (*decide(None, [], f"API 剩餘額度 {remaining}/{limit} 不到一半,這一輪不量,把額度留給收集與告警"), "")
+    if remaining < QUOTA_RESERVE + WINDOW_DAYS + 2:
+        return (*decide(None, [], f"API 剩餘額度 {remaining}/{limit},連列出執行都會低於保留量 {QUOTA_RESERVE}:這一輪不量"), "")
     calls = []
 
     def counted(path):
         calls.append(path)
         return gh(path)
 
-    jobs, error = fetch_jobs(counted, repo, now, must_include=run_id)
+    jobs, error = fetch_jobs(counted, repo, now, must_include=run_id, quota_left=remaining)
     _log(f"Actions 用量:本輪發了 {len(calls)} 個請求(查詢前剩餘額度 {remaining}/{limit})")
     if error:
         return (*decide(None, [], error), "")
@@ -280,7 +295,7 @@ def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run):
             state, detail, grade = _judge(repo, gh, now, int(run_id) if run_id.isdigit() else None)
         else:
             quiet = True
-            state, detail, grade = "noop", f"這一輪不量 Actions 用量(一天量一次,UTC {MEASURE_FROM_HOUR_UTC} 點之後的那一輪)", ""
+            state, detail, grade = "noop", f"這一輪不量 Actions 用量(一天量一次:排程在 UTC {MEASURE_FROM_HOUR_UTC} 點之後的那一輪,或手動觸發)", ""
     except Exception as exc:        # noqa: BLE001 —— 量測自己出錯屬無法判定,不得開出誤報的單
         state, detail, grade = "noop", f"Actions 用量量測內部錯誤({type(exc).__name__}),本輪不開也不關單", ""
     if state == "noop" and not quiet:

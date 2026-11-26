@@ -366,23 +366,41 @@ class MainTest(unittest.TestCase):
                 if not measures:
                     self.assertEqual((gh.calls, err), ([], ""))
 
-    def test_manual_and_push_runs_always_measure(self):
-        for event in ("workflow_dispatch", "push", ""):
-            with self.subTest(event=event):
-                gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]})
-                _, out, _ = self.run_main(gh, env={"GH_REPO": "o/r", "GITHUB_EVENT_NAME": event}, now=NOW.replace(hour=6))
-                self.assertEqual(out.splitlines()[0], "state=healthy")
+    def test_manual_runs_always_measure_and_other_triggers_never_do(self):
+        """手動觸發是人選的時間,一律量(本機執行沒有事件名稱,同樣量)。規則集定義檔變更的 push 與用量無關,
+        而且可能落在收集時段,不量(獨立審查)。"""
+        for event, measures in (("workflow_dispatch", True), ("", True), ("push", False), ("pull_request", False)):
+            for hour in (6, 20):
+                with self.subTest(event=event, hour=hour):
+                    gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]})
+                    _, out, err = self.run_main(gh, env={"GH_REPO": "o/r", "GITHUB_EVENT_NAME": event}, now=NOW.replace(hour=hour))
+                    self.assertEqual(out.splitlines()[0], "state=healthy" if measures else "state=noop")
+                    if not measures:
+                        self.assertEqual((gh.calls, err), ([], ""))
 
-    def test_it_does_not_measure_when_the_api_quota_is_low(self):
-        """量一次要幾百個請求;權杖的額度全庫共用。剩不到一半就不量(noop 加警示),把額度留給收集與告警。"""
-        for remaining, measures in ((1000, True), (500, True), (499, False), (0, False)):
+    def test_it_does_not_start_when_the_quota_cannot_even_cover_the_listing(self):
+        """權杖的額度全庫共用:量完至少要留 200 個給收集與告警。連列執行(32 個請求)都不夠就一個也不發。"""
+        for remaining, starts in ((1000, True), (232, True), (231, False), (0, False)):
             with self.subTest(remaining=remaining):
                 gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]}, remaining=remaining)
                 _, out, err = self.run_main(gh)
-                self.assertEqual(out.splitlines()[0] == "state=healthy", measures)
-                if not measures:
+                self.assertEqual(gh.calls != ["rate_limit"], starts)
+                if not starts:
+                    self.assertEqual(out.splitlines()[0], "state=noop")
                     self.assertIn("::warning", err)
-                    self.assertEqual(gh.calls, ["rate_limit"])
+
+    def test_it_stops_after_the_listing_when_the_jobs_would_eat_into_the_reserve(self):
+        """列完執行就知道還要幾個請求(每個執行至少一個):不夠就不展開,不把額度燒到一半才失敗。訊息寫明需要與剩餘的數量。"""
+        runs = {"2026-11-26": [{"id": n} for n in range(1, 301)]}          # 列表 32 天 + 當天多 2 頁 = 34 個請求;還要 300 個
+        for remaining, measures in ((534, True), (533, False)):
+            with self.subTest(remaining=remaining):
+                gh = FakeGh(runs, {}, remaining=remaining)
+                _, out, err = self.run_main(gh)
+                self.assertEqual(out.splitlines()[0], "state=healthy" if measures else "state=noop")
+                self.assertEqual(any("/jobs" in c for c in gh.calls), measures)
+                if not measures:
+                    self.assertIn("300", out)
+                    self.assertIn("::warning", err)
 
     def test_an_unreadable_quota_is_noop(self):
         for reply in ("HTTP 500", {"resources": {}}, {"resources": {"core": {"limit": "x", "remaining": 5}}}, [],
