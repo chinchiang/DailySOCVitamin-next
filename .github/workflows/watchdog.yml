@@ -5,12 +5,19 @@ name: Watchdog
 # 一直失敗時,收集工作流程自己的 alert job 都不會知道。超過 rules_table.PARAMS["siteStaleHours"](18 小時)、
 # 或讀不到而無法確認時,開 collector-failure 單(標題與收集失敗的單不同,各管各的);恢復新鮮時關單。
 # 同一個 job 接著判資料品質(M3 第 11 張;SPEC §11 data-quality):關鍵來源錯誤、可用來源比例過低等,開 data-quality 單。
+# 另一個 job `repo`(M3 第 08 張;SPEC §10.2、§11;AC-P06、AC-G11):儲存庫是否仍是 Private、線上的 main 規則集是否與定義檔
+# 一致、Pages 的來源是否仍是 GitHub Actions(collector/repo_guard.py)。查詢失敗一律「無法判定」:不開也不關單,只留警示。
 # 平台本身停擺(帳務封鎖)時這裡也跑不起來:外部存活回報(deploy-pages.yml 的 heartbeat)是唯一獨立的訊號。
 # 檢查器:tests/test_watchdog_workflow.py(本檔專屬)與 tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   schedule:
     # 每 6 小時;:41 避開整點與收集的 :23
     - cron: "41 */6 * * *"
+  # 規則集定義檔一改就比對一次,不必等到下一個 6 小時(兩個 job 都會跑;site 多跑一次無妨)
+  push:
+    branches: [main]
+    paths:
+      - ".github/rulesets/**"
   workflow_dispatch:
 
 permissions: {}
@@ -64,3 +71,67 @@ jobs:
           STATE: ${{ steps.quality.outputs.state }}
           DETAIL: ${{ steps.quality.outputs.detail }}
         run: bash tools/alert_issue.sh data-quality "$STATE" "$DETAIL"
+
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # contents: read 讀定義檔與儲存庫的中繼資料;pages: read 讀 Pages 設定;issues: write 開關單
+    permissions:
+      contents: read
+      issues: write
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 三項各判各的:前一項的步驟失敗時,後面的仍要判(if: always())。判定在 collector/repo_guard.py。
+      - name: Decide repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 -m collector.repo_guard visibility >> "$GITHUB_OUTPUT"
+      - name: Open or close the visibility issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.visibility.outputs.state }}
+          DETAIL: ${{ steps.visibility.outputs.detail }}
+        run: bash tools/alert_issue.sh repo-visibility "$STATE" "$DETAIL"
+      # 旁路名單只回給有 Administration 讀取權限的權杖,GITHUB_TOKEN 拿不到。RULESET_READ_TOKEN(fine-grained PAT,只限本庫、
+      # Administration: Read-only)只綁在這一步;有設時模組改用它查規則集(經子程序的環境,不上指令列),沒設就只比對其餘項目並留警示。
+      - name: Decide ruleset drift
+        id: ruleset
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}
+        run: python3 -m collector.repo_guard ruleset >> "$GITHUB_OUTPUT"
+      - name: Open or close the ruleset-drift issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.ruleset.outputs.state }}
+          DETAIL: ${{ steps.ruleset.outputs.detail }}
+        run: bash tools/alert_issue.sh ruleset-drift "$STATE" "$DETAIL"
+      - name: Decide Pages source
+        id: pages
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 -m collector.repo_guard pages >> "$GITHUB_OUTPUT"
+      - name: Open or close the Pages-source issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.pages.outputs.state }}
+          DETAIL: ${{ steps.pages.outputs.detail }}
+        run: bash tools/alert_issue.sh pages-source "$STATE" "$DETAIL"

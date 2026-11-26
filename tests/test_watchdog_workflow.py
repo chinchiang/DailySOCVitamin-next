@@ -1,6 +1,7 @@
 """站台看門狗工作流程的性質(M3 第 02 張;SPEC §11;AC-O05)。
 
-  - 觸發恰為 schedule 與 workflow_dispatch;排程恰為 `41 */6 * * *`(每 6 小時,避開整點與收集的 :23);
+  - 觸發恰為 schedule、workflow_dispatch 與 push;排程恰為 `41 */6 * * *`(每 6 小時,避開整點與收集的 :23);
+    push 只限 main 且只限 `.github/rulesets/**`(規則集定義檔一改就比對一次;M3 第 08 張);
   - 自己一個併發群組、不取消進行中的執行(與收集工作流程不同群組,互不取代);
   - 一個 job `site`:逾時 5 分鐘;權限恰為 contents: read 與 issues: write;
   - 先判定(collector.site_watchdog)再開關單(tools/alert_issue.sh site-stale);
@@ -8,6 +9,9 @@
   - 資料品質(M3 第 11 張;SPEC §11 `data-quality`):同一個 job 接著判公開站台的資料品質(collector.data_quality site)
     再開關單(tools/alert_issue.sh data-quality);兩個判定用同一個站台網址;前一組步驟失敗時這一組仍要執行(各判各的);
   - token 只在執行 tools/alert_issue.sh 的步驟;`run:` 不得直接內插 `${{ }}`(說明文字含站台回應的內容,只能經 env)。
+  - 另一個 job `repo`(M3 第 08 張;SPEC §10.2;AC-P06、AC-G11):逾時 5 分鐘;權限恰為 contents: read、issues: write、pages: read;
+    三組「判定(collector.repo_guard <模式>)→ 開關單(tools/alert_issue.sh <種類>)」依序是可見性、規則集、Pages 來源,
+    各自的輸出接到各自的開單步驟;第一步以外都 if: always();`secrets.RULESET_READ_TOKEN` 只綁在規則集的判定步驟。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false、不得 workflow_run…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應失敗」的測試。
 """
@@ -35,8 +39,13 @@ def violations(text):
     v = []
     on = re.search(r"^on:\n((?:  .*\n|\n)+)", body + "\n", re.M)
     triggers = set(re.findall(r"^  ([a-z_]+):", on.group(1), re.M)) if on else set()
-    if triggers != {"schedule", "workflow_dispatch"}:
-        v.append(f"觸發必須恰為 schedule 與 workflow_dispatch,實際 {sorted(triggers)}")
+    if triggers != {"schedule", "workflow_dispatch", "push"}:
+        v.append(f"觸發必須恰為 schedule、workflow_dispatch 與 push,實際 {sorted(triggers)}")
+    push = re.search(r"^  push:\n((?:    .*\n|\n)*)", on.group(1) if on else "", re.M)
+    push_block = push.group(1) if push else ""
+    paths = re.findall(r"^      - [\"']?([^\"'\n]+)[\"']?\s*$", push_block, re.M)
+    if not re.search(r"^    branches: \[main\]\s*$", push_block, re.M) or paths != [".github/rulesets/**"]:
+        v.append("push 觸發必須只限 main 且只限 .github/rulesets/**")
     crons = re.findall(r"cron:\s*[\"']([^\"']+)[\"']", on.group(1)) if on else []
     if crons != [CRON]:
         v.append(f"排程必須恰為 {CRON},實際 {crons}")
@@ -85,6 +94,71 @@ def violations(text):
     for at in pos[2:]:
         if at >= 0 and not re.search(r"^        if: always\(\)\s*$", steps[at], re.M):
             v.append("資料品質的兩個步驟必須 if: always()(站台過期那一組失敗時仍要判)")
+    return v + repo_violations(body)
+
+
+REPO_PERMISSIONS = {"contents: read", "issues: write", "pages: read"}
+# (判定的模式, 步驟 id, 開單的種類, 說法)
+REPO_CHECKS = (("visibility", "visibility", "repo-visibility", "可見性"), ("ruleset", "ruleset", "ruleset-drift", "規則集"),
+               ("pages", "pages", "pages-source", "Pages 來源"))
+READ_TOKEN = "secrets.RULESET_READ_TOKEN"
+
+
+def repo_violations(body):
+    """`repo` job(M3 第 08 張)。`body` 已去掉註解。"""
+    m = re.search(r"^  repo:\n((?:    .*\n|\n)*)", body + "\n", re.M)
+    if not m:
+        return ["找不到名為 repo 的 job"]
+    block, v = m.group(1), []
+    if not re.search(r"^    timeout-minutes: 5\s*$", block, re.M):
+        v.append("repo 的逾時必須是 5 分鐘")
+    pm = re.search(r"^    permissions:\n((?:      .*\n)+)", block, re.M)
+    entries = {ln.strip() for ln in pm.group(1).splitlines()} if pm else set()
+    if entries != REPO_PERMISSIONS:
+        v.append(f"repo 的權限必須恰為 {sorted(REPO_PERMISSIONS)},實際 {sorted(entries)}")
+    steps = re.split(r"^      - ", block, flags=re.M)[1:]
+    order = []
+    for mode, step_id, kind, label in REPO_CHECKS:
+        decide = next((n for n, s in enumerate(steps) if f"collector.repo_guard {mode} " in s), -1)
+        alert = next((n for n, s in enumerate(steps) if f"tools/alert_issue.sh {kind} " in s), -1)
+        if decide < 0 or alert < 0:
+            v.append(f"repo 缺少{label}的判定或開單步驟")
+            continue
+        order += [decide, alert]
+        if not re.search(rf"^\s+id: {step_id}\s*$", steps[decide], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide]:
+            v.append(f"{label}的判定步驟必須是 id: {step_id} 並把輸出導向 $GITHUB_OUTPUT")
+        for name in ("state", "detail"):
+            if not re.search(rf"^\s+{name.upper()}: \$\{{\{{ steps\.{step_id}\.outputs\.{name} \}}\}}\s*$", steps[alert], re.M):
+                v.append(f"{label}的開單步驟必須取 steps.{step_id}.outputs.{name}")
+        for at in (decide, alert):
+            if not re.search(r"^\s+GH_REPO: \$\{\{ github\.repository \}\}\s*$", steps[at], re.M):
+                v.append(f"{label}的步驟必須以 env 給 GH_REPO")
+            if not re.search(r"^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$", steps[at], re.M):
+                v.append(f"{label}的步驟必須以 env 給 GH_TOKEN(工作流程自己的權杖)")
+    if order != sorted(order):
+        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源,每項先判定再開關單")
+    for n in order[1:]:
+        if not re.search(r"^        if: always\(\)\s*$", steps[n], re.M):
+            v.append("repo 第一步以外的步驟必須 if: always()(前一項失敗時後面的仍要判)")
+            break
+    for n, step in enumerate(steps):
+        run = step.split("        run:", 1)[1] if "        run:" in step else ""
+        if "${{" in run:
+            v.append("repo 的 run: 不得直接內插 ${{ }}(只能經 env)")
+        if READ_TOKEN in step and "collector.repo_guard ruleset " not in step:
+            v.append("RULESET_READ_TOKEN 只能綁在規則集的判定步驟")
+    ruleset_step = next((s for s in steps if "collector.repo_guard ruleset " in s), "")
+    if not re.search(r"^\s+RULESET_READ_TOKEN: \$\{\{ secrets\.RULESET_READ_TOKEN \}\}\s*$", ruleset_step, re.M):
+        v.append("規則集的判定步驟必須以 env 綁 RULESET_READ_TOKEN")
+    if body.count(READ_TOKEN) != 1:
+        v.append("RULESET_READ_TOKEN 在整個工作流程只能出現一次")
+    if re.search(r"secrets\s*\[|toJSON\(\s*secrets", body):
+        v.append("不得以 secrets[...] 或 toJSON(secrets) 取用機密(繞過逐一綁定的檢查)")
+    # 三項各判各的:整個 job 或個別步驟不得被跳過或吞掉失敗
+    if re.search(r"^    (?:needs|if):", block, re.M):
+        v.append("repo 不得有 needs 或 job 層級的 if(site 失敗時 repo 仍要判)")
+    if "continue-on-error" in block:
+        v.append("repo 的步驟不得 continue-on-error(判定失敗要看得見)")
     return v
 
 
@@ -110,7 +184,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
 
     def test_triggers_and_schedule(self):
-        self.broken("  workflow_dispatch:", "  push:", "觸發必須恰為")
+        self.broken("  workflow_dispatch:", "  pull_request:", "觸發必須恰為")
+        self.broken("    branches: [main]\n", "", "push 觸發必須只限 main")
+        self.broken('      - ".github/rulesets/**"\n', '      - ".github/**"\n', "push 觸發必須只限 main")
+        self.broken('      - ".github/rulesets/**"\n', '      - ".github/rulesets/**"\n      - "docs/**"\n', "push 觸發必須只限 main")
         self.broken(f'cron: "{CRON}"', 'cron: "41 * * * *"', "排程必須恰為")
         self.broken(f'    - cron: "{CRON}"\n', f'    - cron: "{CRON}"\n    - cron: "0 0 * * *"\n', "排程必須恰為")
 
@@ -157,6 +234,49 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         swapped_token = self.text.replace("        run: python3 -m collector.data_quality site",
                                           "        run: GH_TOKEN=${{ github.token }} python3 -m collector.data_quality site", 1)
         self.assertTrue(any("token 只能出現在" in f for f in violations(swapped_token)), violations(swapped_token))
+
+    def test_repo_job(self):   # M3 第 08 張
+        self.broken("  repo:\n", "  guard:\n", "找不到名為 repo 的 job")
+        repo_at = self.text.index("  repo:\n")
+
+        def in_repo(old, new, expect, count=1):
+            self.assertIn(old, self.text[repo_at:], old)
+            found = violations(self.text[:repo_at] + self.text[repo_at:].replace(old, new, count))
+            self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
+        in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 30\n", "repo 的逾時必須是 5 分鐘")
+        in_repo("      pages: read\n", "      pages: write\n", "repo 的權限必須恰為")
+        in_repo("      pages: read\n", "      pages: read\n      actions: write\n", "repo 的權限必須恰為")
+        for mode, step_id, kind, label in REPO_CHECKS:
+            in_repo(f"python3 -m collector.repo_guard {mode} ", "true ", f"repo 缺少{label}的判定或開單步驟")
+            in_repo(f"bash tools/alert_issue.sh {kind} ", "bash tools/alert_issue.sh site-stale ", f"repo 缺少{label}的判定或開單步驟")
+            in_repo(f"        id: {step_id}\n", "", f"{label}的判定步驟必須是 id: {step_id}")
+            in_repo(f'python3 -m collector.repo_guard {mode} >> "$GITHUB_OUTPUT"', f"python3 -m collector.repo_guard {mode} ",
+                    f"{label}的判定步驟必須是 id: {step_id}")
+            other = next(i for _, i, _, _ in REPO_CHECKS if i != step_id)
+            in_repo(f"STATE: ${{{{ steps.{step_id}.outputs.state }}}}", f"STATE: ${{{{ steps.{other}.outputs.state }}}}",
+                    f"{label}的開單步驟必須取 steps.{step_id}.outputs.state")
+            in_repo(f"DETAIL: ${{{{ steps.{step_id}.outputs.detail }}}}", f"DETAIL: ${{{{ steps.{other}.outputs.detail }}}}",
+                    f"{label}的開單步驟必須取 steps.{step_id}.outputs.detail")
+        in_repo("          GH_REPO: ${{ github.repository }}\n", "", "的步驟必須以 env 給 GH_REPO")
+        in_repo("          GH_TOKEN: ${{ github.token }}\n", "", "的步驟必須以 env 給 GH_TOKEN")
+        in_repo("        if: always()\n", "", "repo 第一步以外的步驟必須 if: always()")
+        in_repo('"$DETAIL"', '"${{ steps.visibility.outputs.detail }}"', "repo 的 run: 不得直接內插")
+        in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n", "", "規則集的判定步驟必須以 env 綁 RULESET_READ_TOKEN")
+        in_repo("          GH_TOKEN: ${{ github.token }}\n", "          GH_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
+                "RULESET_READ_TOKEN 只能綁在規則集的判定步驟")
+        in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
+                "          RULESET_READ_TOKEN: ${{ secrets['RULESET_READ_TOKEN'] }}\n", "不得以 secrets[...]")
+        in_repo("          GH_REPO: ${{ github.repository }}\n", "          GH_REPO: ${{ github.repository }}\n          ALL: ${{ toJSON(secrets) }}\n",
+                "不得以 secrets[...]")
+        in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    needs: site\n", "repo 不得有 needs")
+        in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    if: github.event_name == 'schedule'\n", "repo 不得有 needs")
+        in_repo("        id: pages\n", "        id: pages\n        continue-on-error: true\n", "不得 continue-on-error")
+        # 順序:把規則集那一組搬到最前面
+        ruleset_at = self.text.index("      - name: Decide ruleset drift")
+        pages_at = self.text.index("      - name: Decide Pages source")
+        vis_at = self.text.index("      - name: Decide repository visibility")
+        moved = self.text[:vis_at] + self.text[ruleset_at:pages_at] + self.text[vis_at:ruleset_at] + self.text[pages_at:]
+        self.assertTrue(any("步驟順序必須是" in f for f in violations(moved)), violations(moved))
 
     def test_site_url(self):
         self.broken("SITE_URL: https://", "SITE_URL: http://", "判定步驟必須以 env 給 SITE_URL")
