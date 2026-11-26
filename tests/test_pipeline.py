@@ -435,7 +435,9 @@ class RoundTest(unittest.TestCase):
         self.assertEqual(card["admiraltyBasis"]["rel"], "B", "人工覆核的等級照樣生效")
         self.assertEqual(card["admiraltyBasis"]["relZh"], "經人工覆核調整(依據保存在私有的來源帳)")
         self.assertNotIn(basis, self.published(), "分析師填的依據不進任何公開檔")
-        self.assertNotIn("SENTINEL", self.published())
+        text = self.published()
+        for leaked in ("SENTINEL", "contradicted_claims", "confirmed_claims_adjustment", "manual_basis", "manual_reliability"):
+            self.assertNotIn(leaked, text)
 
     def test_the_ledger_is_written_through_the_gate_and_never_reaches_docs(self):
         self.repo.run()

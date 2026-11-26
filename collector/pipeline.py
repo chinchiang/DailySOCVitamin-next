@@ -4,7 +4,7 @@
 
 順序(不得任意調換):載入私有輸入(缺檔或損毀整輪中止)→ 設定整輪期限 → 讀上一輪 `latest.json` →
 依序收集 KEV、`twcert`、`twcert_news`、兩個聚合器、雙聚合器交叉、核心新聞 → 其餘固定健康列 →
-記錄 `sourceTags`、回填無日期項目 → 建立判定脈絡 → 判定 → 排序 → 寫 `latest.json` → 寫診斷檔 →
+記錄 `sourceTags`、回填無日期項目 → 建立判定脈絡 → 判定 → 排序 → 寫 `latest.json` → 寫診斷檔 → 寫來源帳自動檔 →
 **最後**寫 `run-status.json`。屬 M2 的頂層欄位輸出有效但為空的結構。
 """
 import argparse

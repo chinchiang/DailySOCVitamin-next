@@ -38,7 +38,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 
 CRONS = {"23 0 * * *", "23 11 * * *"}
 # 來源帳的人工檔只由分析師經 PR 改:不隨產物走(收集期間 main 上的人工檔若更新了,舊產物會把它蓋回去;M3 第 10 張)
-UPLOAD_PATHS = {"docs/data/", "state/", "!state/source-ledger-manual.json"}
+UPLOAD_PATHS = ["docs/data/", "state/", "!state/source-ledger-manual.json"]     # 有順序:樣式依序套用,排除要在 state/ 之後
 STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集與公開守門"), ("upload-artifact@", "上傳產物"))
 COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
 COMMIT_ORDER = (("rm -rf docs/data/archive", "清掉舊封存"), ("rm -f state/source-freshness.json", "清掉舊新鮮度檔"),
@@ -119,7 +119,7 @@ def violations(text):
         if re.search(r"^\s+if:", upload, re.M) or "continue-on-error" in upload:
             v.append("上傳步驟只能在前面全部成功時執行(不得另設 if: 或 continue-on-error)")
         paths = re.search(r"path: \|\n((?:\s{12}.*\n)+)", upload + "\n")
-        if not paths or {p.strip() for p in paths.group(1).splitlines()} != UPLOAD_PATHS:
+        if not paths or [p.strip() for p in paths.group(1).splitlines()] != UPLOAD_PATHS:
             v.append("上傳內容必須恰為 docs/data/ 與 state/,並排除來源帳的人工檔")
         if not re.search(r"retention-days: 7\s*$", upload, re.M):
             v.append("上傳產物必須保留 7 天(retention-days: 7)")
@@ -341,6 +341,11 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken("retention-days: 7", "retention-days: 90", "保留 7 天")
         self.broken("            state/\n", "            state/\n            confirmations/\n", "恰為 docs/data/ 與 state/")
         self.broken("            !state/source-ledger-manual.json\n", "", "排除來源帳的人工檔")
+        # 樣式依序套用:排除要排在 state/ 之後才有效
+        self.broken("            docs/data/\n            state/\n            !state/source-ledger-manual.json\n",
+                    "            !state/source-ledger-manual.json\n            docs/data/\n            state/\n", "排除來源帳的人工檔")
+        self.broken("        with:\n          name: collected-data",
+                    "        if: always()\n        with:\n          name: collected-data", "只能在前面全部成功時執行")
 
     def test_the_manual_ledger_is_restored_from_main_after_the_download(self):   # M3 第 10 張
         self.broken("        run: git checkout HEAD -- state/source-ledger-manual.json", "        run: true", "commit 缺少步驟:人工檔以 main 為準")
@@ -349,8 +354,6 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         download = self.text.index("      # 產物只有資料(JSON)")
         early = self.text[:download] + self.text[start:gate] + self.text[download:start] + self.text[gate:]
         self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(early)), violations(early))
-        self.broken("        with:\n          name: collected-data",
-                    "        if: always()\n        with:\n          name: collected-data", "只能在前面全部成功時執行")
 
 
 if __name__ == "__main__":

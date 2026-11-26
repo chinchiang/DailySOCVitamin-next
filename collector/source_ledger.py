@@ -182,24 +182,34 @@ def next_auto(previous, items, healths, id_aliases=None):
 
     `previous`:上一輪的自動檔(已解析);頂層結構不合格拋 `LedgerError`,個別來源的值壞掉則當成沒有(INV-29)。
     `items`:本輪判定後的**完整清單**(不是顯示清單,INV-24);`healths`:本輪各來源的健康紀錄(只讀 `key`、`status`)。
-    每個來源只寫三個鍵:`runs_observed`、`confirmed_claims`(恆等於去重清單的大小)、`confirmed_claim_ids`。
+    每個來源只寫三個鍵:`runs_observed`、`confirmed_claims`、`confirmed_claim_ids`。
     人工欄位就算出現在上一輪的自動檔裡也不帶過來(欄位歸屬嚴格)。
 
-    **一筆確認只屬於一個來源**:卡的主要來源會隨聚合器失敗而換,所以 id(含 `mergedIds`)已記在任何來源時不再記給別的來源,
-    撤回時從所有來源移除。去重清單寫成以 id 為鍵的物件(`{"<id>": 1}`):公開守門比對私有檔子物件的雜湊,
-    字串清單可能與某張卡的 `mergedIds` 完全相同而被擋,物件不會。
+    **一筆確認只屬於一個來源**:卡的主要來源會隨聚合器失敗而換,同一張卡也可能這一輪以主卡的 id、下一輪以被併入那張卡的 id 出現。
+    所以去重清單寫成以 id 為鍵的物件:值是 `1` 的是一筆確認(`confirmed_claims` 恆等於值為 1 的筆數);
+    值是字串的是那一筆的別名(跨來源去重併入的 `mergedIds`),指向那一筆的 id,不計數。卡的任何一個 id 已在帳上就不再記;
+    撤回時經別名找回那一筆,連同它所有的別名一起移除。寫成物件而不是字串清單,也是因為公開守門比對私有檔子物件的雜湊,
+    字串清單可能與某張卡的 `mergedIds` 完全相同而被擋。
     """
     aliases = id_aliases if isinstance(id_aliases, dict) else {}
-    runs, owner = {}, {}                                   # owner:id → 記到的來源
+    runs, owner, pending = {}, {}, []                      # owner:id → (記到的來源, 那一筆確認的 id)
     sources = _sources(previous, "auto")
     for key in sorted(k for k in sources if isinstance(k, str) and k and isinstance(sources[k], dict)):
         value = sources[key]
         runs[key] = count(value.get("runs_observed"))
         stored = value.get(CLAIM_IDS)
-        for stored_id in (stored if isinstance(stored, dict) else {}):
+        for stored_id, mark in (stored if isinstance(stored, dict) else {}).items():
             current = _current_id(stored_id, aliases) if isinstance(stored_id, str) and stored_id else None
-            if current is not None:
-                owner.setdefault(current, key)
+            if current is None:
+                continue
+            if isinstance(mark, str):
+                pending.append((current, mark))
+            elif mark == 1:
+                owner.setdefault(current, (key, current))
+    for current, root in pending:                         # 別名:它指的那一筆還在才留;與任何已在帳上的 id 相同就不留
+        root = _current_id(root, aliases) if root else None
+        if root in owner and owner[root][1] == root:
+            owner.setdefault(current, owner[root])
     for h in healths:
         key = getattr(h, "key", None)
         if isinstance(key, str) and key and getattr(h, "status", None) in OBSERVED_STATUSES:
@@ -211,18 +221,21 @@ def next_auto(previous, items, healths, id_aliases=None):
         if not (isinstance(key, str) and key and isinstance(item_id, str) and item_id):
             continue
         claim_ids = _claim_ids(item)
+        known = sorted(x for x in claim_ids if x in owner)
         if item.get("independentConfirmation") is True:
-            if not any(x in owner for x in claim_ids):
-                owner[item_id] = key
-        elif item.get("confirmationRetractions"):
-            for x in claim_ids:                           # 有效確認已不成立、只剩撤回紀錄:扣除
-                owner.pop(x, None)
+            entry = owner[known[0]] if known else (key, item_id)
+            for x in claim_ids:                           # 這張卡其餘的 id 掛在同一筆底下,之後以哪個 id 出現都認得
+                owner.setdefault(x, entry)
+        elif item.get("confirmationRetractions"):         # 有效確認已不成立、只剩撤回紀錄:整筆扣除
+            roots = {owner[x][1] for x in known}
+            for x in [x for x, (_, root) in owner.items() if root in roots]:
+                del owner[x]
     ids = {}
-    for item_id, key in owner.items():
-        ids.setdefault(key, []).append(item_id)
+    for item_id, (key, root) in owner.items():
+        ids.setdefault(key, {})[item_id] = 1 if root == item_id else root
     return {"schemaVersion": SCHEMA_VERSION, "sources": {
-        key: {"runs_observed": runs.get(key, 0), "confirmed_claims": len(ids.get(key, ())),
-              CLAIM_IDS: {item_id: 1 for item_id in sorted(ids.get(key, ()))}}
+        key: {"runs_observed": runs.get(key, 0), "confirmed_claims": sum(1 for v in ids.get(key, {}).values() if v == 1),
+              CLAIM_IDS: dict(sorted(ids.get(key, {}).items()))}
         for key in sorted(set(runs) | set(ids))}}
 
 

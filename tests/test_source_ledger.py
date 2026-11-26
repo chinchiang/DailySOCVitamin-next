@@ -55,7 +55,7 @@ class CommittedFilesTest(unittest.TestCase):
         for key, row in sources.items():
             self.assertEqual(set(row), {"runs_observed", "confirmed_claims", "confirmed_claim_ids"}, key)
             self.assertGreaterEqual(row["runs_observed"], 0, key)
-            self.assertEqual(row["confirmed_claims"], len(row["confirmed_claim_ids"]), key)
+            self.assertEqual(row["confirmed_claims"], sum(1 for v in row["confirmed_claim_ids"].values() if v == 1), key)
             self.assertIsInstance(row["confirmed_claim_ids"], dict, key)
         self.assertEqual(sl.next_auto(sl.load_ledger().auto_data, [], [])["sources"], sources, "現有內容經一次不加料的重算不變")
 
@@ -454,7 +454,8 @@ class NextAutoTest(unittest.TestCase):
         previous = auto(ransomware_live={"runs_observed": 3, "confirmed_claim_ids": ids("c1", "keep")})
         merged = dict(claim("c9", "ransomlook", confirmed=True), mergedIds=["c1", 5, "", ["x"], None])
         out = self.next(previous, items=[merged], healths=[H("ransomlook")])["sources"]
-        self.assertEqual((out["ransomware_live"]["confirmed_claim_ids"], out["ransomlook"]["confirmed_claim_ids"]), (ids("c1", "keep"), {}))
+        self.assertEqual(out["ransomware_live"]["confirmed_claim_ids"], {"c1": 1, "keep": 1, "c9": "c1"}, "新的 id 掛在原來那一筆底下,不另計")
+        self.assertEqual((out["ransomware_live"]["confirmed_claims"], out["ransomlook"]["confirmed_claims"]), (2, 0))
         gone = dict(claim("c9", "ransomlook", retracted=True), mergedIds=["c1"])
         out = self.next(previous, items=[gone], healths=[H("ransomlook")])["sources"]
         self.assertEqual(out["ransomware_live"]["confirmed_claim_ids"], ids("keep"))
@@ -462,6 +463,29 @@ class NextAutoTest(unittest.TestCase):
             fresh = dict(claim("c9", "ransomlook", confirmed=True), mergedIds=not_a_list)
             out = self.next(auto(ransomware_live={"confirmed_claim_ids": ids("c", "1", "c1")}), items=[fresh])["sources"]
             self.assertEqual(out["ransomlook"]["confirmed_claim_ids"], ids("c9"), f"mergedIds 不是清單時當成沒有:{not_a_list!r}")
+
+    def test_a_card_that_later_appears_under_its_merged_id_is_not_credited_again(self):
+        """第 1 輪記的是主卡 X(併入 Y);第 2 輪主卡的來源失敗,卡以 Y 單獨出現、來源換人:仍是同一筆,不再記。
+        (獨立審查以真實主流程重現的情境。)帳上把 Y 記成「X 的別名」,不計數。"""
+        first = self.next(items=[dict(claim("X", "ransomware_live", confirmed=True), mergedIds=["Y"])])
+        self.assertEqual(first["sources"]["ransomware_live"], {"runs_observed": 0, "confirmed_claims": 1, "confirmed_claim_ids": {"X": 1, "Y": "X"}})
+        second = self.next(first, items=[claim("Y", "ransomlook", confirmed=True)], healths=[H("ransomlook")])["sources"]
+        self.assertEqual((second["ransomware_live"]["confirmed_claims"], second["ransomlook"]["confirmed_claims"]), (1, 0))
+        third = self.next({"schemaVersion": 1, "sources": second}, items=[claim("X", confirmed=True), claim("Y", "ransomlook", confirmed=True)])
+        self.assertEqual(sum(row["confirmed_claims"] for row in third["sources"].values()), 1)
+
+    def test_a_retraction_seen_under_a_merged_id_removes_the_whole_claim(self):
+        previous = auto(ransomware_live={"runs_observed": 1, "confirmed_claim_ids": {"X": 1, "Y": "X", "Z": "X", "keep": 1}})
+        out = self.next(previous, items=[claim("Y", "ransomlook", retracted=True)])["sources"]
+        self.assertEqual(out["ransomware_live"]["confirmed_claim_ids"], ids("keep"), "從別名找回那一筆,連同它其他的別名一起移除")
+        self.assertEqual(out["ransomware_live"]["confirmed_claims"], 1)
+
+    def test_merged_id_records_follow_an_id_migration(self):
+        previous = auto(s={"confirmed_claim_ids": {"old-x": 1, "old-y": "old-x"}})
+        out = self.next(previous, aliases={"old-x": "new-x", "old-y": "new-y"})["sources"]["s"]
+        self.assertEqual(out["confirmed_claim_ids"], {"new-x": 1, "new-y": "new-x"})
+        folded = self.next(previous, aliases={"old-y": "old-x"})["sources"]["s"]
+        self.assertEqual((folded["confirmed_claims"], folded["confirmed_claim_ids"]), (1, ids("old-x")), "別名遷移後與本尊同 id:只留本尊")
 
     def test_an_id_stored_under_two_sources_is_kept_under_one(self):
         """舊檔或遷移讓同一個 id 落在兩個來源:只留一邊(來源 key 字典序在前者),總數不重複。"""
@@ -480,6 +504,8 @@ class NextAutoTest(unittest.TestCase):
         """公開守門比對私有檔每個子物件的雜湊;字串清單可能與某張卡的 `mergedIds` 一模一樣而每輪被擋,物件不會。"""
         out = self.next(items=[claim("c1", "s", confirmed=True)])["sources"]["s"]
         self.assertEqual(out["confirmed_claim_ids"], {"c1": 1})
+        out = self.next(items=[dict(claim("c1", "s", confirmed=True), mergedIds=["m1"])])["sources"]["s"]
+        self.assertEqual(out["confirmed_claim_ids"], {"c1": 1, "m1": "c1"}, "併入的 id 記成指向那一筆的字串,仍是物件")
 
     def test_the_count_is_always_the_size_of_the_stored_set(self):
         """上一輪檔案裡的 confirmed_claims 若被人改過,以清單為準(人工調整只能寫在人工檔)。"""
@@ -488,13 +514,13 @@ class NextAutoTest(unittest.TestCase):
 
     def test_malformed_previous_values_are_tolerated(self):                              # INV-29
         previous = auto(a="x", b={"runs_observed": "many", "confirmed_claim_ids": "abc"},
-                        c={"runs_observed": 2.9, "confirmed_claim_ids": {"ok": 1, "": 1, "also": None}},
+                        c={"runs_observed": 2.9, "confirmed_claim_ids": {"ok": 1, "": 1, "also": None, "n": 0, "o": "", "orphan": "gone", "l": ["ok"]}},
                         e={"runs_observed": 1, "confirmed_claim_ids": ["legacy-list"]}, d=None)
         out = self.next(previous, healths=[H("a"), H("b")])["sources"]
         self.assertEqual(out["a"], {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": ids()})
         self.assertEqual(out["b"], {"runs_observed": 1, "confirmed_claims": 0, "confirmed_claim_ids": ids()})
-        self.assertEqual(out["c"], {"runs_observed": 2, "confirmed_claims": 2, "confirmed_claim_ids": ids("also", "ok")},
-                         "只看鍵;空字串的鍵丟掉")
+        self.assertEqual(out["c"], {"runs_observed": 2, "confirmed_claims": 1, "confirmed_claim_ids": ids("ok")},
+                         "值是 1 才算一筆;空字串的鍵、看不懂的值、指到不存在的確認的別名都丟掉")
         self.assertEqual(out["e"]["confirmed_claim_ids"], {}, "不是物件的清單當成沒有")
         self.assertNotIn("d", out, "不是物件、這一輪也沒觀測到的來源不留空殼")
 
