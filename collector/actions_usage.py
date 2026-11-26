@@ -170,19 +170,13 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
     `must_include`:本次執行的編號;它一定在今天的列表裡,不在就代表列表沒有涵蓋到該涵蓋的範圍,不下判斷。
     """
     started = clock()
-    failed = []
 
     def check():
-        if failed:
-            raise UsageError(failed[0])
         if clock() - started > DEADLINE_SEC:
             raise UsageError(f"超過時限 {DEADLINE_SEC} 秒")
 
     def jobs_of(run_id):
-        found, error = _pages(gh, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=all", "jobs", check)
-        if error:
-            failed.append(error)                       # 其餘還沒發的請求看到就停,不把幾百個查完
-        return found, error
+        return _pages(gh, f"repos/{repo}/actions/runs/{run_id}/jobs?filter=all", "jobs", check)
 
     try:
         run_ids = []
@@ -201,7 +195,7 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
         jobs = []
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             for found, error in pool.map(jobs_of, dict.fromkeys(run_ids)):
-                if error:
+                if error:                              # 提早離開時,pool.map 會取消還沒開始的請求,不把幾百個查完
                     return None, error
                 jobs += found
         return jobs, None

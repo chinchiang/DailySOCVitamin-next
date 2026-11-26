@@ -82,6 +82,7 @@ class BillableMinutesTest(unittest.TestCase):
         self.assertFalse(au.never_ran(job(30)))
         self.assertFalse(au.never_ran(job(0)), "跑了 0 秒的仍算有跑(收一分鐘)")
         self.assertFalse(au.never_ran(job(30, conclusion="skipped")))
+        self.assertFalse(au.never_ran(job(30, conclusion="skipped", started_at=None)), "被略過的另算,不列入「沒有實際執行」")
         self.assertFalse(au.never_ran(job(30, completed_at=None)))
 
     def test_data_that_cannot_be_read_is_refused_not_counted_as_zero(self):
@@ -391,6 +392,8 @@ class MainTest(unittest.TestCase):
                 _, out, err = self.run_main(gh)
                 self.assertEqual(out.splitlines()[0], "state=noop")
                 self.assertIn("::warning", err)
+                if isinstance(reply, str):
+                    self.assertIn(reply, out, "查詢失敗的原因要帶出來")
 
     def test_the_current_run_id_from_the_environment_is_checked(self):
         gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]})
