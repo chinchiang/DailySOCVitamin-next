@@ -5,6 +5,8 @@
 # 用法: tools/alert_issue.sh <告警種類> <failing|healthy|noop> <單行說明>
 #   告警種類:collector-failure(收集或提交 job 失敗)、site-stale(公開站台過期)共用標籤 collector-failure;
 #     data-quality(公開站台的資料品質)、deploy-quality(部署失敗或部署後不一致)共用標籤 data-quality(M3 第 11 張)。
+#     repo-visibility(儲存庫不是 Private)自己一個標籤;ruleset-drift(規則集漂移)、pages-source(Pages 來源)共用標籤
+#     ruleset-drift(M3 第 08 張)。
 #     同標籤的種類以**標題**分辨,各自只開關自己的單——否則收集成功、部署一直失敗時,收集的 alert job
 #     會關掉看門狗開的單,看門狗下一次檢查又開,如此反覆。
 #   failing:沒有自己的單 → 開單並指派(指派失敗仍開單);已有 → 在第一張留言,不重開
@@ -37,6 +39,18 @@ case "$kind" in
     label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
     title="部署異常:公開站台沒有更新成剛部署的資料"; again=yes
     footer="本單由部署工作流程(deploy-pages.yml)的 alert job 自動開立;下一次部署成功且站台內容一致時會自動留言並關閉。" ;;
+  repo-visibility)
+    label=repo-visibility; color=000000; about="儲存庫必須維持 Private"
+    title="儲存庫不是 Private:內容與 git 歷史已公開"; again=no
+    footer="本單由儲存庫看門狗(watchdog.yml 的 repo job,每 6 小時)自動開立;儲存庫改回 Private 後會自動留言並關閉。" ;;
+  ruleset-drift)
+    label=ruleset-drift; color=5319E7; about="線上的保護設定與定義不一致"
+    title="main 的規則集與定義檔不一致"; again=no
+    footer="本單由儲存庫看門狗(watchdog.yml 的 repo job,每 6 小時)自動開立;線上的規則集與定義檔恢復一致時會自動留言並關閉。差異之後若有變化不會另外留言,以最新一次執行的日誌為準。" ;;
+  pages-source)
+    label=ruleset-drift; color=5319E7; about="線上的保護設定與定義不一致"
+    title="Pages 的來源不是 GitHub Actions"; again=no
+    footer="本單由儲存庫看門狗(watchdog.yml 的 repo job,每 6 小時)自動開立;Pages 的來源改回 GitHub Actions 後會自動留言並關閉。" ;;
   *) echo "::error title=告警設定錯誤::沒有定義的告警種類 $kind" >&2; exit 2 ;;
 esac
 case "$state" in

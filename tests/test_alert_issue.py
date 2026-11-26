@@ -266,6 +266,60 @@ class DataQualityKindsTest(AlertIssueCase):
         self.assertEqual(len({TITLE, STALE_TITLE, self.DQ_TITLE, self.DEPLOY_TITLE}), 4)
 
 
+class RepoGuardKindsTest(AlertIssueCase):
+    """M3 第 08 張:儲存庫可見性自己一個標籤 `repo-visibility`;規則集漂移與 Pages 來源共用 `ruleset-drift` 標籤
+    (SPEC AC-G11 把 Pages 來源歸在 ruleset-drift),各管各的單。三種都由看門狗每 6 小時重判,已有單時不重複留言。"""
+
+    KINDS = {"repo-visibility": ("repo-visibility", "儲存庫不是 Private:內容與 git 歷史已公開"),
+             "ruleset-drift": ("ruleset-drift", "main 的規則集與定義檔不一致"),
+             "pages-source": ("ruleset-drift", "Pages 的來源不是 GitHub Actions")}
+
+    def test_each_kind_opens_its_own_issue_under_its_label(self):
+        for kind, (label, title) in self.KINDS.items():
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.rules()
+                code, out = self.run_script("failing", label=kind)
+                self.assertEqual(code, 0, out)
+                [made] = self.calls("label create")
+                self.assertIn(f"label create {label} ", made)
+                [listing] = self.calls("issue list")
+                self.assertIn(f"--label {label}", listing)
+                [create] = self.calls("issue create")
+                self.assertIn(f"--label {label}", create)
+                self.assertIn(f"--title {title}", create)
+                self.assertTrue(any("watchdog.yml 的 repo job" in line for line in self.gh_calls()), "單尾說明來源(內文換行後在紀錄的下一行)")
+
+    def test_ruleset_drift_and_pages_source_do_not_close_each_other(self):
+        both = rows((40, self.KINDS["ruleset-drift"][1]), (41, self.KINDS["pages-source"][1]))
+        for kind, mine in (("ruleset-drift", "40"), ("pages-source", "41")):
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.rules(open_issues=both)
+                self.run_script("healthy", "恢復一致", label=kind)
+                self.assertEqual([c.split()[3] for c in self.calls("issue close")], [mine])
+
+    def test_an_open_issue_is_not_commented_on_every_six_hours(self):
+        for kind, (_, title) in self.KINDS.items():
+            with self.subTest(kind=kind):
+                self.setUp()
+                self.rules(open_issues=rows((40, title)))
+                self.run_script("failing", label=kind)
+                self.assertEqual(self.calls("issue comment"), [])
+                self.assertEqual(self.calls("issue create"), [])
+
+    def test_noop_touches_nothing(self):
+        for kind in self.KINDS:
+            self.setUp()
+            self.rules()
+            code, out = self.run_script("noop", label=kind)
+            self.assertEqual((code, self.gh_calls()), (0, []), out)
+
+    def test_every_title_is_different_from_every_other_kind(self):
+        titles = [t for _, t in self.KINDS.values()] + [TITLE, STALE_TITLE, DataQualityKindsTest.DQ_TITLE, DataQualityKindsTest.DEPLOY_TITLE]
+        self.assertEqual(len(set(titles)), 7)
+
+
 class RepeatedCheckTest(AlertIssueCase):
     """看門狗每 6 小時重判同一份過期狀態:已有單時不重複留言;收集失敗每次都是新的一輪,要留言。"""
 
