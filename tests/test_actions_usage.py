@@ -404,12 +404,14 @@ class MainTest(unittest.TestCase):
 
     def test_an_unreadable_quota_is_noop(self):
         for reply in ("HTTP 500", {"resources": {}}, {"resources": {"core": {"limit": "x", "remaining": 5}}}, [],
+                      {"resources": {"core": {"limit": 1000, "remaining": "many"}}}, {"resources": {"core": {"limit": 1000}}},
                       {"resources": {"core": {"limit": 0, "remaining": 0}}}, {"resources": {"core": {"limit": True, "remaining": True}}}):
             with self.subTest(reply=reply):
                 gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]}, errors={"rate_limit": reply})
                 _, out, err = self.run_main(gh)
                 self.assertEqual(out.splitlines()[0], "state=noop")
                 self.assertIn("::warning", err)
+                self.assertNotIn("內部錯誤", out, "看不懂的回應要明確說看不懂,不是靠例外兜住")
                 if isinstance(reply, str):
                     self.assertIn(reply, out, "查詢失敗的原因要帶出來")
 

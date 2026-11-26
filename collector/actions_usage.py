@@ -222,12 +222,9 @@ def quota(gh):
         return None, None, error
     core = (reply.get("resources") or {}).get("core") if isinstance(reply, dict) else None
     remaining, limit = (core.get("remaining"), core.get("limit")) if isinstance(core, dict) else (None, None)
-    for value in (remaining, limit):
-        if isinstance(value, bool) or not isinstance(value, int):
-            return None, None, "額度查詢的回應看不懂"
-    if limit <= 0:
+    if not isinstance(remaining, int):
         return None, None, "額度查詢的回應看不懂"
-    return remaining, limit, None
+    return remaining, limit, None          # 上限只用來寫進日誌,不參與判斷
 
 
 def should_measure(event, now):
