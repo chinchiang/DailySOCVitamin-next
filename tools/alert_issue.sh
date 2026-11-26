@@ -41,6 +41,10 @@ case "$kind" in
     label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
     title="部署異常:公開站台沒有更新成剛部署的資料"; again=yes
     footer="本單由部署工作流程(deploy-pages.yml)的 alert job 自動開立;下一次部署成功且站台內容一致時會自動留言並關閉。" ;;
+  actions-usage)
+    label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
+    title="Actions 用量接近預算"; again=no
+    footer="本單由儲存庫看門狗(watchdog.yml 的 repo job,每 6 小時)依本庫近 30 天各 job 的執行時間自動開立;用量降回門檻以下時會自動留言並關閉。開單後數字的變化不會另外留言,以最新一次執行的日誌為準。" ;;
   repo-visibility)
     label=repo-visibility; color=000000; about="儲存庫必須維持 Private"
     title="儲存庫不是 Private:內容與 git 歷史已公開"; again=no

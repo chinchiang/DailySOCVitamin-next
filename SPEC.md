@@ -1456,6 +1456,9 @@
 | `KEV_FLIP_DAYS` | 60 | 翻轉紀錄保留與舊條目補進的天數（§6.5.1；附錄 E `params.kevFlipDays`） |
 | `SITE_STALE_HOURS` | 18 | 公開站台 `latest.json` 的 `generatedAt` 超過這個小時數即告警（§11、INV-54；附錄 E `params.siteStaleHours`） |
 | `MIN_SOURCE_RATIO` | 0.7 | 可用來源（總數 − 未設定）中正常的比例低於此值即開 `data-quality` 單（§11；附錄 E `params.minSourceRatio`） |
+| `ACTIONS_BUDGET_MINUTES` | 3000 | 連續 30 天的 Actions 用量預算（分鐘；決議 N-4；只算本庫；附錄 E `params.actionsBudgetMinutes`） |
+| `ACTIONS_ALERT_MINUTES` | 2400 | 用量嚴格大於此值即開用量提醒單（AC-O09；附錄 E `params.actionsAlertMinutes`） |
+| `ACTIONS_WINDOW_DAYS` | 30 | 用量的滑動視窗天數（附錄 E `params.actionsWindowDays`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1492,12 +1495,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-24b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-26"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-24b",
+  "rulesVersion": "2026-11-26",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1518,7 +1521,10 @@
     "kevFlipSuspect": 20,
     "kevFlipDays": 60,
     "siteStaleHours": 18,
-    "minSourceRatio": 0.7
+    "minSourceRatio": 0.7,
+    "actionsBudgetMinutes": 3000,
+    "actionsAlertMinutes": 2400,
+    "actionsWindowDays": 30
   },
   "priorityRules": [
     {

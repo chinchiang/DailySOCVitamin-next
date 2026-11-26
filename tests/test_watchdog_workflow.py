@@ -9,7 +9,7 @@
   - 資料品質(M3 第 11 張;SPEC §11 `data-quality`):同一個 job 接著判公開站台的資料品質(collector.data_quality site)
     再開關單(tools/alert_issue.sh data-quality);兩個判定用同一個站台網址;前一組步驟失敗時這一組仍要執行(各判各的);
   - token 只在執行 tools/alert_issue.sh 的步驟;`run:` 不得直接內插 `${{ }}`(說明文字含站台回應的內容,只能經 env)。
-  - 另一個 job `repo`(M3 第 08 張;SPEC §10.2;AC-P06、AC-G11):逾時 5 分鐘;權限恰為 contents: read、issues: write、pages: read;
+  - 另一個 job `repo`(M3 第 08 張;SPEC §10.2;AC-P06、AC-G11):逾時 5 分鐘;權限恰為 contents: read、issues: write、pages: read、actions: read(Actions 用量量測,M3 第 14 張);
     三組「判定(collector.repo_guard <模式>)→ 開關單(tools/alert_issue.sh <種類>)」依序是可見性、規則集、Pages 來源,
     各自的輸出接到各自的開單步驟;第一步以外都 if: always();`secrets.RULESET_READ_TOKEN` 只綁在規則集的判定步驟。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false、不得 workflow_run…)由 test_workflow_hygiene 對所有工作流程套用。
@@ -97,10 +97,13 @@ def violations(text):
     return v + repo_violations(body)
 
 
-REPO_PERMISSIONS = {"contents: read", "issues: write", "pages: read"}
-# (判定的模式, 步驟 id, 開單的種類, 說法)
-REPO_CHECKS = (("visibility", "visibility", "repo-visibility", "可見性"), ("ruleset", "ruleset", "ruleset-drift", "規則集"),
-               ("pages", "pages", "pages-source", "Pages 來源"))
+# actions: read 給 Actions 用量量測讀本庫的執行與 job(M3 第 14 張);只讀
+REPO_PERMISSIONS = {"contents: read", "issues: write", "pages: read", "actions: read"}
+# (判定執行的模組與模式, 步驟 id, 開單的種類, 說法)
+REPO_CHECKS = (("collector.repo_guard visibility", "visibility", "repo-visibility", "可見性"),
+               ("collector.repo_guard ruleset", "ruleset", "ruleset-drift", "規則集"),
+               ("collector.repo_guard pages", "pages", "pages-source", "Pages 來源"),
+               ("collector.actions_usage", "usage", "actions-usage", "Actions 用量"))
 READ_TOKEN = "secrets.RULESET_READ_TOKEN"
 
 
@@ -118,8 +121,8 @@ def repo_violations(body):
         v.append(f"repo 的權限必須恰為 {sorted(REPO_PERMISSIONS)},實際 {sorted(entries)}")
     steps = re.split(r"^      - ", block, flags=re.M)[1:]
     order = []
-    for mode, step_id, kind, label in REPO_CHECKS:
-        decide = next((n for n, s in enumerate(steps) if f"collector.repo_guard {mode} " in s), -1)
+    for command, step_id, kind, label in REPO_CHECKS:
+        decide = next((n for n, s in enumerate(steps) if f"{command} " in s), -1)
         alert = next((n for n, s in enumerate(steps) if f"tools/alert_issue.sh {kind} " in s), -1)
         if decide < 0 or alert < 0:
             v.append(f"repo 缺少{label}的判定或開單步驟")
@@ -272,12 +275,13 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
             self.assertTrue(any(expect in f for f in found), f"{expect!r} 沒被抓到:{found}")
         in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 30\n", "repo 的逾時必須是 5 分鐘")
         in_repo("      pages: read\n", "      pages: write\n", "repo 的權限必須恰為")
-        in_repo("      pages: read\n", "      pages: read\n      actions: write\n", "repo 的權限必須恰為")
-        for mode, step_id, kind, label in REPO_CHECKS:
-            in_repo(f"python3 -m collector.repo_guard {mode} ", "true ", f"repo 缺少{label}的判定或開單步驟")
+        in_repo("      actions: read\n", "      actions: write\n", "repo 的權限必須恰為")
+        in_repo("      actions: read\n", "", "repo 的權限必須恰為")
+        for command, step_id, kind, label in REPO_CHECKS:
+            in_repo(f"python3 -m {command} ", "true ", f"repo 缺少{label}的判定或開單步驟")
             in_repo(f"bash tools/alert_issue.sh {kind} ", "bash tools/alert_issue.sh site-stale ", f"repo 缺少{label}的判定或開單步驟")
             in_repo(f"        id: {step_id}\n", "", f"{label}的判定步驟必須是 id: {step_id}")
-            in_repo(f'python3 -m collector.repo_guard {mode} >> "$GITHUB_OUTPUT"', f"python3 -m collector.repo_guard {mode} ",
+            in_repo(f'python3 -m {command} >> "$GITHUB_OUTPUT"', f"python3 -m {command} ",
                     f"{label}的判定步驟必須是 id: {step_id}")
             other = next(i for _, i, _, _ in REPO_CHECKS if i != step_id)
             in_repo(f"STATE: ${{{{ steps.{step_id}.outputs.state }}}}", f"STATE: ${{{{ steps.{other}.outputs.state }}}}",

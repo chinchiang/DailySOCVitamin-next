@@ -323,6 +323,43 @@ class RepoGuardKindsTest(AlertIssueCase):
         self.assertEqual(len(set(titles)), 7)
 
 
+class ActionsUsageKindTest(AlertIssueCase):
+    """M3 第 14 張(AC-O09):Actions 用量提醒用 `data-quality` 標籤、自己的標題,與另外兩種 data-quality 單互不開關。
+    看門狗每 6 小時重判,已有單時不重複留言。"""
+    TITLE = "Actions 用量接近預算"
+
+    def test_it_opens_its_own_issue_under_the_data_quality_label(self):
+        self.rules()
+        code, out = self.run_script("failing", "近 30 天 Actions 用量 2540 分鐘", label="actions-usage")
+        self.assertEqual(code, 0, out)
+        [create] = self.calls("issue create")
+        self.assertIn("--label data-quality", create)
+        self.assertIn(f"--title {self.TITLE}", create)
+        self.assertTrue(any("watchdog.yml 的 repo job" in line for line in self.gh_calls()))
+
+    def test_it_leaves_the_other_data_quality_issues_alone(self):
+        others = rows((30, "資料品質異常:收集成功但來源或資料有問題"), (31, "部署異常:公開站台沒有更新成剛部署的資料"))
+        self.rules(open_issues=others)
+        code, out = self.run_script("healthy", "近 30 天 Actions 用量 1200 分鐘", label="actions-usage")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("issue close"), [])
+        self.setUp()
+        self.rules(open_issues=others + "\n" + rows((32, self.TITLE)))
+        self.run_script("healthy", "近 30 天 Actions 用量 1200 分鐘", label="actions-usage")
+        [close] = self.calls("issue close")
+        self.assertIn("issue close 32", close)
+
+    def test_it_does_not_comment_again_while_open_and_noop_touches_nothing(self):
+        self.rules(open_issues=rows((32, self.TITLE)))
+        self.run_script("failing", "近 30 天 Actions 用量 2600 分鐘", label="actions-usage")
+        self.assertEqual(self.calls("issue comment"), [])
+        self.assertEqual(self.calls("issue create"), [])
+        self.setUp()
+        self.rules(open_issues=rows((32, self.TITLE)))
+        code, out = self.run_script("noop", "無法取得 Actions 用量", label="actions-usage")
+        self.assertEqual((code, self.gh_calls()), (0, []))
+
+
 class ConfirmationReviewKindTest(AlertIssueCase):
     """M3 第 09 張:`confirmation-review`。明細是多行內文,由檔案提供(環境變數 BODY_FILE 是路徑),接在單行說明之後。
     明細本身不經環境變數傳遞:Actions 會把步驟的環境變數印在日誌開頭(審查發現)。

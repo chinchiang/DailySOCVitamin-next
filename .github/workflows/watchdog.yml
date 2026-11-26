@@ -75,11 +75,13 @@ jobs:
   repo:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # contents: read 讀定義檔與儲存庫的中繼資料;pages: read 讀 Pages 設定;issues: write 開關單
+    # contents: read 讀定義檔與儲存庫的中繼資料;pages: read 讀 Pages 設定;issues: write 開關單;
+    # actions: read 讀本庫的執行與 job(Actions 用量量測,M3 第 14 張)
     permissions:
       contents: read
       issues: write
       pages: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,6 +137,24 @@ jobs:
           STATE: ${{ steps.pages.outputs.state }}
           DETAIL: ${{ steps.pages.outputs.detail }}
         run: bash tools/alert_issue.sh pages-source "$STATE" "$DETAIL"
+      # Actions 用量(M3 第 14 張;SPEC §11、決議 N-4;AC-O09):本庫近 30 天各 job 的執行時間進位到整分鐘後加總,
+      # 超過提醒門檻就開單。取不到資料只警示、不開單。各工作流程的次數與分鐘數寫在這一步的日誌裡。
+      - name: Decide Actions usage
+        id: usage
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 -m collector.actions_usage >> "$GITHUB_OUTPUT"
+      - name: Open or close the Actions-usage issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.usage.outputs.state }}
+          DETAIL: ${{ steps.usage.outputs.detail }}
+        run: bash tools/alert_issue.sh actions-usage "$STATE" "$DETAIL"
       # 確認清單覆核(M3 第 09 張;SPEC §7.1 第 22 步、§11;AC-G07):讀 main 上已提交的 state/confirmation-diagnostics.json,
       # 有待覆核的項目就開 confirmation-review 單。判定不連網、拿不到 token。
       # 明細(可能含公司或受害者名稱)只寫進 runner 的暫存檔,開單腳本從檔案讀:不經步驟輸出與環境變數
