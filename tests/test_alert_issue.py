@@ -333,7 +333,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
     BODY = "確認清單有 2 筆待覆核。\n\n### 未命中任何項目(2)\n- #3 `{\"match\": {\"company\": \"廣達\"}}`\n- #4 `{\"match\": {\"company\": \"緯創\"}}`"
     FP = re.compile(r"<!-- fp:([0-9a-f]{16}) -->")
 
-    def fail(self, body=BODY, summary=SUMMARY, **kw):
+    def report(self, body=BODY, summary=SUMMARY, **kw):   # 不能叫 fail:那會蓋掉 unittest 的 fail(),斷言就不會失敗了
         return self.run_script("failing", summary, label=self.KIND, BODY=body, **kw)
 
     def posted(self):
@@ -343,7 +343,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
     def fingerprint(self, body=BODY):
         self.setUp()
         self.rules()
-        self.fail(body)
+        self.report(body)
         [fp] = self.FP.findall(self.posted())
         return fp
 
@@ -352,7 +352,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
 
     def test_opens_an_issue_with_the_summary_the_full_details_and_a_fingerprint(self):
         self.rules()
-        code, out = self.fail()
+        code, out = self.report()
         self.assertEqual(code, 0, out)
         [create] = self.calls("issue create")
         self.assertIn("--label confirmation-review", create)
@@ -368,7 +368,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
         fp = self.fingerprint()
         self.setUp()
         self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"舊內文\n\n<!-- fp:{fp} -->"))
-        code, out = self.fail(summary=self.SUMMARY.replace("08:44:46", "19:29:10"))
+        code, out = self.report(summary=self.SUMMARY.replace("08:44:46", "19:29:10"))
         self.assertEqual(code, 0, out)
         self.assertEqual((self.calls("issue comment"), self.calls("issue create")), ([], []))
         [view] = self.calls("issue view")
@@ -381,7 +381,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
         self.assertNotEqual(old, new)
         self.setUp()
         self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"舊內文\n\n<!-- fp:{old} -->"))
-        code, out = self.fail(changed)
+        code, out = self.report(changed)
         self.assertEqual(code, 0, out)
         [comment] = self.calls("issue comment")
         self.assertIn("issue comment 60", comment)
@@ -399,7 +399,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
             with self.subTest(texts=texts):
                 self.setUp()
                 self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(*texts))
-                self.fail()
+                self.report()
                 self.assertEqual(len(self.calls("issue comment")), comments)
 
     def test_when_the_issue_cannot_be_read_the_details_are_posted_anyway(self):
@@ -408,7 +408,7 @@ class ConfirmationReviewKindTest(AlertIssueCase):
             with self.subTest(kw=kw):
                 self.setUp()
                 self.rules(open_issues=rows((60, self.TITLE_CR)), **kw)
-                code, out = self.fail()
+                code, out = self.report()
                 self.assertEqual(code, 0, out)
                 self.assertEqual(len(self.calls("issue comment")), 1)
 
@@ -422,11 +422,11 @@ class ConfirmationReviewKindTest(AlertIssueCase):
     def test_without_details_the_summary_itself_is_fingerprinted(self):
         """診斷檔損毀時也有內文;但就算沒有 BODY,同一句說明也不重複留言。"""
         self.rules()
-        self.fail(body="")
+        self.report(body="")
         [fp] = self.FP.findall(self.posted())
         self.setUp()
         self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"x\n<!-- fp:{fp} -->"))
-        self.fail(body="")
+        self.report(body="")
         self.assertEqual(self.calls("issue comment"), [])
 
     def test_other_kinds_are_not_fingerprinted_and_do_not_read_the_issue(self):

@@ -100,13 +100,9 @@ def decide(text, error):
 
 
 def _delimiter(body):
-    """GITHUB_OUTPUT 多行值的分隔字串:不得出現在內文裡(否則後半段會被當成別的輸出)。"""
-    lines, seed = set(body.splitlines()), body
-    while True:
-        delim = "CR_" + hashlib.sha256(seed.encode("utf-8", errors="replace")).hexdigest()[:32]
-        if delim not in lines:
-            return delim
-        seed += "\n"
+    """GITHUB_OUTPUT 多行值的分隔字串:不得出現在內文裡(否則後半段會被當成別的輸出)。
+    取內文的雜湊:內文要含有自己的雜湊值才會撞上,實務上做不到;固定字串(例如 EOF)則人填的比對條件就能撞。"""
+    return "CR_" + hashlib.sha256(body.encode("utf-8", errors="replace")).hexdigest()[:32]
 
 
 def _single(key, value):

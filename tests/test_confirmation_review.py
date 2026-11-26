@@ -140,6 +140,8 @@ class DamagedFileTest(unittest.TestCase):
         state, _, body = decide(payload(unmatched=[{"index": None, "match": [1, 2], "evidenceType": {"a": 1}}, {}]))
         self.assertEqual(state, "failing")
         self.assertEqual(len(re.findall(r"^- #", body, re.M)), 2)
+        _, _, body = decide(payload(unmatched=[{"index": None}, {"index": True}, {"index": "7; rm"}, {"index": 4}]))
+        self.assertEqual(re.findall(r"^- #(\S+) ", body, re.M), ["?", "?", "?", "4"], "序號不是整數就印問號,不照印")
 
 
 class ReadTest(unittest.TestCase):
@@ -210,6 +212,20 @@ class MainTest(unittest.TestCase):
     def test_a_missing_file_is_healthy_and_a_broken_one_is_failing(self):
         self.assertEqual(self.outputs(self.run_main(None)[1])["state"], "healthy")
         self.assertEqual(self.outputs(self.run_main("{broken")[1])["state"], "failing")
+
+    def test_an_internal_error_still_opens_an_issue(self):
+        """看門狗自己出錯:照樣輸出 failing(步驟不得失敗而跳過開單),訊息只帶例外的種類。"""
+        original = cr.read
+
+        def boom(path):
+            raise RuntimeError("SECRET-DETAIL-IN-EXCEPTION")
+        cr.read = boom
+        self.addCleanup(setattr, cr, "read", original)
+        code, text = self.run_main("{}")
+        got = self.outputs(text)
+        self.assertEqual((code, got["state"]), (0, "failing"))
+        self.assertIn("RuntimeError", got["detail"])
+        self.assertNotIn("SECRET-DETAIL-IN-EXCEPTION", text)
 
     def test_the_default_path_is_the_committed_private_file(self):
         self.assertEqual(cr.DIAGNOSTICS_PATH, ROOT / "state" / "confirmation-diagnostics.json")
