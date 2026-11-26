@@ -136,6 +136,58 @@ class HappyPathTest(CommitCase):
         self.assertEqual(self.calls("api -X POST"), [])                              # 沒有 action_required 就不核准
 
 
+class ManualLedgerTest(CommitCase):
+    """來源帳的人工檔只由分析師經 PR 改(SPEC §5.9):資料提交永不帶它,就算工作目錄裡的版本與 main 不同(M3 第 10 張)。"""
+    MANUAL = "state/source-ledger-manual.json"
+
+    def setUp(self):
+        super().setUp()
+        self.write(self.MANUAL, {"schemaVersion": 1, "sources": {"s": {"manual_reliability": "B", "manual_basis": "main 上的版本"}}})
+        git(self.work, "add", "-A")
+        git(self.work, "commit", "-q", "-m", "analyst edit")
+        git(self.work, "push", "-q", "origin", "main")
+        self.on_main = (self.work / self.MANUAL).read_text(encoding="utf-8")
+
+    def show(self, rel):
+        return subprocess.run(["git", "show", f"refs/heads/{BRANCH}:{rel}"], cwd=self.origin, capture_output=True, text=True).stdout
+
+    def test_a_stale_manual_file_in_the_working_tree_is_not_committed(self):
+        self.rules()
+        self.new_data()
+        self.write(self.MANUAL, {"schemaVersion": 1, "sources": {}})              # 舊產物蓋回來的樣子
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.show(self.MANUAL), self.on_main)
+        self.assertEqual(json.loads(self.show("docs/data/latest.json")), {"generatedAt": "new"})   # 其餘資料照常提交
+
+    def test_a_deleted_manual_file_is_not_committed_as_a_deletion(self):
+        self.rules()
+        self.new_data()
+        (self.work / self.MANUAL).unlink()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.show(self.MANUAL), self.on_main)
+
+    def test_a_manual_file_that_main_does_not_have_is_not_added(self):
+        git(self.work, "rm", "-q", self.MANUAL)
+        git(self.work, "commit", "-q", "-m", "drop")
+        git(self.work, "push", "-q", "origin", "main")
+        self.rules()
+        self.new_data()
+        self.write(self.MANUAL, {"schemaVersion": 1, "sources": {}})
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(self.MANUAL, self.remote_branch_files())
+
+    def test_a_change_to_the_manual_file_alone_is_no_change(self):
+        self.rules()
+        self.write(self.MANUAL, {"schemaVersion": 1, "sources": {}})
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertIn("沒有資料變更", out)
+        self.assertEqual(self.calls("pr create"), [])
+
+
 class ValidationTest(CommitCase):
     def test_a_run_waiting_for_approval_is_approved_before_watching(self):
         self.rules(conclusion="action_required")

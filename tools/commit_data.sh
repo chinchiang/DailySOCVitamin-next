@@ -44,6 +44,14 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git config --local credential.helper ''
 git config --local --add credential.helper '!f() { echo username=x-access-token; echo "password=$GIT_TOKEN"; }; f'
 
+# 來源帳的人工檔只由分析師經 PR 改(SPEC §5.9):資料提交永不帶它。工作目錄裡的版本(可能是舊產物蓋回來的)
+# 一律換回 HEAD 的;HEAD 沒有這個檔就移除,不由這裡新增
+manual_ledger="state/source-ledger-manual.json"
+if git cat-file -e "HEAD:$manual_ledger" 2>/dev/null; then
+  git checkout -q HEAD -- "$manual_ledger" || { echo "::error title=提交失敗::無法還原來源帳的人工檔"; fail 2 config; }
+else
+  rm -f "$manual_ledger"
+fi
 git add -A docs/data/ state/ || { echo "::error title=提交失敗::git add 失敗"; fail 2 config; }
 if git diff --cached --quiet; then
   echo "沒有資料變更,本輪不提交、不部署"

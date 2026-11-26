@@ -6,11 +6,11 @@
   - 機密與 GITHUB_TOKEN / GH_TOKEN:執行收集器與測試的步驟本身不得取用(INV-53;收集步驟解析外部 feed)。
     job 層與工作流程層的 `env:` 綁定機密,由 test_workflow_hygiene 對所有工作流程擋下,本檔不重複;
   - 步驟順序:測試與編譯檢查 → 收集與公開守門(`collector.collect_job`)→ 上傳產物;
-  - 上傳只在前面全部成功時執行(不得 always() / continue-on-error),內容為 docs/data/ 與 state/,保留 7 天;
+  - 上傳只在前面全部成功時執行(不得 always() / continue-on-error),內容為 docs/data/ 與 state/(排除來源帳的人工檔),保留 7 天;
   - 收集步驟不得把 stderr 丟掉(確認清單警示只寫到 stderr);`2>&1` 併進 stdout 仍保留,可以。
   - 提交 job(第 24 張):`needs: collect`、只在 main、逾時 30 分鐘、權限恰為 contents / pull-requests / actions 寫入;
     不得執行解析外部 feed 的程式(collector.pipeline / collect_job);token 只能出現在執行 tools/commit_data.sh 的
-    步驟本身的 env;步驟順序為 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門 → 提交(下載只新增、覆寫,
+    步驟本身的 env;步驟順序為 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 人工檔以 main 為準 → 公開守門 → 封存下限保護 → 提交(下載只新增、覆寫,
     不會刪檔:M2 第 03 張先清掉 `docs/data/archive/`,收集 job 依保留天數刪掉的月份才會跟著提交;第 04 張先刪
     `state/source-freshness.json`,收集 job 遷入歷史檔後刪掉的舊檔才會跟著提交)。
   - 告警 job(M3 第 01 張;SPEC §11、AC-O04、AC-O06、AC-O07):`needs: [collect, commit]`、`if: always()` 且只在 main
@@ -37,10 +37,13 @@ from collector import alert_state  # noqa: E402
 WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 
 CRONS = {"23 0 * * *", "23 11 * * *"}
+# 來源帳的人工檔只由分析師經 PR 改:不隨產物走(收集期間 main 上的人工檔若更新了,舊產物會把它蓋回去;M3 第 10 張)
+UPLOAD_PATHS = {"docs/data/", "state/", "!state/source-ledger-manual.json"}
 STEP_ORDER = (("unittest discover", "測試"), ("collector.collect_job", "收集與公開守門"), ("upload-artifact@", "上傳產物"))
 COMMIT_PERMISSIONS = {"contents: write", "pull-requests: write", "actions: write"}
 COMMIT_ORDER = (("rm -rf docs/data/archive", "清掉舊封存"), ("rm -f state/source-freshness.json", "清掉舊新鮮度檔"),
-                ("download-artifact@", "下載產物"), ("collector.public_gate", "公開守門"),
+                ("download-artifact@", "下載產物"), ("git checkout HEAD -- state/source-ledger-manual.json", "人工檔以 main 為準"),
+                ("collector.public_gate", "公開守門"),
                 ("collector.commit_guard", "封存下限保護"), ("tools/commit_data.sh", "提交"))
 ALERT_PERMISSIONS = {"contents: read", "issues: write"}
 ALERT_ORDER = (("collector.alert_state", "判定"), ("tools/alert_issue.sh", "開關告警單"))
@@ -116,8 +119,8 @@ def violations(text):
         if re.search(r"^\s+if:", upload, re.M) or "continue-on-error" in upload:
             v.append("上傳步驟只能在前面全部成功時執行(不得另設 if: 或 continue-on-error)")
         paths = re.search(r"path: \|\n((?:\s{12}.*\n)+)", upload + "\n")
-        if not paths or {p.strip() for p in paths.group(1).splitlines()} != {"docs/data/", "state/"}:
-            v.append("上傳內容必須恰為 docs/data/ 與 state/")
+        if not paths or {p.strip() for p in paths.group(1).splitlines()} != UPLOAD_PATHS:
+            v.append("上傳內容必須恰為 docs/data/ 與 state/,並排除來源帳的人工檔")
         if not re.search(r"retention-days: 7\s*$", upload, re.M):
             v.append("上傳產物必須保留 7 天(retention-days: 7)")
     return v + commit_violations(body) + alert_violations(body)
@@ -201,7 +204,7 @@ def commit_violations(body):
         if at < 0:
             v.append(f"commit 缺少步驟:{label}")
     if all(at >= 0 for at in pos) and pos != sorted(pos):
-        v.append("commit 的步驟順序必須是 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 公開守門 → 封存下限保護 → 提交")
+        v.append("commit 的步驟順序必須是 清掉舊封存 → 清掉舊新鮮度檔 → 下載產物 → 人工檔以 main 為準 → 公開守門 → 封存下限保護 → 提交")
     return v
 
 
@@ -222,7 +225,8 @@ class HarmlessReformattingTest(unittest.TestCase):
         self.assertEqual(violations(self.text.replace(old, new, 1)), [])
 
     def test_upload_paths_with_wider_indentation(self):
-        self.passes("            docs/data/\n            state/\n", "              docs/data/\n              state/\n")
+        self.passes("            docs/data/\n            state/\n            !state/source-ledger-manual.json\n",
+                    "              docs/data/\n              state/\n              !state/source-ledger-manual.json\n")
 
     def test_concurrency_keys_in_either_order(self):
         self.passes("  group: collect\n  cancel-in-progress: false\n", "  cancel-in-progress: false\n  group: collect\n")
@@ -336,6 +340,15 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
     def test_upload_conditions_content_and_retention(self):
         self.broken("retention-days: 7", "retention-days: 90", "保留 7 天")
         self.broken("            state/\n", "            state/\n            confirmations/\n", "恰為 docs/data/ 與 state/")
+        self.broken("            !state/source-ledger-manual.json\n", "", "排除來源帳的人工檔")
+
+    def test_the_manual_ledger_is_restored_from_main_after_the_download(self):   # M3 第 10 張
+        self.broken("        run: git checkout HEAD -- state/source-ledger-manual.json", "        run: true", "commit 缺少步驟:人工檔以 main 為準")
+        start = self.text.index("      # 來源帳的人工檔一律以 main 為準")
+        gate = self.text.index("      # 提交前再過一次公開守門")
+        download = self.text.index("      # 產物只有資料(JSON)")
+        early = self.text[:download] + self.text[start:gate] + self.text[download:start] + self.text[gate:]
+        self.assertTrue(any("commit 的步驟順序必須是" in f for f in violations(early)), violations(early))
         self.broken("        with:\n          name: collected-data",
                     "        if: always()\n        with:\n          name: collected-data", "只能在前面全部成功時執行")
 

@@ -55,6 +55,7 @@ jobs:
         id: collect
         run: python -m collector.collect_job
       # 守門通過才會走到這裡:內容恰為本來會被提交的那組檔案(暗網項目已在寫檔出口遮蔽)。
+      # 來源帳的人工檔不隨產物走:它只由分析師經 PR 改;收集期間 main 上的版本若更新了,舊產物會把它蓋回去(M3 第 10 張)
       - name: Upload collected data
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -63,6 +64,7 @@ jobs:
           path: |
             docs/data/
             state/
+            !state/source-ledger-manual.json
           retention-days: 7
           if-no-files-found: error
 
@@ -108,6 +110,9 @@ jobs:
         with:
           name: collected-data-${{ github.run_id }}
           path: .
+      # 來源帳的人工檔一律以 main 為準(產物已不含它;重跑到保留期內的舊產物時仍可能帶著,這一步把它換回來)
+      - name: Keep the manual source ledger from main
+        run: git checkout HEAD -- state/source-ledger-manual.json
       # 提交前再過一次公開守門(§10.1:必須在提交之前;main 可能在收集期間變了,私有比對要重做)
       - name: Public gate before commit
         id: gate
