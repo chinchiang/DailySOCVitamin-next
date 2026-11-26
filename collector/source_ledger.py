@@ -207,8 +207,8 @@ def next_auto(previous, items, healths, id_aliases=None):
             elif mark == 1:
                 owner.setdefault(current, (key, current))
     for current, root in pending:                         # 別名:它指的那一筆還在才留;與任何已在帳上的 id 相同就不留
-        root = _current_id(root, aliases) if root else None
-        if root in owner and owner[root][1] == root:
+        root = _current_id(root, aliases)
+        if root in owner:
             owner.setdefault(current, owner[root])
     for h in healths:
         key = getattr(h, "key", None)

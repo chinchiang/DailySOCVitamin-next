@@ -422,6 +422,8 @@ class NextAutoTest(unittest.TestCase):
         """同一張卡同時有撤回紀錄與有效確認(另一筆確認仍成立):以有效確認為準。"""
         out = self.next(items=[claim("c1", confirmed=True, retracted=True)], healths=[H("ransomware_live")])["sources"]["ransomware_live"]
         self.assertEqual(out["confirmed_claim_ids"], ids("c1"))
+        kept = self.next(auto(ransomware_live={"confirmed_claim_ids": ids("c1")}), items=[claim("c1", confirmed=True, retracted=True)])
+        self.assertEqual(kept["sources"]["ransomware_live"]["confirmed_claim_ids"], ids("c1"), "已在帳上的也一樣:不因撤回紀錄而扣")
 
     def test_a_confirmation_counts_even_when_its_source_failed_this_round(self):
         """確認是對內容的判斷,與來源這一輪有沒有回應無關(項目可能來自上一輪的資料)。觀測輪數不加。"""
@@ -484,6 +486,8 @@ class NextAutoTest(unittest.TestCase):
         previous = auto(s={"confirmed_claim_ids": {"old-x": 1, "old-y": "old-x"}})
         out = self.next(previous, aliases={"old-x": "new-x", "old-y": "new-y"})["sources"]["s"]
         self.assertEqual(out["confirmed_claim_ids"], {"new-x": 1, "new-y": "new-x"})
+        both = self.next(auto(a={"confirmed_claim_ids": {"X": 1, "Y": "X"}}, b={"confirmed_claim_ids": {"Y": 1}}))["sources"]
+        self.assertEqual((both["a"]["confirmed_claim_ids"], both["b"]["confirmed_claim_ids"]), (ids("X"), ids("Y")), "別名不蓋掉另一筆確認")
         folded = self.next(previous, aliases={"old-y": "old-x"})["sources"]["s"]
         self.assertEqual((folded["confirmed_claims"], folded["confirmed_claim_ids"]), (1, ids("old-x")), "別名遷移後與本尊同 id:只留本尊")
 
