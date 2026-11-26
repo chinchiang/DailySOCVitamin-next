@@ -749,7 +749,7 @@
 19. 寫 `latest.json`。
 20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
 21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`、來源帳自動欄位。
-22. 確認清單診斷（某筆一輪下來未命中、撤回稽核欄位不完整、舊 id 登錄）寫入 `state/confirmation-diagnostics.json`，由告警流程開 `confirmation-review` 單；**不得**寫入任何 `docs/` 檔案。
+22. 確認清單診斷寫入 `state/confirmation-diagnostics.json`：`unmatched`（有效確認一輪下來未命中任何項目）、`auditIncomplete`（撤回缺 `retracted_reason` 或有效的 `retracted_at`，含無法指認對象的撤回列）、`legacyIds`（仍以舊 id 登錄，附現行 id）；不含 `note`、撤回理由與證據網址。由看門狗開 `confirmation-review` 單（§11）；**不得**寫入任何 `docs/` 檔案。
 23. **最後**寫 `run-status.json`（先制簡報等元件都跑完，警示才完整）。
 
 ### 7.2 封存
@@ -969,6 +969,8 @@
 `data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤或長期無新資料、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
 
 `repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**查詢失敗一律屬無法判定**：不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時屬無法判定。該權杖只綁在查規則集的那一步。
+
+`confirmation-review` 同樣由 `repo` job 判（`collector/confirmation_review.py`）：讀 `main` 上已提交的 `state/confirmation-diagnostics.json`，三種診斷任一非空即開單，內文列出明細（清單裡的序號、比對條件、證據類型、時間；每種最多 30 筆、每筆最多 300 字，超過的註明筆數）；診斷檔不存在視為正常，**讀不了或看不懂則開單並寫明原因**。明細只寫進執行機的暫存檔、由開單腳本從檔案讀：不進單行說明、不經步驟輸出與環境變數（Actions 會把步驟的環境變數印在日誌裡）、不印到標準輸出。已有單時**明細有變才留言**（每次貼文附明細的指紋，與自己上一次貼的比對），診斷清空後關單。
 
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 

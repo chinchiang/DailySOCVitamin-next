@@ -3,6 +3,8 @@
 用假的 `gh` 實際執行腳本(見 test_merge_tools.FAKE_GH),不碰 GitHub(INV-53)。
 預期取自 SPEC §11:「開單時恢復即自動關閉;一律指派給 `ALERT_ASSIGNEE`(預設儲存庫擁有者),指派失敗仍開單」。
 """
+import json
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -25,9 +27,10 @@ DETAIL = "排程收集失敗:https://github.com/o/r/actions/runs/77。資料 PR 
 
 
 class AlertIssueCase(ScriptCase):
-    def rules(self, *, open_issues="", list_code=0, create_codes=(0,), label_code=0, edit_code=0):
+    def rules(self, *, open_issues="", list_code=0, create_codes=(0,), label_code=0, edit_code=0, view="", view_code=0):
         self.gh_rules([
             {"re": r"^label create", "code": label_code},
+            {"re": r"^issue view", "out": view, "code": view_code},
             {"re": r"^issue list", "out": open_issues, "code": list_code},
             {"re": r"^issue create", "codes": list(create_codes)},
             {"re": r"^issue comment", "out": ""},
@@ -318,6 +321,156 @@ class RepoGuardKindsTest(AlertIssueCase):
     def test_every_title_is_different_from_every_other_kind(self):
         titles = [t for _, t in self.KINDS.values()] + [TITLE, STALE_TITLE, DataQualityKindsTest.DQ_TITLE, DataQualityKindsTest.DEPLOY_TITLE]
         self.assertEqual(len(set(titles)), 7)
+
+
+class ConfirmationReviewKindTest(AlertIssueCase):
+    """M3 第 09 張:`confirmation-review`。明細是多行內文,由檔案提供(環境變數 BODY_FILE 是路徑),接在單行說明之後。
+    明細本身不經環境變數傳遞:Actions 會把步驟的環境變數印在日誌開頭(審查發現)。
+    已有單時**內容有變才留言**(擁有者 2026-11-26 裁示):每次貼文附內文的指紋,與自己上一次貼的比對。"""
+
+    KIND = "confirmation-review"
+    TITLE_CR = "確認清單有待覆核的項目"
+    SUMMARY = "確認清單有 2 筆待覆核:未命中任何項目 2(診斷檔 generatedAt 2026-11-26T08:44:46+08:00)"
+    BODY = "確認清單有 2 筆待覆核。\n\n### 未命中任何項目(2)\n- #3 `{\"match\": {\"company\": \"廣達\"}}`\n- #4 `{\"match\": {\"company\": \"緯創\"}}`"
+    FP = re.compile(r"<!-- fp:([0-9a-f]{16}) -->")
+
+    def report(self, body=BODY, summary=SUMMARY, state="failing", **kw):   # 不能叫 fail:那會蓋掉 unittest 的 fail(),斷言就不會失敗了
+        path = self.base / "body.md"
+        path.write_text(body, encoding="utf-8")
+        return self.run_script(state, summary, label=self.KIND, BODY_FILE=str(path), **kw)
+
+    def posted(self):
+        """假 gh 把參數接成一行記下;多行內文會跨好幾行。回傳整份紀錄的文字。"""
+        return "\n".join(self.gh_calls())
+
+    def fingerprint(self, body=BODY):
+        self.setUp()
+        self.rules()
+        self.report(body)
+        [fp] = self.FP.findall(self.posted())
+        return fp
+
+    def view(self, *texts):
+        return json.dumps({"body": texts[0], "comments": [{"body": t} for t in texts[1:]]}, ensure_ascii=False)
+
+    def test_opens_an_issue_with_the_summary_the_full_details_and_a_fingerprint(self):
+        self.rules()
+        code, out = self.report()
+        self.assertEqual(code, 0, out)
+        [create] = self.calls("issue create")
+        self.assertIn("--label confirmation-review", create)
+        self.assertIn(f"--title {self.TITLE_CR}", create)
+        text = self.posted()
+        for fragment in (self.SUMMARY, "廣達", "緯創", "watchdog.yml"):
+            self.assertIn(fragment, text)
+        self.assertEqual(len(self.FP.findall(text)), 1)
+        self.assertLess(text.index(self.SUMMARY), text.index("廣達"))
+
+    def test_the_same_details_are_not_posted_again_even_when_the_summary_changes(self):
+        """單行說明含診斷檔的產生時間,每輪都不同;指紋只看明細。"""
+        fp = self.fingerprint()
+        self.setUp()
+        self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"舊內文\n\n<!-- fp:{fp} -->"))
+        code, out = self.report(summary=self.SUMMARY.replace("08:44:46", "19:29:10"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.calls("issue comment"), self.calls("issue create")), ([], []))
+        [view] = self.calls("issue view")
+        self.assertIn("issue view 60 --json body,comments", view)
+
+    def test_changed_details_are_posted_as_one_comment_with_the_new_fingerprint(self):
+        old = self.fingerprint()
+        changed = self.BODY + "\n- #9 `{\"match\": {\"company\": \"仁寶\"}}`"
+        new = self.fingerprint(changed)
+        self.assertNotEqual(old, new)
+        self.setUp()
+        self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"舊內文\n\n<!-- fp:{old} -->"))
+        code, out = self.report(changed)
+        self.assertEqual(code, 0, out)
+        [comment] = self.calls("issue comment")
+        self.assertIn("issue comment 60", comment)
+        text = self.posted()
+        self.assertIn("仁寶", text)
+        self.assertEqual(self.FP.findall(text), [new])
+        self.assertEqual(self.calls("issue create"), [])
+
+    def test_only_our_own_last_post_is_compared(self):
+        """人在單上留言(沒有指紋)不算;比對的是最後一則帶指紋的貼文。"""
+        old, new = self.fingerprint("舊的明細"), self.fingerprint()
+        for texts, comments in (((f"內文\n<!-- fp:{old} -->", f"更新\n<!-- fp:{new} -->", "人:我來處理"), 0),
+                                ((f"內文\n<!-- fp:{new} -->", f"更新\n<!-- fp:{old} -->", "人:我來處理"), 1),
+                                (("人手動開的單,沒有指紋",), 1)):
+            with self.subTest(texts=texts):
+                self.setUp()
+                self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(*texts))
+                self.report()
+                self.assertEqual(len(self.calls("issue comment")), comments)
+
+    def test_when_the_issue_cannot_be_read_the_details_are_posted_anyway(self):
+        """讀不到上一次貼了什麼:寧可多留一則,不能讓單的內容過期。回應不是 JSON 時也一樣。"""
+        for kw in ({"view_code": 1}, {"view": "not json"}, {"view": "[]"}, {"view": json.dumps({"body": None, "comments": None})}):
+            with self.subTest(kw=kw):
+                self.setUp()
+                self.rules(open_issues=rows((60, self.TITLE_CR)), **kw)
+                code, out = self.report()
+                self.assertEqual(code, 0, out)
+                self.assertEqual(len(self.calls("issue comment")), 1)
+
+    def test_healthy_closes_with_the_summary_only(self):
+        self.rules(open_issues=rows((60, self.TITLE_CR)))
+        code, out = self.report(body="不該出現的舊明細", summary="確認清單沒有待覆核的項目", state="healthy")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("issue close")], ["60"])
+        self.assertEqual(self.calls("issue view"), [])
+        self.assertNotIn("不該出現的舊明細", self.posted())
+        self.assertNotIn("<!-- fp:", self.posted())
+
+    def test_the_details_come_only_from_the_file_never_from_the_environment(self):
+        self.rules()
+        code, out = self.run_script("failing", self.SUMMARY, label=self.KIND, BODY="經環境變數傳進來的明細")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("經環境變數傳進來的明細", self.posted())
+
+    def test_a_body_file_that_is_missing_or_empty_falls_back_to_the_summary(self):
+        for make in (lambda p: None, lambda p: p.write_text("", encoding="utf-8")):
+            self.setUp()
+            self.rules()
+            path = self.base / "nope.md"
+            make(path)
+            code, out = self.run_script("failing", self.SUMMARY, label=self.KIND, BODY_FILE=str(path))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(len(self.calls("issue create")), 1)
+            self.assertIn(self.SUMMARY, self.posted())
+
+    def test_the_fingerprint_does_not_depend_on_sha256sum_being_installed(self):
+        """開發機(macOS)沒有 sha256sum;指紋用 python3 算,拿掉它結果相同。"""
+        fp = self.fingerprint()
+        self.setUp()
+        self.rules()
+        shim = self.bin / "sha256sum"
+        shim.write_text("#!/bin/sh\nexit 127\n", encoding="utf-8")
+        shim.chmod(0o755)
+        self.report()
+        self.assertEqual(self.FP.findall(self.posted()), [fp])
+
+    def test_without_details_the_summary_itself_is_fingerprinted(self):
+        """診斷檔損毀時也有內文;但就算沒有明細,同一句說明也不重複留言。"""
+        self.rules()
+        self.report(body="")
+        [fp] = self.FP.findall(self.posted())
+        self.setUp()
+        self.rules(open_issues=rows((60, self.TITLE_CR)), view=self.view(f"x\n<!-- fp:{fp} -->"))
+        self.report(body="")
+        self.assertEqual(self.calls("issue comment"), [])
+
+    def test_other_kinds_are_not_fingerprinted_and_do_not_read_the_issue(self):
+        self.rules(open_issues=rows((9, TITLE)))
+        self.run_script("failing")
+        self.assertEqual(self.calls("issue view"), [])
+        self.assertNotIn("<!-- fp:", self.posted())
+        self.setUp()
+        self.rules()
+        self.run_script("failing")
+        self.assertNotIn("<!-- fp:", self.posted())
 
 
 class RepeatedCheckTest(AlertIssueCase):

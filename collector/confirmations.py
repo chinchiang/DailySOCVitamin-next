@@ -78,6 +78,8 @@ class ConfirmationSet:
     confirmed: list = field(default_factory=list)
     retractions: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
+    # 撤回但稽核欄位不完整的列(含 match 指認不了對象、不會顯示在卡片上的):只供診斷檔用(§7.1 第 22 步),不參與判定
+    audit_incomplete: list = field(default_factory=list)
 
 
 def _read(path):
@@ -184,6 +186,7 @@ def parse_confirmations(data, now):
             incomplete = not (isinstance(reason, str) and reason.strip() and r_at)
             if incomplete:
                 warn(f"確認 #{i} 已撤回但缺 retracted_reason 或有效 retracted_at,稽核軌跡不完整(仍不套用確認)")
+                out.audit_incomplete.append({"index": i, "match": mdict, "retractedAt": r_raw.strip() if r_at else None})
             if not identifies or (mdict.get("company") and not mdict.get("id") and not at):
                 warn(f"確認 #{i} 撤回列的 match 無法指認對象或期間,卡片上不會顯示撤回紀錄")
                 continue
@@ -305,10 +308,17 @@ class ConfirmationBook:
         return out
 
     def diagnostics(self, generated_at):
-        """未命中確認的診斷資料(私有,只寫進 `state/`,絕不進 `docs/`)。不含 note、撤回理由、證據網址。"""
+        """確認清單的診斷資料(私有,只寫進 `state/`,絕不進 `docs/`;由看門狗開 `confirmation-review` 單,§11)。
+
+        三種:有效但本輪未命中任何項目、撤回缺稽核欄位、仍以舊 id 登錄(已套用,建議改用現行 id)。
+        不含 note、撤回理由、證據網址。
+        """
         return {"schemaVersion": SCHEMA_VERSION, "generatedAt": generated_at,
                 "unmatched": [{"index": r.index, "match": r.match_dict, "evidenceType": r.evidence_type,
-                               "confirmedAt": r.confirmed_at} for r in self.unmatched()]}
+                               "confirmedAt": r.confirmed_at} for r in self.unmatched()],
+                "auditIncomplete": [dict(row) for row in self.set.audit_incomplete],
+                "legacyIds": [{"index": r.index, "match": r.match_dict, "currentId": self.hits[r.index]}
+                              for r in self.set.confirmed if self.hits.get(r.index)]}
 
 
 def write_diagnostics(payload, path=DIAGNOSTICS_PATH):
