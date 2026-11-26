@@ -4,10 +4,10 @@
 
 ## 找東西
 
-- 票:`~/Documents/Github_local/DailySOCVitamin/.scratch/rebuild-mN/issues/NN-*.md`(在舊庫;`N` 是里程碑序號;依賴寫在每張票的 `Blocked by`)。
-- 交接檔:`~/Documents/Github_local/DailySOCVitamin/.scratch/handoffs/`(在舊庫、未追蹤);新對話先讀最新的一份(檔名 `YYYY-MM-DD-mN-NN.md`,先比日期、同日再比票號 `NN`)。
+- 票:`tickets/rebuild-mN/issues/NN-*.md`(`N` 是里程碑序號;依賴寫在每張票的 `Blocked by`;舊庫 `.scratch/` 裡的是舊版,不再更新)。
+- 交接檔:`handoffs/`;新對話先讀最新的一份(檔名 `YYYY-MM-DD-mN-NN.md`,先比日期、同日再比票號 `NN`)。
 - 改動 id 或合併規則前:`collector/ids.py` 檔頭列出以項目 id 比對的模組。
-- 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);技能要求放暫存目錄的檔案也放這裡(交接檔放舊庫 `.scratch/handoffs/`);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。
+- 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);技能要求放暫存目錄的檔案也放這裡(交接檔放 `handoffs/`,要提交);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
 - 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
 - 合併後核對:`tools/verify_merge.sh <拉取請求編號> [owner/repo]`(只讀取;部署是否觸發以合併提交與該庫 `deploy-pages.yml` 的觸發路徑判斷)。
@@ -39,6 +39,6 @@
 - 合併（merge）與儲存庫設定由使用者做:不自行合併 PR、不改 GitHub Actions 權限與儲存庫設定。
   合併後用 `tools/verify_merge.sh` 核對;`merged: true` 且兩棵樹相同,就刪掉該 PR 的本機分支(squash 合併要用 `-D`)。
 - 手動觸發收集(`gh workflow run collect.yml --ref main`,會自動開並合併資料 PR)先經使用者同意;資料 PR 合併後核對真實資料。
-- 勾票:內容先給使用者確認,再從舊庫 `origin/main` 開分支;勾項行尾附證據(測試名稱、PR 編號),全勾時 `Status` 改為 done。
+- 勾票:內容先給使用者確認,再從 `origin/main` 開分支改 `tickets/` 下的票(可與該票的 PR 分開);勾項行尾附證據(測試名稱、PR 編號),全勾時 `Status` 改為 done。
   說明內文寫明某個票項沒做完(不含依 SPEC 分期延後者)時,該項行尾加「(待補:<原因>,見新庫 #N)」並保持 `- [ ]`;
   補完時刪掉附註、附上證據再勾。
