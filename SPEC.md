@@ -970,7 +970,7 @@
 
 `repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**查詢失敗一律屬無法判定**：不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時屬無法判定。該權杖只綁在查規則集的那一步。
 
-`confirmation-review` 同樣由 `repo` job 判（`collector/confirmation_review.py`）：讀 `main` 上已提交的 `state/confirmation-diagnostics.json`，三種診斷任一非空即開單，內文列出完整明細（清單裡的序號、比對條件、證據類型、時間）；診斷檔不存在視為正常，**讀不了或看不懂則開單並寫明原因**。明細只經工作流程的多行輸出交給開單步驟，不進單行說明、不印到日誌。已有單時**明細有變才留言**（每次貼文附明細的指紋，與自己上一次貼的比對），診斷清空後關單。
+`confirmation-review` 同樣由 `repo` job 判（`collector/confirmation_review.py`）：讀 `main` 上已提交的 `state/confirmation-diagnostics.json`，三種診斷任一非空即開單，內文列出明細（清單裡的序號、比對條件、證據類型、時間；每種最多 30 筆、每筆最多 300 字，超過的註明筆數）；診斷檔不存在視為正常，**讀不了或看不懂則開單並寫明原因**。明細只寫進執行機的暫存檔、由開單腳本從檔案讀：不進單行說明、不經步驟輸出與環境變數（Actions 會把步驟的環境變數印在日誌裡）、不印到標準輸出。已有單時**明細有變才留言**（每次貼文附明細的指紋，與自己上一次貼的比對），診斷清空後關單。
 
 本庫的工作流程不得以 `workflow_run` 觸發（`tests/workflow_lint.py`），所以收集失敗的告警不是另一個工作流程，而是收集工作流程自己的告警 job（§7.4）。
 

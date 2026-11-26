@@ -324,7 +324,8 @@ class RepoGuardKindsTest(AlertIssueCase):
 
 
 class ConfirmationReviewKindTest(AlertIssueCase):
-    """M3 第 09 張:`confirmation-review`。明細是多行內文(環境變數 BODY),接在單行說明之後;
+    """M3 第 09 張:`confirmation-review`。明細是多行內文,由檔案提供(環境變數 BODY_FILE 是路徑),接在單行說明之後。
+    明細本身不經環境變數傳遞:Actions 會把步驟的環境變數印在日誌開頭(審查發現)。
     已有單時**內容有變才留言**(擁有者 2026-11-26 裁示):每次貼文附內文的指紋,與自己上一次貼的比對。"""
 
     KIND = "confirmation-review"
@@ -333,8 +334,10 @@ class ConfirmationReviewKindTest(AlertIssueCase):
     BODY = "確認清單有 2 筆待覆核。\n\n### 未命中任何項目(2)\n- #3 `{\"match\": {\"company\": \"廣達\"}}`\n- #4 `{\"match\": {\"company\": \"緯創\"}}`"
     FP = re.compile(r"<!-- fp:([0-9a-f]{16}) -->")
 
-    def report(self, body=BODY, summary=SUMMARY, **kw):   # 不能叫 fail:那會蓋掉 unittest 的 fail(),斷言就不會失敗了
-        return self.run_script("failing", summary, label=self.KIND, BODY=body, **kw)
+    def report(self, body=BODY, summary=SUMMARY, state="failing", **kw):   # 不能叫 fail:那會蓋掉 unittest 的 fail(),斷言就不會失敗了
+        path = self.base / "body.md"
+        path.write_text(body, encoding="utf-8")
+        return self.run_script(state, summary, label=self.KIND, BODY_FILE=str(path), **kw)
 
     def posted(self):
         """假 gh 把參數接成一行記下;多行內文會跨好幾行。回傳整份紀錄的文字。"""
@@ -414,13 +417,43 @@ class ConfirmationReviewKindTest(AlertIssueCase):
 
     def test_healthy_closes_with_the_summary_only(self):
         self.rules(open_issues=rows((60, self.TITLE_CR)))
-        code, out = self.run_script("healthy", "確認清單沒有待覆核的項目", label=self.KIND, BODY="")
+        code, out = self.report(body="不該出現的舊明細", summary="確認清單沒有待覆核的項目", state="healthy")
         self.assertEqual(code, 0, out)
         self.assertEqual([c.split()[3] for c in self.calls("issue close")], ["60"])
         self.assertEqual(self.calls("issue view"), [])
+        self.assertNotIn("不該出現的舊明細", self.posted())
+        self.assertNotIn("<!-- fp:", self.posted())
+
+    def test_the_details_come_only_from_the_file_never_from_the_environment(self):
+        self.rules()
+        code, out = self.run_script("failing", self.SUMMARY, label=self.KIND, BODY="經環境變數傳進來的明細")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("經環境變數傳進來的明細", self.posted())
+
+    def test_a_body_file_that_is_missing_or_empty_falls_back_to_the_summary(self):
+        for make in (lambda p: None, lambda p: p.write_text("", encoding="utf-8")):
+            self.setUp()
+            self.rules()
+            path = self.base / "nope.md"
+            make(path)
+            code, out = self.run_script("failing", self.SUMMARY, label=self.KIND, BODY_FILE=str(path))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(len(self.calls("issue create")), 1)
+            self.assertIn(self.SUMMARY, self.posted())
+
+    def test_the_fingerprint_does_not_depend_on_sha256sum_being_installed(self):
+        """開發機(macOS)沒有 sha256sum;指紋用 python3 算,拿掉它結果相同。"""
+        fp = self.fingerprint()
+        self.setUp()
+        self.rules()
+        shim = self.bin / "sha256sum"
+        shim.write_text("#!/bin/sh\nexit 127\n", encoding="utf-8")
+        shim.chmod(0o755)
+        self.report()
+        self.assertEqual(self.FP.findall(self.posted()), [fp])
 
     def test_without_details_the_summary_itself_is_fingerprinted(self):
-        """診斷檔損毀時也有內文;但就算沒有 BODY,同一句說明也不重複留言。"""
+        """診斷檔損毀時也有內文;但就算沒有明細,同一句說明也不重複留言。"""
         self.rules()
         self.report(body="")
         [fp] = self.FP.findall(self.posted())

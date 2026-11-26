@@ -136,11 +136,15 @@ jobs:
           DETAIL: ${{ steps.pages.outputs.detail }}
         run: bash tools/alert_issue.sh pages-source "$STATE" "$DETAIL"
       # 確認清單覆核(M3 第 09 張;SPEC §7.1 第 22 步、§11;AC-G07):讀 main 上已提交的 state/confirmation-diagnostics.json,
-      # 有待覆核的項目就開 confirmation-review 單。判定不連網、拿不到 token;明細只經多行輸出 body 交給開單步驟,不印到日誌。
+      # 有待覆核的項目就開 confirmation-review 單。判定不連網、拿不到 token。
+      # 明細(可能含公司或受害者名稱)只寫進 runner 的暫存檔,開單腳本從檔案讀:不經步驟輸出與環境變數
+      # (Actions 會把步驟的環境變數印在日誌開頭),也不印到標準輸出。
       - name: Decide confirmation review
         id: confirmations
         if: always()
-        run: python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"
+        run: |
+          python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"
+          python3 -m collector.confirmation_review body > "$RUNNER_TEMP/confirmation-review-body.md"
       - name: Open, update, or close the confirmation-review issue
         if: always()
         env:
@@ -149,5 +153,4 @@ jobs:
           ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
           STATE: ${{ steps.confirmations.outputs.state }}
           DETAIL: ${{ steps.confirmations.outputs.detail }}
-          BODY: ${{ steps.confirmations.outputs.body }}
-        run: bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"
+        run: BODY_FILE="$RUNNER_TEMP/confirmation-review-body.md" bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"

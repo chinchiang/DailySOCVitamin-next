@@ -15,7 +15,7 @@
 #      已有單時不重複留言;說明之後若有變化也不會留言,以最新一次執行的日誌為準)
 #   healthy:自己開啟中的單全部留言並關閉
 #   noop:什麼都不做
-# 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派);BODY(可空:多行的明細,接在說明之後)
+# 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派);BODY_FILE(可空:存放多行明細的檔案路徑,接在說明之後)
 # 結束碼:0 完成;1 查不到現有的單或開不成單;2 用法錯誤
 set -u
 
@@ -69,14 +69,20 @@ for name in GH_TOKEN GH_REPO; do
   [ -n "${!name:-}" ] || { echo "::error title=告警設定錯誤::缺少環境變數 $name" >&2; exit 2; }
 done
 assignee="${ASSIGNEE:-}"
-# 多行的明細(可空)接在單行說明之後;只用在開單與留言,不印到日誌
+# 多行的明細(可空)接在單行說明之後;只用在開單與留言,不印到日誌。只從檔案讀(BODY_FILE 是路徑):
+# 明細若放在環境變數裡,Actions 會把它印在步驟日誌的開頭。healthy 時不帶明細
+details=""
+if [ "$state" = failing ] && [ -n "${BODY_FILE:-}" ] && [ -s "$BODY_FILE" ]; then
+  details="$(cat "$BODY_FILE")"
+fi
 content="$detail"
-[ -z "${BODY:-}" ] || content="$detail"$'\n\n'"$BODY"
+[ -z "$details" ] || content="$detail"$'\n\n'"$details"
 # again=changed 的種類:每次貼文附一個指紋,與自己上一次貼的比對,內容有變才留言。
 # 指紋只看明細(有的話):單行說明可能含每輪都變的時間,不能讓它觸發留言
 marker=""
 if [ "$again" = changed ]; then
-  marker="<!-- fp:$(printf '%s' "${BODY:-$detail}" | sha256sum | cut -c1-16) -->"
+  # 用 python3 算(腳本本來就依賴它):開發機不一定有 sha256sum
+  marker="<!-- fp:$(printf '%s' "${details:-$detail}" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])') -->"
 fi
 
 # 查不到現況就停:不得當成「沒有單」而重複開單,也不得略過關單卻回報成功
@@ -109,7 +115,7 @@ if [ -n "$first" ]; then
       last="$(printf '%s' "$posted" | python3 -c '
 import json, re, sys
 try:
-    d = json.load(sys.stdin)
+    d = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     texts = [d.get("body") or ""] + [(c or {}).get("body") or "" for c in d.get("comments") or []]
     found = re.findall(r"<!-- fp:[0-9a-f]{16} -->", "\n".join(texts))
     print(found[-1] if found else "")

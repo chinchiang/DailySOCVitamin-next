@@ -135,24 +135,33 @@ def repo_violations(body):
                 v.append(f"{label}的步驟必須以 env 給 GH_REPO")
             if not re.search(r"^\s+GH_TOKEN: \$\{\{ github\.token \}\}\s*$", steps[at], re.M):
                 v.append(f"{label}的步驟必須以 env 給 GH_TOKEN(工作流程自己的權杖)")
-    # 確認清單覆核(M3 第 09 張):讀庫內的診斷檔,判定步驟不連網、拿不到 token;明細經多行輸出 body 交給開單步驟
+    # 確認清單覆核(M3 第 09 張):讀庫內的診斷檔,判定步驟不連網、拿不到 token。
+    # 明細只寫進 runner 的暫存檔、由開單腳本從檔案讀:不得經步驟輸出或環境變數(Actions 會把步驟的 env 印在日誌開頭)
+    body_file = '"$RUNNER_TEMP/confirmation-review-body.md"'
     decide = next((n for n, s in enumerate(steps) if "collector.confirmation_review " in s), -1)
     alert = next((n for n, s in enumerate(steps) if "tools/alert_issue.sh confirmation-review " in s), -1)
     if decide < 0 or alert < 0:
         v.append("repo 缺少確認清單覆核的判定或開單步驟")
     else:
         order += [decide, alert]
-        if not re.search(r"^\s+id: confirmations\s*$", steps[decide], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide]:
+        decide_run = steps[decide].split("        run:", 1)[1] if "        run:" in steps[decide] else ""
+        alert_run = steps[alert].split("        run:", 1)[1] if "        run:" in steps[alert] else ""
+        if (not re.search(r"^\s+id: confirmations\s*$", steps[decide], re.M)
+                or 'python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"' not in decide_run):
             v.append("確認清單覆核的判定步驟必須是 id: confirmations 並把輸出導向 $GITHUB_OUTPUT")
+        if f"python3 -m collector.confirmation_review body > {body_file}" not in decide_run:
+            v.append("確認清單覆核的明細必須導向 runner 暫存檔")
         if TOKEN_REF.search(steps[decide]):
             v.append("確認清單覆核的判定步驟不得拿到 token(它只讀庫內的檔案)")
-        for name in ("state", "detail", "body"):
+        for name in ("state", "detail"):
             if not re.search(rf"^\s+{name.upper()}: \$\{{\{{ steps\.confirmations\.outputs\.{name} \}}\}}\s*$", steps[alert], re.M):
                 v.append(f"確認清單覆核的開單步驟必須取 steps.confirmations.outputs.{name}")
-        if "$BODY" in (steps[alert].split("        run:", 1)[1] if "        run:" in steps[alert] else ""):
-            v.append("明細不得出現在指令列(只經環境變數 BODY)")
-        if re.search(r"\bcat\b|\becho\b|\btee\b", steps[decide].split("        run:", 1)[1] if "        run:" in steps[decide] else ""):
-            v.append("確認清單覆核的判定步驟不得把輸出印到日誌")
+        if f"BODY_FILE={body_file} bash tools/alert_issue.sh confirmation-review " not in alert_run:
+            v.append("確認清單覆核的開單步驟必須以 BODY_FILE 指向同一個暫存檔")
+        if re.search(r"outputs\.body|^\s+BODY(_FILE)?:", block, re.M) or "$BODY\"" in alert_run or "$BODY " in alert_run:
+            v.append("明細不得經步驟輸出或環境變數傳遞(會印在日誌裡)")
+        if re.search(r"\bcat\b|\becho\b|\btee\b", decide_run + alert_run):
+            v.append("確認清單覆核的步驟不得把明細印到日誌")
     if order != sorted(order):
         v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源 → 確認清單覆核,每項先判定再開關單")
     for n in order[1:]:
@@ -290,24 +299,33 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("    timeout-minutes: 5\n", "    timeout-minutes: 5\n    if: github.event_name == 'schedule'\n", "repo 不得有 needs")
         in_repo("        id: pages\n", "        id: pages\n        continue-on-error: true\n", "不得 continue-on-error")
         # 確認清單覆核(M3 第 09 張)
-        in_repo("python3 -m collector.confirmation_review ", "true ", "repo 缺少確認清單覆核的判定或開單步驟")
+        in_repo("          python3 -m collector.confirmation_review >> ", "          true >> ", "確認清單覆核的判定步驟必須是 id: confirmations")
         in_repo("bash tools/alert_issue.sh confirmation-review ", "bash tools/alert_issue.sh ruleset-drift ", "repo 缺少確認清單覆核的判定或開單步驟")
         in_repo("        id: confirmations\n", "", "確認清單覆核的判定步驟必須是 id: confirmations")
-        in_repo('python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"', "python3 -m collector.confirmation_review ",
-                "確認清單覆核的判定步驟必須是 id: confirmations")
-        in_repo('        run: python3 -m collector.confirmation_review',
-                '        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -m collector.confirmation_review',
+        in_repo('python3 -m collector.confirmation_review body > "$RUNNER_TEMP/confirmation-review-body.md"',
+                'python3 -m collector.confirmation_review body', "確認清單覆核的明細必須導向 runner 暫存檔")
+        in_repo('python3 -m collector.confirmation_review body > "$RUNNER_TEMP/confirmation-review-body.md"',
+                'python3 -m collector.confirmation_review body > docs/data/body.md', "確認清單覆核的明細必須導向 runner 暫存檔")
+        in_repo("        id: confirmations\n", "        id: confirmations\n        env:\n          GH_TOKEN: ${{ github.token }}\n",
                 "確認清單覆核的判定步驟不得拿到 token")
-        for name in ("state", "detail", "body"):
+        for name in ("state", "detail"):
             in_repo(f"{name.upper()}: ${{{{ steps.confirmations.outputs.{name} }}}}", f"{name.upper()}: ${{{{ steps.pages.outputs.{name} }}}}",
                     f"確認清單覆核的開單步驟必須取 steps.confirmations.outputs.{name}")
-        in_repo('bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"', 'bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL $BODY"',
-                "明細不得出現在指令列")
-        in_repo('python3 -m collector.confirmation_review >> "$GITHUB_OUTPUT"', 'python3 -m collector.confirmation_review | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_OUTPUT"',
-                "不得把輸出印到日誌")
-        last_if = self.text.rindex("        if: always()\n")
-        no_always = self.text[:last_if] + self.text[last_if + len("        if: always()\n"):]
-        self.assertTrue(any("if: always()" in f for f in violations(no_always)), violations(no_always))
+        in_repo('BODY_FILE="$RUNNER_TEMP/confirmation-review-body.md" bash', 'bash', "確認清單覆核的開單步驟必須以 BODY_FILE 指向同一個暫存檔")
+        in_repo('BODY_FILE="$RUNNER_TEMP/confirmation-review-body.md" bash', 'BODY_FILE="$RUNNER_TEMP/other.md" bash',
+                "確認清單覆核的開單步驟必須以 BODY_FILE 指向同一個暫存檔")
+        in_repo("          DETAIL: ${{ steps.confirmations.outputs.detail }}\n",
+                "          DETAIL: ${{ steps.confirmations.outputs.detail }}\n          BODY: ${{ steps.confirmations.outputs.body }}\n",
+                "明細不得經步驟輸出或環境變數傳遞")
+        in_repo("          DETAIL: ${{ steps.confirmations.outputs.detail }}\n",
+                "          DETAIL: ${{ steps.confirmations.outputs.detail }}\n          BODY_FILE: /tmp/x\n", "明細不得經步驟輸出或環境變數傳遞")
+        in_repo('python3 -m collector.confirmation_review body > "$RUNNER_TEMP/confirmation-review-body.md"',
+                'python3 -m collector.confirmation_review body > "$RUNNER_TEMP/confirmation-review-body.md"\n          cat "$RUNNER_TEMP/confirmation-review-body.md"',
+                "不得把明細印到日誌")
+        for step_name in ("Decide confirmation review", "Open, update, or close the confirmation-review issue"):
+            at = self.text.index(f"      - name: {step_name}")
+            no_always = self.text[:at] + self.text[at:].replace("        if: always()\n", "", 1)
+            self.assertTrue(any("if: always()" in f for f in violations(no_always)), (step_name, violations(no_always)))
         # 順序:把規則集那一組搬到最前面
         ruleset_at = self.text.index("      - name: Decide ruleset drift")
         pages_at = self.text.index("      - name: Decide Pages source")
