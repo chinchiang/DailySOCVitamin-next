@@ -698,7 +698,7 @@
 
 ### 6.10 去重與合併
 
-- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題，且日期距主項目（首則）在 `incidentMergeDays`（7）天內；日期讀不到者不用標題鍵）。網址正規化忽略協定、`www.`、主機大小寫、結尾斜線與片段，查詢字串與路徑大小寫保留；標題正規化為小寫、非文字字元轉空白。被併入者的鍵也指向主項目（遞移）。
+- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題，且日期距主項目（首則）在 `incidentMergeDays`（7）天內；日期讀不到者不用標題鍵）。網址正規化忽略協定、`www.`、主機大小寫、結尾斜線、片段與**追蹤參數**（名稱以 `utm_` 開頭者,以及 `fbclid`、`gclid`、`dclid`、`msclkid`、`mc_cid`、`mc_eid`、`igshid`；名稱不分大小寫）,其餘查詢字串（順序、重複、編碼照原樣）與路徑大小寫保留；標題正規化為小寫、非文字字元轉空白。被併入者的鍵也指向主項目（遞移）。
 - 保留優先來源：`cisa_kev` > `euvd` > `nvd` > `twcert` > `psirt_msrc` > `psirt_fortinet` > `cisa_ics`；不在表裡的來源同級，先出現者保留。輸出維持原順序。
 - 被併入者：其 `sources` 併入主項目（名稱與網址都相同才視為同一筆）；`tags`、`sourceTags` 取聯集（被併入者的非衍生標籤進 `sourceTags`）；其 id 與自身的 `mergedIds` 記入主項目的 `mergedIds`（確認清單的 `match.id`、升降級與 `isNew` 的比較基準、歷史事件、封存重判都把 `mergedIds` 當主項目的別名：被併入者不另成 NEW、不另計一件；封存合併時取聯集）；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
 - 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判；實作上有任何併入的主項目一律先剝衍生標籤再重判，結果與直接以合併後內容判定相同（AC-D03）。
@@ -1446,9 +1446,9 @@
 
 | 常數 | 值 | 用途 |
 |---|---|---|
-| `KEV_WINDOW_DAYS` | 60 | KEV 近期收錄視窗；旗標翻轉補回天數 |
-| `RANSOM_WINDOW_DAYS` | 14 | 勒索受害者清單視窗 |
-| `NEWS_WINDOW_DAYS` | 4 | 新聞／研究預設視窗 |
+| `KEV_WINDOW_DAYS` | 60 | KEV 近期收錄視窗；旗標翻轉補回天數（附錄 E `params.kevWindowDays`） |
+| `RANSOM_WINDOW_DAYS` | 14 | 勒索受害者清單視窗（附錄 E `params.ransomWindowDays`） |
+| `NEWS_WINDOW_DAYS` | 4 | 新聞／研究預設視窗（附錄 E `params.newsWindowDays`）；TWCERT 公告的視窗另為 7 天（`params.twcertWindowDays`）、每頻道上限 20（`params.twcertChannelCap`） |
 | `KPI_WINDOW_DAYS` | 30 | KPI 滾動視窗 |
 | `EVENT_RETENTION_DAYS` | 120 | 歷史與封存保留（附錄 E `params.eventRetentionDays`） |
 | `CARRY_DAYS` | 30 | 監控名單廠商漏洞自上一輪與封存延續的天數（§6.11；附錄 E `params.carryDays`） |
@@ -1457,7 +1457,9 @@
 | `CONFIRMATION_LOOKBACK_DAYS` | 30 | 確認前窗 |
 | `CONFIRMATION_REACH_DAYS` | 14 | 確認後窗（company） |
 | `CONFIRMATION_GROUP_REACH_DAYS` | 45 | 確認後窗（company＋group） |
-| `DARKWEB_LIMIT` | 60 | 顯示清單暗網上限 |
+| `DARKWEB_LIMIT` | 60 | 顯示清單暗網上限（附錄 E `params.darkwebDisplayLimit`） |
+| `DEFAULT_STALE_DAYS` | 30 | 來源多久沒有新資料算「長期無新資料」的預設天數（附錄 E `params.sourceStaleDays`） |
+| `SHORT_MIN_SUMMARY` | 10 | 沒有網址且摘要短於此字數算內容不足（§6.4；附錄 E `params.shortSummaryMinChars`） |
 | `RUN_BUDGET_SEC` | 540 | 整輪時限 |
 | `MAX_RESPONSE_BYTES` | 10 MiB | 回應大小上限 |
 | `EPSS_MIN_COVERAGE` | 0.5 | EPSS 覆蓋率下限 |
@@ -1504,12 +1506,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-26"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-27"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-26",
+  "rulesVersion": "2026-11-27",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1533,7 +1535,15 @@
     "minSourceRatio": 0.7,
     "actionsBudgetMinutes": 3000,
     "actionsAlertMinutes": 2400,
-    "actionsWindowDays": 30
+    "actionsWindowDays": 30,
+    "kevWindowDays": 60,
+    "ransomWindowDays": 14,
+    "newsWindowDays": 4,
+    "twcertWindowDays": 7,
+    "twcertChannelCap": 20,
+    "darkwebDisplayLimit": 60,
+    "sourceStaleDays": 30,
+    "shortSummaryMinChars": 10
   },
   "priorityRules": [
     {

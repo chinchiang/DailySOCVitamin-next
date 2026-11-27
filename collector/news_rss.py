@@ -8,10 +8,10 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 
-from collector import dates, html_text, judgment, source_contract as sc
+from collector import dates, html_text, judgment, rules_table as rt, source_contract as sc
 from collector.ids import make_id
 
-NEWS_WINDOW_DAYS = 4          # 附錄 B
+NEWS_WINDOW_DAYS = rt.PARAMS["newsWindowDays"]          # 附錄 B
 SUMMARY_MAX = 400
 
 # 標題具威脅語意:一般行銷字樣遇到這些字不算行銷

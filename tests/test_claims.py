@@ -276,10 +276,10 @@ class LeakClaimTest(unittest.TestCase):
 
 class RansomWindowTest(unittest.TestCase):
     def test_window_is_fourteen_days_per_appendix_b(self):
-        """附錄 B:`RANSOM_WINDOW_DAYS` = 14(勒索受害者清單視窗);它是模組常數,不在規則表 `params`(附錄 E 只有 9 項)。"""
+        """附錄 B:`RANSOM_WINDOW_DAYS` = 14(勒索受害者清單視窗)。M3 第 15 張起取自規則表 `params.ransomWindowDays`(L2-10)。"""
         from collector import rules_table
         self.assertEqual(claims.RANSOM_WINDOW_DAYS, 14)
-        self.assertNotIn("ransomWindowDays", rules_table.PARAMS)
+        self.assertEqual(rules_table.PARAMS["ransomWindowDays"], 14)
 
 
 class GenericUrlTest(unittest.TestCase):

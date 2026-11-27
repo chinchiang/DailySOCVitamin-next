@@ -81,6 +81,35 @@ class UrlTest(unittest.TestCase):
             with self.subTest(a):
                 self.assertEqual(len(run(item("p", "news_bleeping", url=a), item("q", "news_hackernews", url=b))), 2)
 
+    def test_tracking_parameters_do_not_make_a_different_article(self):
+        """M3 第 15 張(L2-17;擁有者 2026-11-27 裁示,改決議 E2):同一篇文章帶不同的追蹤參數仍是同一篇。只去掉清單內的參數。"""
+        base = "https://example.com/p?id=7"
+        for other in ("https://example.com/p?id=7&utm_source=rss", "https://example.com/p?utm_medium=feed&id=7&utm_campaign=x",
+                      "https://example.com/p?id=7&fbclid=abc", "https://example.com/p?gclid=1&id=7", "https://example.com/p?id=7&mc_cid=1&mc_eid=2",
+                      "https://example.com/p?id=7&UTM_Source=RSS", "https://example.com/p?id=7&utm_whatever_new=1"):
+            with self.subTest(other):
+                self.assertEqual(len(run(item("p", "news_bleeping", url=base), item("q", "news_hackernews", url=other))), 1)
+        plain = "https://example.com/story"
+        for other in ("https://example.com/story?utm_source=rss", "https://example.com/story/?utm_source=a&fbclid=b"):
+            with self.subTest(other):
+                self.assertEqual(len(run(item("p", "news_bleeping", url=plain), item("q", "news_hackernews", url=other))), 1)
+
+    def test_other_query_parameters_still_matter(self):
+        for a, b in (("https://example.com/p?id=1&utm_source=x", "https://example.com/p?id=2&utm_source=x"),
+                     ("https://example.com/p?page=1", "https://example.com/p"),
+                     ("https://example.com/p?ref=a", "https://example.com/p?ref=b"),
+                     ("https://example.com/p?utm=1", "https://example.com/p"),                # 只認 utm_ 開頭,不是任何含 utm 的名稱
+                     ("https://example.com/p?id=1&id=2", "https://example.com/p?id=1"),
+                     ("https://example.com/p?a=1&b=2", "https://example.com/p?b=2&a=1")):      # 其餘參數照原樣比,不重排
+            with self.subTest(a):
+                self.assertEqual(len(run(item("p", "news_bleeping", url=a), item("q", "news_hackernews", url=b))), 2)
+
+    def test_the_key_keeps_the_remaining_query_as_written(self):
+        from collector import dedupe
+        self.assertEqual(dedupe.url_key("https://Example.com/p?b=2&utm_source=x&a=%E4%B8%AD&flag"), "example.com/p?b=2&a=%E4%B8%AD&flag")
+        self.assertEqual(dedupe.url_key("https://example.com/p?utm_source=x"), "example.com/p")
+        self.assertEqual(dedupe.url_key("https://example.com/p?&&utm_source=x&"), "example.com/p")
+
     def test_missing_or_non_string_urls_are_not_keys(self):
         cards = [item(f"u{n}", f"news_{n}", url="x") for n in range(2)]
         for c, v in zip(cards, ("", None)):

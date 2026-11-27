@@ -429,6 +429,15 @@ SPEC_PARAMS = {
     "actionsBudgetMinutes": 3000,   # 決議 N-4(M3 第 14 張)
     "actionsAlertMinutes": 2400,    # AC-O09
     "actionsWindowDays": 30,
+    # 原本散在各模組的門檻與天數(M3 第 15 張;L2-10)
+    "kevWindowDays": 60,            # §4.1、附錄 B KEV_WINDOW_DAYS
+    "ransomWindowDays": 14,         # 附錄 B RANSOM_WINDOW_DAYS
+    "newsWindowDays": 4,            # 附錄 B NEWS_WINDOW_DAYS
+    "twcertWindowDays": 7,          # §4.2
+    "twcertChannelCap": 20,         # §4.2:每個頻道的數量上限
+    "darkwebDisplayLimit": 60,      # §5.3、§6.12、附錄 B DARKWEB_LIMIT
+    "sourceStaleDays": 30,          # §4.3:來源長期無新資料的預設天數
+    "shortSummaryMinChars": 10,     # §6.4:沒有網址且摘要短於此值算內容不足
 }
 
 
@@ -447,6 +456,19 @@ class ParamsTest(unittest.TestCase):
         self.assertIs(cf.CONFIRMATION_LOOKBACK_DAYS, rt.PARAMS["confirmationLookbackDays"])
         self.assertIs(cf.CONFIRMATION_REACH_DAYS, rt.PARAMS["confirmationReachDays"])
         self.assertIs(cf.CONFIRMATION_GROUP_REACH_DAYS, rt.PARAMS["confirmationGroupReachDays"])
+
+    def test_source_windows_caps_and_limits_come_from_the_params(self):
+        """M3 第 15 張(L2-10):這八個值原本寫死在各模組,黃金檔保護不到。每個模組的常數必須**取自** PARAMS(不是剛好相等)。"""
+        from collector import admiralty, cisa_kev, claims, news_rss, pipeline, source_contract, twcert
+        wired = ((cisa_kev, "KEV_WINDOW_DAYS", "kevWindowDays"), (claims, "RANSOM_WINDOW_DAYS", "ransomWindowDays"),
+                 (news_rss, "NEWS_WINDOW_DAYS", "newsWindowDays"), (twcert, "WINDOW_DAYS", "twcertWindowDays"),
+                 (twcert, "CAP", "twcertChannelCap"), (pipeline, "DARKWEB_LIMIT", "darkwebDisplayLimit"),
+                 (source_contract, "DEFAULT_STALE_DAYS", "sourceStaleDays"), (admiralty, "SHORT_MIN_SUMMARY", "shortSummaryMinChars"))
+        for module, name, key in wired:
+            with self.subTest(key=key):
+                self.assertEqual(getattr(module, name), SPEC_PARAMS[key])
+                source = Path(module.__file__).read_text(encoding="utf-8")
+                self.assertRegex(source, rf'(?m)^{name} = \S*PARAMS\["{key}"\]', f"{module.__name__}.{name} 必須取自 PARAMS[{key!r}]")
 
     def test_aggregator_cross_tolerances_come_from_the_params(self):
         from datetime import timedelta

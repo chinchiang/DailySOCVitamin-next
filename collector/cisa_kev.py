@@ -13,12 +13,12 @@
 """
 from datetime import timedelta
 
-from collector import dates, judgment, kev_flags, source_contract as sc
+from collector import dates, judgment, kev_flags, rules_table as rt, source_contract as sc
 from collector.ids import make_id
 
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 KEV_MIRROR_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
-KEV_WINDOW_DAYS = 60
+KEV_WINDOW_DAYS = rt.PARAMS["kevWindowDays"]
 RANSOM_FIELD = kev_flags.RANSOM_FIELD
 KEV_HOME = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 SUMMARY_MAX = 400

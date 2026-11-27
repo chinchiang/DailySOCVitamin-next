@@ -24,8 +24,19 @@ _MISSING_VALUES = (None, "")
 _RANK = {k: n for n, k in enumerate(SOURCE_PRECEDENCE)}
 
 
+# 追蹤參數(M3 第 15 張;擁有者 2026-11-27 裁示,改決議 E2):同一篇文章帶不同的追蹤參數仍是同一篇。
+# 只去掉這裡列的;其餘查詢參數照原樣保留(順序、重複、編碼都不動)。名稱不分大小寫
+TRACKING_PREFIXES = ("utm_",)
+TRACKING_NAMES = frozenset({"fbclid", "gclid", "dclid", "msclkid", "mc_cid", "mc_eid", "igshid"})
+
+
+def _is_tracking(pair):
+    name = pair.split("=", 1)[0].lower()
+    return name.startswith(TRACKING_PREFIXES) or name in TRACKING_NAMES
+
+
 def url_key(url):
-    """去重用的網址(決議 E2):忽略協定、`www.`、主機大小寫、結尾斜線與片段;查詢字串與路徑大小寫保留。
+    """去重用的網址(決議 E2):忽略協定、`www.`、主機大小寫、結尾斜線、片段與追蹤參數;其餘查詢字串與路徑大小寫保留。
     通用網址或無法使用的網址回傳 None。"""
     if not isinstance(url, str) or not url.strip() or claims.is_generic_url(url):
         return None
@@ -33,7 +44,8 @@ def url_key(url):
     host = parts.netloc.lower().removeprefix("www.")
     if not host:
         return None
-    return host + parts.path.rstrip("/") + (f"?{parts.query}" if parts.query else "")
+    query = "&".join(pair for pair in parts.query.split("&") if pair and not _is_tracking(pair))
+    return host + parts.path.rstrip("/") + (f"?{query}" if query else "")
 
 
 def title_key(title):
