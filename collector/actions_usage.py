@@ -37,8 +37,10 @@ ALERT_AT = rt.PARAMS["actionsAlertMinutes"]
 WINDOW_DAYS = rt.PARAMS["actionsWindowDays"]
 PER_PAGE = 100
 LIST_CAP = 1000                 # 帶篩選條件的執行列表最多回 1,000 筆;所以一天查一次,單日超過就拿不全
-WORKERS = 8                     # 各次執行的 job 並行查詢
-DEADLINE_SEC = 90               # repo job 逾時 5 分鐘,這是最後一組步驟;查不完就算無法判定
+# 量一次的請求數約等於視窗內的執行次數(2026-11-28 基準:453 次執行、487 個請求、8 個並行約 60 秒)。
+# M4 第 02 張把並行數與時限各放寬一倍:執行次數到約兩千五百次才會碰到時限(再上去先碰到 API 額度)。
+WORKERS = 16                    # 各次執行的 job 並行查詢
+DEADLINE_SEC = 180              # repo job 逾時 5 分鐘,這是最後一組步驟(前面四組判定約十幾秒);查不完就算無法判定
 TOP_ROWS = 3
 UNNAMED = "(未命名)"
 MEASURE_FROM_HOUR_UTC = 18      # 排程的看門狗每 6 小時一輪(常延遲幾分鐘):18 點之後、隔天 0 點之前的那一輪才量
@@ -215,6 +217,11 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
         return None, str(exc)
 
 
+def slow(seconds):
+    """量得出來、但耗時已超過時限的一半:執行次數再長下去會量不出來,先提醒。"""
+    return seconds > DEADLINE_SEC / 2
+
+
 def quota(gh):
     """`(剩餘額度, 上限, None)` 或 `(None, None, 錯誤)`。查 `rate_limit` 本身不計額度。"""
     reply, error = gh("rate_limit")
@@ -246,7 +253,7 @@ def _log(text):
     print(text, file=sys.stderr)
 
 
-def _judge(repo, gh, now, run_id):
+def _judge(repo, gh, now, run_id, clock=time.monotonic):
     """回傳 `(state, 說明, 級別)`。"""
     remaining, limit, error = quota(gh)
     if error:
@@ -259,10 +266,15 @@ def _judge(repo, gh, now, run_id):
         calls.append(path)
         return gh(path)
 
-    jobs, error = fetch_jobs(counted, repo, now, must_include=run_id, quota_left=remaining)
-    _log(f"Actions 用量:本輪發了 {len(calls)} 個請求(查詢前剩餘額度 {remaining}/{limit})")
+    started = clock()
+    jobs, error = fetch_jobs(counted, repo, now, clock=clock, must_include=run_id, quota_left=remaining)
+    took = round(clock() - started)
+    _log(f"Actions 用量:本輪發了 {len(calls)} 個請求、耗時 {took} 秒(查詢前剩餘額度 {remaining}/{limit})")
     if error:
         return (*decide(None, [], error), "")
+    if slow(took):
+        _log(f"::warning title=Actions 用量量測接近時限::量一次花了 {took} 秒,時限 {DEADLINE_SEC} 秒;"
+             "執行次數再增加會量不出來(見 collector/actions_usage.py 檔頭)")
     try:
         total, rows, idle = summarize(jobs, now)
     except UsageError as exc:
@@ -274,7 +286,7 @@ def _judge(repo, gh, now, run_id):
     return (*decide(total, rows, None), level(total))
 
 
-def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run):
+def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run, clock=time.monotonic):
     argv = sys.argv[1:] if argv is None else argv
     env = os.environ if env is None else env
     repo = env.get("GH_REPO", "").strip()
@@ -289,7 +301,7 @@ def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run):
     quiet = False
     try:
         if should_measure(env.get("GITHUB_EVENT_NAME", ""), now):
-            state, detail, grade = _judge(repo, gh, now, int(run_id) if run_id.isdigit() else None)
+            state, detail, grade = _judge(repo, gh, now, int(run_id) if run_id.isdigit() else None, clock)
         else:
             quiet = True
             state, detail, grade = "noop", f"這一輪不量 Actions 用量(一天量一次:排程在 UTC {MEASURE_FROM_HOUR_UTC} 點之後的那一輪,或手動觸發)", ""

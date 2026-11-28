@@ -4,6 +4,7 @@
 門檻另外寫死(與 PARAMS 不一致時測試變紅)。取資料以假的 gh 替身驗證,不連網。
 """
 import io
+import re
 import itertools
 import sys
 import unittest
@@ -205,6 +206,36 @@ class FakeGh:
         return {"total_count": len(jobs), "jobs": jobs[(page - 1) * 100: page * 100]}, None
 
 
+class CapacityTest(unittest.TestCase):
+    """M4 第 02 張(M3 報告 L3-03):量一次的請求數約等於視窗內的執行次數(基準 487 個、60 秒)。
+    時限與並行數放寬,並在快到時限時先提醒;算法與數字不變。"""
+
+    def test_the_deadline_and_the_worker_count_leave_room_for_a_few_thousand_runs(self):
+        self.assertEqual((au.DEADLINE_SEC, au.WORKERS), (180, 16))
+
+    def test_the_deadline_fits_inside_the_job_timeout_of_the_watchdog(self):
+        workflow = (ROOT / ".github" / "workflows" / "watchdog.yml").read_text(encoding="utf-8")
+        repo_job = workflow.split("\n  repo:\n")[1]
+        minutes = int(re.search(r"^    timeout-minutes: (\d+)\s*$", repo_job, re.M).group(1))
+        self.assertLessEqual(au.DEADLINE_SEC + 60, minutes * 60, "量測之前還有四組判定與簽出,至少留一分鐘")
+
+    def test_slow_is_more_than_half_the_deadline(self):
+        self.assertFalse(au.slow(0))
+        self.assertFalse(au.slow(90))
+        self.assertTrue(au.slow(90.5))
+        self.assertTrue(au.slow(179))
+
+    def test_the_time_limit_is_exclusive(self):
+        """剛好用掉時限不算超時;超過才算。"""
+        for last, timed_out in ((180, False), (181, True)):
+            gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(run_id=1)]})
+
+            def clock(gh=gh, last=last):                                 # 32 天的執行列完之前時間是 0;之後(查 job 時)是 last
+                return last if len([c for c in gh.calls if "/actions/runs?" in c]) >= 32 else 0
+            jobs, error = au.fetch_jobs(gh, "o/r", NOW, clock=clock)
+            self.assertEqual(error is not None, timed_out, last)
+
+
 class FetchJobsTest(unittest.TestCase):
     def fetch(self, gh, **kw):
         return au.fetch_jobs(gh, "o/r", NOW, **kw)
@@ -282,7 +313,8 @@ class FetchJobsTest(unittest.TestCase):
         gh = FakeGh({"2026-11-26": [{"id": n} for n in range(1, 400)]}, {}, errors={"/actions/runs/1/jobs": "HTTP 500"})
         jobs, error = self.fetch(gh)
         self.assertIsNone(jobs)
-        self.assertLess(len([c for c in gh.calls if "/jobs" in c]), 100, "第一個就失敗,不必把其餘幾百個查完")
+        # 假的請求是瞬間完成的,取消前已經送出的數量跟並行數有關(16 個並行時實測約 130);重點是沒有把 399 個都查完
+        self.assertLess(len([c for c in gh.calls if "/jobs" in c]), 250, "第一個就失敗,不必把其餘幾百個查完")
 
     def test_the_current_run_must_be_among_the_listed_runs(self):
         """防「日期範圍的查詢其實沒涵蓋到」而靜默算成 0:本次執行自己一定在今天的列表裡,不在就不下判斷。"""
@@ -318,6 +350,38 @@ class MainTest(unittest.TestCase):
         self.assertIn("Collect", err)                    # 各工作流程的次數與分鐘數寫到日誌(基準)
         self.assertIn("Watchdog", err)
         self.assertNotIn("::warning", err)
+
+    def test_a_slow_measurement_still_reports_but_warns_that_it_is_near_the_time_limit(self):
+        """M4 第 02 張:量得出來、但耗時超過時限的一半 → 照常判定,另留一則警示(執行次數再長下去會量不出來)。"""
+        gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(130, workflow="Collect", run_id=1)]})
+        for took, warned in ((90, False), (91, True)):
+            asked = []
+
+            def clock(took=took, asked=asked):                           # 第一次問(開始計時)是 0,之後都是 took
+                asked.append(1)
+                return 0 if len(asked) == 1 else took
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = au.main([], env={"GH_REPO": "o/r"}, gh=gh, now=NOW, clock=clock)
+            self.assertEqual((code, out.getvalue().splitlines()[0]), (0, "state=healthy"), took)
+            self.assertIn(f"耗時 {took} 秒", err.getvalue())
+            self.assertEqual("::warning title=Actions 用量量測接近時限::" in err.getvalue(), warned, took)
+            if warned:
+                self.assertIn("時限 180 秒", err.getvalue())
+
+    def test_a_measurement_that_runs_out_of_time_is_noop_and_only_warns_once(self):
+        """主流程的時鐘一路傳到查詢:超過時限 → 無法判定(不開不關單);只留「無法取得」那一則警示,不再疊一則「接近時限」。"""
+        gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(130, workflow="Collect", run_id=1)]})
+
+        def clock():                                                     # 32 天的執行列完之前是 0;之後(查 job 時)是 500
+            return 500 if len([c for c in gh.calls if "/actions/runs?" in c]) >= 32 else 0
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = au.main([], env={"GH_REPO": "o/r"}, gh=gh, now=NOW, clock=clock)
+        self.assertEqual((code, out.getvalue().splitlines()[0]), (0, "state=noop"))
+        self.assertIn("超過時限 180 秒", out.getvalue())
+        self.assertEqual(err.getvalue().count("::warning"), 1)
+        self.assertIn("::warning title=無法取得 Actions 用量::", err.getvalue())
 
     def test_over_the_threshold_is_failing(self):
         gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(60 * 2401, workflow="Collect", run_id=1, ago_hours=0)]})
