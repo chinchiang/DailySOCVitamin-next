@@ -1,0 +1,14 @@
+# 03: 月封存
+
+**What to build:** 每輪把完整判定清單(不是顯示清單)併入當月封存與封存索引,讓之後的升降級、`NEW`、重判、KEV 翻轉補進、回放都有可查的過去。每筆記 `firstSeen`/`lastSeen`;封存與索引保留 120 天;無日期項目不會在多個月份重複出現。格式與舊系統相容(`items` 為 `{id: 項目}` 字典;索引為 `{months:[{month,count}], updatedAt}`),回放才能直接吃舊封存。規格依據:§5.1(檔案表)、§5.2(`firstSeen`/`lastSeen`)、§7.2、INV-24、INV-27。
+
+**Blocked by:** 01(預重構:主流程分出「已排序、未截斷」清單與上一輪索引)、02(預重構:寫檔出口支援封存與歷史)
+
+**Status:** done
+
+- [x] 一輪收集後,當月封存含本輪完整清單的每一筆(含被暗網上限截掉的項目,INV-24),重複的 id 合併而不是新增(新庫 #101(`30ba405`):主流程以 `ranked.full` 併入(`collector/pipeline.py` 第 17 步);`tests/test_pipeline.py` `ArchiveRoundTest.test_the_month_archive_holds_every_judged_item_including_darkweb_items_past_the_display_cap`(暗網 65 筆中顯示 60、封存 65);`tests/test_archive.py` `MergeTest.test_an_item_seen_again_is_merged_keeping_first_seen_and_updating_last_seen`、`test_merging_keeps_the_highest_corroboration_the_union_of_sources_and_the_earlier_date`;變異 `full-to-shown` 殺死)
+- [x] 同一項目跨輪出現:`firstSeen` 不變、`lastSeen` 更新為本輪(新庫 #101:`MergeTest.test_an_item_seen_again_is_merged_keeping_first_seen_and_updating_last_seen`、`test_first_seen_is_the_earlier_and_last_seen_the_later_even_when_the_stored_times_are_ahead`(依實際時刻取較早/較晚,§7.2);`test_fields_only_the_archived_record_has_are_kept_and_this_round_overrides_the_rest`)
+- [x] 無日期項目跨輪、跨月都只出現在一個月份(INV-27)(新庫 #101:已封存的 id 留在原月份、多月份時取最早;`MergeTest.test_an_archived_dateless_item_seen_again_next_month_stays_in_its_original_month`、`test_an_id_already_in_several_months_is_merged_into_the_earliest_one`、`test_the_month_is_taken_in_taipei_time`;變異 `home-ignored`、`home-latest`、`month-utc` 殺死。INV-27 的 KPI 時間窗部分與封存回填日期移到第 07 張(決議 D7))
+- [x] 超過 120 天的月封存經寫檔出口刪除,索引同步更新(新庫 #101:`PARAMS["eventRetentionDays"] = 120`(SPEC 附錄 E 同步,`RULES_VERSION` 2026-11-18a);整月過期才刪;`ExpiredMonthsTest` 三個邊界測試;`ArchiveRoundTest.test_months_past_the_retention_are_removed_through_the_gate_and_dropped_from_the_index`、`test_an_unreadable_month_past_the_retention_is_still_removed`;`collect.yml` 提交 job 下載產物前先清掉封存目錄(`download-artifact` 不會刪檔),`tests/test_collect_workflow.py` `test_the_archive_is_cleared_before_the_download`。**正式環境約 2027-03 才第一次刪檔**,屆時以資料 PR 的檔案刪除確認)
+- [x] 封存與索引經寫檔出口寫出並通過公開守門;CI 的提交資料契約涵蓋封存的格式(新庫 #101:各月與索引經 `write_gate.write_public_json` 寫出、刪檔經 `remove_public_file`;`ArchiveRoundTest.test_the_written_tree_with_the_archive_passes_the_gate_and_archived_darkweb_records_are_masked`;`tests/test_committed_data.py` `archive_violations` 檢查月份檔格式、鍵等於 id、`firstSeen <= lastSeen`、必備欄位與索引一致,`ArchiveContractCatchesViolationsTest` 15 種紀錄、7 種索引改壞都抓到,`CommittedDataTest.test_the_committed_archive_satisfies_the_contract` 對已提交封存跑(新庫還沒有提交過封存,第一份帶封存的資料 PR 起生效))
+- [x] 以舊系統的 `archive/2026-10.json` 讀回不出錯(相容格式)(新庫 #101:固定資料 `tests/fixtures/legacy_archive_2026-10.json` 取自舊庫 `2026-10.json` 三筆(暗網那筆先經遮蔽),`ReadMonthsTest.test_a_legacy_month_reads_back_and_can_be_merged`;一次性完整讀回舊庫 7 個月 7,335 筆,`unreadable`、`warnings` 皆空、合併不出錯(PR 證據段))
