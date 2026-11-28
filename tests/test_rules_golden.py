@@ -426,6 +426,9 @@ SPEC_PARAMS = {
     "kevFlipDays": 60,
     "siteStaleHours": 18,     # §11、INV-54(M3 第 02 張)
     "minSourceRatio": 0.7,    # §11(M3 第 11 張)
+    "actionsBudgetMinutes": 3000,   # 決議 N-4(M3 第 14 張)
+    "actionsAlertMinutes": 2400,    # AC-O09
+    "actionsWindowDays": 30,
 }
 
 

@@ -990,7 +990,16 @@
 | `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/confirmation-diagnostics.json`，明細只在此單中 |
 | `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
 
-**Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。以各工作流程執行時間加總估算；可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
+**Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
+
+**用量實測與提醒**（M3 第 14 張；`collector/actions_usage.py`；AC-O09）：由 `watchdog.yml` 的 `repo` job 量,**一天一次**。
+
+- **算法**：取本庫連續 `params.actionsWindowDays`（30）天內完成的每一個 job,執行時間**無條件進位到整分鐘**後加總（私有庫按 job 計費、不足一分鐘算一分鐘；本庫的 job 都在 Linux 執行機上,倍率 1）。不計的：被略過的 job、還沒完成的 job、完成了但沒有實際執行的 job（排隊中就被取消：沒有開始時間,或開始時間晚於完成時間；日誌另列筆數）。重跑的每一次嘗試都計,但同一個 job（以 id）只算一次。這個數字接近帳單,但不是帳單。
+- **頻率**：量一次要對每個執行各查一次（數百個 API 請求）,而工作流程權杖的額度每庫每小時 1,000 次、全庫共用。所以排程觸發的看門狗只在 **UTC 18 點之後的那一輪**量（離兩次收集最遠）；手動觸發一律量；其他觸發（規則集定義檔變更的 push）不量。不量的輪次不開也不關單,也不留警示。量之前先查剩餘額度,列完執行（知道還要幾個請求）後再算一次:**查完會低於保留量（200 個）就不量**（留警示,訊息寫明需要與剩餘的數量）。量測排在 `repo` job 的最後,查詢時限 90 秒：量得慢也不影響前面的告警。
+- **提醒**：加總**嚴格大於** `params.actionsAlertMinutes`（2,400,預算的 80%）→ 開 `data-quality` 標籤的用量提醒單（標題與其他 `data-quality` 單不同,各管各的）；降回門檻以下自動關單。剛好等於門檻不提醒。超過 `params.actionsBudgetMinutes`（3,000）時說明註明已超過預算。已有單時,只有在「接近預算」與「超過預算」之間變動才在同一張單留言一次；數字平常的漲跌不留言。
+- **取不到資料只警示**：任何一個查詢失敗、回應看不懂、某個 job 的資料看不懂、查詢超過時限、列到的執行裡沒有本次執行（代表列表沒有涵蓋到應有的範圍）→ 不開也不關單,只在日誌留警示；不以部分資料下判斷（少算會漏報）。
+- **只算本庫**：工作流程自己的權杖讀不到別的庫。舊庫並行期間（到 M5 完成,§15.4）它也耗用同一個帳號的額度,由擁有者從帳務頁人工記錄,寫進里程碑報告。
+- **每月實測**：每次量測的日誌列出各工作流程的執行次數與分鐘數、本輪的請求數與剩餘額度；每月（與里程碑驗收時）抄一次進報告,並與帳務頁的數字對照。
 
 外部 dead-man's switch：採 **healthchecks.io**（決議 D-5），check 的 period 12h、grace 4h；`HEALTHCHECK_PING_URL` 存於 repo secret。收集成功並**部署完成**後，發布 job 才回報；ping 失敗只警示，不使 job 失敗；未設定時略過並警示。帳務封鎖等平台層故障時，收集器與看門狗都跑不起來，外部服務是唯一獨立於平台的訊號。
 
@@ -1278,7 +1287,7 @@
 | AC-O06 | 排程執行被較新的排程取代 | 不開失敗單 | I |
 | AC-O07 | 恢復正常 | 對應告警單自動關閉 | M |
 | AC-O08 | 兩個部署（收集後部署、人工部署）競爭 | 站台資料不倒退 | M |
-| AC-O09 | 連續 30 天的 Actions 用量（各工作流程執行時間加總） | ≤ 3,000 分鐘；超過 2,400 分鐘時 `data-quality` 提醒 | M |
+| AC-O09 | 連續 30 天的 Actions 用量（本庫各 job 的執行時間進位到整分鐘後加總,§11） | ≤ 3,000 分鐘；超過 2,400 分鐘時 `data-quality` 提醒（剛好 2,400 不提醒）；取不到用量資料只警示、不開單 | U＋M（預算是否守住以每月實測為準） |
 | AC-O10 | 部署完成 / 部署未完成 | 完成後向 healthchecks.io 回報；未完成不回報，超過 period＋grace（16 小時）無 ping 時外部服務通知；ping 失敗只警示，不使 job 失敗 | M |
 
 ### 13.11 整體驗收（上線門檻）
@@ -1383,7 +1392,7 @@
 
 重製期間新舊兩庫並行:兩邊每天在同一時刻各收集兩輪,各有自己的站台與告警。本節規定舊庫（`DailySOCVitamin`）何時、如何退場（M2 報告 L2-15；擁有者 2026-11-26 裁示）。**在切換日之前,舊庫的排程、站台與設定一律不動。**
 
-**切換時機**：**M5 完成之後**。舊庫有新庫在 M4（NVD、OTX、GreyNoise、ThreatFox 等來源）與 M5（先制簡報）才具備的功能,提早停會出現空窗。並行期間多耗的 Actions 分鐘數計入用量實測（決議 N-4,§11）。
+**切換時機**：**M5 完成之後**。舊庫有新庫在 M4（NVD、OTX、GreyNoise、ThreatFox 等來源）與 M5（先制簡報）才具備的功能,提早停會出現空窗。並行期間舊庫多耗的 Actions 分鐘數,自動量測算不到（它只算新庫）,由擁有者從帳務頁人工記錄（決議 N-4,§11「用量實測與提醒」）。
 
 **退場後不再有的功能**（範圍外,§15.1）：PCS、每月人工評鑑的提醒、實驗 II 與方法論告警。舊庫的資料（含 2026-05～08 的月封存、PCS 狀態）留在舊庫,不帶進新庫。
 
@@ -1456,6 +1465,9 @@
 | `KEV_FLIP_DAYS` | 60 | 翻轉紀錄保留與舊條目補進的天數（§6.5.1；附錄 E `params.kevFlipDays`） |
 | `SITE_STALE_HOURS` | 18 | 公開站台 `latest.json` 的 `generatedAt` 超過這個小時數即告警（§11、INV-54；附錄 E `params.siteStaleHours`） |
 | `MIN_SOURCE_RATIO` | 0.7 | 可用來源（總數 − 未設定）中正常的比例低於此值即開 `data-quality` 單（§11；附錄 E `params.minSourceRatio`） |
+| `ACTIONS_BUDGET_MINUTES` | 3000 | 連續 30 天的 Actions 用量預算（分鐘；決議 N-4；只算本庫；附錄 E `params.actionsBudgetMinutes`） |
+| `ACTIONS_ALERT_MINUTES` | 2400 | 用量嚴格大於此值即開用量提醒單（AC-O09；附錄 E `params.actionsAlertMinutes`） |
+| `ACTIONS_WINDOW_DAYS` | 30 | 用量的滑動視窗天數（附錄 E `params.actionsWindowDays`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1492,12 +1504,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-24b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-26"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-24b",
+  "rulesVersion": "2026-11-26",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1518,7 +1530,10 @@
     "kevFlipSuspect": 20,
     "kevFlipDays": 60,
     "siteStaleHours": 18,
-    "minSourceRatio": 0.7
+    "minSourceRatio": 0.7,
+    "actionsBudgetMinutes": 3000,
+    "actionsAlertMinutes": 2400,
+    "actionsWindowDays": 30
   },
   "priorityRules": [
     {

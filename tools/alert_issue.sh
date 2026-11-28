@@ -7,15 +7,17 @@
 #     data-quality(公開站台的資料品質)、deploy-quality(部署失敗或部署後不一致)共用標籤 data-quality(M3 第 11 張)。
 #     repo-visibility(儲存庫不是 Private)自己一個標籤;ruleset-drift(規則集漂移)、pages-source(Pages 來源)共用標籤
 #     ruleset-drift(M3 第 08 張)。confirmation-review(確認清單有待覆核的項目;M3 第 09 張)自己一個標籤。
+#     actions-usage(Actions 用量接近或超過預算;M3 第 14 張)用 data-quality 標籤。
 #     同標籤的種類以**標題**分辨,各自只開關自己的單——否則收集成功、部署一直失敗時,收集的 alert job
 #     會關掉看門狗開的單,看門狗下一次檢查又開,如此反覆。
 #   failing:沒有自己的單 → 開單並指派(指派失敗仍開單);已有 → 在第一張留言,不重開
-#     (confirmation-review 是「內容有變才留言」:見下方 again=changed)
+#     (confirmation-review、actions-usage 是「內容有變才留言」:見下方 again=changed)
 #     (看門狗的種類——site-stale、data-quality、repo-visibility、ruleset-drift、pages-source——是每 6 小時重判同一份狀態,
 #      已有單時不重複留言;說明之後若有變化也不會留言,以最新一次執行的日誌為準)
 #   healthy:自己開啟中的單全部留言並關閉
 #   noop:什麼都不做
-# 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派);BODY_FILE(可空:存放多行明細的檔案路徑,接在說明之後)
+# 環境變數:GH_TOKEN、GH_REPO(必填);ASSIGNEE(可空:不指派);BODY_FILE(可空:存放多行明細的檔案路徑,接在說明之後);
+#   FP_KEY(可空:只有 actions-usage 讀它,當指紋的來源;不含機密、不含明細)
 # 結束碼:0 完成;1 查不到現有的單或開不成單;2 用法錯誤
 set -u
 
@@ -41,6 +43,10 @@ case "$kind" in
     label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
     title="部署異常:公開站台沒有更新成剛部署的資料"; again=yes
     footer="本單由部署工作流程(deploy-pages.yml)的 alert job 自動開立;下一次部署成功且站台內容一致時會自動留言並關閉。" ;;
+  actions-usage)
+    label=data-quality; color=D93F0B; about="收集成功但資料或部署有問題"
+    title="Actions 用量接近預算"; again=changed
+    footer="本單由儲存庫看門狗(watchdog.yml 的 repo job,一天量一次)依本庫近 30 天各 job 的執行時間自動開立;用量降回提醒門檻以下時會自動留言並關閉。開單後只有在「接近預算」與「超過預算」之間變動時才會留言;數字平常的漲跌以最新一次量測的日誌為準。" ;;
   repo-visibility)
     label=repo-visibility; color=000000; about="儲存庫必須維持 Private"
     title="儲存庫不是 Private:內容與 git 歷史已公開"; again=no
@@ -79,11 +85,14 @@ fi
 content="$detail"
 [ -z "$details" ] || content="$detail"$'\n\n'"$details"
 # again=changed 的種類:每次貼文附一個指紋,與自己上一次貼的比對,內容有變才留言。
-# 指紋只看明細(有的話):單行說明可能含每輪都變的時間,不能讓它觸發留言
+# 指紋的來源:actions-usage 只看 FP_KEY(級別;說明裡的數字每次都變,沒傳到時用固定字串,不退回看說明);
+# 其他種類看明細(有的話),沒有明細才看單行說明——單行說明可能含每輪都變的時間,不能讓它觸發留言
 marker=""
 if [ "$again" = changed ]; then
   # 用 python3 算(腳本本來就依賴它):開發機不一定有 sha256sum
-  marker="<!-- fp:$(printf '%s' "${details:-$detail}" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])') -->"
+  fp_source="${details:-$detail}"
+  [ "$kind" != actions-usage ] || fp_source="${FP_KEY:-level-unknown}"
+  marker="<!-- fp:$(printf '%s' "$fp_source" | python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:16])') -->"
 fi
 
 # 查不到現況就停:不得當成「沒有單」而重複開單,也不得略過關單卻回報成功

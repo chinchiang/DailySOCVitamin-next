@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-24b"
+RULES_VERSION = "2026-11-26"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -45,6 +45,9 @@ PARAMS = {
     "kevFlipDays": 60,           # §6.5.1:翻轉紀錄保留、舊條目補進的天數
     "siteStaleHours": 18,        # §11、INV-54:公開站台 generatedAt 超過這個小時數即告警(站台看門狗;第 07 張前端燈號同源)
     "minSourceRatio": 0.7,       # §11:可用來源(總數 − 未設定)中正常的比例低於此值即開 data-quality 單
+    "actionsBudgetMinutes": 3000,  # 決議 N-4:連續 actionsWindowDays 天的 Actions 用量預算(分鐘;只算本庫)
+    "actionsAlertMinutes": 2400,   # AC-O09:用量嚴格大於此值即開 data-quality 標籤的用量提醒單(預算的 80%)
+    "actionsWindowDays": 30,       # 用量的滑動視窗天數
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):

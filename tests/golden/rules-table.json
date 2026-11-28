@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-24b",
+  "rulesVersion": "2026-11-26",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -21,7 +21,10 @@
     "kevFlipSuspect": 20,
     "kevFlipDays": 60,
     "siteStaleHours": 18,
-    "minSourceRatio": 0.7
+    "minSourceRatio": 0.7,
+    "actionsBudgetMinutes": 3000,
+    "actionsAlertMinutes": 2400,
+    "actionsWindowDays": 30
   },
   "priorityRules": [
     {

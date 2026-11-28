@@ -75,11 +75,13 @@ jobs:
   repo:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # contents: read 讀定義檔與儲存庫的中繼資料;pages: read 讀 Pages 設定;issues: write 開關單
+    # contents: read 讀定義檔與儲存庫的中繼資料;pages: read 讀 Pages 設定;issues: write 開關單;
+    # actions: read 讀本庫的執行與 job(Actions 用量量測,M3 第 14 張)
     permissions:
       contents: read
       issues: write
       pages: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -154,3 +156,24 @@ jobs:
           STATE: ${{ steps.confirmations.outputs.state }}
           DETAIL: ${{ steps.confirmations.outputs.detail }}
         run: BODY_FILE="$RUNNER_TEMP/confirmation-review-body.md" bash tools/alert_issue.sh confirmation-review "$STATE" "$DETAIL"
+      # Actions 用量(M3 第 14 張;SPEC §11、決議 N-4;AC-O09):本庫近 30 天各 job 的執行時間進位到整分鐘後加總,
+      # 超過提醒門檻就開單。取不到資料只警示、不開單。各工作流程的次數與分鐘數寫在這一步的日誌裡。
+      # 一天只量一次(排程觸發時只有 UTC 18 點之後的那一輪量;量一次要幾百個 API 請求,額度全庫共用),量之前先查剩餘額度。
+      # 排在這個 job 的最後:量得慢也擠不掉前面的告警。FP_KEY 是級別(接近/超過預算):級別改變才在同一張單留言
+      - name: Decide Actions usage
+        id: usage
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 -m collector.actions_usage >> "$GITHUB_OUTPUT"
+      - name: Open or close the Actions-usage issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ vars.ALERT_ASSIGNEE || github.repository_owner }}
+          STATE: ${{ steps.usage.outputs.state }}
+          DETAIL: ${{ steps.usage.outputs.detail }}
+          FP_KEY: ${{ steps.usage.outputs.level }}
+        run: bash tools/alert_issue.sh actions-usage "$STATE" "$DETAIL"
