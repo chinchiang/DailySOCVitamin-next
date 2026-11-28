@@ -1385,16 +1385,20 @@
       var box = target.querySelector('.arch-search');
       if (!box) return;
       box.value = arch.q;
-      box.addEventListener('input', function () {
+      function apply() {
         arch.q = String(box.value == null ? '' : box.value).slice(0, ARCH_Q_MAX);
         arch.limit = ARCH_PAGE;
         var parts = renderer.archiveParts(lang, arch), count = target.querySelector('.arch-count'), results = target.querySelector('.arch-results');
         if (!parts || !count || !results) return;
         count.textContent = parts.count;                         // 筆數是純文字(月份已通過 YYYY-MM 檢查),不經 HTML
         results.innerHTML = parts.results;                       // 與整頁重畫同一個繪製器的輸出(資料欄位皆已跳脫;關鍵字不在其中)
-        hideBrokenImages(target);
+        hideBrokenImages(results);                              // 只處理換上去的卡片;對整頁重掛會讓每張圖累積監聽
         bindArchMore();
-      });
+      }
+      // 輸入法組字期間不篩:未選定的注音符號會讓結果閃成 0 筆(讀屏軟體也會跟著念)。選字完成後補篩一次——
+      // 各瀏覽器 compositionend 與最後一個 input 的先後不一,兩個事件都接
+      box.addEventListener('input', function (ev) { if (!(ev && ev.isComposing)) apply(); });
+      box.addEventListener('compositionend', apply);
       if (caret) {
         if (typeof box.focus === 'function') box.focus();
         if (typeof box.setSelectionRange === 'function') { try { box.setSelectionRange(caret[0], caret[1]); } catch (err) { /* 有些瀏覽器的 search 欄位不支援 */ } }

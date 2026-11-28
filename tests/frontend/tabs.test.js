@@ -2488,7 +2488,7 @@ test('archiveParts:只回筆數與結果兩段(給打字時局部重畫);月份�
 // 局部重畫只改結果區與筆數,搜尋框與篩選鈕是原來的節點(綁定還在)。
 function searchWin(routes, { hash = '#archive' } = {}) {
   let html = '';
-  const el = { bound: {}, fullDraws: 0, partial: [], search: null, focused: null };
+  const el = { bound: {}, fullDraws: 0, partial: [], search: null, focused: null, imgScans: [] };
   const buttons = (cls) => [...html.matchAll(new RegExp(`<button type="button" class="${cls}[^"]*"([^>]*)>`, 'g'))].map((m) => {
     const dataset = {};
     for (const [, k, v] of m[1].matchAll(/data-([a-z-]+)="([^"]*)"/g)) dataset[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
@@ -2504,7 +2504,7 @@ function searchWin(routes, { hash = '#archive' } = {}) {
   };
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // 筆數段只接受 textContent、結果區只接受 innerHTML(寫錯屬性在真的瀏覽器不會報錯,這裡要抓得到)
-  const region = (cls, open, close, prop) => (html.includes(open) ? Object.defineProperty({}, prop, {
+  const region = (cls, open, close, prop) => (html.includes(open) ? Object.defineProperty({ querySelectorAll: (sel) => { if (sel === 'img') el.imgScans.push(cls); return []; } }, prop, {
     set(v) { splice(cls, open, close, prop === 'textContent' ? esc(v) : v); },
   }) : null);
   Object.defineProperty(el, 'innerHTML', {
@@ -2519,7 +2519,10 @@ function searchWin(routes, { hash = '#archive' } = {}) {
       } : null;
     },
   });
-  el.querySelectorAll = (sel) => (sel === 'img' || sel === 'details.adm' ? [] : buttons(sel.replace(/^\./, '')));
+  el.querySelectorAll = (sel) => {
+    if (sel === 'img') el.imgScans.push('page');
+    return sel === 'img' || sel === 'details.adm' ? [] : buttons(sel.replace(/^\./, ''));
+  };
   el.querySelector = (sel) => {
     if (sel === '.arch-search') return el.search;
     if (sel === '.arch-results') return region('results', '<div class="arch-results">', (h) => h.lastIndexOf('</div></section>'), 'innerHTML');
@@ -2536,7 +2539,7 @@ function searchWin(routes, { hash = '#archive' } = {}) {
   };
   return win;
 }
-const typeIn = (win, text, caret) => { const box = win.el.search; box.value = text; box.selectionStart = box.selectionEnd = caret === undefined ? text.length : caret; box.ls.input(); };
+const typeIn = (win, text, caret, ev = {}) => { const box = win.el.search; box.value = text; box.selectionStart = box.selectionEnd = caret === undefined ? text.length : caret; box.ls.input(ev); };
 const SEARCH_ROUTES = () => ({ ...ARCH_ROUTES(), 'data/archive/2026-11.json': monthFile(...SEARCH_ITEMS),
   'data/archive/2026-10.json': monthFile({ ...SEARCH_ITEMS[0], id: 'old1' }, { ...SEARCH_ITEMS[2], id: 'old3' }) });
 async function searchStarted(routes = SEARCH_ROUTES(), opts) {
@@ -2656,4 +2659,49 @@ test('樣式:搜尋框有樣式與鍵盤焦點外框;列印時只有下了關鍵
   assert.match(css, /\.arch-search:focus-visible\s*\{[^}]*outline/);
   const print = css.slice(css.indexOf('@media print'));
   assert.match(print, /\.arch-search:placeholder-shown\s*\{[^}]*display:\s*none/);
+});
+
+test('start:輸入法組字期間不篩選(未選定的注音不該讓結果閃成 0 筆);選字完成後才篩', async () => {
+  const win = await searchStarted();
+  const draws = win.el.fullDraws;
+  for (const half of ['ㄌ', 'ㄌㄜ', 'ㄌㄜˋ']) {
+    typeIn(win, half, undefined, { isComposing: true });
+    assert.deepEqual(cardIds(win.el.innerHTML), ['s1', 's2', 's3'], half);
+  }
+  assert.deepEqual(win.el.partial, []);
+  win.el.search.value = '勒索';
+  win.el.search.ls.compositionend({});
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s2']);
+  assert.equal(win.el.fullDraws, draws);
+  typeIn(win, '勒索 x', undefined, { isComposing: false });          // 一般輸入照常即時篩
+  assert.deepEqual(cardIds(win.el.innerHTML), []);
+});
+
+test('start:打字時只對結果區補「壞圖隱藏」,不對整頁重掛(否則每打一個字,頁面上每張圖多一個監聽)', async () => {
+  const win = await searchStarted();
+  win.el.imgScans.length = 0;
+  typeIn(win, 'a'); typeIn(win, 'ab');
+  assert.deepEqual(win.el.imgScans, ['results', 'results']);
+});
+
+test('start:輪詢到新資料而整頁重畫時,搜尋字串、焦點與游標都保留,結果仍是篩過的(F-1)', async () => {
+  const routes = { ...liveRoutes(), 'data/archive/2026-11.json': monthFile(...SEARCH_ITEMS) };
+  const win = searchWin(routes);
+  win.clock = GEN_MS + H; win.Date = { now: () => win.clock }; win.navigator = { onLine: true }; win.intervals = [];
+  win.setInterval = (f, ms) => { win.intervals.push({ f, ms }); return win.intervals.length; };
+  app.start(win);
+  await settle(); await settle();
+  win.el.search.focus();
+  typeIn(win, 'fortinet', 3);
+  const NEW = '2026-11-25T08:46:00+08:00', draws = win.el.fullDraws, box = win.el.search;
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW, rulesVersion: 'new-rules' });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  win.clock = Date.parse(NEW) + H;
+  win.intervals[0].f(); await settle(); await settle();
+  assert.ok(win.el.fullDraws > draws && win.el.innerHTML.includes('new-rules'), '前提:確實整頁重畫成新資料');
+  assert.notEqual(win.el.search, box);
+  assert.equal(win.el.search.value, 'fortinet');
+  assert.equal(win.document.activeElement, win.el.search);
+  assert.deepEqual(win.el.search.selection, [3, 3]);
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
 });

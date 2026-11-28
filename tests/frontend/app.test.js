@@ -280,3 +280,14 @@ test('前提:局部重畫的結果區確實畫出卡片;未跳脫的版本會被
   assert.ok(textContent(app.archiveParts('zh', arch).results).includes('<img src=x onerror=alert(1)>'), '搜得到、而且是以文字畫出');
   assert.ok(findProblems(UNSAFE.archiveParts('zh', arch).results, OPTS).length > 0);
 });
+
+test('輸入框只有封存搜尋一處:封存分頁恰好一個 <input>,其他分頁與錯誤畫面都沒有', () => {
+  const inputs = (html) => (html.match(/<input\b/g) || []).length;
+  for (const lang of ['zh', 'en']) {
+    for (const v of app.VIEWS) {
+      const html = app.renderShell(v.id, FIX, DUTY, lang, archOf(FIX.items));
+      assert.equal(inputs(html), v.id === 'archive' ? 1 : 0, `${lang} ${v.id}`);
+    }
+    assert.equal(inputs(app.renderError('x', 'overview', DUTY, lang, archOf(FIX.items))), 0);
+  }
+});
