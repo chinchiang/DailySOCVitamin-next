@@ -2,57 +2,57 @@
   "schemaVersion": 1,
   "sources": {
     "cisa_kev": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "community": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_bleeping": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_databreaches": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_hackernews": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_securityweek": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_therecord": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomlook": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomware_live": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert_news": {
-      "runs_observed": 3,
+      "runs_observed": 4,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     }
