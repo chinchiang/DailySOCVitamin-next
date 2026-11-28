@@ -154,7 +154,7 @@ class CommitFailureTest(unittest.TestCase):
 
 class UnexpectedResultTest(unittest.TestCase):
     def test_collection_skipped_is_not_a_reason_to_open_or_close(self):
-        """收集 job 只在 main 執行;被略過(其他分支手動觸發)時不開也不關。"""
+        """收集 job 只在 main 執行;被略過(其他分支手動觸發)時不開也不關。AC-O06:沒有真的跑的一輪不開失敗單。"""
         self.assertEqual(decide(collect_job="skipped", commit_job="skipped"), ("noop", ""))
 
     def test_commit_skipped_after_a_successful_collection_is_not_silently_healthy(self):

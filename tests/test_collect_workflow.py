@@ -254,6 +254,8 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         self.broken('    - cron: "23 11 * * *"', '    - cron: "0 11 * * *"', "排程必須恰為")
 
     def test_concurrency_and_timeout(self):
+        # AC-O06:排隊中的排程被較新的取代(GitHub 併發群組只留最新一個)而不是取消進行中的那一輪;被取代的整輪不會開始,
+        # 所以也不會跑告警 job。平台行為本身驗不到,這裡鎖住設定。
         self.broken("cancel-in-progress: false", "cancel-in-progress: true", "併發必須是")
         self.broken("timeout-minutes: 40", "timeout-minutes: 60", "逾時必須是 40")
         self.broken("    if: github.ref == 'refs/heads/main'", "    if: true", "限定 if: github.ref")

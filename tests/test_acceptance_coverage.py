@@ -129,10 +129,8 @@ class M3ScopeTest(unittest.TestCase):
     def test_the_m3_row_expands_to_17_codes(self):
         codes = phase_codes(SPEC, "M3 營運")
         self.assertEqual(len(codes), 9 + 6 + 2)
-        for code in ("AC-O02", "AC-O09", "AC-O10", "AC-F03", "AC-F08", "AC-A10", "AC-A12"):
-            self.assertIn(code, codes)
-        for code in ("AC-O01", "AC-F02", "AC-F09", "AC-A09", "AC-A11", "AC-X01"):
-            self.assertNotIn(code, codes)
+        self.assertEqual(codes, {"AC-O02", "AC-O03", "AC-O04", "AC-O05", "AC-O06", "AC-O07", "AC-O08", "AC-O09", "AC-O10",
+                                 "AC-F03", "AC-F04", "AC-F05", "AC-F06", "AC-F07", "AC-F08", "AC-A10", "AC-A12"})
 
     def test_ac_o01_belongs_to_m5_with_the_preemptive_brief(self):
         self.assertEqual(phase_codes(SPEC, "M5"), {"AC-X01", "AC-X02", "AC-O01"})
@@ -238,7 +236,7 @@ class M2CoverageTest(unittest.TestCase):
 # M3 範圍內沒有自動化測試的代號(M3 第 16 張)
 M3_EXEMPT = {
     "AC-O08": "人工項目:兩個部署競爭時站台資料不倒退,要兩次部署真的重疊才驗得到;以設計(部署的 concurrency 群組、"
-              "部署後核對 generatedAt)與執行紀錄佐證(擁有者 2026-11-26 裁示;reports/m3-acceptance.md §5)",
+              "部署後核對 generatedAt)與執行紀錄佐證(擁有者 2026-11-26 裁示;M3 完成報告的「人工項目」)",
 }
 
 
