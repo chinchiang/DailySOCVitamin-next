@@ -241,6 +241,14 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 .arch-prio[aria-pressed="false"], .arch-conf[aria-pressed="false"] { color: var(--ink-3); }
 .arch-flabel { align-self: center; color: var(--ink-3); font-size: 12.5px; margin: 0 2px 0 6px; }
 .arch-flabel:first-child { margin-left: 0; }
+/* 搜尋框(M2 第 21 張):自成一列;手機上字級 16px,iOS 才不會在聚焦時自動放大 */
+.arch-search {
+  display: block; width: 100%; max-width: 520px; box-sizing: border-box; margin: 10px 0; font: inherit; font-size: 14px;
+  color: var(--ink); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 12px;
+}
+.arch-search::placeholder { color: var(--ink-3); }
+.arch-search:focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
+@media (max-width: 720px) { .arch-search { font-size: 16px; max-width: none; } }
 .arch-count { color: var(--ink-2); font-size: 13px; }
 .arch-more { display: block; margin: 12px auto 0; }
 
@@ -331,6 +339,8 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   .side, .mobile-head, .lang-toggle, .retry, .scope, .skip, .hero-art, .deputy img, .more,
   .arch-more, .arch-retry, .arch-prio[aria-pressed="false"], .arch-conf[aria-pressed="false"] { display: none !important; }
   .arch-prio, .arch-conf, .arch-month { background: #fff !important; color: #000 !important; }   /* 只印已套用的篩選 */
+  .arch-search:placeholder-shown { display: none !important; }   /* 沒下關鍵字就不印搜尋框;有下才印,讀的人知道這份清單濾過 */
+  .arch-search { background: #fff !important; color: #000 !important; border-color: #000; }
   .layout { display: block; max-width: none; padding: 0; }
   .content { padding: 0; }
   .hero, .tile, .card, .notice, .empty { background: #fff !important; box-shadow: none !important; }

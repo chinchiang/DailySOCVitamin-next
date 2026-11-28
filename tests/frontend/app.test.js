@@ -9,7 +9,8 @@ const { textContent, findProblems, assertSafeHtml } = require('./harness.js');
 const app = require('../../docs/app.js');
 const hostile = require('./fixtures/hostile.js');
 
-const OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex'] };
+const OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex',
+  'placeholder', 'maxlength', 'autocomplete'] };   // 後三個只給封存搜尋框(M2 第 21 張);value 不放寬
 const VIEWS = app.VIEWS.map((v) => v.id);                       // 新分頁自動納入整頁安全測試
 const DUTY = { duty: app.ANALYSTS[2], deputy: app.ANALYSTS[3] };
 const LIVE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'data', 'latest.json'), 'utf8'));
@@ -250,4 +251,43 @@ test('前提:封存分頁確實畫出月份裡的卡片;未跳脫的版本在封
   const arch = archOf(d.items);
   assert.ok(textContent(app.renderShell('archive', FIX, DUTY, 'zh', arch)).includes('<img src=x onerror=alert(1)>'));
   assert.ok(findProblems(UNSAFE.renderShell('archive', FIX, DUTY, 'zh', arch), OPTS).length > 0);
+});
+
+// ── M2 第 21 張:封存搜尋 ──
+test('跳脫:搜尋狀態下——惡意字串當關鍵字、或放進每個項目欄位再搜尋,整頁與局部重畫的兩段都安全(中英)', () => {
+  for (const h of hostile) {
+    for (const lang of ['zh', 'en']) {
+      const asQuery = { ...archOf(FIX.items), q: h.value };
+      const html = app.renderShell('archive', FIX, DUTY, lang, asQuery);
+      assert.deepEqual(findProblems(html, OPTS), [], `${lang} 關鍵字 ${JSON.stringify(h.value)}`);
+      assert.ok(!/<input[^>]*value=/.test(html), '搜尋框不帶 value');
+      const parts = app.archiveParts(lang, asQuery);
+      assert.deepEqual(findProblems(parts.count + parts.results, OPTS), [], `${lang} 局部 ${JSON.stringify(h.value)}`);
+      for (const data of everyStringField(h.value)) {
+        const searched = { ...archOf(data.items), q: ' ' };               // 空白:沒有詞,全部列出——惡意欄位都會被畫出來
+        assert.deepEqual(findProblems(app.renderShell('archive', FIX, DUTY, lang, searched), OPTS), [], `${lang} 值 ${JSON.stringify(h.value)}`);
+        const p = app.archiveParts(lang, searched);
+        assert.deepEqual(findProblems(p.count + p.results, OPTS), [], `${lang} 局部值 ${JSON.stringify(h.value)}`);
+      }
+    }
+  }
+});
+
+test('前提:局部重畫的結果區確實畫出卡片;未跳脫的版本會被抓到', () => {
+  const d = clone(FIX);
+  d.items[4].title = '<img src=x onerror=alert(1)>';
+  const arch = { ...archOf(d.items), q: 'onerror' };
+  assert.ok(textContent(app.archiveParts('zh', arch).results).includes('<img src=x onerror=alert(1)>'), '搜得到、而且是以文字畫出');
+  assert.ok(findProblems(UNSAFE.archiveParts('zh', arch).results, OPTS).length > 0);
+});
+
+test('輸入框只有封存搜尋一處:封存分頁恰好一個 <input>,其他分頁與錯誤畫面都沒有', () => {
+  const inputs = (html) => (html.match(/<input\b/g) || []).length;
+  for (const lang of ['zh', 'en']) {
+    for (const v of app.VIEWS) {
+      const html = app.renderShell(v.id, FIX, DUTY, lang, archOf(FIX.items));
+      assert.equal(inputs(html), v.id === 'archive' ? 1 : 0, `${lang} ${v.id}`);
+    }
+    assert.equal(inputs(app.renderError('x', 'overview', DUTY, lang, archOf(FIX.items))), 0);
+  }
 });

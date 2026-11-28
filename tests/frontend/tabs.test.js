@@ -404,7 +404,8 @@ test('renderCard:未跳脫的版本會讓同一組斷言失敗(測試有牙齒)'
 
 // ── S6 分頁內容 ────────────────────────────────────────────────────────────
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'latest.fixture.json'), 'utf8'));
-const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex'] };
+const VIEW_OPTS = { allowedTags: app.ALLOWED_TAGS, allowedAttrs: ['target', 'src', 'alt', 'width', 'height', 'loading', 'decoding', 'type', 'tabindex',
+  'placeholder', 'maxlength', 'autocomplete'] };   // 後三個只給封存搜尋框(M2 第 21 張),值都是固定的;value 不放寬
 const ERR_OPTS = { ...VIEW_OPTS, allowedAttrs: [...VIEW_OPTS.allowedAttrs, 'role'] };   // 只有錯誤橫幅用 role=alert
 const DUTY = { duty: app.ANALYSTS[0], deputy: app.ANALYSTS[1] };
 const view = (v, data) => app.renderView(v, data === undefined ? FIX : data, DUTY);
@@ -2372,4 +2373,335 @@ test('start:分頁回到前景、或網路恢復時立刻輪詢,不必等到下�
   win.winLs.online();
   await settle(); await settle();
   assert.equal(ledOf(win), 'live', '連續失敗造成的 OFFLINE,網路恢復時立刻重抓而解除');
+});
+
+// ── 封存分頁的搜尋(M2 第 21 張;SPEC §9.1)──
+const SEARCH_ITEMS = [
+  { id: 's1', priority: 'P1', confidence: 'confirmed', date: '2026-11-05', title: 'Fortinet FortiOS 遭利用', summary: '攻擊者取得管理權限', cve: 'CVE-2026-1111',
+    assets: 'FortiGate 防火牆', tags: ['kev', 'vuln'], sources: [{ name: 'CISA KEV', url: 'https://example.com/k' }], sourceKey: 'cisa_kev', owner: 'Infra', priorityRule: 'R-KEV' },
+  { id: 's2', priority: 'P2', confidence: 'credible', date: '2026-11-04', title: '[受害者 已遮蔽#aa11bb] — 遭勒索集團公布', summary: '宣稱竊得資料',
+    group: 'LockBit', victimName: '[受害者 已遮蔽#aa11bb]', victimCountry: 'TW', tags: ['ransom'], sources: [{ name: 'RansomLook', url: 'https://example.com/r' }],
+    matchedCompanies: [{ id: 'acme', zh: '艾克米電子', en: 'Acme Electronics', sector: 'ems' }] },
+  { id: 's3', priority: 'P3', confidence: 'unverified', date: '2026-11-03', title: '一般新聞', summary: '與上面無關', tags: ['news'],
+    sources: [{ name: 'iThome', url: 'https://example.com/i' }] },
+];
+const searchView = (q, over) => archView(archState({ months: { '2026-11': { items: SEARCH_ITEMS } }, q, ...over }));
+
+test('封存搜尋:關鍵字切成詞——不分大小寫、全形視同半形、空白(含全形)分隔、上限 100 字;不是字串就沒有詞', () => {
+  assert.deepEqual(app.archTokens('  CVE-2026  Ｆｏｒｔｉnet　防火牆 '), ['cve-2026', 'fortinet', '防火牆']);
+  assert.deepEqual(app.archTokens('a\tb\nc\u00a0d'), ['a', 'b', 'c', 'd'], 'Tab、換行、不換行空白也是分隔');
+  assert.deepEqual(app.archTokens(''), []);
+  assert.deepEqual(app.archTokens('   '), []);
+  for (const bad of [null, undefined, 5, {}, ['a']]) assert.deepEqual(app.archTokens(bad), []);
+  assert.deepEqual(app.archTokens('a'.repeat(99) + ' bcd'), ['a'.repeat(99)], '第 100 個字是空白,之後的不算');
+  assert.equal(app.ARCH_Q_MAX, 100);
+});
+
+test('封存搜尋:只列出符合的項目;多個詞要全部符合;與優先序、信心篩選同時生效', () => {
+  assert.deepEqual(cardIds(searchView('')), ['s1', 's2', 's3']);
+  assert.deepEqual(cardIds(searchView('fortinet')), ['s1']);
+  assert.deepEqual(cardIds(searchView('FORTINET 管理權限')), ['s1']);
+  assert.deepEqual(cardIds(searchView('fortinet 勒索')), [], '兩個詞分屬不同項目:都不列');
+  assert.deepEqual(cardIds(searchView('宣稱 遭')), ['s2']);
+  assert.deepEqual(cardIds(searchView('遭', { prio: ['P1'] })), ['s1']);
+  assert.deepEqual(cardIds(searchView('遭', { conf: 'credible' })), ['s2']);
+  assert.ok(textContent(searchView('遭')).includes('2026-11:顯示 2 筆,共 2 筆'), '筆數是符合的筆數');
+});
+
+test('封存搜尋:比對卡片上看得到的欄位(標題、摘要、CVE、受影響產品、集團、監控名單公司中英名、來源名稱、標籤)', () => {
+  for (const [q, id] of [['fortios', 's1'], ['管理權限', 's1'], ['cve-2026-1111', 's1'], ['fortigate', 's1'], ['lockbit', 's2'],
+    ['艾克米', 's2'], ['acme', 's2'], ['ransomlook', 's2'], ['cisa', 's1'], ['kev', 's1'], ['ithome', 's3'], ['news', 's3']]) {
+    assert.deepEqual(cardIds(searchView(q)), [id], q);
+  }
+});
+
+test('封存搜尋:卡片上看不到的欄位不比對(id、來源代號、負責單位、受害國別、產業代號、來源網址)', () => {
+  for (const q of ['s1', 'cisa_kev', 'infra', 'tw', 'ems', 'example.com']) assert.deepEqual(cardIds(searchView(q)), [], q);
+});
+
+test('封存搜尋:欄位缺漏或型別不對的項目不會讓搜尋拋例外', () => {
+  const odd = [null, 5, {}, { id: 'o1', title: 7, summary: null, tags: 'kev', sources: [null, 'x', { name: 9 }], matchedCompanies: [null, 3, { zh: 1 }] },
+    { id: 'o2', title: 'needle', priority: 'P1' }];
+  assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: odd } }, q: 'needle' }))), ['o2']);
+  const typed = [{ id: 't1', title: {}, summary: ['needle'], cve: 404 }];
+  for (const q of ['object', 'needle', '404']) assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: typed } }, q }))), [], `不是字串的欄位不比對:${q}`);
+  const split = [{ id: 'x1', title: 'abc', summary: 'def', cve: 'ghi' }];
+  for (const q of ['cdef', 'fghi', 'abcdef']) assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: split } }, q }))), [], `一個詞不跨欄位:${q}`);
+  assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: split } }, q: 'bc de' }))), ['x1']);
+});
+
+test('封存搜尋:沒有符合的項目時有專用訊息(中英);沒下關鍵字時維持原訊息', () => {
+  assert.ok(textContent(searchView('不存在的字')).includes('沒有符合搜尋的項目'));
+  assert.ok(textContent(archView(archState({ months: { '2026-11': { items: SEARCH_ITEMS } }, q: 'zzz' }), 'en')).includes('No items match the search'));
+  assert.ok(textContent(searchView('', { prio: ['P0'] })).includes('這個月份沒有符合條件的項目'));
+});
+
+test('封存搜尋:搜尋框有中英的可及名稱與提示;HTML 不帶 value,關鍵字不進 HTML', () => {
+  const zh = searchView('');
+  assertSafeHtml(zh, VIEW_OPTS);
+  assert.ok(zh.includes('<input type="search" class="arch-search" aria-label="搜尋這個月份的封存" placeholder="搜尋:公司、CVE、勒索集團、關鍵字…" maxlength="100" autocomplete="off">'));
+  const en = archView(archState({ months: { '2026-11': { items: SEARCH_ITEMS } } }), 'en');
+  assert.ok(en.includes('aria-label="Search the selected month"'));
+  assert.ok(en.includes('placeholder="Search: company, CVE, ransomware group, keyword…"'));
+  const hostile = '"><script>alert(1)</script><img src=x onerror=alert(2)> fortinet';
+  const html = searchView(hostile);
+  assertSafeHtml(html, VIEW_OPTS);
+  assert.ok(!/value=/.test(html.match(/<input[^>]*>/)[0]));
+  assert.ok(!html.includes('alert(1)') && !html.includes('onerror'), '關鍵字不出現在 HTML 裡');
+  assert.equal(html.replace(/<div class="arch-results">[\s\S]*$/, '').replace(/<p class="arch-count"[^>]*>[^<]*<\/p>/, ''),
+    zh.replace(/<div class="arch-results">[\s\S]*$/, '').replace(/<p class="arch-count"[^>]*>[^<]*<\/p>/, ''), '工具列與關鍵字無關');
+});
+
+test('封存搜尋:筆數在 aria-live 的段落、卡片在結果區;讀取中、失敗、月份不在索引時沒有搜尋框', () => {
+  const html = searchView('fortinet');
+  assert.match(html, /<p class="arch-count" aria-live="polite">2026-11:顯示 1 筆,共 1 筆<\/p><div class="arch-results"><article /);
+  assert.ok(html.endsWith('</article></div></section>'));
+  for (const months of [{}, { '2026-11': { loading: true } }, { '2026-11': { failed: true } }]) {
+    assert.ok(!archView(archState({ months })).includes('arch-search'));
+  }
+  assert.ok(!archView(archState({ month: '2025-01' })).includes('arch-search'));
+});
+
+test('封存搜尋:白名單只放寬 input 與固定值的屬性;帶 value 的 input、其他表單元件仍被擋', () => {
+  assert.ok(app.ALLOWED_TAGS.includes('input'));
+  for (const tag of ['form', 'textarea', 'select', 'option', 'label']) assert.ok(!app.ALLOWED_TAGS.includes(tag), tag);
+  assert.deepEqual(findProblems('<input type="search" value="x">', VIEW_OPTS), ['不在白名單的屬性 value']);
+  assert.deepEqual(findProblems('<input type="search" formaction="https://example.com/">', VIEW_OPTS), ['不在白名單的屬性 formaction']);
+});
+
+test('archiveParts:只回筆數與結果兩段(給打字時局部重畫);月份還沒讀到時回 null', () => {
+  const arch = archState({ months: { '2026-11': { items: SEARCH_ITEMS } }, q: 'lockbit' });
+  const parts = app.archiveParts('zh', arch);
+  assert.equal(parts.count, '2026-11:顯示 1 筆,共 1 筆');
+  assert.deepEqual(cardIds(parts.results), ['s2']);
+  assertSafeHtml(parts.results, VIEW_OPTS);
+  const whole = archView(arch);
+  assert.ok(whole.includes('<p class="arch-count" aria-live="polite">' + parts.count + '</p><div class="arch-results">' + parts.results + '</div>'), '與整頁畫出來的相同');
+  assert.equal(app.archiveParts('en', arch).count, '2026-11: showing 1 of 1');
+  for (const over of [{ months: {} }, { months: { '2026-11': { loading: true } } }, { months: { '2026-11': { failed: true } } }, { index: null }, { indexFailed: true }, { month: '2025-01' },
+    { month: '2025-01', months: { '2025-01': { items: SEARCH_ITEMS } } }]) {                    // 不在索引的月份:就算有資料也不畫
+    assert.equal(app.archiveParts('zh', archState(over)), null);
+  }
+});
+
+// start() 的搜尋流程:假 DOM 多了搜尋框與兩個可局部改寫的區塊。整頁重畫(指派 innerHTML)會換掉所有節點;
+// 局部重畫只改結果區與筆數,搜尋框與篩選鈕是原來的節點(綁定還在)。
+function searchWin(routes, { hash = '#archive' } = {}) {
+  let html = '';
+  const el = { bound: {}, fullDraws: 0, partial: [], search: null, focused: null, imgScans: [] };
+  const buttons = (cls) => [...html.matchAll(new RegExp(`<button type="button" class="${cls}[^"]*"([^>]*)>`, 'g'))].map((m) => {
+    const dataset = {};
+    for (const [, k, v] of m[1].matchAll(/data-([a-z-]+)="([^"]*)"/g)) dataset[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
+    const b = { dataset, ls: {}, addEventListener(t, f) { this.ls[t] = f; }, focus() { el.focused = b; win.document.activeElement = b; } };
+    (el.bound[cls] = el.bound[cls] || []).push(b);
+    return b;
+  });
+  const splice = (cls, open, close, v) => {
+    const at = html.indexOf(open) + open.length, end = close(html, at);
+    html = html.slice(0, at) + v + html.slice(end);
+    el.partial.push(cls);
+    delete el.bound['arch-more'];                                    // 結果區裡的按鈕是新的
+  };
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // 筆數段只接受 textContent、結果區只接受 innerHTML(寫錯屬性在真的瀏覽器不會報錯,這裡要抓得到)
+  const region = (cls, open, close, prop) => (html.includes(open) ? Object.defineProperty({ querySelectorAll: (sel) => { if (sel === 'img') el.imgScans.push(cls); return []; } }, prop, {
+    set(v) { splice(cls, open, close, prop === 'textContent' ? esc(v) : v); },
+  }) : null);
+  Object.defineProperty(el, 'innerHTML', {
+    get: () => html,
+    set(v) {
+      html = v; el.fullDraws += 1; el.bound = {};
+      if (win.document.activeElement && win.document.activeElement !== win.document.body) win.document.activeElement = win.document.body;   // 節點被換掉,焦點掉回 body
+      el.search = /<input type="search" class="arch-search"/.test(html) ? {
+        value: '', ls: {}, selection: null, addEventListener(t, f) { this.ls[t] = f; },
+        focus() { el.focused = this; win.document.activeElement = this; },
+        setSelectionRange(a, b) { this.selection = [a, b]; }, selectionStart: 0, selectionEnd: 0,
+      } : null;
+    },
+  });
+  el.querySelectorAll = (sel) => {
+    if (sel === 'img') el.imgScans.push('page');
+    return sel === 'img' || sel === 'details.adm' ? [] : buttons(sel.replace(/^\./, ''));
+  };
+  el.querySelector = (sel) => {
+    if (sel === '.arch-search') return el.search;
+    if (sel === '.arch-results') return region('results', '<div class="arch-results">', (h) => h.lastIndexOf('</div></section>'), 'innerHTML');
+    if (sel === '.arch-count') return region('count', '<p class="arch-count" aria-live="polite">', (h, at) => h.indexOf('</p>', at), 'textContent');
+    if (sel === '.lang-toggle') return (el.bound['lang-toggle'] || buttons('lang-toggle'))[0] || null;   // 同一次整頁重畫裡是同一顆
+    return sel === '.retry' && html.includes('class="retry"') ? buttons('retry')[0] : null;
+  };
+  const body = {};
+  const win = {
+    el, requests: [], winLs: {}, location: { hash },
+    document: { getElementById: (id) => (id === 'app' ? el : null), body, activeElement: body, documentElement: {} },
+    fetch: (url, opts) => { win.requests.push([url, opts]); const r = routes[url]; return r === undefined ? Promise.reject(new Error('404')) : Promise.resolve({ ok: true, json: () => Promise.resolve(r) }); },
+    addEventListener: (t, f) => { win.winLs[t] = f; }, scrollTo: () => {},
+  };
+  return win;
+}
+const typeIn = (win, text, caret, ev = {}) => { const box = win.el.search; box.value = text; box.selectionStart = box.selectionEnd = caret === undefined ? text.length : caret; box.ls.input(ev); };
+const SEARCH_ROUTES = () => ({ ...ARCH_ROUTES(), 'data/archive/2026-11.json': monthFile(...SEARCH_ITEMS),
+  'data/archive/2026-10.json': monthFile({ ...SEARCH_ITEMS[0], id: 'old1' }, { ...SEARCH_ITEMS[2], id: 'old3' }) });
+async function searchStarted(routes = SEARCH_ROUTES(), opts) {
+  const win = searchWin(routes, opts);
+  app.start(win);
+  await tick(); await tick(); await tick();
+  return win;
+}
+
+test('start:打字時只改筆數與結果區,不整頁重畫——搜尋框是同一個節點(輸入法組字不被打斷)', async () => {
+  const win = await searchStarted();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1', 's2', 's3']);
+  const box = win.el.search, draws = win.el.fullDraws, toolbar = win.el.innerHTML.split('<p class="arch-count"')[0];
+  typeIn(win, 'fort');
+  assert.equal(win.el.fullDraws, draws, '沒有整頁重畫');
+  assert.equal(win.el.search, box);
+  assert.deepEqual(win.el.partial, ['count', 'results']);
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
+  assert.ok(textContent(win.el.innerHTML).includes('2026-11:顯示 1 筆,共 1 筆'));
+  assert.equal(win.el.innerHTML.split('<p class="arch-count"')[0], toolbar, '結果區以外不動');
+  assertSafeHtml(win.el.innerHTML, LIVE_OPTS);
+  typeIn(win, '');
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1', 's2', 's3']);
+  assert.equal(win.el.fullDraws, draws);
+});
+
+test('start:惡意的關鍵字不產生可執行內容,也不進 HTML', async () => {
+  const win = await searchStarted();
+  typeIn(win, '<img src=x onerror=alert(1)> "><script>alert(2)</script>');
+  assertSafeHtml(win.el.innerHTML, LIVE_OPTS);
+  assert.ok(!win.el.innerHTML.includes('alert(') && !win.el.innerHTML.includes('onerror'));
+  assert.deepEqual(cardIds(win.el.innerHTML), []);
+});
+
+test('start:搜尋與篩選同時生效;按篩選鈕整頁重畫後,搜尋字串放回新的搜尋框(以 DOM 屬性,不經 HTML)', async () => {
+  const win = await searchStarted();
+  typeIn(win, '遭');
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1', 's2']);
+  const box = win.el.search;
+  press(win, 'arch-prio', (d) => d.archPrio === 'P2');             // 篩選鈕在局部重畫後仍可按(節點沒被換掉)
+  assert.notEqual(win.el.search, box, '整頁重畫:搜尋框是新的節點');
+  assert.equal(win.el.search.value, '遭');
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
+  assert.ok(!/<input[^>]*value=/.test(win.el.innerHTML));
+  typeIn(win, '遭 fortinet');                                       // 新的搜尋框也綁了事件
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
+  typeIn(win, 'lockbit');
+  assert.deepEqual(cardIds(win.el.innerHTML), [], 'P2 被取消:lockbit 那筆不列');
+});
+
+test('start:搜尋字串改變時「顯示更多」重設為 50 筆;局部重畫後的「顯示更多」可以按', async () => {
+  const many = Array.from({ length: 130 }, (_, n) => ({ id: `m${String(n).padStart(3, '0')}`, priority: 'P2', confidence: 'credible',
+    title: n < 120 ? 'alpha' : 'beta', date: '2026-11-01' }));
+  const win = await searchStarted({ ...SEARCH_ROUTES(), 'data/archive/2026-11.json': monthFile(...many) });
+  const n = () => cardIds(win.el.innerHTML).length;
+  press(win, 'arch-more');
+  assert.equal(n(), 100);
+  typeIn(win, 'alpha');
+  assert.equal(n(), 50, '上限回到 50');
+  assert.ok(textContent(win.el.innerHTML).includes('顯示 50 筆,共 120 筆'));
+  press(win, 'arch-more');
+  assert.equal(n(), 100);
+  assert.equal(win.el.search.value, 'alpha', '按「顯示更多」後字串還在');
+  typeIn(win, 'beta');
+  assert.equal(n(), 10);
+  assert.ok(!win.el.innerHTML.includes('arch-more'));
+});
+
+test('start:換月份時搜尋照舊生效;離開封存分頁再回來、切換語言都保留字串', async () => {
+  const win = await searchStarted();
+  typeIn(win, 'fortinet');
+  win.location.hash = '#archive/2026-10'; win.winLs.hashchange();
+  await tick(); await tick();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['old1']);
+  assert.equal(win.el.search.value, 'fortinet');
+  win.location.hash = '#p1'; win.winLs.hashchange();
+  assert.equal(win.el.search, null);
+  win.location.hash = '#archive/2026-11'; win.winLs.hashchange();
+  assert.equal(win.el.search.value, 'fortinet');
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
+  win.el.querySelector('.lang-toggle').ls.click();
+  assert.equal(win.el.search.value, 'fortinet');
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
+  assert.ok(win.el.innerHTML.includes('placeholder="Search: company'));
+});
+
+test('start:整頁重畫時焦點原本在搜尋框,就放回新的搜尋框並還原游標;原本不在就不搶焦點', async () => {
+  const win = await searchStarted();
+  win.el.search.focus();
+  typeIn(win, 'fortinet', 4);
+  win.location.hash = '#archive/2026-10'; win.winLs.hashchange();   // 換月份:整頁重畫(月份還沒讀到,沒有搜尋框)
+  assert.equal(win.el.search, null);
+  await tick(); await tick();                                       // 月份讀到:搜尋框回來,但焦點已經掉了,不搶
+  assert.notEqual(win.document.activeElement, win.el.search);
+  press(win, 'arch-conf', (d) => d.archConf === 'all');             // 搜尋框在、但焦點在按鈕上:整頁重畫後不動搜尋框的焦點與游標
+  assert.equal(win.el.search.selection, null);
+  assert.notEqual(win.el.focused, win.el.search);
+  win.el.search.focus();
+  win.el.search.selectionStart = 2; win.el.search.selectionEnd = 5;
+  win.location.hash = '#archive/2026-11'; win.winLs.hashchange();   // 已讀過的月份:同一次重畫裡搜尋框前後都在
+  assert.equal(win.document.activeElement, win.el.search);
+  assert.deepEqual(win.el.search.selection, [2, 5]);
+  assert.equal(win.el.search.value, 'fortinet');
+});
+
+test('start:輸入超過 100 字只取前 100 字', async () => {
+  const win = await searchStarted();
+  typeIn(win, 'x'.repeat(100) + ' fortinet');
+  assert.deepEqual(cardIds(win.el.innerHTML), []);
+  press(win, 'arch-conf', (d) => d.archConf === 'all');
+  assert.equal(win.el.search.value, 'x'.repeat(100));
+});
+
+test('樣式:搜尋框有樣式與鍵盤焦點外框;列印時只有下了關鍵字才印出搜尋框', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'style.css'), 'utf8');
+  assert.match(css, /\.arch-search\s*\{[^}]*\}/);
+  assert.match(css, /\.arch-search:focus-visible\s*\{[^}]*outline/);
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /\.arch-search:placeholder-shown\s*\{[^}]*display:\s*none/);
+});
+
+test('start:輸入法組字期間不篩選(未選定的注音不該讓結果閃成 0 筆);選字完成後才篩', async () => {
+  const win = await searchStarted();
+  const draws = win.el.fullDraws;
+  for (const half of ['ㄌ', 'ㄌㄜ', 'ㄌㄜˋ']) {
+    typeIn(win, half, undefined, { isComposing: true });
+    assert.deepEqual(cardIds(win.el.innerHTML), ['s1', 's2', 's3'], half);
+  }
+  assert.deepEqual(win.el.partial, []);
+  win.el.search.value = '勒索';
+  win.el.search.ls.compositionend({});
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s2']);
+  assert.equal(win.el.fullDraws, draws);
+  typeIn(win, '勒索 x', undefined, { isComposing: false });          // 一般輸入照常即時篩
+  assert.deepEqual(cardIds(win.el.innerHTML), []);
+});
+
+test('start:打字時只對結果區補「壞圖隱藏」,不對整頁重掛(否則每打一個字,頁面上每張圖多一個監聽)', async () => {
+  const win = await searchStarted();
+  win.el.imgScans.length = 0;
+  typeIn(win, 'a'); typeIn(win, 'ab');
+  assert.deepEqual(win.el.imgScans, ['results', 'results']);
+});
+
+test('start:輪詢到新資料而整頁重畫時,搜尋字串、焦點與游標都保留,結果仍是篩過的(F-1)', async () => {
+  const routes = { ...liveRoutes(), 'data/archive/2026-11.json': monthFile(...SEARCH_ITEMS) };
+  const win = searchWin(routes);
+  win.clock = GEN_MS + H; win.Date = { now: () => win.clock }; win.navigator = { onLine: true }; win.intervals = [];
+  win.setInterval = (f, ms) => { win.intervals.push({ f, ms }); return win.intervals.length; };
+  app.start(win);
+  await settle(); await settle();
+  win.el.search.focus();
+  typeIn(win, 'fortinet', 3);
+  const NEW = '2026-11-25T08:46:00+08:00', draws = win.el.fullDraws, box = win.el.search;
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW, rulesVersion: 'new-rules' });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  win.clock = Date.parse(NEW) + H;
+  win.intervals[0].f(); await settle(); await settle();
+  assert.ok(win.el.fullDraws > draws && win.el.innerHTML.includes('new-rules'), '前提:確實整頁重畫成新資料');
+  assert.notEqual(win.el.search, box);
+  assert.equal(win.el.search.value, 'fortinet');
+  assert.equal(win.document.activeElement, win.el.search);
+  assert.deepEqual(win.el.search.selection, [3, 3]);
+  assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
 });
