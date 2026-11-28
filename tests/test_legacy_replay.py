@@ -137,6 +137,18 @@ class CommandLineTest(unittest.TestCase):
     def run_tool(self):
         return cli("--archive", str(self.archive), "--legacy-latest", str(self.latest))
 
+    def test_a_darkweb_record_with_a_raw_name_goes_through_real_rejudging_without_leaking(self):
+        """M2 第 24 張:帶原名的舊暗網紀錄走真實的重判與比對(不用替身)——差異的新舊值、標準輸出與錯誤輸出都不含原文。"""
+        data = json.loads((self.archive / "2026-08.json").read_text(encoding="utf-8"))
+        data["items"]["dark-raw"] = raw_dark(priority="P0", action="(舊)", owner="(舊)", sla="(舊)", admiralty="A1", confidence="confirmed",
+                                             assessment={"verify": "(舊)", "twLevel": "(舊)", "action": "(舊)"})
+        (self.archive / "2026-08.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("- dark-raw [ransomware_live]: ", result.stdout)   # 前提:那筆確實被重判、差異列在報告裡
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, result.stdout + result.stderr)
+
     def test_report_lists_each_difference_under_its_class_and_the_kpi_differences(self):
         done = self.run_tool()
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -221,7 +233,8 @@ NEWS = {"id": "news-1", "sourceKey": "news_ithome", "tags": [], "title": "一般
 class ReportRecordsTest(unittest.TestCase):
     def test_darkweb_records_are_masked_and_other_records_are_passed_through(self):
         dark = raw_dark()
-        out = legacy_replay.for_report([dark, NEWS])
+        out, failed = legacy_replay.for_report([dark, NEWS])
+        self.assertEqual(failed, 0)
         self.assertEqual([r["id"] for r in out], ["dark-raw", "news-1"])
         self.assertEqual(out[0]["sourceKey"], "ransomware_live")
         dumped = json.dumps(out[0], ensure_ascii=False)
@@ -233,8 +246,8 @@ class ReportRecordsTest(unittest.TestCase):
 
     def test_a_record_that_cannot_be_masked_keeps_only_its_id_and_source(self):
         with mock.patch.object(legacy_replay.pii, "mask_item", side_effect=ValueError("boom")):
-            out = legacy_replay.for_report([raw_dark()])
-        self.assertEqual(out, [{"id": "dark-raw", "sourceKey": "ransomware_live"}])
+            out = legacy_replay.for_report([raw_dark(), raw_dark(id="dark-2")])
+        self.assertEqual(out, ([{"id": "dark-raw", "sourceKey": "ransomware_live"}, {"id": "dark-2", "sourceKey": "ransomware_live"}], 2))
 
 
 class MaskedReportFlowTest(unittest.TestCase):
@@ -256,11 +269,21 @@ class MaskedReportFlowTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def run_main(self):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
+        out, self.err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(self.err):
             code = legacy_replay.main(["--archive", "unused", "--legacy-latest", str(self.latest)])
         self.assertEqual(code, 0)
         return out.getvalue()
+
+    def test_unmaskable_records_are_counted_on_stderr_without_their_content(self):
+        self.run_main()
+        self.assertEqual(self.err.getvalue(), "")                # 都遮得了:不警示
+        with mock.patch.object(legacy_replay.pii, "mask_item", side_effect=ValueError(RAW_NAME)):
+            text = self.run_main()
+        self.assertEqual(self.err.getvalue(), "警示:2 筆紀錄遮蔽失敗,報告只保留它們的 id 與來源\n")
+        self.assertIn("- dark-raw [ransomware_live]: priority P2 → P1", text)   # 報告照常產生
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, text + self.err.getvalue())
 
     def test_rejudging_gets_the_raw_records(self):
         self.run_main()
@@ -268,7 +291,8 @@ class MaskedReportFlowTest(unittest.TestCase):
         self.assertEqual(dark["victimName"], RAW_NAME)
         self.assertIn(RAW_MAIL, dark["summary"])
 
-    def test_the_report_has_no_raw_name_or_personal_data(self):
+    def test_the_current_report_format_prints_no_raw_text(self):
+        """現行格式本來就不印名稱:這是格式的回歸防護;守住遮蔽的是下一個測試。"""
         text = self.run_main()
         self.assertIn("- dark-raw [ransomware_live]: priority P2 → P1", text)    # 前提:那筆暗網紀錄確實在報告裡
         for raw in RAW_STRINGS:

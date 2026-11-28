@@ -18,6 +18,9 @@
 簡介、改寫標題,而判定會讀這些文字,先遮蔽再重判會多出與規則無關的差異(實測 264 → 267 筆,§13.11 的預期差異 (b) 不再重現)。
 **產生報告的 `format_report` 只拿得到 `for_report` 遮蔽過的紀錄**:日後報告多印標題、名稱或簡介,印出來的也是遮蔽後的。
 要在報告裡用到紀錄的內容,一律取自 `for_report` 的結果,不要把原始紀錄傳進 `format_report`。本工具不寫任何檔。
+**沒有遮蔽的兩處,各有前提**:(1) 差異的新舊值(`diffs`)取自原始紀錄與重判結果——比對的只有判定欄位與 `assessment.*`,
+它們都是固定文字或代號,不內嵌名稱;日後若有判定欄位開始帶原文,要在這裡補遮蔽(`tests/test_legacy_replay.py` 以帶原名的
+紀錄走真實重判來鎖住)。(2) 結束碼 3 的訊息是重判子程序的最後一行錯誤,目前只有型別描述。
 """
 import argparse
 import json
@@ -122,14 +125,16 @@ def diff_legacy(records, rejudged):
 
 def for_report(records):
     """報告用的紀錄:每筆經寫檔出口的同一套遮蔽(`pii.mask_item`;非暗網項目原樣回傳),原物件不改。
-    遮不了的只留 `id` 與 `sourceKey`(報告分類與列出差異只需要這兩欄),不退回未遮蔽的版本(同 AC-G09 的精神)。"""
-    out = []
+    遮不了的只留 `id` 與 `sourceKey`(報告分類與列出差異只需要這兩欄),不退回未遮蔽的版本(同 AC-G09:丟棄並計數)。
+    回傳 `(紀錄串列, 遮不了的筆數)`。"""
+    out, failed = [], 0
     for rec in records:
         try:
             out.append(pii.mask_item(rec))
         except Exception:                                       # noqa: BLE001 遮蔽函式的任何例外都不得讓原文流進報告
             out.append({"id": rec.get("id"), "sourceKey": rec.get("sourceKey")})
-    return out
+            failed += 1
+    return out, failed
 
 
 def _show(value):
@@ -184,7 +189,10 @@ def main(argv=None):
         return 3
     diffs = diff_legacy(records, head["items"])
     # 重判與比對用原文(上面);報告只拿遮蔽過的紀錄
-    sys.stdout.write(format_report(for_report(records), diffs, replay.diff_kpis(old_kpis, head["kpis"]), filled))
+    masked, unmaskable = for_report(records)
+    if unmaskable:
+        print(f"警示:{unmaskable} 筆紀錄遮蔽失敗,報告只保留它們的 id 與來源", file=sys.stderr)   # 只印筆數
+    sys.stdout.write(format_report(masked, diffs, replay.diff_kpis(old_kpis, head["kpis"]), filled))
     return 0
 
 
