@@ -2,12 +2,15 @@
 
 舊系統寫在封存裡的判定 → 新系統重判,逐筆歸類差異:§13.11 預期差異 (a)/(b)、屬 M3/M4 來源、需說明。
 """
+import contextlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -193,6 +196,93 @@ class CommandLineTest(unittest.TestCase):
         list_kpis = self.tmp / "list-kpis.json"
         list_kpis.write_text(json.dumps({"generatedAt": "2026-08-11T12:00:00+08:00", "kpis": []}), encoding="utf-8")
         self.assertEqual(cli("--archive", str(self.archive), "--legacy-latest", str(list_kpis)).returncode, 2)
+
+
+
+# ── M2 第 24 張:判定用原文,報告只拿得到遮蔽過的紀錄(§10.3、AC-P02)──
+RAW_NAME = "Acme Precision Tooling GmbH"
+RAW_MAIL = "john.doe@acme-tooling.example"
+RAW_STRINGS = (RAW_NAME, "Acme Precision", RAW_MAIL, "QWNtZQ")
+
+
+def raw_dark(**over):
+    """舊封存格式的暗網紀錄:原名在名稱、標題、簡介與網址裡,簡介另有電子郵件。"""
+    return {"id": "dark-raw", "sourceKey": "ransomware_live", "tags": ["darkweb", "ransom", "leak"],
+            "sourceTags": ["darkweb", "ransom", "leak"], "victimName": RAW_NAME, "group": "lockbit",
+            "title": f"{RAW_NAME} — 遭 lockbit 勒索集團公布於 leak site",
+            "summary": f"{RAW_NAME} is a tooling maker in Taiwan. Contact {RAW_MAIL}",
+            "url": "https://www.ransomware.live/id/QWNtZQ==", "priority": "P2", "priorityRule": "R-TW-RANSOM-CONTEXT",
+            "date": "2026-08-10T01:00:00+00:00", **over}
+
+
+NEWS = {"id": "news-1", "sourceKey": "news_ithome", "tags": [], "title": "一般新聞 " + RAW_NAME, "summary": "", "priority": "P3"}
+
+
+class ReportRecordsTest(unittest.TestCase):
+    def test_darkweb_records_are_masked_and_other_records_are_passed_through(self):
+        dark = raw_dark()
+        out = legacy_replay.for_report([dark, NEWS])
+        self.assertEqual([r["id"] for r in out], ["dark-raw", "news-1"])
+        self.assertEqual(out[0]["sourceKey"], "ransomware_live")
+        dumped = json.dumps(out[0], ensure_ascii=False)
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, dumped)
+        self.assertIn("已遮蔽", out[0]["title"])                  # 前提:確實遮蔽了,不是把欄位丟掉
+        self.assertIs(out[1], NEWS)                              # 非暗網項目不動(新聞標題裡的公司名是公開報導)
+        self.assertEqual(dark["victimName"], RAW_NAME)           # 不改輸入:重判用的還是原文
+
+    def test_a_record_that_cannot_be_masked_keeps_only_its_id_and_source(self):
+        with mock.patch.object(legacy_replay.pii, "mask_item", side_effect=ValueError("boom")):
+            out = legacy_replay.for_report([raw_dark()])
+        self.assertEqual(out, [{"id": "dark-raw", "sourceKey": "ransomware_live"}])
+
+
+class MaskedReportFlowTest(unittest.TestCase):
+    """`main()`:重判拿到原文(結果才與舊報告相同),產生報告的函式只拿到遮蔽過的紀錄。"""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.latest = Path(tmp.name) / "latest.json"
+        self.latest.write_text(json.dumps({"generatedAt": "2026-08-11T12:00:00+08:00", "kpis": {}}), encoding="utf-8")
+        self.judged = []
+
+        def rejudge(records, root, watchlist=None, now=None):
+            self.judged = records
+            return {"items": {r["id"]: {**r, "priority": "P1"} for r in records}, "kpis": {}}
+        for name, value in (("read_archive", lambda path: [raw_dark(), {**NEWS, "title": "一般新聞"}]), ("rejudge_tree", rejudge)):
+            patcher = mock.patch.object(legacy_replay.replay, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_main(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = legacy_replay.main(["--archive", "unused", "--legacy-latest", str(self.latest)])
+        self.assertEqual(code, 0)
+        return out.getvalue()
+
+    def test_rejudging_gets_the_raw_records(self):
+        self.run_main()
+        dark = next(r for r in self.judged if r["id"] == "dark-raw")
+        self.assertEqual(dark["victimName"], RAW_NAME)
+        self.assertIn(RAW_MAIL, dark["summary"])
+
+    def test_the_report_has_no_raw_name_or_personal_data(self):
+        text = self.run_main()
+        self.assertIn("- dark-raw [ransomware_live]: priority P2 → P1", text)    # 前提:那筆暗網紀錄確實在報告裡
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, text)
+
+    def test_a_report_that_also_prints_titles_names_and_summaries_still_has_no_raw_text(self):
+        """日後有人讓報告多印標題、名稱、簡介或網址:印出來的也只會是遮蔽後的。"""
+        def leaky(records, diffs, kpis, filled):
+            return "\n".join(f"{r.get('title')}|{r.get('victimName')}|{r.get('summary')}|{r.get('url')}" for r in records) + "\n"
+        with mock.patch.object(legacy_replay, "format_report", leaky):
+            text = self.run_main()
+        self.assertIn("已遮蔽", text)                             # 前提:暗網紀錄的標題有印出來
+        for raw in RAW_STRINGS:
+            self.assertNotIn(raw, text)
 
 
 if __name__ == "__main__":
