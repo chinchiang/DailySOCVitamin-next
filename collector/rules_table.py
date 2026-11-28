@@ -57,6 +57,11 @@ PARAMS = {
     "darkwebDisplayLimit": 60,     # §5.3、§6.12:顯示清單的暗網項目上限(附錄 B DARKWEB_LIMIT)
     "sourceStaleDays": 30,         # §4.3:來源多久沒有新資料算「長期無新資料」的預設天數
     "shortSummaryMinChars": 10,    # §6.4:沒有網址且摘要短於此字數算內容不足
+    # §4.3 S-10:各來源多久沒有新資料算異常(天);先看來源 key,再看類別,都沒有才用 sourceStaleDays
+    "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
+    "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
+    # 各新聞來源的數量上限(過濾之後才套用);鍵必須與 news_rss.SOURCES 一一對應
+    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20},
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):

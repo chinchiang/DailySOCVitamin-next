@@ -698,7 +698,7 @@
 
 ### 6.10 去重與合併
 
-- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題，且日期距主項目（首則）在 `incidentMergeDays`（7）天內；日期讀不到者不用標題鍵）。網址正規化忽略協定、`www.`、主機大小寫、結尾斜線、片段與**追蹤參數**（名稱以 `utm_` 開頭者,以及 `fbclid`、`gclid`、`dclid`、`msclkid`、`mc_cid`、`mc_eid`、`igshid`；名稱不分大小寫）,其餘查詢字串（順序、重複、編碼照原樣）與路徑大小寫保留；標題正規化為小寫、非文字字元轉空白。被併入者的鍵也指向主項目（遞移）。
+- 去重鍵：（正規化後非通用網址）、（CVE，僅限 `cisa_kev`／`euvd`／`nvd`）、（來源＋正規化標題，且日期距主項目（首則）在 `incidentMergeDays`（7）天內；日期讀不到者不用標題鍵）。網址正規化忽略協定、`www.`、主機大小寫、結尾斜線、片段與**追蹤參數**（名稱以 `utm_` 開頭者,以及 `fbclid`、`gclid`、`dclid`、`msclkid`、`mc_cid`、`mc_eid`、`igshid`；名稱不分大小寫）,其餘查詢字串（順序、重複、編碼照原樣；空的片段略去）與路徑大小寫保留。查詢字串只以 `&` 切開、參數名稱不解碼：以 `;` 分隔或名稱經過編碼的追蹤參數認不出來,會保留（只會漏合併,不會誤合併）；標題正規化為小寫、非文字字元轉空白。被併入者的鍵也指向主項目（遞移）。
 - 保留優先來源：`cisa_kev` > `euvd` > `nvd` > `twcert` > `psirt_msrc` > `psirt_fortinet` > `cisa_ics`；不在表裡的來源同級，先出現者保留。輸出維持原順序。
 - 被併入者：其 `sources` 併入主項目（名稱與網址都相同才視為同一筆）；`tags`、`sourceTags` 取聯集（被併入者的非衍生標籤進 `sourceTags`）；其 id 與自身的 `mergedIds` 記入主項目的 `mergedIds`（確認清單的 `match.id`、升降級與 `isNew` 的比較基準、歷史事件、封存重判都把 `mergedIds` 當主項目的別名：被併入者不另成 NEW、不另計一件；封存合併時取聯集）；**不增加** `corroboration`（同一事實被多方收錄 ≠ 獨立佐證）；缺漏欄位（`cvss`、`epss`、`kevDueDate`、`assets`、`cve` 等）從被併入者補入。
 - 併入造成標籤改變（如 `exploited`、`ransom`）者，必須重判；實作上有任何併入的主項目一律先剝衍生標籤再重判，結果與直接以合併後內容判定相同（AC-D03）。
@@ -1459,6 +1459,8 @@
 | `CONFIRMATION_GROUP_REACH_DAYS` | 45 | 確認後窗（company＋group） |
 | `DARKWEB_LIMIT` | 60 | 顯示清單暗網上限（附錄 E `params.darkwebDisplayLimit`） |
 | `DEFAULT_STALE_DAYS` | 30 | 來源多久沒有新資料算「長期無新資料」的預設天數（附錄 E `params.sourceStaleDays`） |
+| `STALE_DAYS_BY_KEY`、`STALE_DAYS_BY_CATEGORY` | 見 §4.3 S-10 | 各來源、各類別「多久沒有新資料算異常」的天數（附錄 E `params.sourceStaleDaysByKey`、`params.sourceStaleDaysByCategory`） |
+| 新聞來源的數量上限 | 30（DataBreaches.net 為 20） | 每個新聞來源過濾後最多收幾則（附錄 E `params.newsSourceCaps`） |
 | `SHORT_MIN_SUMMARY` | 10 | 沒有網址且摘要短於此字數算內容不足（§6.4；附錄 E `params.shortSummaryMinChars`） |
 | `RUN_BUDGET_SEC` | 540 | 整輪時限 |
 | `MAX_RESPONSE_BYTES` | 10 MiB | 回應大小上限 |
@@ -1543,7 +1545,26 @@
     "twcertChannelCap": 20,
     "darkwebDisplayLimit": 60,
     "sourceStaleDays": 30,
-    "shortSummaryMinChars": 10
+    "shortSummaryMinChars": 10,
+    "sourceStaleDaysByKey": {
+      "cisa_kev": 1,
+      "ransomware_live": 1,
+      "ransomlook": 1,
+      "epss": 1,
+      "nvd": 2,
+      "psirt_fortinet": 40
+    },
+    "sourceStaleDaysByCategory": {
+      "filtered_news": 5,
+      "mirror_research": 14
+    },
+    "newsSourceCaps": {
+      "news_bleeping": 30,
+      "news_therecord": 30,
+      "news_hackernews": 30,
+      "news_securityweek": 30,
+      "news_databreaches": 20
+    }
   },
   "priorityRules": [
     {
