@@ -1,4 +1,4 @@
-"""驗收代號的覆蓋檢查(M1 第 28 張回顧第 4 項;M2 第 18 張):SPEC §15.1 M1、M2 列的每個代號,在 `tests/` 至少出現一次。
+"""驗收代號的覆蓋檢查(M1 第 28 張回顧第 4 項;M2 第 18 張;M3 第 16 張):SPEC §15.1 M1、M2、M3 列的每個代號,在 `tests/` 至少出現一次。
 
 找得到代號不代表測試內容真的驗證了它,那仍靠審查;這裡只擋「代號整個沒人測」與「豁免表過期」。
 """
@@ -122,6 +122,22 @@ class M2ScopeTest(unittest.TestCase):
         self.assertEqual(phase_codes(spec, "M2 狀態與群組"), {"AC-C02", "INV-20", "INV-21", "INV-22"})
 
 
+class M3ScopeTest(unittest.TestCase):
+    """M3 第 16 張:從 SPEC §15.1 M3 列展開範圍。總數 17 是手算的:AC-O02～O10 九個、AC-F03～F08 六個、AC-A10 與 AC-A12。
+    AC-O01(先制簡報等衍生元件拋例外)依擁有者 2026-11-28 的裁示移到 M5:那個元件 M5 才有。"""
+
+    def test_the_m3_row_expands_to_17_codes(self):
+        codes = phase_codes(SPEC, "M3 營運")
+        self.assertEqual(len(codes), 9 + 6 + 2)
+        for code in ("AC-O02", "AC-O09", "AC-O10", "AC-F03", "AC-F08", "AC-A10", "AC-A12"):
+            self.assertIn(code, codes)
+        for code in ("AC-O01", "AC-F02", "AC-F09", "AC-A09", "AC-A11", "AC-X01"):
+            self.assertNotIn(code, codes)
+
+    def test_ac_o01_belongs_to_m5_with_the_preemptive_brief(self):
+        self.assertEqual(phase_codes(SPEC, "M5"), {"AC-X01", "AC-X02", "AC-O01"})
+
+
 class CodesMentionedTest(unittest.TestCase):
     """T2:認得測試裡標代號的各種寫法。"""
 
@@ -150,7 +166,6 @@ class CodesMentionedTest(unittest.TestCase):
 
 # 沒有自動化測試的 M1 代號:每一項寫明為什麼、證據在哪裡
 EXEMPT = {
-    "INV-43": "儲存庫 Private、Pages 來源為 Actions:線上設定(reports/m0-acceptance.md §3.1);非 Private 即告警屬 M3 看門狗",
     "AC-P08": "人工項目:直推、強制推送、刪除 main 被拒的線上探針(reports/evidence/inv45-direct-push-probe.md)",
     "AC-P12": "人工項目:管理員經拉取請求旁路的線上探針(reports/evidence/l02-pull-request-bypass-probe.md)",
 }
@@ -218,6 +233,30 @@ class M2CoverageTest(unittest.TestCase):
         self.assertEqual(out_of_scope, [], "M2_EXEMPT 有不在 M2 範圍的代號")
         now_tested = sorted(set(M2_EXEMPT) & codes_mentioned(tests_text()))
         self.assertEqual(now_tested, [], "這些代號已經有測試,請從 M2_EXEMPT 移除")
+
+
+# M3 範圍內沒有自動化測試的代號(M3 第 16 張)
+M3_EXEMPT = {
+    "AC-O08": "人工項目:兩個部署競爭時站台資料不倒退,要兩次部署真的重疊才驗得到;以設計(部署的 concurrency 群組、"
+              "部署後核對 generatedAt)與執行紀錄佐證(擁有者 2026-11-26 裁示;reports/m3-acceptance.md §5)",
+}
+
+
+class M3CoverageTest(unittest.TestCase):
+    """M3 每個代號在 tests/ 找得到,或列在 M3_EXEMPT;M3_EXEMPT 不得過期。"""
+
+    def test_every_m3_code_is_mentioned_in_tests_or_exempt(self):
+        self.assertIn("import unittest", tests_text(), "前提:確實讀到了 tests/ 的測試檔")
+        scope = phase_codes(SPEC, "M3 營運")
+        self.assertIn("AC-O02", scope, "前提:確實展開出 M3 的範圍")
+        missing = uncovered(scope, tests_text(), M3_EXEMPT)
+        self.assertEqual(missing, [], "這些 M3 代號在 tests/ 找不到,也不在 M3_EXEMPT")
+
+    def test_exemptions_are_in_scope_and_still_untested(self):
+        out_of_scope = sorted(set(M3_EXEMPT) - phase_codes(SPEC, "M3 營運"))
+        self.assertEqual(out_of_scope, [], "M3_EXEMPT 有不在 M3 範圍的代號")
+        now_tested = sorted(set(M3_EXEMPT) & codes_mentioned(tests_text()))
+        self.assertEqual(now_tested, [], "這些代號已經有測試,請從 M3_EXEMPT 移除")
 
 
 if __name__ == "__main__":
