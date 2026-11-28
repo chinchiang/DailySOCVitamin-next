@@ -13,6 +13,14 @@
 `--now` 是 KPI 窗口的「今天」,預設是舊 `latest.json` 的 `generatedAt`(與舊 KPI 同一輪)。名單預設用新版自己的。
 輸出第一行是 `回放差異筆數:N`,接著是歸類統計、依類別逐筆列出的差異、KPI 差異。同一組輸入跑兩次,輸出位元組相同。
 結束碼: 0 完成; 2 輸入讀不了; 3 新版無法重判。
+
+個資(§10.3、AC-P02;M2 第 24 張):舊封存的暗網紀錄帶著受害者原名與 leak site 的原文簡介。**重判用原文**——遮蔽會清空
+簡介、改寫標題,而判定會讀這些文字,先遮蔽再重判會多出與規則無關的差異(實測 264 → 267 筆,§13.11 的預期差異 (b) 不再重現)。
+**產生報告的 `format_report` 只拿得到 `for_report` 遮蔽過的紀錄**:日後報告多印標題、名稱或簡介,印出來的也是遮蔽後的。
+要在報告裡用到紀錄的內容,一律取自 `for_report` 的結果,不要把原始紀錄傳進 `format_report`。本工具不寫任何檔。
+**沒有遮蔽的兩處,各有前提**:(1) 差異的新舊值(`diffs`)取自原始紀錄與重判結果——比對的只有判定欄位與 `assessment.*`,
+它們都是固定文字或代號,不內嵌名稱;日後若有判定欄位開始帶原文,要在這裡補遮蔽(`tests/test_legacy_replay.py` 以帶原名的
+紀錄走真實重判來鎖住)。(2) 結束碼 3 的訊息是重判子程序的最後一行錯誤,目前只有型別描述。
 """
 import argparse
 import json
@@ -22,7 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector import cisa_kev, news_rss, ransomlook, ransomware_live, replay, twcert  # noqa: E402
+from collector import cisa_kev, news_rss, pii, ransomlook, ransomware_live, replay, twcert  # noqa: E402
 
 EXPECTED_A = "§13.11 預期差異 (a)(留待 M4)"
 EXPECTED_B = "§13.11 預期差異 (b)"
@@ -115,12 +123,27 @@ def diff_legacy(records, rejudged):
     return out
 
 
+def for_report(records):
+    """報告用的紀錄:每筆經寫檔出口的同一套遮蔽(`pii.mask_item`;非暗網項目原樣回傳),原物件不改。
+    遮不了的只留 `id` 與 `sourceKey`(報告分類與列出差異只需要這兩欄),不退回未遮蔽的版本(同 AC-G09:丟棄並計數)。
+    回傳 `(紀錄串列, 遮不了的筆數)`。"""
+    out, failed = [], 0
+    for rec in records:
+        try:
+            out.append(pii.mask_item(rec))
+        except Exception:                                       # noqa: BLE001 遮蔽函式的任何例外都不得讓原文流進報告
+            out.append({"id": rec.get("id"), "sourceKey": rec.get("sourceKey")})
+            failed += 1
+    return out, failed
+
+
 def _show(value):
     return "(無)" if value is None else str(value)
 
 
 def format_report(records, diffs, kpis, filled):
-    """差異與 KPI 差異 → 報告文字(第一行 `回放差異筆數:N`);`filled` 是補上 sourceTags 的筆數。"""
+    """差異與 KPI 差異 → 報告文字(第一行 `回放差異筆數:N`);`filled` 是補上 sourceTags 的筆數。
+    `records` 必須是 `for_report` 的結果(遮蔽過的),不是原始紀錄。"""
     by_id = {r["id"]: r for r in records}
     grouped = {c: [] for c in CLASSES}
     for entry in diffs:
@@ -165,7 +188,11 @@ def main(argv=None):
         print(f"新版無法重判:{head['unavailable']}", file=sys.stderr)
         return 3
     diffs = diff_legacy(records, head["items"])
-    sys.stdout.write(format_report(records, diffs, replay.diff_kpis(old_kpis, head["kpis"]), filled))
+    # 重判與比對用原文(上面);報告只拿遮蔽過的紀錄
+    masked, unmaskable = for_report(records)
+    if unmaskable:
+        print(f"警示:{unmaskable} 筆紀錄遮蔽失敗,報告只保留它們的 id 與來源", file=sys.stderr)   # 只印筆數
+    sys.stdout.write(format_report(masked, diffs, replay.diff_kpis(old_kpis, head["kpis"]), filled))
     return 0
 
 

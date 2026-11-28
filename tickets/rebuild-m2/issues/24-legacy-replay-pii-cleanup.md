@@ -6,7 +6,7 @@
 
 **Status:** ready-for-human
 
-- [ ] `tools/legacy_replay.py` 讀入每筆紀錄後先經 `pii.mask_item`,再補 `sourceTags`、重判;規則不另寫一份
-- [ ] 以擁有者本機的舊輸入(新庫 `.scratch/m2-17/legacy-archive/`、`legacy-latest.json`、`legacy-watchlist.json`)重跑,`回放差異筆數` 與 `KPI 差異` 和 `reports/m2-17-legacy-replay.md` 相同;不同時逐筆說明原因並更新報告
+- [ ] `tools/legacy_replay.py` 重判用原文;產生報告的函式只拿得到經 `pii.mask_item` 遮蔽過的紀錄;規則不另寫一份(2026-11-28 改寫:原文是「讀入後先遮蔽、再重判」。實測那樣做回放差異會從 264 變 267 筆、§13.11 預期差異 (b) 不再重現——遮蔽會清空簡介,而判定會讀簡介;擁有者同日裁示改為「判定用原文,輸出前才遮蔽」)
+- [ ] 以舊輸入(舊庫提交 `30874a0`;取法見 `reports/m2-17-legacy-replay.md` 的重現指令)重跑,`回放差異筆數` 與 `KPI 差異` 和 `reports/m2-17-legacy-replay.md` 相同;不同時逐筆說明原因並更新報告
 - [ ] 測試:輸入含原名與個資樣式的舊格式紀錄時,報告全文找不到原字串
 - [ ] 變異驗證:拿掉清理時新測試變紅
