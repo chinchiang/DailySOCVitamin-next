@@ -43,6 +43,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      # Node 只用來跑前端的語法檢查與繪製煙霧測試(tests/test_frontend.py);固定版本,不用執行機內建的(SPEC §3;M3 第 15 張)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
       # 只用固定資料、不使用任何機密(INV-53);僅標準函式庫,沒有相依需要安裝(INV-70)。
       - name: Tests and syntax checks (fixed data only)
         id: tests

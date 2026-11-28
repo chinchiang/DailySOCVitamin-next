@@ -149,7 +149,7 @@
 
 - 後端：Python 3.12，**僅標準函式庫、零第三方相依**（決議 4）。必須自寫並以單元測試與惡意輸入測試鎖住的元件：HTTP 抓取（逾時、重試與退避、大小上限、同源認證重新導向、瀏覽器標頭與子程序備援）、feed 解析（RSS／Atom／RDF、非法字元修復、DTD 拒絕、正規式備援）、日期解析（RFC 2822、ISO 8601、時區縮寫、AM／PM、無時區來源的指定時區）、HTML 轉文字、整輪與逐來源的時間預算。
 - 不使用 `requirements.txt`、`pyproject.toml` 等相依宣告；Dependabot 只管 GitHub Actions 版本。測試用 `unittest`；前端測試只用 Node 內建模組。
-- 前端：原生 HTML／CSS／JS，無框架、無建置步驟；Node 22 僅用於繪製煙霧測試。
+- 前端：原生 HTML／CSS／JS，無框架、無建置步驟；Node 22 僅用於語法檢查與繪製煙霧測試。會跑前端測試的工作流程（PR 驗證、收集、部署）都以 `actions/setup-node` 固定 Node 22,不用執行機內建的版本。
 - 儲存：私有庫內的 JSON 檔（§3.5）。
 - 託管：GitHub Actions（排程、驗證、發布）與 GitHub Pages（站台，來源為 GitHub Actions 的 artifact），都在同一個私有庫。前提：帳號方案支援從私有庫發布公開的 Pages（現行系統即如此運作），M0 須驗證。
 
@@ -800,7 +800,7 @@
 
 **發布 job（`deploy-pages.yml`。提交 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
 
-1. 取 `main` 最新內容 → 重驗前端（`node --check`、煙霧測試）→ 公開守門（檢查 1–4、6）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
+1. 取 `main` 最新內容 → 重驗前端（`tests/test_frontend.py`：`node --check`、煙霧測試、內容安全政策；失敗即不部署,站台維持上一份、不送存活回報、開 `deploy-quality` 單。煙霧測試會讀 `main` 上的 `docs/data/latest.json`：某一輪的資料若讓繪製的安全檢查失敗,部署同樣會被擋下——這是刻意的）→ 公開守門（檢查 1–4、6）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
 2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
 3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。核對結果寫成 job 輸出，由同一個工作流程的 `alert` job 開單與關單（§11）；部署失敗時同樣開單。
 4. 外部存活回報（§11、決議 D-5）：**部署成功後**才向 healthchecks.io 回報，部署失敗或被取消不回報（AC-O10）；URL 從標準輸入交給 `curl`；ping 失敗只警示，不使 job 失敗；未設定 `HEALTHCHECK_PING_URL` 時略過並警示。
@@ -886,6 +886,7 @@
 | F-13 | 必須提供值班分析師（吉祥物）輪值，純屬裝飾：7 位，每次載入換下一位，首次造訪隨機起點，進度記在 `localStorage`，無可用儲存時仍須正常運作；副值班為輪值序的下一位。不得影響任何資料呈現；圖片缺漏時版面仍須正常 |
 | F-14 | 免責聲明常駐：leak site 宣稱不代表事實，未核實情資不應直接觸發處置動作 |
 | F-15 | 群組分頁的名稱、KPI 標籤、子產業標籤一律讀取 `watchlistMeta`，不得寫死「電子五哥」等字樣；監控群組數量不同時版面仍須正常（§5.8） |
+| F-16 | 頁面以 `<meta http-equiv="Content-Security-Policy">` 宣告內容安全政策：`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`。只允許同源的指令碼、樣式、圖片與資料請求；**不得**出現行內指令碼、行內樣式、事件屬性、由字串執行程式或動態載入指令碼／樣式（否則會被自己的政策擋下）。以 `<meta>` 設定的政策管不到「被別的網站內嵌」（`frame-ancestors` 只能由回應標頭設定,GitHub Pages 設不了） |
 
 ---
 
