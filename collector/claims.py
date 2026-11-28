@@ -22,10 +22,10 @@
 """
 import re
 
-from collector import pii
+from collector import pii, rules_table as rt
 from collector.ids import make_id
 
-RANSOM_WINDOW_DAYS = 14        # 附錄 B:勒索受害者清單視窗;兩個聚合器共用
+RANSOM_WINDOW_DAYS = rt.PARAMS["ransomWindowDays"]        # 附錄 B:勒索受害者清單視窗;兩個聚合器共用
 
 # 聚合器的首頁／列表頁不是單一項目的網址(§6.10):RansomLook 不提供逐筆貼文網址,單源項目一律落在 /recent;
 # 以此去重會把不同受害者的宣稱併成一張卡(AC-D02)。這兩個網址不得作為合併鍵。

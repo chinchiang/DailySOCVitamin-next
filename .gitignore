@@ -3,3 +3,9 @@ __pycache__/
 
 # 從 Windows 複製檔案時產生的下載標記檔,不屬於專案內容
 *:Zone.Identifier
+
+# 草稿與報告(AGENTS.md「找東西」:未追蹤、不提交)
+.scratch/
+
+# 本機的環境變數檔:可能含金鑰,不得提交(程式不讀它)
+.env*

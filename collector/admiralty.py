@@ -22,7 +22,7 @@ SECONDHAND = frozenset(_REL_ROWS[5]["members"])
 MACHINE_FEEDS = frozenset(_REL_ROWS[6]["members"])
 AGGREGATORS = frozenset(_REL_ROWS[7]["members"])
 
-SHORT_MIN_SUMMARY = 10
+SHORT_MIN_SUMMARY = rules_table.PARAMS["shortSummaryMinChars"]
 
 # ── 來源可靠度 ────────────────────────────────────────────────────────────
 

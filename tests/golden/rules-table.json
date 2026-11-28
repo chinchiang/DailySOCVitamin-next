@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-26",
+  "rulesVersion": "2026-11-27",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -24,7 +24,34 @@
     "minSourceRatio": 0.7,
     "actionsBudgetMinutes": 3000,
     "actionsAlertMinutes": 2400,
-    "actionsWindowDays": 30
+    "actionsWindowDays": 30,
+    "kevWindowDays": 60,
+    "ransomWindowDays": 14,
+    "newsWindowDays": 4,
+    "twcertWindowDays": 7,
+    "twcertChannelCap": 20,
+    "darkwebDisplayLimit": 60,
+    "sourceStaleDays": 30,
+    "shortSummaryMinChars": 10,
+    "sourceStaleDaysByKey": {
+      "cisa_kev": 1,
+      "ransomware_live": 1,
+      "ransomlook": 1,
+      "epss": 1,
+      "nvd": 2,
+      "psirt_fortinet": 40
+    },
+    "sourceStaleDaysByCategory": {
+      "filtered_news": 5,
+      "mirror_research": 14
+    },
+    "newsSourceCaps": {
+      "news_bleeping": 30,
+      "news_therecord": 30,
+      "news_hackernews": 30,
+      "news_securityweek": 30,
+      "news_databreaches": 20
+    }
   },
   "priorityRules": [
     {

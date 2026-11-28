@@ -26,7 +26,7 @@ SCHEMA_VERSION = 1
 TIMEZONE = "Asia/Taipei"
 PRIORITIES = ("P0", "P1", "P2", "P3")
 CONFIDENCES = ("confirmed", "credible", "unverified")
-DARKWEB_LIMIT = 60            # 附錄 B:顯示清單的暗網項目上限(§5.3、§6.12)
+DARKWEB_LIMIT = rt.PARAMS["darkwebDisplayLimit"]            # 附錄 B:顯示清單的暗網項目上限(§5.3、§6.12)
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 WARNING_MAX = 200
 # 警示公開化(§5.5):移除 TLP 字樣與受限顏色字(沿用舊系統 `_public_msg`)

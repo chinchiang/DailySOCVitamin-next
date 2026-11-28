@@ -8,10 +8,11 @@ import re
 from dataclasses import dataclass
 from datetime import timedelta
 
-from collector import dates, html_text, judgment, source_contract as sc
+from collector import dates, html_text, judgment, rules_table as rt, source_contract as sc
 from collector.ids import make_id
 
-NEWS_WINDOW_DAYS = 4          # 附錄 B
+NEWS_WINDOW_DAYS = rt.PARAMS["newsWindowDays"]          # 附錄 B
+CAPS = rt.PARAMS["newsSourceCaps"]                       # 各來源的數量上限(過濾之後才套用)
 SUMMARY_MAX = 400
 
 # 標題具威脅語意:一般行銷字樣遇到這些字不算行銷
@@ -60,15 +61,15 @@ def _news(key, zh, en, label, urls, cap, tags=()):
 
 SOURCES = (
     _news("news_bleeping", "BleepingComputer 資安新聞", "BleepingComputer security news", "BleepingComputer",
-          ["https://www.bleepingcomputer.com/feed/"], 30),
+          ["https://www.bleepingcomputer.com/feed/"], CAPS["news_bleeping"]),
     _news("news_therecord", "The Record 資安新聞", "The Record security news", "The Record",
-          ["https://therecord.media/feed"], 30),
+          ["https://therecord.media/feed"], CAPS["news_therecord"]),
     _news("news_hackernews", "The Hacker News 資安新聞", "The Hacker News", "The Hacker News",
-          ["https://feeds.feedburner.com/TheHackersNews"], 30),
+          ["https://feeds.feedburner.com/TheHackersNews"], CAPS["news_hackernews"]),
     _news("news_securityweek", "SecurityWeek 資安新聞", "SecurityWeek", "SecurityWeek",
-          ["https://www.securityweek.com/feed/", "https://feeds.feedburner.com/securityweek"], 30),
+          ["https://www.securityweek.com/feed/", "https://feeds.feedburner.com/securityweek"], CAPS["news_securityweek"]),
     _news("news_databreaches", "DataBreaches.net 外洩報導", "DataBreaches.net breach reporting", "DataBreaches.net",
-          ["https://databreaches.net/feed/", "https://www.databreaches.net/feed/"], 20, tags=("leak",)),
+          ["https://databreaches.net/feed/", "https://www.databreaches.net/feed/"], CAPS["news_databreaches"], tags=("leak",)),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 

@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-26"
+RULES_VERSION = "2026-11-27"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -48,6 +48,20 @@ PARAMS = {
     "actionsBudgetMinutes": 3000,  # 決議 N-4:連續 actionsWindowDays 天的 Actions 用量預算(分鐘;只算本庫)
     "actionsAlertMinutes": 2400,   # AC-O09:用量嚴格大於此值即開 data-quality 標籤的用量提醒單(預算的 80%)
     "actionsWindowDays": 30,       # 用量的滑動視窗天數
+    # 來源的時間視窗、數量上限與內容門檻(M3 第 15 張;原本寫死在各模組,黃金檔保護不到)
+    "kevWindowDays": 60,           # §4.1:KEV 近期收錄的視窗(附錄 B KEV_WINDOW_DAYS)
+    "ransomWindowDays": 14,        # 勒索受害者清單的視窗,兩個聚合器共用(附錄 B RANSOM_WINDOW_DAYS)
+    "newsWindowDays": 4,           # 新聞/研究的預設視窗(附錄 B NEWS_WINDOW_DAYS)
+    "twcertWindowDays": 7,         # §4.2:TWCERT 公告的視窗
+    "twcertChannelCap": 20,        # §4.2:TWCERT 每個頻道的數量上限(過濾之後才套用)
+    "darkwebDisplayLimit": 60,     # §5.3、§6.12:顯示清單的暗網項目上限(附錄 B DARKWEB_LIMIT)
+    "sourceStaleDays": 30,         # §4.3:來源多久沒有新資料算「長期無新資料」的預設天數
+    "shortSummaryMinChars": 10,    # §6.4:沒有網址且摘要短於此字數算內容不足
+    # §4.3 S-10:各來源多久沒有新資料算異常(天);先看來源 key,再看類別,都沒有才用 sourceStaleDays
+    "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
+    "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
+    # 各新聞來源的數量上限(過濾之後才套用);鍵必須與 news_rss.SOURCES 一一對應
+    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20},
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):

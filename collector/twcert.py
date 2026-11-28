@@ -11,11 +11,11 @@ import re
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from collector import dates, html_text, source_contract as sc
+from collector import dates, html_text, rules_table as rt, source_contract as sc
 from collector.ids import make_id
 
-WINDOW_DAYS = 7               # 沿用舊系統(NEWS_WINDOW_DAYS + 3);§4.2 T1/T6
-CAP = 20                      # 每個頻道的數量上限(過濾之後才套用,S-5)
+WINDOW_DAYS = rt.PARAMS["twcertWindowDays"]               # 沿用舊系統(NEWS_WINDOW_DAYS + 3);§4.2 T1/T6
+CAP = rt.PARAMS["twcertChannelCap"]                      # 每個頻道的數量上限(過濾之後才套用,S-5)
 SUMMARY_MAX = 600
 FEED_SUMMARY_MAX = 400
 PAGE_TIMEOUT_SEC = 20         # 單篇公告頁逾時(仍受來源 120 秒預算收斂)

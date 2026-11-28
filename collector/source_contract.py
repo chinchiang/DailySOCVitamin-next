@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from collector import dates, feed_parser, http_fetch
+from collector import dates, feed_parser, http_fetch, rules_table as rt
 
 STATUSES = ("ok", "error", "unconfigured", "derived")
 RUN_BUDGET_SEC = 540
@@ -34,9 +34,9 @@ CALL_SHARE = 0.5
 CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
 
 # S-10:key 對門檻(天);類別 "filtered_news" = 經相關性過濾的新聞,"mirror_research" = 只靠 Google News 鏡像的研究類
-STALE_DAYS_BY_KEY = {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40}
-STALE_DAYS_BY_CATEGORY = {"filtered_news": 5, "mirror_research": 14}
-DEFAULT_STALE_DAYS = 30
+STALE_DAYS_BY_KEY = rt.PARAMS["sourceStaleDaysByKey"]
+STALE_DAYS_BY_CATEGORY = rt.PARAMS["sourceStaleDaysByCategory"]
+DEFAULT_STALE_DAYS = rt.PARAMS["sourceStaleDays"]
 
 ERROR_MAX = 200
 NOTE_MAX = 300
