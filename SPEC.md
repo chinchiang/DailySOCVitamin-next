@@ -800,7 +800,7 @@
 
 **發布 job（`deploy-pages.yml`。提交 job 在資料 PR 確實合併後以 `workflow_dispatch` 觸發：`GITHUB_TOKEN` 的推送不會觸發其他工作流程的 `push`，但它觸發的 `workflow_dispatch` 一律會建立執行；沒有資料變更就不觸發，觸發失敗只警示。`docs/` 或發布相關檔案的推送也會獨立觸發）**
 
-1. 取 `main` 最新內容 → 重驗前端（`tests/test_frontend.py`：`node --check`、煙霧測試、內容安全政策；失敗即不部署,站台維持上一份）→ 公開守門（檢查 1–4、6）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
+1. 取 `main` 最新內容 → 重驗前端（`tests/test_frontend.py`：`node --check`、煙霧測試、內容安全政策；失敗即不部署,站台維持上一份、不送存活回報、開 `deploy-quality` 單。煙霧測試會讀 `main` 上的 `docs/data/latest.json`：某一輪的資料若讓繪製的安全檢查失敗,部署同樣會被擋下——這是刻意的）→ 公開守門（檢查 1–4、6）。**每次都從 `main` 取最新**，不沿用 collect 當下的產物，避免站台倒退。
 2. 交給發布器（現行 `pages-artifact`）：artifact 只含 `docs/`，上傳前列出內容並確認等於守門通過的樹。與手動發布共用 `pages` 併發群組。
 3. 部署後核對（檢查 5）：以 HTTPS 取公開站台 `latest.json`，其 `generatedAt` 必須等於剛部署者（最多等 10 分鐘；Pages 有建置延遲）。逾時只警示並開 `data-quality` 單，不使 job 失敗。核對結果寫成 job 輸出，由同一個工作流程的 `alert` job 開單與關單（§11）；部署失敗時同樣開單。
 4. 外部存活回報（§11、決議 D-5）：**部署成功後**才向 healthchecks.io 回報，部署失敗或被取消不回報（AC-O10）；URL 從標準輸入交給 `curl`；ping 失敗只警示，不使 job 失敗；未設定 `HEALTHCHECK_PING_URL` 時略過並警示。
