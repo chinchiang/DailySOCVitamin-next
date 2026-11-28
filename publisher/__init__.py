@@ -7,7 +7,7 @@
 
 `publish()` 的步驟(順序不得調換):
   1. 取發布樹的指紋;
-  2. 公開守門(`collector.public_gate`,檢查 1–4);任何一項失敗即丟 `GateFailed`,**什麼都不產出**;
+  2. 公開守門(`collector.public_gate`,檢查 1–4、6);任何一項失敗即丟 `GateFailed`,**什麼都不產出**;
   3. 再取一次指紋,必須與守門前相同,否則丟 `TreeChanged`(守門看的就是要交出去的那一份);
   4. 交給發布器實作 `deliver()`;
   5. 回傳 `PublishResult`(含逐檔雜湊清單,供上傳前再核對)。

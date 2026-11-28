@@ -58,6 +58,46 @@ class NodePresentTest(unittest.TestCase):
         self.assertIsNotNone(NODE, "找不到 node;前端測試需要 Node 20 以上")
 
 
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; "
+       "base-uri 'none'; form-action 'none'")
+
+
+class ContentSecurityPolicyTest(unittest.TestCase):
+    """M3 第 15 張(L2-17;擁有者 2026-11-27 裁示):前端以 `<meta>` 設嚴格的 CSP——只允許同源的指令碼、樣式、圖片與資料請求。
+    頁面沒有行內指令碼與行內樣式,所以不需要 `'unsafe-inline'`;這裡同時鎖住「之後也不得出現」,否則會被自己的 CSP 擋掉。"""
+
+    def setUp(self):
+        self.html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        self.js = (ROOT / "docs" / "app.js").read_text(encoding="utf-8")
+
+    def test_the_page_declares_exactly_this_policy_before_loading_anything(self):
+        metas = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)">', self.html)
+        self.assertEqual(metas, [CSP])
+        at = self.html.index("Content-Security-Policy")
+        self.assertLess(at, self.html.index("<link "), "CSP 要在樣式表之前")
+        self.assertLess(at, self.html.index("<script "), "CSP 要在指令碼之前")
+
+    def test_the_policy_allows_nothing_inline_and_nothing_remote(self):
+        for forbidden in ("unsafe-inline", "unsafe-eval", "http:", "https:", "*", "data:", "blob:"):
+            self.assertNotIn(forbidden, CSP)
+
+    def test_the_page_has_no_inline_script_style_or_handlers(self):
+        self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", self.html), [], "不得有行內指令碼")
+        self.assertNotRegex(self.html, r"<style\b|\sstyle=|\son[a-z]+=", "不得有行內樣式或事件屬性")
+
+    def test_the_script_never_builds_inline_styles_handlers_or_code_from_strings(self):
+        for pattern, what in ((r"style=", "行內樣式"), (r"\bon[a-z]+=[\"']", "事件屬性"), (r"\beval\(|new Function\(", "由字串執行程式"),
+                              (r"\.style\b|cssText", "以程式設定行內樣式"), (r"createElement\(['\"](script|style|link)", "動態載入指令碼或樣式")):
+            with self.subTest(what=what):
+                self.assertNotRegex(self.js, pattern, f"app.js 不得有{what}(會被 CSP 擋掉)")
+
+    def test_every_resource_the_page_loads_is_same_origin(self):
+        refs = re.findall(r'(?:src|href)="([^"]+)"', self.html)
+        self.assertEqual(sorted(refs), ["app.js", "style.css"])
+        css = (ROOT / "docs" / "style.css").read_text(encoding="utf-8")
+        self.assertNotRegex(css, r"url\(|@import", "樣式表不得再載入其他資源")
+
+
 @unittest.skipIf(NODE is None, "找不到 node")
 class SyntaxCheckTest(unittest.TestCase):
     def test_all_js_files_pass_node_check(self):

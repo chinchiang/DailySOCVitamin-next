@@ -47,7 +47,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      # 公開守門(檢查 1–4)通過後,把守門讀過的檔案逐檔複製到全新的暫存目錄。守門失敗則什麼都不產出,
+      # Node 只用來跑前端的語法檢查與繪製煙霧測試(tests/test_frontend.py);固定版本,不用執行機內建的(SPEC §3;M3 第 15 張)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      # 重驗前端(SPEC §7.4):部署的是 main 當下的內容,先確認前端的語法與繪製煙霧測試都通過;失敗就不部署,站台維持上一份
+      - name: Re-verify the frontend
+        run: python3 -B -m unittest discover -s tests -p "test_frontend.py"
+      # 公開守門(檢查 1–4、6)通過後,把守門讀過的檔案逐檔複製到全新的暫存目錄。守門失敗則什麼都不產出,
       # 後續步驟全部跳過,站台維持上一份。
       - name: Public gate and stage publish tree
         id: stage
