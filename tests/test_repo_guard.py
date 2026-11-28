@@ -22,7 +22,7 @@ DEFINITION = json.loads(DEFINITION_PATH.read_text(encoding="utf-8"))
 REPO = "o/r"
 
 
-class VisibilityTest(unittest.TestCase):                                     # AC-P06
+class VisibilityTest(unittest.TestCase):                                     # AC-P06、INV-43(非 Private 即告警)
     def test_private_is_healthy_and_public_is_failing(self):
         self.assertEqual(repo_guard.decide_visibility(True, None)[0], "healthy")
         state, detail = repo_guard.decide_visibility(False, None)
@@ -206,7 +206,7 @@ class DecideRulesetTest(unittest.TestCase):
         self.assertEqual(self.decide({"live": live, "others": []}, has_token=True)[0], "noop")
 
 
-class PagesTest(unittest.TestCase):                                          # AC-G11
+class PagesTest(unittest.TestCase):                                          # AC-G11、INV-43(Pages 來源須為 Actions)
     def test_actions_is_healthy_and_anything_else_is_failing(self):
         self.assertEqual(repo_guard.decide_pages("workflow", None)[0], "healthy")
         for value in ("legacy", "WORKFLOW", "", "branch"):

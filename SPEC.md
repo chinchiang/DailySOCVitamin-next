@@ -1280,7 +1280,7 @@
 
 | 編號 | 情境 | 預期 | 測試 |
 |---|---|---|---|
-| AC-O01 | 先制簡報（或其他衍生元件）拋例外 | 主資料照寫；對應 `run_warning`；該元件檔案維持上一輪 | I |
+| AC-O01 | 先制簡報（或其他衍生元件）拋例外 | 主資料照寫；對應 `run_warning`；該元件檔案維持上一輪（M5 隨先制簡報實作與驗收，§15.1） | I |
 | AC-O02 | 歷史檔損毀 | 整輪中止，不寫 `latest.json` | I |
 | AC-O03 | `source_ledger` 欄位是非數字或非物件 | 當 0／空帳，不中止 | U |
 | AC-O04 | 收集 job 或提交 job 失敗 | 開 `collector-failure` 單，註明失敗步驟與保留資料的 PR 或分支 | M |
@@ -1353,9 +1353,9 @@
 | **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
 | **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A（AC-A10、AC-A12 的自動欄位與同時寫入部分見 M3）、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
 | **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32（其中 INV-20、21、23 已於 M1 的來源契約外殼完成；INV-31 的實體是先制簡報的每日歸檔，屬 M5） |
-| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位（拆檔與讀取端已於 M1 完成，M3 做自動欄位的計算與同時寫入）；外部存活回報（回報本身已於 M0 上線，M3 補「停止回報後確實通知」的驗證）；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O（含 AC-O09）、AC-F03～F08、AC-A10、AC-A12 |
+| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位（拆檔與讀取端已於 M1 完成，M3 做自動欄位的計算與同時寫入）；外部存活回報（回報本身已於 M0 上線，M3 補「停止回報後確實通知」的驗證）；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O02～O10（AC-O01 的對象是先制簡報，隨它移到 M5）、AC-F03～F08、AC-A10、AC-A12 |
 | **M4 來源擴充** | NVD、EUVD、EPSS 富化、MSRC、Fortinet、CISA ICS、OT 與微軟專區、其餘 RSS 與各國 CERT、ThreatFox／OTX／GreyNoise（可選金鑰） | 其餘 AC-S；§13.11 回放驗收。註：EPSS、CVSS、OT 相關**規則**在 M1 就以固定資料實作並測試，M4 才接資料來源 |
-| **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍）。M5 完成後依 §15.4 讓舊庫退場 | AC-X01～X02 |
+| **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍）。M5 完成後依 §15.4 讓舊庫退場 | AC-X01～X02、AC-O01 |
 | **範圍外** | PCS、實驗 II、企業脈絡、OSV、Shadowserver、X | 見 §8.3 接縫 |
 
 ### 15.2 現行行為中值得重新裁量之處
