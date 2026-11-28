@@ -2379,7 +2379,7 @@ test('start:分頁回到前景、或網路恢復時立刻輪詢,不必等到下�
 const SEARCH_ITEMS = [
   { id: 's1', priority: 'P1', confidence: 'confirmed', date: '2026-11-05', title: 'Fortinet FortiOS 遭利用', summary: '攻擊者取得管理權限', cve: 'CVE-2026-1111',
     assets: 'FortiGate 防火牆', tags: ['kev', 'vuln'], sources: [{ name: 'CISA KEV', url: 'https://example.com/k' }], sourceKey: 'cisa_kev', owner: 'Infra', priorityRule: 'R-KEV' },
-  { id: 's2', priority: 'P2', confidence: 'credible', date: '2026-11-04', title: '[受害者 已遮蔽#aa11bb] — 遭 lockbit 勒索集團公布', summary: '宣稱竊得資料',
+  { id: 's2', priority: 'P2', confidence: 'credible', date: '2026-11-04', title: '[受害者 已遮蔽#aa11bb] — 遭勒索集團公布', summary: '宣稱竊得資料',
     group: 'LockBit', victimName: '[受害者 已遮蔽#aa11bb]', victimCountry: 'TW', tags: ['ransom'], sources: [{ name: 'RansomLook', url: 'https://example.com/r' }],
     matchedCompanies: [{ id: 'acme', zh: '艾克米電子', en: 'Acme Electronics', sector: 'ems' }] },
   { id: 's3', priority: 'P3', confidence: 'unverified', date: '2026-11-03', title: '一般新聞', summary: '與上面無關', tags: ['news'],
@@ -2389,6 +2389,7 @@ const searchView = (q, over) => archView(archState({ months: { '2026-11': { item
 
 test('封存搜尋:關鍵字切成詞——不分大小寫、全形視同半形、空白(含全形)分隔、上限 100 字;不是字串就沒有詞', () => {
   assert.deepEqual(app.archTokens('  CVE-2026  Ｆｏｒｔｉnet　防火牆 '), ['cve-2026', 'fortinet', '防火牆']);
+  assert.deepEqual(app.archTokens('a\tb\nc\u00a0d'), ['a', 'b', 'c', 'd'], 'Tab、換行、不換行空白也是分隔');
   assert.deepEqual(app.archTokens(''), []);
   assert.deepEqual(app.archTokens('   '), []);
   for (const bad of [null, undefined, 5, {}, ['a']]) assert.deepEqual(app.archTokens(bad), []);
@@ -2422,6 +2423,11 @@ test('封存搜尋:欄位缺漏或型別不對的項目不會讓搜尋拋例外'
   const odd = [null, 5, {}, { id: 'o1', title: 7, summary: null, tags: 'kev', sources: [null, 'x', { name: 9 }], matchedCompanies: [null, 3, { zh: 1 }] },
     { id: 'o2', title: 'needle', priority: 'P1' }];
   assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: odd } }, q: 'needle' }))), ['o2']);
+  const typed = [{ id: 't1', title: {}, summary: ['needle'], cve: 404 }];
+  for (const q of ['object', 'needle', '404']) assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: typed } }, q }))), [], `不是字串的欄位不比對:${q}`);
+  const split = [{ id: 'x1', title: 'abc', summary: 'def', cve: 'ghi' }];
+  for (const q of ['cdef', 'fghi', 'abcdef']) assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: split } }, q }))), [], `一個詞不跨欄位:${q}`);
+  assert.deepEqual(cardIds(archView(archState({ months: { '2026-11': { items: split } }, q: 'bc de' }))), ['x1']);
 });
 
 test('封存搜尋:沒有符合的項目時有專用訊息(中英);沒下關鍵字時維持原訊息', () => {
@@ -2472,7 +2478,8 @@ test('archiveParts:只回筆數與結果兩段(給打字時局部重畫);月份�
   const whole = archView(arch);
   assert.ok(whole.includes('<p class="arch-count" aria-live="polite">' + parts.count + '</p><div class="arch-results">' + parts.results + '</div>'), '與整頁畫出來的相同');
   assert.equal(app.archiveParts('en', arch).count, '2026-11: showing 1 of 1');
-  for (const over of [{ months: {} }, { months: { '2026-11': { loading: true } } }, { months: { '2026-11': { failed: true } } }, { index: null }, { indexFailed: true }, { month: '2025-01' }]) {
+  for (const over of [{ months: {} }, { months: { '2026-11': { loading: true } } }, { months: { '2026-11': { failed: true } } }, { index: null }, { indexFailed: true }, { month: '2025-01' },
+    { month: '2025-01', months: { '2025-01': { items: SEARCH_ITEMS } } }]) {                    // 不在索引的月份:就算有資料也不畫
     assert.equal(app.archiveParts('zh', archState(over)), null);
   }
 });
@@ -2624,6 +2631,9 @@ test('start:整頁重畫時焦點原本在搜尋框,就放回新的搜尋框並�
   assert.equal(win.el.search, null);
   await tick(); await tick();                                       // 月份讀到:搜尋框回來,但焦點已經掉了,不搶
   assert.notEqual(win.document.activeElement, win.el.search);
+  press(win, 'arch-conf', (d) => d.archConf === 'all');             // 搜尋框在、但焦點在按鈕上:整頁重畫後不動搜尋框的焦點與游標
+  assert.equal(win.el.search.selection, null);
+  assert.notEqual(win.el.focused, win.el.search);
   win.el.search.focus();
   win.el.search.selectionStart = 2; win.el.search.selectionEnd = 5;
   win.location.hash = '#archive/2026-11'; win.winLs.hashchange();   // 已讀過的月份:同一次重畫裡搜尋框前後都在
