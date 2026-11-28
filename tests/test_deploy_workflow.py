@@ -531,7 +531,10 @@ class SiteTreeTest(unittest.TestCase):
         for bad in ("eval(", "new Function", "document.write", "insertAdjacentHTML", "outerHTML", "XMLHttpRequest",
                     "setTimeout(\"", "javascript:"):
             self.assertNotIn(bad, js, bad)
-        self.assertEqual(js.count("innerHTML"), 1)                  # 只有一處:render() 寫入外框(成功或失敗),內容皆為已跳脫的繪製輸出
+        # 只有兩處,內容皆為繪製器已跳脫的輸出:render() 寫入外框(成功或失敗);封存搜尋打字時只改寫結果區(M2 第 21 張,
+        # 同一個繪製器的 archiveParts;使用者打的關鍵字不進 HTML)
+        self.assertEqual(re.findall(r"(\w+)\.innerHTML\s*=", js), ["target", "results"])
+        self.assertEqual(js.count("innerHTML"), 2)
         # 只讀站內資料:抓取只經過 getJson 一處,每個呼叫的網址都以字面的 'data/ 開頭(M2 第 14 張起含月封存,
         # 月份另經 YYYY-MM 檢查)
         self.assertEqual(re.findall(r"win\.fetch\(([^,)]*)", js), ["url"])
