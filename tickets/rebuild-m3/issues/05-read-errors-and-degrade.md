@@ -10,5 +10,5 @@
 - [x] 歷史檔含非 UTF-8 位元組、截斷的 JSON、型別不對 → 整輪中止,不寫 `latest.json`(AC-O02)(`test_history.test_content_that_cannot_be_read_is_corrupt_too`、`test_pipeline.UnreadableFilesRoundTest.test_an_unreadable_history_aborts_before_any_write`)
 - [x] 來源帳人工檔與自動檔的欄位是非數字、非物件 → 當 0 或空帳,整輪照常(AC-O03)(`tests/test_source_ledger.py`(既有測試,本票補標代號))
 - [x] 上一輪 `latest.json`、KEV 旗標檔含非 UTF-8 位元組 → 依 SPEC 的行為,不以未攔的例外崩潰(`test_pipeline.UnreadableFilesRoundTest`、`tests/test_kev_flags.py`)
-- [x] AC-O01(衍生元件拋例外時主資料照寫)已有測試:核對仍成立,不重做(`tests/test_acceptance_coverage.py`(既有))
+- [ ] AC-O01(衍生元件拋例外時主資料照寫)已有測試:核對仍成立,不重做(更正:2026-11-28 盤點第 16 張時發現 `tests/` 沒有驗這個行為的測試,先前勾錯;依 SPEC 分期延後:擁有者同日裁示 AC-O01 移到 M5(先制簡報是 M5 才有的元件),SPEC §15.1 隨第 16 張的 PR 同步)
 - [x] 變異驗證(新庫 #151 說明內文(20 個全殺))
