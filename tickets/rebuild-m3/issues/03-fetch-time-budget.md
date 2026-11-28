@@ -4,11 +4,11 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:列出每個來源模組的抓取呼叫與目前的逾時、重試次數,算出最壞情況的總耗時
-- [ ] 每個來源的單次逾時 ≤ 剩餘預算;預算用完不再重試(以假時鐘測試,不真的等待)
-- [ ] 一個來源耗盡預算時,排在後面的關鍵來源仍拿得到自己的預算(整輪測試)
-- [ ] 來源逾時記為該來源失敗並進 `run-status`,整輪不中止
-- [ ] `source_contract.py` 不在 `JUDGMENT_FILES`;若改到清單內的檔案,說明內文附三節與兩行計數
-- [ ] 變異驗證
+- [x] 盤點:列出每個來源模組的抓取呼叫與目前的逾時、重試次數,算出最壞情況的總耗時(新庫 #145 說明內文(`.scratch/m3-03/inventory.md`))
+- [x] 每個來源的單次逾時 ≤ 剩餘預算;預算用完不再重試(以假時鐘測試,不真的等待)(`test_http_fetch.TimeBudgetTest`、`test_source_contract.BudgetedFetchTest`、`BudgetTest`)
+- [x] 一個來源耗盡預算時,排在後面的關鍵來源仍拿得到自己的預算(整輪測試)(`test_pipeline.FetchBudgetRoundTest`、`test_source_contract.RunBudgetTest`)
+- [x] 來源逾時記為該來源失敗並進 `run-status`,整輪不中止(`test_pipeline.FetchBudgetRoundTest`)
+- [x] `source_contract.py` 不在 `JUDGMENT_FILES`;若改到清單內的檔案,說明內文附三節與兩行計數(新庫 #145 說明內文)
+- [x] 變異驗證(新庫 #145 說明內文)

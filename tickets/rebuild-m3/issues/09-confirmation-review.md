@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:診斷檔現有的結構與三種診斷各自的欄位
-- [ ] 三種診斷各一個案例 → `failing`,單的內文列出明細
-- [ ] 診斷檔是空的或不存在 → `healthy`;檔案損毀 → 開單並寫明原因,不拋例外
-- [ ] 同一份診斷連續多輪 → 更新同一張單,不重複開
-- [ ] `docs/` 與 `run-status.json` 不含診斷明細(沿用既有測試,核對仍成立)
-- [ ] 變異驗證
+- [x] 盤點:診斷檔現有的結構與三種診斷各自的欄位(新庫 #158 說明內文(`.scratch/m3-09/inventory.md`;票面說三種診斷都已寫入,實際只有一種,依裁示一併補上))
+- [x] 三種診斷各一個案例 → `failing`,單的內文列出明細(`test_confirmation_review.FailingTest`)
+- [x] 診斷檔是空的或不存在 → `healthy`;檔案損毀 → 開單並寫明原因,不拋例外(`test_confirmation_review.HealthyTest`、`DamagedFileTest`;線上:看門狗第 10 次排程執行(2026-11-26 12:45 UTC)判定與開單兩步成功,確認清單是空的、沒有開單)
+- [x] 同一份診斷連續多輪 → 更新同一張單,不重複開(`test_alert_issue.ConfirmationReviewKindTest`(明細有變才留言))
+- [x] `docs/` 與 `run-status.json` 不含診斷明細(沿用既有測試,核對仍成立)(既有整輪測試與公開守門(核對仍成立))
+- [x] 變異驗證(新庫 #158 說明內文(47 個全殺))

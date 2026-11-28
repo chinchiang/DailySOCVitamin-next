@@ -4,11 +4,11 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:`tools/commit_data.sh` 與提交 job 的步驟;現有契約驗證檢查了什麼;同 id 重複在哪一步被擋下
-- [ ] 產物的封存月份比上一輪少(扣除到期者)→ 提交前驗證失敗,`docs/data/archive` 不被改動(以暫存目錄的整合測試驗證)
-- [ ] 正常到期(超過保留月數)→ 通過
-- [ ] 同一輪兩筆同 id 的暗網宣稱 → 只落地一筆,保留規則有測試;兩筆網址不同時亦然
-- [ ] 改到 `dedupe.py`、`claims.py` 等清單內檔案時,說明內文附三節與兩行計數
-- [ ] 變異驗證
+- [x] 盤點:`tools/commit_data.sh` 與提交 job 的步驟;現有契約驗證檢查了什麼;同 id 重複在哪一步被擋下(新庫 #146 說明內文(`.scratch/m3-04/inventory.md`;其中一處寫得太寬,已在說明內文更正))
+- [x] 產物的封存月份比上一輪少(扣除到期者)→ 提交前驗證失敗,`docs/data/archive` 不被改動(以暫存目錄的整合測試驗證)(`test_commit_guard.MissingMonthsTest`、`MainTest`、`BaseMonthsTest`)
+- [x] 正常到期(超過保留月數)→ 通過(`test_commit_guard.MissingMonthsTest`)
+- [x] 同一輪兩筆同 id 的暗網宣稱 → 只落地一筆,保留規則有測試;兩筆網址不同時亦然(`test_ransomware_live.RecentDuplicateTest`、`test_pipeline.UniqueIdRoundTest`、`UniqueByIdTest`)
+- [x] 改到 `dedupe.py`、`claims.py` 等清單內檔案時,說明內文附三節與兩行計數(不適用:沒有改 `JUDGMENT_FILES` 內的檔案(新庫 #146 合併風險第 6 點))
+- [x] 變異驗證(新庫 #146 說明內文)
