@@ -354,7 +354,7 @@ class MainTest(unittest.TestCase):
     def test_a_slow_measurement_still_reports_but_warns_that_it_is_near_the_time_limit(self):
         """M4 第 02 張:量得出來、但耗時超過時限的一半 → 照常判定,另留一則警示(執行次數再長下去會量不出來)。"""
         gh = FakeGh({"2026-11-26": [{"id": 1}]}, {1: [job(130, workflow="Collect", run_id=1)]})
-        for took, warned in ((90, False), (91, True)):
+        for took, warned in ((90, False), (90.4, True), (91, True)):       # 90.4 秒:日誌四捨五入成 90,仍要提醒
             asked = []
 
             def clock(took=took, asked=asked):                           # 第一次問(開始計時)是 0,之後都是 took
@@ -364,7 +364,7 @@ class MainTest(unittest.TestCase):
             with redirect_stdout(out), redirect_stderr(err):
                 code = au.main([], env={"GH_REPO": "o/r"}, gh=gh, now=NOW, clock=clock)
             self.assertEqual((code, out.getvalue().splitlines()[0]), (0, "state=healthy"), took)
-            self.assertIn(f"耗時 {took} 秒", err.getvalue())
+            self.assertIn(f"耗時 {round(took)} 秒", err.getvalue())
             self.assertEqual("::warning title=Actions 用量量測接近時限::" in err.getvalue(), warned, took)
             if warned:
                 self.assertIn("時限 180 秒", err.getvalue())
