@@ -439,6 +439,8 @@ SPEC_PARAMS = {
     "cisaIcsCap": 40,               # §4.2:CISA ICS 通告的數量上限
     "psirtWindowDays": 7,           # §4.2:廠商通告的視窗(M4 第 04 張)
     "psirtCap": 15,                 # §4.2:廠商通告個別列出的上限
+    "nvdWindowDays": 3,             # §4.2:NVD 的查詢視窗(M4 第 05 張)
+    "nvdCap": 10,                   # §4.2:NVD 重大漏洞個別列出的上限
     "darkwebDisplayLimit": 60,      # §5.3、§6.12、附錄 B DARKWEB_LIMIT
     "sourceStaleDays": 30,          # §4.3:來源長期無新資料的預設天數
     "shortSummaryMinChars": 10,     # §6.4:沒有網址且摘要短於此值算內容不足
@@ -468,12 +470,13 @@ class ParamsTest(unittest.TestCase):
 
     def test_source_windows_caps_and_limits_come_from_the_params(self):
         """M3 第 15 張(L2-10):這八個值原本寫死在各模組,黃金檔保護不到。每個模組的常數必須**取自** PARAMS(不是剛好相等)。"""
-        from collector import admiralty, cisa_ics, cisa_kev, claims, news_rss, pipeline, psirt, source_contract, twcert
+        from collector import admiralty, cisa_ics, cisa_kev, claims, news_rss, nvd, pipeline, psirt, source_contract, twcert
         wired = ((cisa_kev, "KEV_WINDOW_DAYS", "kevWindowDays"), (claims, "RANSOM_WINDOW_DAYS", "ransomWindowDays"),
                  (news_rss, "NEWS_WINDOW_DAYS", "newsWindowDays"), (twcert, "WINDOW_DAYS", "twcertWindowDays"),
                  (twcert, "CAP", "twcertChannelCap"), (pipeline, "DARKWEB_LIMIT", "darkwebDisplayLimit"),
                  (cisa_ics, "WINDOW_DAYS", "cisaIcsWindowDays"), (cisa_ics, "CAP", "cisaIcsCap"),
                  (psirt, "WINDOW_DAYS", "psirtWindowDays"), (psirt, "CAP", "psirtCap"),
+                 (nvd, "WINDOW_DAYS", "nvdWindowDays"), (nvd, "CAP", "nvdCap"), (nvd, "CRITICAL", "cvssCritical"),
                  (source_contract, "DEFAULT_STALE_DAYS", "sourceStaleDays"), (admiralty, "SHORT_MIN_SUMMARY", "shortSummaryMinChars"),
                  (source_contract, "STALE_DAYS_BY_KEY", "sourceStaleDaysByKey"),
                  (source_contract, "STALE_DAYS_BY_CATEGORY", "sourceStaleDaysByCategory"), (news_rss, "CAPS", "newsSourceCaps"))

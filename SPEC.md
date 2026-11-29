@@ -256,7 +256,7 @@
 |---|---|---|---|---|
 | `cisa_kev` | CISA 官方 JSON；備援為 GitHub 鏡像 `cisagov/kev-data` | 近 60 天收錄（`KEV_WINDOW_DAYS`） | A | 欄位含 `cveID`、`vendorProject`、`product`、`dateAdded`、`dueDate`、`knownRansomwareCampaignUse`、`requiredAction`；`Unknown` ≠「未被勒索使用」 |
 | `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 7 天、上限 20 筆；預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺**。`cve` 取第一個、`cvss` 取最高分、`assets` 為影響產品，其餘寫入摘要（TVN ID｜CVE｜CVSS 與向量｜問題描述｜解決方法）；feed 無日期時以公開日期（臺北時間）為項目日期；單篇公告頁失敗或超過預算時沿用 feed 欄位並記降級備註 |
-| `nvd` | NVD REST API，依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁；無金鑰間隔 6 秒、有金鑰 0.6 秒 | A | 缺漏分頁視為覆蓋率偏低 |
+| `nvd` | NVD REST API（`services.nvd.nist.gov/rest/json/cves/2.0`,查近 **3 天**發布者,`params.nvdWindowDays`；時間用 UTC；沒有第二個端點）,依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁（由新到舊）；無金鑰間隔 6 秒、有金鑰 0.6 秒；單頁逾時 60 秒 | A | 只看 CVSS ≥ `params.cvssCritical`（v4.0／v3.1／v3.0 各評分的最高值,不分 NVD 或通報單位自評；被駁回者不計）。**個別列出**命中邊界設備／OT 關鍵字或監控名單公司者,由新到舊最多 10 筆（`params.nvdCap`）；另出**每日一張彙總卡**（標籤 `vuln`、`summary`,id 含臺北日期）交代重大漏洞總數（M4 第 05 張,擁有者裁示兩項都照舊系統）。缺頁（頁數上限、時間預算、單頁失敗）保住已取得者並備註「覆蓋率偏低」；首頁失敗、結構不符、無 CVE 編號或無可讀日期 → 來源失敗。金鑰放 `apiKey` 標頭,不進網址、日誌與輸出。**目前線上以無金鑰執行**：收集步驟不得取用機密（INV-53）,金鑰如何進收集步驟留待 M4 第 10 張決定 |
 | `euvd` | ENISA 歐盟漏洞資料庫 search 端點 | 21 天、每頁 100、最多 3 頁 | A | 「已遭利用」標籤 → `exploited` |
 | `cert_jpcert` | RSS（`jpcert.rdf`，英文版備援） | 8 筆／14 天 | A | |
 | `cert_certeu` | RSS（兩個網址） | 8 筆／14 天 | A | |
@@ -1521,12 +1521,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29c"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-29b",
+  "rulesVersion": "2026-11-29c",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1560,6 +1560,8 @@
     "cisaIcsCap": 40,
     "psirtWindowDays": 7,
     "psirtCap": 15,
+    "nvdWindowDays": 3,
+    "nvdCap": 10,
     "darkwebDisplayLimit": 60,
     "sourceStaleDays": 30,
     "shortSummaryMinChars": 10,

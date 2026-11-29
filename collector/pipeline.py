@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
-from collector import psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
+from collector import nvd, psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector import watchlist as watchlist_module
 from collector.watchlist import Watchlist
@@ -329,7 +329,8 @@ def _write_history(hist, *, root, write, remove_state, legacy_freshness):
 
 
 def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=write_gate.remove_public_file,
-              remove_state=write_gate.remove_private_state, watchlist=None, monotonic=time.monotonic):
+              remove_state=write_gate.remove_private_state, watchlist=None, monotonic=time.monotonic,
+              environ=None, sleep=time.sleep):
     """跑一整輪並寫出檔案。私有輸入缺失或損毀、或歷史檔損毀時拋 `Abort`,此時一個檔案都不寫。"""
     root = Path(root)
     try:                                                                  # 第 0 步
@@ -371,6 +372,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     by_critical = sorted(twcert.SOURCES, key=lambda src: not src.spec.critical)    # 穩定排序:TWCERT 公告在前、TWCERT 新聞在後
     for src in (s for s in by_critical if s.spec.critical):
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
+    items += run.collect(nvd.SPEC, lambda ctx: nvd.collect(ctx, sc.budgeted(fetch, ctx), now, watchlist, environ=environ, sleep=sleep),
+                         secrets=nvd.secrets(environ))                # 金鑰只是提速;有的話備註與錯誤訊息裡會被遮掉
     live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, sc.budgeted(fetch, ctx), now))
     look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, sc.budgeted(fetch, ctx), now))
     items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
@@ -451,9 +454,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
 
-def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None):
+def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None, auth_headers=None):
     """`time_left` 是該來源的時間預算(`sc.budgeted` 帶進來),由底層在每次嘗試前強制(M3 第 03 張)。"""
-    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True, time_left=time_left)
+    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True, time_left=time_left, auth_headers=auth_headers)
 
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):

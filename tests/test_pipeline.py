@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, pipeline, psirt, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -294,6 +294,10 @@ def kev_catalog(*cves):
 ICS_CHANGES = b'"2020/icsa-20-001-01.json","2020-01-01T06:00:00.000000Z"\n'
 
 
+NVD_URL = nvd.query_url(NOW)                 # 查詢網址帶時間;別的「現在」由 `serving` 對回這一格
+NVD_EMPTY = b'{"resultsPerPage": 0, "startIndex": 0, "totalResults": 0, "vulnerabilities": []}'
+
+
 def world(**overrides):
     """每個來源一個正常但幾乎是空的回應;`overrides` 依網址覆寫(值為 bytes 或例外)。"""
     table = {cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001"),
@@ -305,12 +309,15 @@ def world(**overrides):
     table[cisa_ics.BASE_URL + "changes.csv"] = ICS_CHANGES       # 一則很舊的通告:清單讀得懂、視窗內沒有通告
     for src in psirt.SOURCES:
         table[src.urls[0]] = EMPTY_RSS
+    table[NVD_URL] = NVD_EMPTY
     table.update(overrides)
     return table
 
 
 def serving(table):
     def fetch(url, **kw):
+        if url not in table and url.startswith(nvd.BASE_URL + "?") and "startIndex" not in url:
+            url = NVD_URL
         v = table.get(url, http_fetch.FetchError("network", "連線失敗"))
         if isinstance(v, Exception):
             raise v
@@ -530,6 +537,34 @@ class RoundTest(unittest.TestCase):
         [row] = [h for h in latest["health"] if h["key"] == "psirt_msrc"]
         self.assertEqual((row["status"], row["items"]), ("ok", 16))
 
+    def test_nvd_criticals_become_cards_and_a_daily_summary(self):                          # M4 第 05 張
+        """整輪:NVD 的真實回應片段(日期搬進測試的「現在」之前)→ 判定 → latest.json。"""
+        body = (ROOT / "tests" / "fixtures" / "nvd" / "cves-slice.json").read_bytes().replace(b'"2026-11-2', b'"2026-11-0')
+        self.repo.run(world(**{NVD_URL: body}))
+        latest = self.repo.read("docs/data/latest.json")
+        mine = [i for i in latest["items"] if i["sourceKey"] == "nvd"]
+        self.assertEqual((len(mine), sum("summary" in i["sourceTags"] for i in mine)), (8, 1))
+        self.assertEqual({i["priorityRule"] for i in mine if "summary" not in i["sourceTags"]}, {"R-CVSS-EDGE"})
+        [row] = [h for h in latest["health"] if h["key"] == "nvd"]
+        self.assertEqual((row["status"], row["items"]), ("ok", 8))
+
+    def test_the_nvd_key_goes_out_as_a_header_and_lands_nowhere(self):
+        seen = []
+        table = world()
+
+        def fetch(url, **kw):
+            seen.append((url, kw.get("auth_headers")))
+            if url.startswith(nvd.BASE_URL):
+                raise http_fetch.FetchError("http", "HTTP 403 apiKey=s3cr3t-nvd-key rejected")
+            return type("Resp", (), {"body": table[url], "status": 200})()
+        pipeline.run_round(self.repo.root, fetch, NOW, write=self.repo.write, remove=self.repo.remove,
+                           remove_state=self.repo.remove_state, environ={"NVD_API_KEY": "s3cr3t-nvd-key"})
+        self.assertEqual([auth for url, auth in seen if url.startswith(nvd.BASE_URL)], [{"apiKey": "s3cr3t-nvd-key"}])
+        self.assertTrue(all(auth is None for url, auth in seen if not url.startswith(nvd.BASE_URL)))
+        self.assertNotIn("s3cr3t-nvd-key", self.repo.landed())
+        rows = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
+        self.assertEqual(rows["nvd"]["status"], "error")
+
     def test_community_row_counts_the_unverified_claims(self):
         live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-09 08:00:00"},
                            {"victim": "Beta Corp", "group": "akira", "discovered": "2026-11-09 09:00:00"}]).encode()
@@ -546,7 +581,7 @@ class RoundTest(unittest.TestCase):
         latest = (self.repo.run(), self.repo.read("docs/data/latest.json"))[1]
         rows = {h["key"]: h for h in latest["health"]}
         self.assertEqual(list(rows), [
-            "cisa_kev", "twcert", "ransomware_live", "ransomlook", "twcert_news",       # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
+            "cisa_kev", "twcert", "nvd", "ransomware_live", "ransomlook", "twcert_news",   # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
             "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
             *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
@@ -1033,9 +1068,9 @@ class MainTest(unittest.TestCase):
             self.assertEqual(pipeline.real_fetch("https://x.example/a", timeout=7), "resp")
             self.assertEqual(pipeline.real_fetch("https://x.example/b"), "resp")
         self.assertEqual(f.call_args_list, [
-            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True, time_left=None),
+            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True, time_left=None, auth_headers=None),
             mock.call("https://x.example/b", timeout=http_fetch.DEFAULT_TIMEOUT, retries=2, browser_retry=True,
-                      time_left=None)])
+                      time_left=None, auth_headers=None)])
 
     def test_defaults_are_the_repo_root_the_real_fetch_and_the_clock(self):
         with mock.patch.object(pipeline, "run_round", return_value=pipeline.RoundResult({"items": []},
@@ -2107,7 +2142,8 @@ class FetchBudgetRoundTest(unittest.TestCase):
         result = self.run_round(set())
         self.assertEqual(self.clock, 0)
         self.assertEqual(result.run_status["criticalErrors"], [])
-        self.assertTrue(all(timeout <= http_fetch.DEFAULT_TIMEOUT for _, timeout in self.opened))
+        slowest = max(http_fetch.DEFAULT_TIMEOUT, nvd.PAGE_TIMEOUT_SEC)             # NVD 一頁可到 6 MB,單次逾時給 60 秒
+        self.assertTrue(all(timeout <= slowest for _, timeout in self.opened))
 
 
 class EverySourceIsBudgetedTest(unittest.TestCase):
@@ -2128,7 +2164,7 @@ class EverySourceIsBudgetedTest(unittest.TestCase):
         self.assertGreaterEqual(len(seen), 5)
         missing = sorted(url for url, left in seen.items() if not callable(left))
         self.assertEqual(missing, [])
-        self.assertTrue(all(0 < left() <= sc.DEFAULT_SOURCE_BUDGET_SEC for left in seen.values()))
+        self.assertTrue(all(0 < left() <= max(sc.SOURCE_BUDGET_SEC.values()) for left in seen.values()))
 
     def test_the_real_fetch_hands_the_budget_to_the_fetcher(self):
         with mock.patch.object(http_fetch, "fetch", return_value="reply") as inner:
@@ -2136,6 +2172,12 @@ class EverySourceIsBudgetedTest(unittest.TestCase):
         self.assertEqual(inner.call_args.kwargs["time_left"], len)
         self.assertEqual(inner.call_args.kwargs["timeout"], 7)
         self.assertEqual((inner.call_args.kwargs["retries"], inner.call_args.kwargs["browser_retry"]), (2, True))
+        self.assertIsNone(inner.call_args.kwargs["auth_headers"])
+
+    def test_the_real_fetch_hands_the_auth_headers_to_the_fetcher(self):                        # M4 第 05 張:NVD 的金鑰
+        with mock.patch.object(http_fetch, "fetch", return_value="reply") as inner:
+            self.assertEqual(pipeline.real_fetch("https://y", auth_headers={"apiKey": "k"}), "reply")
+        self.assertEqual(inner.call_args.kwargs["auth_headers"], {"apiKey": "k"})
 
 
 if __name__ == "__main__":

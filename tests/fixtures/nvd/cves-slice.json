@@ -1,0 +1,2918 @@
+{
+"resultsPerPage": 25,
+"startIndex": 0,
+"totalResults": 25,
+"format": "NVD_CVE",
+"version": "2.0",
+"timestamp": "2026-11-29T05:00:48.222",
+"vulnerabilities": [
+{
+"cve": {
+"id": "CVE-2026-129838",
+"sourceIdentifier": "secalert@redhat.com",
+"published": "2026-11-26T06:17:02.850",
+"lastModified": "2026-11-26T07:16:40.687",
+"vulnStatus": "Awaiting Analysis",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A flaw was found in rsyslog. This vulnerability allows a local user to spoof sender identity and cause downstream log consumers to misattribute event origins. When the imuxsock module is configured with plain trusted-property annotation, it fails to properly escape process names and executable paths in log metadata. A local attacker can exploit this issue by sending log messages through the local log socket with crafted process names to inject forged identity attributes."
+}
+],
+"affected": [
+{
+"source": "secalert@redhat.com",
+"affectedData": [
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 10",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog",
+"cpes": [
+"cpe:/o:redhat:enterprise_linux:10"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 6",
+"defaultStatus": "unknown",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog",
+"cpes": [
+"cpe:/o:redhat:rhel_els:6"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 6",
+"defaultStatus": "unknown",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog7",
+"cpes": [
+"cpe:/o:redhat:rhel_els:6"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 7",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog",
+"cpes": [
+"cpe:/o:redhat:rhel_els:7"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 8",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog",
+"cpes": [
+"cpe:/o:redhat:enterprise_linux:8"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Enterprise Linux 9",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rsyslog",
+"cpes": [
+"cpe:/o:redhat:enterprise_linux:9"
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "secalert@redhat.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+"baseScore": 3.3,
+"baseSeverity": "LOW",
+"attackVector": "LOCAL",
+"attackComplexity": "LOW",
+"privilegesRequired": "LOW",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "NONE",
+"integrityImpact": "LOW",
+"availabilityImpact": "NONE"
+},
+"exploitabilityScore": 1.8,
+"impactScore": 1.4
+}
+]
+},
+"weaknesses": [
+{
+"source": "secalert@redhat.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-117"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://access.redhat.com/security/cve/CVE-2026-129838",
+"source": "secalert@redhat.com"
+},
+{
+"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2579340",
+"source": "secalert@redhat.com"
+},
+{
+"url": "http://www.openwall.com/lists/oss-security/2026/11/17/10",
+"source": "af854a3a-2127-422b-91ae-364da2661108"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-135106",
+"sourceIdentifier": "secalert@redhat.com",
+"published": "2026-11-26T06:17:03.167",
+"lastModified": "2026-11-26T06:17:03.167",
+"vulnStatus": "Rejected",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Rejected reason: This CVE has been rejected by Upstream. Ref: https://bugzilla.samba.org/show_bug.cgi?id=16047#c4"
+}
+],
+"metrics": {},
+"references": []
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137311",
+"sourceIdentifier": "cna@vuldb.com",
+"published": "2026-11-26T06:17:03.250",
+"lastModified": "2026-11-26T06:17:03.430",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A vulnerability was identified in SourceCodester Online Food Ordering System 1.0. Affected by this vulnerability is an unknown functionality of the file admin/partials/user_logged.php. The manipulation leads to missing authorization. Remote exploitation of the attack is possible. The exploit is publicly available and might be used."
+}
+],
+"affected": [
+{
+"source": "cna@vuldb.com",
+"affectedData": [
+{
+"vendor": "SourceCodester",
+"product": "Online Food Ordering System",
+"cpes": [
+"cpe:2.3:a:sourcecodester:online_food_ordering_system:*:*:*:*:*:*:*:*"
+],
+"versions": [
+{
+"version": "1.0",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 5.5,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "LOW",
+"vulnIntegrityImpact": "NONE",
+"vulnAvailabilityImpact": "NONE",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "PROOF_OF_CONCEPT",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+"baseScore": 5.3,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "LOW",
+"integrityImpact": "NONE",
+"availabilityImpact": "NONE"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 1.4
+}
+],
+"cvssMetricV2": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "2.0",
+"vectorString": "AV:N/AC:L/Au:N/C:P/I:N/A:N",
+"baseScore": 5.0,
+"accessVector": "NETWORK",
+"accessComplexity": "LOW",
+"authentication": "NONE",
+"confidentialityImpact": "PARTIAL",
+"integrityImpact": "NONE",
+"availabilityImpact": "NONE"
+},
+"baseSeverity": "MEDIUM",
+"exploitabilityScore": 10.0,
+"impactScore": 2.9,
+"acInsufInfo": false,
+"obtainAllPrivilege": false,
+"obtainUserPrivilege": false,
+"obtainOtherPrivilege": false,
+"userInteractionRequired": false
+}
+]
+},
+"weaknesses": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-862"
+},
+{
+"lang": "en",
+"value": "CWE-863"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://gist.github.com/Ka7arotto/c74ecc431ff3df8150a66bd3063113c5",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/cve/CVE-2026-137311",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/submit/1062331",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444126",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444126/cti",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://www.sourcecodester.com/",
+"source": "cna@vuldb.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2017-20291",
+"sourceIdentifier": "secure@symantec.com",
+"published": "2026-11-26T07:16:36.103",
+"lastModified": "2026-11-27T15:17:13.917",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "An XML External Entity (XXE) injection vulnerability in the Federation Web Services component (/affwebservices/router/session and /affwebservices/router/notification) of Broadcom SiteMinder (CA Single Sign-On) Secure Proxy Server / Access Gateway R12.52 SP1 prior to R12.52 SP1 CR6 allows a remote attacker to submit crafted SOAP requests to the exposed Apache-SOAP RPC Router servlet (org.apache.soap.server.http.RPCRouterServlet). Successful exploitation could result in unauthorized disclosure of local files or sensitive data, server-side request forgery (SSRF), or denial of service. The issue is resolved in R12.52 SP1 CR6 (and does not affect R12.8 or R12.9) by removing the router servlet mapping so requests to the endpoint return HTTP 404"
+}
+],
+"affected": [
+{
+"source": "secure@symantec.com",
+"affectedData": [
+{
+"vendor": "Broadcom",
+"product": "SiteMinder",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "R12.52 SP1 CR1",
+"lessThan": "R12.52 SP1 CR6",
+"versionType": "SP",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "secure@symantec.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 8.7,
+"baseSeverity": "HIGH",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "NONE",
+"vulnAvailabilityImpact": "NONE",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "secure@symantec.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-611"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://knowledge.broadcom.com/external/article/460506/xxe-injection-in-post-request-to-affwebs.html",
+"source": "secure@symantec.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137312",
+"sourceIdentifier": "cna@vuldb.com",
+"published": "2026-11-26T07:16:40.893",
+"lastModified": "2026-11-26T07:16:41.137",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A security flaw has been discovered in SourceCodester Online Food Ordering System 1.0. Affected by this issue is some unknown functionality of the file admin/delete.php of the component Deletion Endpoint. The manipulation of the argument id/image_name results in improper authentication. The attack can be executed remotely. The exploit has been released to the public and may be used for attacks."
+}
+],
+"affected": [
+{
+"source": "cna@vuldb.com",
+"affectedData": [
+{
+"vendor": "SourceCodester",
+"product": "Online Food Ordering System",
+"cpes": [
+"cpe:2.3:a:sourcecodester:online_food_ordering_system:*:*:*:*:*:*:*:*"
+],
+"modules": [
+"Deletion Endpoint"
+],
+"versions": [
+{
+"version": "1.0",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N/E:P/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 5.5,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "NONE",
+"vulnIntegrityImpact": "LOW",
+"vulnAvailabilityImpact": "LOW",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "PROOF_OF_CONCEPT",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+"baseScore": 6.5,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "NONE",
+"integrityImpact": "LOW",
+"availabilityImpact": "LOW"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 2.5
+}
+],
+"cvssMetricV2": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "2.0",
+"vectorString": "AV:N/AC:L/Au:N/C:N/I:P/A:P",
+"baseScore": 6.4,
+"accessVector": "NETWORK",
+"accessComplexity": "LOW",
+"authentication": "NONE",
+"confidentialityImpact": "NONE",
+"integrityImpact": "PARTIAL",
+"availabilityImpact": "PARTIAL"
+},
+"baseSeverity": "MEDIUM",
+"exploitabilityScore": 10.0,
+"impactScore": 4.9,
+"acInsufInfo": false,
+"obtainAllPrivilege": false,
+"obtainUserPrivilege": false,
+"obtainOtherPrivilege": false,
+"userInteractionRequired": false
+}
+]
+},
+"weaknesses": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-287"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://gist.github.com/Ka7arotto/c74ecc431ff3df8150a66bd3063113c5",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/cve/CVE-2026-137312",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/submit/1062333",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444127",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444127/cti",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://www.sourcecodester.com/",
+"source": "cna@vuldb.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137313",
+"sourceIdentifier": "cna@vuldb.com",
+"published": "2026-11-26T07:16:41.200",
+"lastModified": "2026-11-27T17:17:48.790",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A weakness has been identified in SourceCodester Online Food Ordering System 1.0. This affects an unknown part of the file admin/add_admin.php of the component Admin Panel. This manipulation of the argument Username causes sql injection. The attack is possible to be carried out remotely. The exploit has been made available to the public and could be used for attacks."
+}
+],
+"affected": [
+{
+"source": "cna@vuldb.com",
+"affectedData": [
+{
+"vendor": "SourceCodester",
+"product": "Online Food Ordering System",
+"cpes": [
+"cpe:2.3:a:sourcecodester:online_food_ordering_system:*:*:*:*:*:*:*:*"
+],
+"modules": [
+"Admin Panel"
+],
+"versions": [
+{
+"version": "1.0",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 2.1,
+"baseSeverity": "LOW",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "LOW",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "LOW",
+"vulnIntegrityImpact": "LOW",
+"vulnAvailabilityImpact": "LOW",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "PROOF_OF_CONCEPT",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L",
+"baseScore": 6.3,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "LOW",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "LOW",
+"integrityImpact": "LOW",
+"availabilityImpact": "LOW"
+},
+"exploitabilityScore": 2.8,
+"impactScore": 3.4
+}
+],
+"cvssMetricV2": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "2.0",
+"vectorString": "AV:N/AC:L/Au:S/C:P/I:P/A:P",
+"baseScore": 6.5,
+"accessVector": "NETWORK",
+"accessComplexity": "LOW",
+"authentication": "SINGLE",
+"confidentialityImpact": "PARTIAL",
+"integrityImpact": "PARTIAL",
+"availabilityImpact": "PARTIAL"
+},
+"baseSeverity": "MEDIUM",
+"exploitabilityScore": 8.0,
+"impactScore": 6.4,
+"acInsufInfo": false,
+"obtainAllPrivilege": false,
+"obtainUserPrivilege": false,
+"obtainOtherPrivilege": false,
+"userInteractionRequired": false
+}
+],
+"ssvcV203": [
+{
+"source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+"ssvcData": {
+"timestamp": "2026-11-27T16:13:10.362650Z",
+"id": "CVE-2026-137313",
+"options": [
+{
+"exploitation": "poc"
+},
+{
+"automatable": "no"
+},
+{
+"technicalImpact": "partial"
+}
+],
+"role": "CISA Coordinator",
+"version": "2.0.3"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-74"
+},
+{
+"lang": "en",
+"value": "CWE-89"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://gist.github.com/Ka7arotto/c74ecc431ff3df8150a66bd3063113c5",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/cve/CVE-2026-137313",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/submit/1062347",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444128",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444128/cti",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://www.sourcecodester.com/",
+"source": "cna@vuldb.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137314",
+"sourceIdentifier": "cna@vuldb.com",
+"published": "2026-11-26T07:16:41.410",
+"lastModified": "2026-11-26T07:16:41.587",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A security vulnerability has been detected in SourceCodester Online Food Ordering System 1.0. This vulnerability affects unknown code of the file admin/edit_admin.php. Such manipulation of the argument ID leads to sql injection. The attack may be performed from remote. The exploit has been disclosed publicly and may be used."
+}
+],
+"affected": [
+{
+"source": "cna@vuldb.com",
+"affectedData": [
+{
+"vendor": "SourceCodester",
+"product": "Online Food Ordering System",
+"cpes": [
+"cpe:2.3:a:sourcecodester:online_food_ordering_system:*:*:*:*:*:*:*:*"
+],
+"versions": [
+{
+"version": "1.0",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 2.0,
+"baseSeverity": "LOW",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "HIGH",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "LOW",
+"vulnIntegrityImpact": "LOW",
+"vulnAvailabilityImpact": "LOW",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "PROOF_OF_CONCEPT",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:L/I:L/A:L",
+"baseScore": 4.7,
+"baseSeverity": "MEDIUM",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "HIGH",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "LOW",
+"integrityImpact": "LOW",
+"availabilityImpact": "LOW"
+},
+"exploitabilityScore": 1.2,
+"impactScore": 3.4
+}
+],
+"cvssMetricV2": [
+{
+"source": "cna@vuldb.com",
+"type": "Secondary",
+"cvssData": {
+"version": "2.0",
+"vectorString": "AV:N/AC:L/Au:M/C:P/I:P/A:P",
+"baseScore": 5.8,
+"accessVector": "NETWORK",
+"accessComplexity": "LOW",
+"authentication": "MULTIPLE",
+"confidentialityImpact": "PARTIAL",
+"integrityImpact": "PARTIAL",
+"availabilityImpact": "PARTIAL"
+},
+"baseSeverity": "MEDIUM",
+"exploitabilityScore": 6.4,
+"impactScore": 6.4,
+"acInsufInfo": false,
+"obtainAllPrivilege": false,
+"obtainUserPrivilege": false,
+"obtainOtherPrivilege": false,
+"userInteractionRequired": false
+}
+]
+},
+"weaknesses": [
+{
+"source": "cna@vuldb.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-74"
+},
+{
+"lang": "en",
+"value": "CWE-89"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://gist.github.com/Ka7arotto/c74ecc431ff3df8150a66bd3063113c5",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/cve/CVE-2026-137314",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/submit/1062348",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444129",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://vuldb.com/vuln/444129/cti",
+"source": "cna@vuldb.com"
+},
+{
+"url": "https://www.sourcecodester.com/",
+"source": "cna@vuldb.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-103383",
+"sourceIdentifier": "emo@eclipse.org",
+"published": "2026-11-26T08:17:06.537",
+"lastModified": "2026-11-26T08:17:06.537",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "In Eclipse MWE <= 2.27.0 if you debug mwe workflows a remote attacker can cause arbitrary classes with an zero arg constructor from your mwe classpath to be instantiated in a timed attack"
+}
+],
+"affected": [
+{
+"source": "emo@eclipse.org",
+"affectedData": [
+{
+"vendor": "Eclipse Foundation",
+"product": "Eclipse MWE",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "0.7.0",
+"lessThanOrEqual": "2.27.0",
+"versionType": "semver",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {},
+"weaknesses": [
+{
+"source": "emo@eclipse.org",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-470"
+},
+{
+"lang": "en",
+"value": "CWE-1327"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://gitlab.eclipse.org/security/cve-assignment/-/work_items/355",
+"source": "emo@eclipse.org"
+},
+{
+"url": "https://gitlab.eclipse.org/security/vulnerability-reports/-/work_items/1005",
+"source": "emo@eclipse.org"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-133336",
+"sourceIdentifier": "security@joomla.org",
+"published": "2026-11-26T08:17:06.870",
+"lastModified": "2026-11-26T08:17:06.870",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Joomla Extension - chronoengine.com - Unauthenticated arbitrary file upload in ChronoForms extension 8.0.0-8.0.53 - When the Filename Provider option of a file field is used, the file extension check is performed against the original client filename instead of the final stored filename, allowing unauthenticated users to upload files with dangerous extensions. Fixed in 8.0.54."
+}
+],
+"affected": [
+{
+"source": "security@joomla.org",
+"affectedData": [
+{
+"vendor": "chronoengine.com",
+"product": "ChronoForms extension for Joomla",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "8.0.0-8.0.53",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "security@joomla.org",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.5,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "PRESENT",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "HIGH",
+"subConfidentialityImpact": "HIGH",
+"subIntegrityImpact": "HIGH",
+"subAvailabilityImpact": "HIGH",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "security@joomla.org",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-434"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://www.chronoengine.com/",
+"source": "security@joomla.org"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-123903",
+"sourceIdentifier": "security@vmware.com",
+"published": "2026-11-26T11:17:00.283",
+"lastModified": "2026-11-26T11:17:00.283",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "VMware vCenter contains an authentication bypass vulnerability in the VMware Directory Service. Broadcom has evaluated the severity of this issue to be in the Critical severity range with a maximum CVSSv3 base score of 9.8.\nAffected versions:\nVMware vCenter Server 9.1.x.x: fixed in 9.1.2\nVMware vCenter Server 9.0.x.x: fixed in 9.0.2.0300\nVMware vCenter Server 8.0: fixed in 8.0 U3m\nVMware Cloud Foundation 5.x: fixed in 5.2.5\nVMware Telco Cloud Platform 3.0: fixed in KB463501\nVMware Telco Cloud Platform 4.x: fixed in KB463501\nVMware Telco Cloud Platform 5.0.x: fixed in KB463501\nVMware Telco Cloud Platform 5.1.x: fixed in KB463501\nVMware Telco Cloud Platform 5.2: fixed in KB463501\nVMware Telco Cloud Infrastructure 3.0: fixed in KB463501"
+}
+],
+"affected": [
+{
+"source": "security@vmware.com",
+"affectedData": [
+{
+"vendor": "VMware",
+"product": "VMware vCenter Server",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "9.1.x.x",
+"lessThan": "9.1.2",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "9.0.x.x",
+"lessThan": "9.0.2.0300",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "8.0",
+"lessThan": "8.0 U3m",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Cloud Foundation",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.x",
+"lessThan": "5.2.5",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Telco Cloud Platform",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "3.0",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "4.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.0.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.1.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.2",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Telco Cloud Infrastructure",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "3.0",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-287"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626",
+"source": "security@vmware.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-123910",
+"sourceIdentifier": "security@vmware.com",
+"published": "2026-11-26T11:17:01.373",
+"lastModified": "2026-11-26T11:17:01.373",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "ESX contains a heap out-of-bounds write vulnerability in the I/O filter service. Broadcom has evaluated the severity of this issue to be in the Critical severity range with a maximum CVSSv3 base score of 9.8.\nAffected versions:\nVMware ESX 9.1.x.x: fixed in ESXi-9.1.2.0-25946735\nVMware ESX 9.0.x.x: fixed in ESXi-9.0.2.0200-25953133\nVMware ESX 8.0: fixed in ESXi80U3m-25926933\nVMware Cloud Foundation 5.x: fixed in 5.2.5\nVMware Telco Cloud Platform 5.0.x: fixed in KB463501\nVMware Telco Cloud Platform 5.1.x: fixed in KB463501"
+}
+],
+"affected": [
+{
+"source": "security@vmware.com",
+"affectedData": [
+{
+"vendor": "VMware",
+"product": "VMware ESX",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "9.1.x.x",
+"lessThan": "ESXi-9.1.2.0-25946735",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "9.0.x.x",
+"lessThan": "ESXi-9.0.2.0200-25953133",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "8.0",
+"lessThan": "ESXi80U3m-25926933",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Cloud Foundation",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.x",
+"lessThan": "5.2.5",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Telco Cloud Platform",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.0.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.1.x",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-787"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626",
+"source": "security@vmware.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-123911",
+"sourceIdentifier": "security@vmware.com",
+"published": "2026-11-26T11:17:01.500",
+"lastModified": "2026-11-26T11:17:01.500",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "ESX contains a use-after-free vulnerability in the I/O filter service. Broadcom has evaluated the severity of this issue to be in the Critical severity range with a maximum CVSSv3 base score of 9.8.\nAffected versions:\nVMware ESX 9.1.x.x: fixed in ESXi-9.1.2.0-25946735\nVMware ESX 9.0.x.x: fixed in ESXi-9.0.2.0200-25953133\nVMware ESX 8.0: fixed in ESXi80U3m-25926933\nVMware Cloud Foundation 5.x: fixed in 5.2.5\nVMware Telco Cloud Platform 5.0.x: fixed in KB463501\nVMware Telco Cloud Platform 5.1.x: fixed in KB463501"
+}
+],
+"affected": [
+{
+"source": "security@vmware.com",
+"affectedData": [
+{
+"vendor": "VMware",
+"product": "VMware ESX",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "9.1.x.x",
+"lessThan": "ESXi-9.1.2.0-25946735",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "9.0.x.x",
+"lessThan": "ESXi-9.0.2.0200-25953133",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "8.0",
+"lessThan": "ESXi80U3m-25926933",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Cloud Foundation",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.x",
+"lessThan": "5.2.5",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Telco Cloud Platform",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.0.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.1.x",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-416"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626",
+"source": "security@vmware.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-123912",
+"sourceIdentifier": "security@vmware.com",
+"published": "2026-11-26T11:17:01.620",
+"lastModified": "2026-11-26T11:17:01.620",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "VMware ESXi, Workstation, and Fusion contain an out-of-bounds write vulnerability in the XHCI USB controller. Broadcom has evaluated the severity of this issue to be in the Critical severity range with a maximum CVSSv3 base score of 9.3.\nAffected versions:\nVMware ESX 9.1.x.x: fixed in ESXi-9.1.2.0-25946735\nVMware ESX 9.0.x.x: fixed in ESXi-9.0.2.0200-25953133\nVMware ESX 8.0: fixed in ESXi80U3m-25926933\nVMware Cloud Foundation 5.x: fixed in 5.2.5\nVMware Telco Cloud Platform 5.0.x: fixed in KB463501\nVMware Telco Cloud Platform 5.1.x: fixed in KB463501\nVMware Workstation 25H2: fixed in 26H1u1\nVMware Fusion 25H2: fixed in 26H1u1"
+}
+],
+"affected": [
+{
+"source": "security@vmware.com",
+"affectedData": [
+{
+"vendor": "VMware",
+"product": "VMware ESX",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "9.1.x.x",
+"lessThan": "ESXi-9.1.2.0-25946735",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "9.0.x.x",
+"lessThan": "ESXi-9.0.2.0200-25953133",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "8.0",
+"lessThan": "ESXi80U3m-25926933",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Cloud Foundation",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.x",
+"lessThan": "5.2.5",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Telco Cloud Platform",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "5.0.x",
+"versionType": "custom",
+"status": "affected"
+},
+{
+"version": "5.1.x",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Workstation",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "25H2",
+"lessThan": "26H1u1",
+"versionType": "custom",
+"status": "affected"
+}
+]
+},
+{
+"vendor": "VMware",
+"product": "VMware Fusion",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "25H2",
+"lessThan": "26H1u1",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+"baseScore": 9.3,
+"baseSeverity": "CRITICAL",
+"attackVector": "LOCAL",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "CHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 2.5,
+"impactScore": 6.0
+}
+]
+},
+"weaknesses": [
+{
+"source": "security@vmware.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-787"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39626",
+"source": "security@vmware.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-135203",
+"sourceIdentifier": "emo@eclipse.org",
+"published": "2026-11-26T11:17:03.890",
+"lastModified": "2026-11-26T11:17:03.890",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "In Eclipse Ditto versions 0.3.0-M1 through 3.8.15 and 3.9.0 through 3.9.9, the JavaScript payload mapper of the connectivity service executes user-supplied mapping scripts in a Mozilla Rhino engine without a ClassShutter. A mapping script can catch an engine error and use the Java exception object exposed on it to reach arbitrary Java classes and methods via reflection, bypassing the documented sandbox restriction that mapping scripts cannot access Java packages or classes. This allows a user permitted to create or modify connections (by default the Ditto DevOps realm) to execute arbitrary code in the connectivity service, gaining access to its credentials and to the Ditto cluster."
+}
+],
+"affected": [
+{
+"source": "emo@eclipse.org",
+"affectedData": [
+{
+"vendor": "Eclipse Foundation",
+"product": "Eclipse Ditto",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "0.3.0-M1",
+"lessThanOrEqual": "3.8.15",
+"versionType": "semver",
+"status": "affected"
+},
+{
+"version": "3.9.0",
+"lessThanOrEqual": "3.9.9",
+"versionType": "semver",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "emo@eclipse.org",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.4,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "HIGH",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "HIGH",
+"subConfidentialityImpact": "HIGH",
+"subIntegrityImpact": "HIGH",
+"subAvailabilityImpact": "HIGH",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "emo@eclipse.org",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-94"
+},
+{
+"lang": "en",
+"value": "CWE-693"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://github.com/eclipse-ditto/ditto/security/advisories/GHSA-9mpq-m32x-4q7p",
+"source": "emo@eclipse.org"
+},
+{
+"url": "https://gitlab.eclipse.org/security/cve-assignment/-/work_items/626",
+"source": "emo@eclipse.org"
+},
+{
+"url": "https://gitlab.eclipse.org/security/vulnerability-reports/-/work_items/1458",
+"source": "emo@eclipse.org"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137435",
+"sourceIdentifier": "secalert@redhat.com",
+"published": "2026-11-26T12:17:13.327",
+"lastModified": "2026-11-26T12:17:13.427",
+"vulnStatus": "Awaiting Analysis",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "A flaw was found in the SAML identity brokering component of Keycloak. When Keycloak is configured to use a database with case-insensitive collation, it may incorrectly match a SAML subject name to an existing user account if the names differ only by case. This issue allows an attacker to log in as a different user by providing a case-distinct version of a victim's username in a signed SAML assertion, leading to unauthorized account access."
+}
+],
+"affected": [
+{
+"source": "secalert@redhat.com",
+"affectedData": [
+{
+"vendor": "Red Hat",
+"product": "Red Hat Build of Keycloak",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "keycloak-services",
+"cpes": [
+"cpe:/a:redhat:build_keycloak:"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Build of Keycloak",
+"defaultStatus": "affected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rhbk/keycloak-rhel9",
+"cpes": [
+"cpe:/a:redhat:build_keycloak:"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Single Sign-On 7",
+"defaultStatus": "unaffected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "keycloak-services",
+"cpes": [
+"cpe:/a:redhat:red_hat_single_sign_on:7"
+]
+},
+{
+"vendor": "Red Hat",
+"product": "Red Hat Single Sign-On 7",
+"defaultStatus": "unaffected",
+"collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+"packageName": "rh-sso7-keycloak",
+"cpes": [
+"cpe:/a:redhat:red_hat_single_sign_on:7"
+]
+}
+]
+}
+],
+"metrics": {},
+"weaknesses": [
+{
+"source": "secalert@redhat.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-178"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://access.redhat.com/security/cve/CVE-2026-137435",
+"source": "secalert@redhat.com"
+},
+{
+"url": "https://bugzilla.redhat.com/show_bug.cgi?id=2584740",
+"source": "secalert@redhat.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-124840",
+"sourceIdentifier": "vulnerability@ncsc.ch",
+"published": "2026-11-26T13:16:37.760",
+"lastModified": "2026-11-26T13:16:37.760",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "SEPPmail Secure Email Gateway before 15.1.2 reuses a broad legacy GINA session purpose across registration and recovery workflows. A remote attacker who knows an account security answer can use a recovery session in a different account workflow to replace credentials and account recovery data, and may delete the account when self-deletion is enabled."
+}
+],
+"affected": [
+{
+"source": "vulnerability@ncsc.ch",
+"affectedData": [
+{
+"vendor": "SEPPmail AG",
+"product": "SEPPmail Secure Email Gateway (SEG)",
+"defaultStatus": "unknown",
+"versions": [
+{
+"version": "0",
+"lessThan": "15.1.2",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.2,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "PRESENT",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "LOW",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-288"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+"source": "vulnerability@ncsc.ch"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-124843",
+"sourceIdentifier": "vulnerability@ncsc.ch",
+"published": "2026-11-26T13:16:38.143",
+"lastModified": "2026-11-26T13:16:38.143",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "SEPPmail Secure Email Gateway before 15.1.2 uses a source-visible hard-coded fallback secret for legacy GINA token and Large File Transfer cryptographic operations when expected key material is unavailable or unusable. A remote attacker can forge accepted account tokens while the fallback path is active and can decrypt LFT content protected with the shared fallback."
+}
+],
+"affected": [
+{
+"source": "vulnerability@ncsc.ch",
+"affectedData": [
+{
+"vendor": "SEPPmail AG",
+"product": "SEPPmail Secure Email Gateway (SEG)",
+"defaultStatus": "unknown",
+"versions": [
+{
+"version": "0",
+"lessThan": "15.1.2",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.2,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "PRESENT",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "LOW",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-321"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+"source": "vulnerability@ncsc.ch"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-131767",
+"sourceIdentifier": "audit@patchstack.com",
+"published": "2026-11-26T13:16:40.023",
+"lastModified": "2026-11-26T13:16:40.133",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Deserialization of Untrusted Data vulnerability in Aman FunnelKit Automations wp-marketing-automations allows Object Injection.This issue affects FunnelKit Automations: from n/a through 3.9.0.1."
+}
+],
+"affected": [
+{
+"source": "audit@patchstack.com",
+"affectedData": [
+{
+"vendor": "Aman",
+"product": "FunnelKit Automations",
+"defaultStatus": "unaffected",
+"collectionURL": "https://wordpress.org/plugins",
+"packageName": "wp-marketing-automations",
+"versions": [
+{
+"version": "0",
+"lessThanOrEqual": "3.9.0.1",
+"versionType": "custom",
+"status": "affected",
+"changes": [
+{
+"at": "3.9.0.2",
+"status": "unaffected"
+}
+]
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "audit@patchstack.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "audit@patchstack.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-502"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://patchstack.com/database/wordpress/plugin/wp-marketing-automations/vulnerability/wordpress-funnelkit-automations-plugin-3-9-0-1-php-object-injection-vulnerability?_s_id=cve",
+"source": "audit@patchstack.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-134481",
+"sourceIdentifier": "audit@patchstack.com",
+"published": "2026-11-26T13:16:41.717",
+"lastModified": "2026-11-26T13:16:41.823",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Deserialization of Untrusted Data vulnerability in Ultimate Member Ultimate Member ultimate-member allows Object Injection.This issue affects Ultimate Member: from n/a through 2.14.1."
+}
+],
+"affected": [
+{
+"source": "audit@patchstack.com",
+"affectedData": [
+{
+"vendor": "Ultimate Member",
+"product": "Ultimate Member",
+"defaultStatus": "unaffected",
+"collectionURL": "https://wordpress.org/plugins",
+"packageName": "ultimate-member",
+"versions": [
+{
+"version": "0",
+"lessThanOrEqual": "2.14.1",
+"versionType": "custom",
+"status": "affected",
+"changes": [
+{
+"at": "2.14.2",
+"status": "unaffected"
+}
+]
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "audit@patchstack.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "audit@patchstack.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-502"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://patchstack.com/database/wordpress/plugin/ultimate-member/vulnerability/wordpress-ultimate-member-plugin-2-14-1-php-object-injection-vulnerability?_s_id=cve",
+"source": "audit@patchstack.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-130637",
+"sourceIdentifier": "vulnerability@ncsc.ch",
+"published": "2026-11-26T14:17:23.373",
+"lastModified": "2026-11-26T14:17:23.373",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "SEPPMAIL Secure E-Mail Gateway versions before 15.1.2 are affected by a pre-authentication server-side template injection vulnerability that allows unauthenticated remote attackers to disclose sensitive account information and reset account passwords, potentially enabling account takeover."
+}
+],
+"affected": [
+{
+"source": "vulnerability@ncsc.ch",
+"affectedData": [
+{
+"vendor": "SEPPMAIL",
+"product": "Secure E-Mail Gateway",
+"defaultStatus": "unaffected",
+"versions": [
+{
+"version": "0.0.0",
+"lessThan": "15.1.2",
+"versionType": "semver",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.3,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "NONE",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "vulnerability@ncsc.ch",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-1336"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html",
+"source": "vulnerability@ncsc.ch"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137567",
+"sourceIdentifier": "disclosure@vulncheck.com",
+"published": "2026-11-26T14:17:24.800",
+"lastModified": "2026-11-26T14:17:24.940",
+"vulnStatus": "Awaiting Analysis",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "llama.cpp b11450 before b12658 contains an out-of-bounds write vulnerability in the ggml RPC server that allows unauthenticated attackers to write to arbitrary heap addresses via zero-element destination tensors. Attackers can learn buffer bases with BUFFER_GET_BASE, then send RPC_CMD_COPY_TENSOR with a destination pointer below the buffer base to crash the server or execute code."
+}
+],
+"affected": [
+{
+"source": "disclosure@vulncheck.com",
+"affectedData": [
+{
+"vendor": "ggml-org",
+"product": "llama.cpp",
+"defaultStatus": "unaffected",
+"collectionURL": "https://github.com",
+"repo": "https://github.com/ggml-org/llama.cpp",
+"packageURL": "pkg:github/ggml-org/llama.cpp",
+"versions": [
+{
+"version": "b11450",
+"lessThan": "b12658",
+"versionType": "custom",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.3,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "HIGH",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Primary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"baseScore": 9.8,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "HIGH"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.9
+}
+]
+},
+"weaknesses": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-787"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://github.com/ggml-org/llama.cpp/blob/46f4da217419ecac95708600e0f6ebc4bdb91cfd/ggml/src/ggml-rpc/ggml-rpc.cpp#L2083-L2122",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://github.com/ggml-org/llama.cpp/commit/03813c56e47f6cd7a9b9bc2ad8edcebed88ce342",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://github.com/ggml-org/llama.cpp/pull/32651",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12658",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://www.vulncheck.com/advisories/llama-cpp-b11450-before-b12658-out-of-bounds-write-via-rpc-copy-tensor",
+"source": "disclosure@vulncheck.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137584",
+"sourceIdentifier": "disclosure@vulncheck.com",
+"published": "2026-11-26T14:17:27.067",
+"lastModified": "2026-11-27T17:17:55.510",
+"vulnStatus": "Deferred",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Twenty through 2.63.0 in multi-workspace mode contains an authentication bypass vulnerability that allows unauthenticated attackers to obtain pending invitation tokens by registering an invitee's email via the signUp GraphQL mutation. Attackers can submit the leaked personalInviteToken to signUpInWorkspace to join the workspace with the invitation's role, including Admin, and obtain a verified email."
+}
+],
+"affected": [
+{
+"source": "disclosure@vulncheck.com",
+"affectedData": [
+{
+"vendor": "twentyhq",
+"product": "twenty",
+"defaultStatus": "unaffected",
+"repo": "https://github.com/twentyhq/twenty",
+"packageURL": "pkg:github/twentyhq/twenty",
+"versions": [
+{
+"version": "0",
+"lessThanOrEqual": "2.63.0",
+"versionType": "semver",
+"status": "affected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 9.1,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "HIGH",
+"attackRequirements": "PRESENT",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "HIGH",
+"vulnIntegrityImpact": "HIGH",
+"vulnAvailabilityImpact": "NONE",
+"subConfidentialityImpact": "NONE",
+"subIntegrityImpact": "NONE",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+"baseScore": 7.4,
+"baseSeverity": "HIGH",
+"attackVector": "NETWORK",
+"attackComplexity": "HIGH",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "NONE"
+},
+"exploitabilityScore": 2.2,
+"impactScore": 5.2
+}
+],
+"ssvcV203": [
+{
+"source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+"ssvcData": {
+"timestamp": "2026-11-27T16:01:26.898029Z",
+"id": "CVE-2026-137584",
+"options": [
+{
+"exploitation": "none"
+},
+{
+"automatable": "no"
+},
+{
+"technicalImpact": "total"
+}
+],
+"role": "CISA Coordinator",
+"version": "2.0.3"
+}
+}
+]
+},
+"weaknesses": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-287"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://github.com/twentyhq/twenty/blob/5d39928bbfdca0f14b369c6a1db33118151b1074/packages/twenty-server/src/engine/core-modules/auth/auth.resolver.ts#L511-L575",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://github.com/twentyhq/twenty/blob/5d39928bbfdca0f14b369c6a1db33118151b1074/packages/twenty-server/src/engine/core-modules/user-workspace/user-workspace.service.ts#L437-L463",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://github.com/twentyhq/twenty/security/advisories/GHSA-m4vm-35cw-44rq",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://www.vulncheck.com/advisories/twenty-through-2.63.0-invitation-takeover-via-unauthenticated-signup-mutation",
+"source": "disclosure@vulncheck.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-137481",
+"sourceIdentifier": "disclosure@vulncheck.com",
+"published": "2026-11-26T16:17:57.673",
+"lastModified": "2026-11-26T16:17:57.797",
+"vulnStatus": "Awaiting Analysis",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Traefik before 2.11.62, 3.x before 3.7.18, and 3.8.0-rc.1 contain an authorization bypass because the sanitizePath entry point option leaves dot-segments carrying path parameters, such as /..;x/, unresolved when matching routers and applying middlewares. Unauthenticated attackers can send requests like /public/..;x/admin to a parameter-stripping backend shared with a protected router, bypassing authentication or authorization middlewares to reach protected resources."
+}
+],
+"affected": [
+{
+"source": "disclosure@vulncheck.com",
+"affectedData": [
+{
+"vendor": "traefik",
+"product": "traefik",
+"defaultStatus": "unaffected",
+"packageURL": "pkg:golang/github.com/traefik/traefik/v2",
+"versions": [
+{
+"version": "0",
+"lessThan": "2.11.62",
+"versionType": "semver",
+"status": "affected"
+},
+{
+"version": "2.11.62",
+"versionType": "semver",
+"status": "unaffected"
+}
+]
+},
+{
+"vendor": "traefik",
+"product": "traefik",
+"defaultStatus": "unaffected",
+"packageURL": "pkg:golang/github.com/traefik/traefik/v3",
+"versions": [
+{
+"version": "3.0.0",
+"lessThan": "3.7.18",
+"versionType": "semver",
+"status": "affected"
+},
+{
+"version": "3.7.18",
+"versionType": "semver",
+"status": "unaffected"
+}
+]
+},
+{
+"vendor": "traefik",
+"product": "traefik",
+"defaultStatus": "unaffected",
+"packageURL": "pkg:golang/github.com/traefik/traefik/v3",
+"versions": [
+{
+"version": "3.8.0-rc.1",
+"lessThan": "3.8.0-rc.2",
+"versionType": "semver",
+"status": "affected"
+},
+{
+"version": "3.8.0-rc.2",
+"versionType": "semver",
+"status": "unaffected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV40": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Secondary",
+"cvssData": {
+"version": "4.0",
+"vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:H/SI:L/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X",
+"baseScore": 7.8,
+"baseSeverity": "HIGH",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"attackRequirements": "NONE",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"vulnConfidentialityImpact": "NONE",
+"vulnIntegrityImpact": "NONE",
+"vulnAvailabilityImpact": "NONE",
+"subConfidentialityImpact": "HIGH",
+"subIntegrityImpact": "LOW",
+"subAvailabilityImpact": "NONE",
+"exploitMaturity": "NOT_DEFINED",
+"confidentialityRequirement": "NOT_DEFINED",
+"integrityRequirement": "NOT_DEFINED",
+"availabilityRequirement": "NOT_DEFINED",
+"modifiedAttackVector": "NOT_DEFINED",
+"modifiedAttackComplexity": "NOT_DEFINED",
+"modifiedAttackRequirements": "NOT_DEFINED",
+"modifiedPrivilegesRequired": "NOT_DEFINED",
+"modifiedUserInteraction": "NOT_DEFINED",
+"modifiedVulnConfidentialityImpact": "NOT_DEFINED",
+"modifiedVulnIntegrityImpact": "NOT_DEFINED",
+"modifiedVulnAvailabilityImpact": "NOT_DEFINED",
+"modifiedSubConfidentialityImpact": "NOT_DEFINED",
+"modifiedSubIntegrityImpact": "NOT_DEFINED",
+"modifiedSubAvailabilityImpact": "NOT_DEFINED",
+"Safety": "NOT_DEFINED",
+"Automatable": "NOT_DEFINED",
+"Recovery": "NOT_DEFINED",
+"valueDensity": "NOT_DEFINED",
+"vulnerabilityResponseEffort": "NOT_DEFINED",
+"providerUrgency": "NOT_DEFINED"
+}
+}
+],
+"cvssMetricV31": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Primary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N",
+"baseScore": 9.3,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "CHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "LOW",
+"availabilityImpact": "NONE"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 4.7
+}
+]
+},
+"weaknesses": [
+{
+"source": "disclosure@vulncheck.com",
+"type": "Primary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-22"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://github.com/traefik/traefik/security/advisories/GHSA-cp28-5662-543f",
+"source": "disclosure@vulncheck.com"
+},
+{
+"url": "https://www.vulncheck.com/advisories/traefik-before-2.11.62-authorization-bypass-via-sanitizepath-path-parameter-dot-segments",
+"source": "disclosure@vulncheck.com"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-135279",
+"sourceIdentifier": "ce714d77-add3-4f53-aff5-83d477b104bb",
+"published": "2026-11-26T17:17:06.490",
+"lastModified": "2026-11-26T17:17:06.490",
+"vulnStatus": "Received",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "@fastify/express is the plugin that lets an application run Express middleware and Express applications inside the Fastify web framework. In versions before 4.0.14, a request with an empty dynamic route parameter reaches a Fastify route handler while middleware mounted for that path inside an Express Router or sub-application is skipped, because Fastify's router accepts an empty value where Express requires a non-empty one, and an unanchored regular-expression mount passed to the plugin is bypassed the same way. An earlier fix covered only the mount paths passed to the plugin directly, not middleware mounted inside a routed Express application. An attacker can use this to bypass authentication or other middleware-based access controls on the affected routes, with the practical impact depending on what the empty value selects in the application. The issue is fixed in @fastify/express 4.0.14, and users should upgrade to 4.0.14 or later. As a workaround, enforce authentication in a Fastify hook such as preHandler that runs after routing, mount the middleware on a static parent path, or require non-empty values in the route params schema."
+}
+],
+"affected": [
+{
+"source": "ce714d77-add3-4f53-aff5-83d477b104bb",
+"affectedData": [
+{
+"vendor": "@fastify/express",
+"product": "@fastify/express",
+"defaultStatus": "unaffected",
+"packageURL": "pkg:npm/@fastify/express",
+"versions": [
+{
+"version": "0",
+"lessThan": "4.0.14",
+"versionType": "semver",
+"status": "affected"
+},
+{
+"version": "4.0.14",
+"versionType": "semver",
+"status": "unaffected"
+}
+]
+}
+]
+}
+],
+"metrics": {
+"cvssMetricV31": [
+{
+"source": "ce714d77-add3-4f53-aff5-83d477b104bb",
+"type": "Secondary",
+"cvssData": {
+"version": "3.1",
+"vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+"baseScore": 9.1,
+"baseSeverity": "CRITICAL",
+"attackVector": "NETWORK",
+"attackComplexity": "LOW",
+"privilegesRequired": "NONE",
+"userInteraction": "NONE",
+"scope": "UNCHANGED",
+"confidentialityImpact": "HIGH",
+"integrityImpact": "HIGH",
+"availabilityImpact": "NONE"
+},
+"exploitabilityScore": 3.9,
+"impactScore": 5.2
+}
+]
+},
+"weaknesses": [
+{
+"source": "ce714d77-add3-4f53-aff5-83d477b104bb",
+"type": "Secondary",
+"description": [
+{
+"lang": "en",
+"value": "CWE-287"
+},
+{
+"lang": "en",
+"value": "CWE-436"
+}
+]
+}
+],
+"references": [
+{
+"url": "https://cna.openjsf.org/security-advisories.html",
+"source": "ce714d77-add3-4f53-aff5-83d477b104bb"
+},
+{
+"url": "https://github.com/fastify/fastify-express/security/advisories/GHSA-f9qf-hfc5-7xpj",
+"source": "ce714d77-add3-4f53-aff5-83d477b104bb"
+}
+]
+}
+},
+{
+"cve": {
+"id": "CVE-2026-7181",
+"sourceIdentifier": "cve@gitlab.com",
+"published": "2026-11-26T23:17:03.440",
+"lastModified": "2026-11-26T23:17:03.440",
+"vulnStatus": "Rejected",
+"cveTags": [],
+"descriptions": [
+{
+"lang": "en",
+"value": "Rejected reason: This CVE ID has been rejected or withdrawn by its CVE Numbering Authority."
+}
+],
+"metrics": {},
+"references": []
+}
+}
+]
+}
