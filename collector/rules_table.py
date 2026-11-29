@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-29c"
+RULES_VERSION = "2026-11-29d"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -60,6 +60,7 @@ PARAMS = {
     "psirtCap": 15,                # §4.2:廠商通告個別列出的上限(`PSIRT_CAP`);超過時另出一張彙總卡
     "nvdWindowDays": 3,            # §4.2:NVD 查「近幾天發布」的 CVE(M4 第 05 張;沿用舊系統)
     "nvdCap": 10,                  # §4.2:NVD 重大漏洞個別列出的上限;其餘只計入每日彙總卡
+    "epssMinCoverage": 0.5,        # §4.2:EPSS 覆蓋率下限(`EPSS_MIN_COVERAGE`);低於它記為降級
     "darkwebDisplayLimit": 60,     # §5.3、§6.12:顯示清單的暗網項目上限(附錄 B DARKWEB_LIMIT)
     "sourceStaleDays": 30,         # §4.3:來源多久沒有新資料算「長期無新資料」的預設天數
     "shortSummaryMinChars": 10,    # §6.4:沒有網址且摘要短於此字數算內容不足

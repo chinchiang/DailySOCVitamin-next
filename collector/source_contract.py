@@ -32,6 +32,7 @@ SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 6
 # 一次抓取最多用掉來源剩餘預算的這個比例:主網址不回應時,備援網址才還有時間(M3 第 03 張)
 CALL_SHARE = 0.5
 CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
+ENRICH_RESERVE_SEC = SOURCE_BUDGET_SEC["epss"]      # 判定前的富化(EPSS)排在所有來源之後:替它保留自己的預算(M4 第 06 張)
 # 非關鍵且沒有明列的來源(新聞、研究、鏡像類)的預算:它們正常不到 1 秒(2026-11 實測),而來源是一個接一個抓的——
 # 每個都給 120 秒的話,五個同時卡到底就吃光整輪的 540 秒(M4 第 01 張)。關鍵來源沒明列時仍用 DEFAULT_SOURCE_BUDGET_SEC。
 # 注意 CALL_SHARE:一次抓取最多用剩餘預算的一半,所以 30 秒實際上是「主網址最多 15 秒、第二個網址最多 7.5 秒」——
@@ -212,11 +213,12 @@ def budgeted(fetch, ctx):
 # ── 整輪 ──────────────────────────────────────────────────────────────────
 
 class Run:
-    def __init__(self, *, budget_sec=RUN_BUDGET_SEC, monotonic=time.monotonic):
+    def __init__(self, *, budget_sec=RUN_BUDGET_SEC, monotonic=time.monotonic, reserve_sec=0):
         self._mono = monotonic
         self.started = monotonic()
         self.budget_sec = budget_sec
         self.deadline = self.started + budget_sec
+        self.reserve_sec = reserve_sec           # 留給判定前富化的秒數:非關鍵來源不得用到(M4 第 06 張)
         self.health = {}
         self.degraded = False
         self.skipped = []
@@ -251,13 +253,17 @@ class Run:
         """執行一個來源,保證恰好記一列健康並回傳項目清單(失敗時為空清單)。"""
         if spec.key in self.health:
             raise DuplicateHealth(f"{spec.key} 已記過健康列")
-        if self.exhausted():
+        # 替富化保留的時間只擋非關鍵來源:整輪剩下的若只夠富化,排在後面的非關鍵來源直接略過;關鍵來源照常用到期限
+        deadline = self.deadline - (0 if spec.key in CRITICAL_SOURCES else self.reserve_sec)
+        if self._mono() >= deadline:
             self.degraded = True
             self.skipped.append(spec.key)
-            self._record(spec, "error", [], 0, error="整輪時間預算用盡,本輪未執行此來源",
-                         notes=["整輪預算用盡,未執行"])
+            reserved = not self.exhausted()
+            self._record(spec, "error", [], 0,
+                         error=("整輪時間預算只剩保留給富化的部分,本輪未執行此來源" if reserved else "整輪時間預算用盡,本輪未執行此來源"),
+                         notes=["整輪預算只剩保留給富化的部分,未執行" if reserved else "整輪預算用盡,未執行"])
             return []
-        ctx = SourceContext(spec, Budget(spec.key, run_deadline=self.deadline, monotonic=self._mono), secrets)
+        ctx = SourceContext(spec, Budget(spec.key, run_deadline=deadline, monotonic=self._mono), secrets)
         start = self._mono()
         status, error, items = "ok", "", []
         try:

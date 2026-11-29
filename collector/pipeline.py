@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
+from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, events, judge_chain, judgment, news_rss
 from collector import nvd, psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector import watchlist as watchlist_module
@@ -339,7 +339,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         watchlist = watchlist or Watchlist.load()       # 讀不了就中止:用空的名單判定會把所有項目判錯(M3 第 05 張)
     except (confirmations.ConfirmationError, source_ledger.LedgerError, watchlist_module.WatchlistError) as exc:
         raise Abort(str(exc)) from exc
-    run = sc.Run(monotonic=monotonic)                                     # 第 1 步
+    run = sc.Run(monotonic=monotonic, reserve_sec=sc.ENRICH_RESERVE_SEC)        # 第 1 步
     previous, warnings = read_previous(root / LATEST)                     # 第 3 步
     hist, history_warnings, legacy_freshness = _load_history(root)
     hist = {**hist, "events": history.scrub_events(hist["events"])}       # 第 2 步:事件標題同樣先清(M2 第 15 張)
@@ -384,7 +384,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         items += run.collect(src.spec, lambda ctx, src=src: psirt.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
-    slow = run.slow_warning()
+    # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留
+    run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, sc.budgeted(fetch, ctx), items, now=now, sleep=sleep))
+    slow = run.slow_warning()                                             # 最後一次抓取之後
     if slow:
         warnings.append(slow)
     for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
