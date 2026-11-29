@@ -32,6 +32,19 @@ SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 6
 # 一次抓取最多用掉來源剩餘預算的這個比例:主網址不回應時,備援網址才還有時間(M3 第 03 張)
 CALL_SHARE = 0.5
 CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
+# 非關鍵且沒有明列的來源(新聞、研究、鏡像類)的預算:它們正常不到 1 秒(2026-11 實測),而來源是一個接一個抓的——
+# 每個都給 120 秒的話,五個同時卡到底就吃光整輪的 540 秒(M4 第 01 張)。關鍵來源沒明列時仍用 DEFAULT_SOURCE_BUDGET_SEC。
+NONCRITICAL_SOURCE_BUDGET_SEC = 30
+# 抓取用掉整輪預算的這個比例以上時,在 run-status 留警示(M4 第 01 張)
+SLOW_RUN_SHARE = 0.5
+SLOW_RUN_TOP = 3
+
+
+def source_budget_sec(key):
+    """來源的時間預算(秒):明列的照表;關鍵來源 `DEFAULT_SOURCE_BUDGET_SEC`;其餘 `NONCRITICAL_SOURCE_BUDGET_SEC`。"""
+    if key in SOURCE_BUDGET_SEC:
+        return SOURCE_BUDGET_SEC[key]
+    return DEFAULT_SOURCE_BUDGET_SEC if key in CRITICAL_SOURCES else NONCRITICAL_SOURCE_BUDGET_SEC
 
 # S-10:key 對門檻(天);類別 "filtered_news" = 經相關性過濾的新聞,"mirror_research" = 只靠 Google News 鏡像的研究類
 STALE_DAYS_BY_KEY = rt.PARAMS["sourceStaleDaysByKey"]
@@ -140,8 +153,7 @@ class Budget:
 
     def __init__(self, key, *, run_deadline=None, monotonic=time.monotonic, seconds=None):
         self._mono = monotonic
-        self.deadline = monotonic() + (SOURCE_BUDGET_SEC.get(key, DEFAULT_SOURCE_BUDGET_SEC)
-                                       if seconds is None else seconds)
+        self.deadline = monotonic() + (source_budget_sec(key) if seconds is None else seconds)
         if run_deadline is not None:
             self.deadline = min(self.deadline, run_deadline)
 
@@ -200,7 +212,9 @@ def budgeted(fetch, ctx):
 class Run:
     def __init__(self, *, budget_sec=RUN_BUDGET_SEC, monotonic=time.monotonic):
         self._mono = monotonic
-        self.deadline = monotonic() + budget_sec
+        self.started = monotonic()
+        self.budget_sec = budget_sec
+        self.deadline = self.started + budget_sec
         self.health = {}
         self.degraded = False
         self.skipped = []
@@ -208,6 +222,16 @@ class Run:
 
     def exhausted(self):
         return self._mono() >= self.deadline
+
+    def slow_warning(self):
+        """抓取到目前為止用掉整輪預算的 `SLOW_RUN_SHARE` 以上 → 一則警示(用了幾秒、最慢的幾個來源);否則 None。
+        來源是一個接一個抓的:這則警示是「再多卡一兩個來源,排在後面的就會被略過」的預告。"""
+        spent = self._mono() - self.started
+        if spent <= self.budget_sec * SLOW_RUN_SHARE:
+            return None
+        slowest = sorted(self.health.values(), key=lambda h: (-h.ms, h.key))[:SLOW_RUN_TOP]
+        return (f"fetch-slow: 抓取用了 {round(spent)} 秒(整輪預算 {self.budget_sec} 秒);最慢:"
+                + "、".join(f"{h.key} {round(h.ms / 1000)} 秒" for h in slowest))
 
     def record_health(self, key, tier, name_zh, name_en, status, items=0, ms=0, error=None, http=None,
                       raw=None, truncated=None, notes=None, category=None):

@@ -366,13 +366,21 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         items += kev_round.carried(previous.by_id, now)
         if kev_round.problem:
             warnings.append(f"cisa_kev: {kev_round.problem}")
-    for src in twcert.SOURCES:
+    # 關鍵來源先抓(M4 第 01 張):來源一個接一個,整輪預算不夠時被略過的是排在後面的——必須是非關鍵來源。
+    # `tests/test_pipeline.py` 的 `test_critical_sources_are_collected_before_the_others` 鎖住;加來源時照這個原則放位置。
+    by_critical = sorted(twcert.SOURCES, key=lambda src: not src.spec.critical)    # 穩定排序:TWCERT 公告在前、TWCERT 新聞在後
+    for src in (s for s in by_critical if s.spec.critical):
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
     live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, sc.budgeted(fetch, ctx), now))
     look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, sc.budgeted(fetch, ctx), now))
     items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
+    for src in (s for s in by_critical if not s.spec.critical):
+        items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
+    slow = run.slow_warning()
+    if slow:
+        warnings.append(slow)
     for key, tier, zh, en in FIXED_UNCONFIGURED:                          # 第 7 步
         run.record_health(key, tier, zh, en, "unconfigured", error=UNCONFIGURED_ERROR)
 

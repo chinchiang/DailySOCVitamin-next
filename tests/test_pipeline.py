@@ -511,7 +511,7 @@ class RoundTest(unittest.TestCase):
         latest = (self.repo.run(), self.repo.read("docs/data/latest.json"))[1]
         rows = {h["key"]: h for h in latest["health"]}
         self.assertEqual(list(rows), [
-            "cisa_kev", "twcert", "twcert_news", "ransomware_live", "ransomlook",
+            "cisa_kev", "twcert", "ransomware_live", "ransomlook", "twcert_news",       # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))
@@ -2009,6 +2009,52 @@ class FetchBudgetRoundTest(unittest.TestCase):
         for src in news_rss.SOURCES:
             self.assertEqual(rows[src.spec.key]["status"], "ok", src.spec.key)
         self.assertLess(self.clock, sc.RUN_BUDGET_SEC)
+
+    def test_every_noncritical_source_hanging_at_once_leaves_most_of_the_run_budget(self):
+        """M4 第 01 張:六個非關鍵來源(五個新聞與 TWCERT 新聞)同時不回應,各自在 30 秒的預算內停下——
+        合計不到整輪預算的一半,沒有來源被略過。修正前每個可耗 120 秒,六個就超過 540 秒。"""
+        hanging = {u for src in news_rss.SOURCES for u in src.urls} | {twcert.SOURCES_BY_KEY["twcert_news"].url}
+        result = self.run_round(hanging)
+        rows = self.health()
+        stuck = [src.spec.key for src in news_rss.SOURCES] + ["twcert_news"]
+        self.assertEqual(len(stuck), 6)
+        for key in stuck:
+            self.assertEqual(rows[key]["status"], "error", key)
+            self.assertLessEqual(rows[key]["ms"], (sc.NONCRITICAL_SOURCE_BUDGET_SEC + http_fetch.MIN_TIMEOUT) * 1000, key)
+        self.assertGreater(self.clock, 6 * 15)                                     # 前提:它們真的各卡了十幾秒以上
+        self.assertLess(self.clock, sc.RUN_BUDGET_SEC / 2)
+        self.assertEqual(result.run_status.get("skipped", []), [])
+        for key in ("cisa_kev", "twcert", "ransomware_live", "ransomlook"):
+            self.assertEqual(rows[key]["status"], "ok", key)
+
+    def test_critical_sources_are_collected_before_the_others(self):
+        """M4 第 01 張:整輪預算不夠時被犧牲的必須是非關鍵來源——關鍵來源一律排在前面。加來源時不得打亂。"""
+        self.run_round(set())
+        fetched = [h["key"] for h in self.repo.read("docs/data/latest.json")["health"] if h["status"] not in ("unconfigured", "derived")]
+        critical = [k for k in fetched if k in sc.CRITICAL_SOURCES]
+        self.assertGreaterEqual(len(critical), 4)                                  # 前提:KEV、TWCERT、兩個聚合器
+        self.assertGreater(len(fetched), len(critical))                            # 前提:也有非關鍵來源
+        self.assertEqual(fetched[:len(critical)], critical, f"關鍵來源要先抓:{fetched}")
+
+    def test_a_round_that_spends_more_than_half_its_budget_fetching_says_so(self):
+        """M4 第 01 張:抓取用掉整輪預算的一半以上 → `run-status` 留一則警示,寫明用了幾秒與最慢的來源。"""
+        slow = ({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL, ransomlook.RECENT_API_URL}
+                | {u for src in news_rss.SOURCES for u in src.urls})
+        result = self.run_round(slow)
+        self.assertGreater(self.clock, sc.RUN_BUDGET_SEC / 2)                      # 前提:三個關鍵來源與五個新聞都卡住
+        hits = [w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")]
+        self.assertEqual(len(hits), 1, result.run_status["warnings"])
+        self.assertIn(f"{round(self.clock)} 秒", hits[0])
+        self.assertIn("540", hits[0])
+        for key in ("cisa_kev", "ransomware_live", "ransomlook"):
+            self.assertIn(key, hits[0])
+        self.assertNotIn("news_", hits[0], "只列最慢的三個")
+
+    def test_a_round_within_half_its_budget_has_no_slow_warning(self):
+        result = self.run_round({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL})
+        self.assertGreater(self.clock, 100)                                        # 前提:兩個關鍵來源卡住,用掉一百多秒
+        self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC / 2)
+        self.assertEqual([w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")], [])
 
     def test_a_healthy_round_is_unchanged(self):
         result = self.run_round(set())

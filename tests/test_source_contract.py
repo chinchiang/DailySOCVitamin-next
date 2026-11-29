@@ -684,12 +684,23 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(sc.SOURCE_BUDGET_SEC["twcert"], 120)
         self.assertEqual(sc.SOURCE_BUDGET_SEC["nvd"], 150)
         self.assertEqual(sc.DEFAULT_SOURCE_BUDGET_SEC, 120)
+        self.assertEqual(sc.NONCRITICAL_SOURCE_BUDGET_SEC, 30)
+
+    def test_noncritical_sources_get_a_short_budget_unless_listed(self):
+        """M4 第 01 張:來源一個接一個抓,幾個非關鍵來源同時卡到底不得吃光整輪的 540 秒。
+        明列的照表;關鍵來源沒列的 120 秒;其餘(新聞、研究、鏡像類,正常不到 1 秒)30 秒。"""
+        for key, seconds in (("nvd", 150), ("epss", 90), ("twcert", 120), ("cisa_ics", 120), ("greynoise", 60),
+                             ("cisa_kev", 120), ("ransomware_live", 120), ("ransomlook", 120),
+                             ("twcert_news", 30), ("news_bleeping", 30), ("research_dragos", 30), ("unknown", 30)):
+            self.assertEqual(sc.source_budget_sec(key), seconds, key)
+        self.assertTrue(all(sc.source_budget_sec(k) >= 90 for k in sc.CRITICAL_SOURCES), "關鍵來源不得落到短預算")
 
     def test_per_source_budget_and_run_cap(self):
         clock = Clock()
         b = sc.Budget("nvd", monotonic=clock)
         self.assertEqual(b.left(), 150)
-        self.assertEqual(sc.Budget("unknown", monotonic=clock).left(), 120)
+        self.assertEqual(sc.Budget("unknown", monotonic=clock).left(), 30)
+        self.assertEqual(sc.Budget("cisa_kev", monotonic=clock).left(), 120)
         capped = sc.Budget("nvd", run_deadline=clock.t + 40, monotonic=clock)
         self.assertEqual(capped.left(), 40)
         self.assertEqual(sc.Budget("epss", run_deadline=clock.t + 500, monotonic=clock).left(), 90)
