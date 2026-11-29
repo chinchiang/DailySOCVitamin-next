@@ -6,9 +6,14 @@
   - **算法**:各 job 的執行時間無條件進位到整分鐘再加總。私有庫按 job 計費、不足一分鐘算一分鐘,這樣算最接近帳單;
     本庫的 job 都在 Linux 執行機上(倍率 1)。被略過的、還沒跑完的、沒有實際執行的(排隊中就被取消)不計;同一個 job 只算一次。
   - **只算本庫**:工作流程自己的權杖讀不到別的庫。舊庫並行期間(到 M5 完成,SPEC §15.4)的用量由擁有者從帳務頁人工記錄。
-  - **一天量一次、避開收集時段**:量一次要對每個執行各查一次(幾百個請求),而權杖的額度每庫每小時 1,000 次、全庫共用。
+  - **一天量一次、避開收集時段**:量一次要對每個執行各查一次(幾百個請求),而權杖的 API 額度每小時有上限、全庫共用
+    (2026-11-28 看門狗第 19 次執行的日誌回報上限 5,000;程式只看剩餘數,不看上限)。
     排程觸發時只在 UTC 18 點之後的那一輪量(離 00:23、11:23 兩次收集最遠);手動觸發一律量;其他觸發(push)不量。
     量之前先查剩餘額度,列完執行後再算一次:查完會低於保留量(200)就不量。
+  - **時限與並行**(M4 第 02 張):查詢最多 `DEADLINE_SEC` 秒、`WORKERS` 個並行;量得出來但耗時超過時限一半時另留一則警示。
+    收到「接近時限」的警示時:執行次數再長下去會量不出來(只會變成「無法取得」,不會誤開單)。可再放寬時限(上限是 `repo` job 的
+    逾時減去約一分鐘),或改成單一 job 的工作流程不逐次查 job。另一個上限是 GitHub 的次級速率限制:連續查滿一分鐘時並行數愈高愈
+    容易碰到;碰到時 `gh` 回錯誤 → 這一輪不量、留警示,沒有重試。
   - **超過預算時留言一次**:輸出第三行 `level`(空、`near-budget`、`over-budget`)給開單腳本當指紋,級別改變才留言。
   - 門檻在 `rules_table.PARAMS`:`actionsBudgetMinutes`、`actionsAlertMinutes`、`actionsWindowDays`。
 
@@ -37,12 +42,14 @@ ALERT_AT = rt.PARAMS["actionsAlertMinutes"]
 WINDOW_DAYS = rt.PARAMS["actionsWindowDays"]
 PER_PAGE = 100
 LIST_CAP = 1000                 # 帶篩選條件的執行列表最多回 1,000 筆;所以一天查一次,單日超過就拿不全
-WORKERS = 8                     # 各次執行的 job 並行查詢
-DEADLINE_SEC = 90               # repo job 逾時 5 分鐘,這是最後一組步驟;查不完就算無法判定
+# 量一次的請求數約等於視窗內的執行次數(2026-11-28 基準:453 次執行、487 個請求、8 個並行約 60 秒)。
+# M4 第 02 張把並行數與時限各放寬一倍:以基準的速度,時間上可量到約兩千五百次執行(可能先碰到次級速率限制,見檔頭)。
+WORKERS = 16                    # 各次執行的 job 並行查詢
+DEADLINE_SEC = 180              # repo job 逾時 5 分鐘,這是最後一組步驟(前面四組判定約十幾秒);查不完就算無法判定
 TOP_ROWS = 3
 UNNAMED = "(未命名)"
 MEASURE_FROM_HOUR_UTC = 18      # 排程的看門狗每 6 小時一輪(常延遲幾分鐘):18 點之後、隔天 0 點之前的那一輪才量
-QUOTA_RESERVE = 200             # 量完至少要留這麼多 API 額度給收集、部署與告警(額度每庫每小時 1,000 次,全庫共用)
+QUOTA_RESERVE = 200             # 量完至少要留這麼多 API 額度給收集、部署與告警(額度全庫共用)
 MANUAL_EVENTS = ("workflow_dispatch", "")   # 手動觸發;本機執行沒有事件名稱
 NEAR, OVER = "near-budget", "over-budget"
 
@@ -215,6 +222,11 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
         return None, str(exc)
 
 
+def slow(seconds):
+    """量得出來、但耗時已超過時限的一半:執行次數再長下去會量不出來,先提醒。"""
+    return seconds > DEADLINE_SEC / 2
+
+
 def quota(gh):
     """`(剩餘額度, 上限, None)` 或 `(None, None, 錯誤)`。查 `rate_limit` 本身不計額度。"""
     reply, error = gh("rate_limit")
@@ -246,7 +258,7 @@ def _log(text):
     print(text, file=sys.stderr)
 
 
-def _judge(repo, gh, now, run_id):
+def _judge(repo, gh, now, run_id, clock=time.monotonic):
     """回傳 `(state, 說明, 級別)`。"""
     remaining, limit, error = quota(gh)
     if error:
@@ -259,10 +271,16 @@ def _judge(repo, gh, now, run_id):
         calls.append(path)
         return gh(path)
 
-    jobs, error = fetch_jobs(counted, repo, now, must_include=run_id, quota_left=remaining)
-    _log(f"Actions 用量:本輪發了 {len(calls)} 個請求(查詢前剩餘額度 {remaining}/{limit})")
+    started = clock()
+    jobs, error = fetch_jobs(counted, repo, now, clock=clock, must_include=run_id, quota_left=remaining)
+    elapsed = clock() - started
+    took = round(elapsed)
+    _log(f"Actions 用量:本輪發了 {len(calls)} 個請求、耗時 {took} 秒(查詢前剩餘額度 {remaining}/{limit})")
     if error:
         return (*decide(None, [], error), "")
+    if slow(elapsed):
+        _log(f"::warning title=Actions 用量量測接近時限::量一次花了 {took} 秒,時限 {DEADLINE_SEC} 秒;"
+             "執行次數再增加會量不出來(見 collector/actions_usage.py 檔頭)")
     try:
         total, rows, idle = summarize(jobs, now)
     except UsageError as exc:
@@ -274,7 +292,7 @@ def _judge(repo, gh, now, run_id):
     return (*decide(total, rows, None), level(total))
 
 
-def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run):
+def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run, clock=time.monotonic):
     argv = sys.argv[1:] if argv is None else argv
     env = os.environ if env is None else env
     repo = env.get("GH_REPO", "").strip()
@@ -289,7 +307,7 @@ def main(argv=None, *, env=None, gh=None, now=None, run=subprocess.run):
     quiet = False
     try:
         if should_measure(env.get("GITHUB_EVENT_NAME", ""), now):
-            state, detail, grade = _judge(repo, gh, now, int(run_id) if run_id.isdigit() else None)
+            state, detail, grade = _judge(repo, gh, now, int(run_id) if run_id.isdigit() else None, clock)
         else:
             quiet = True
             state, detail, grade = "noop", f"這一輪不量 Actions 用量(一天量一次:排程在 UTC {MEASURE_FROM_HOUR_UTC} 點之後的那一輪,或手動觸發)", ""
