@@ -5,15 +5,27 @@
 
 擁有者 2026-11-29 裁示:
   - **視窗 7 天、上限 40**(`rules_table.PARAMS`)。通告發布很不平均(2026-10～11 每週 2～50 則);舊系統的 14 天在發布集中的週會截斷。
+    上限算的是列出的通告:被撤銷與只有格式修訂的不佔名額(由新到舊逐則讀,列滿 40 則就停;沒讀到的記為截斷)。
   - **取 CVE、CVSS、產品**(比照 `twcert`):`cve` 取第一個、`cvss` 取最高分、`assets` 是廠商與產品名;全部 CVE 寫在摘要開頭。舊系統只取標題與摘要。
   - **不做備援 feed**:舊系統在 CSAF 失敗時退回 cisa.gov 的 feed 與 Google News 鏡像;前者在線上被 403 擋下,後者只有標題。
     CSAF 抓不到就記為這個來源失敗,下一輪再試(它不是關鍵來源)。
 
-失敗的界線(INV-20、AC-S04):`changes.csv` 抓不到、或一列通告都認不出來(格式改版)→ 來源失敗;個別通告抓不到或看不懂 → 略過那一則並留
-降級備註;視窗內的通告全部失敗 → 來源失敗。視窗內沒有通告是正常的(有過一整週只有 3 則)。
+  - **只有格式修訂的不算新**:CISA 會整批重發舊通告(2026-11-18 有 24 則 2017～2025 年的通告被標上當天的時間,修訂說明是
+    「Revision - Correcting encoding conversions」)。最新一筆修訂說明以「Revision -」開頭時,改用前一筆實質修訂(初次發布、
+    「Update A - …」、「CISA Republication …」)的日期判斷是否在視窗內:不在就不列、備註記下編號;在視窗內的照常列出,日期用實質修訂的。
 
-撤銷(SPEC §4.2;2026-09 的實例 ICSA-26-209-02):CSAF 的 `tracking.status` 仍是 `final`,要看摘要(「This advisory is revoked」)或最新一筆
-修訂紀錄(「Revoked advisory as the CVE is rejected」)。被撤銷的通告不列出,只在備註記筆數。
+失敗的界線(INV-20、AC-S04):`changes.csv` 抓不到、或一列通告都認不出來(格式改版)→ 來源失敗;個別通告抓不到或看不懂 → 略過那一則並留
+降級備註;視窗內的通告全部失敗、或抓完清單預算就用盡(一則都沒讀到)→ 來源失敗。視窗內沒有通告是正常的(有過一整週只有 3 則)。
+
+撤銷(SPEC §4.2;2026-09 的實例 ICSA-26-209-02):CSAF 的 `tracking.status` 仍是 `final`,不能靠它;實際靠的是摘要(「This advisory is
+revoked…」)。最新一筆修訂說明寫「Revoked advisory …」時也算(那個實例的撤銷修訂之後又多了一筆例行的重發修訂,所以只看修訂紀錄會漏)。
+只認「通告被撤銷」的句型——內文提到被撤銷的憑證、撤下的產品不算。被撤銷的通告不列出,備註記下編號。
+
+標題一律附上通告編號(「… (ICSA-26-328-03)」):CISA 會在同一天發出標題完全相同的不同通告(ICSA-26-274-04 與 -05,CVE 不同),
+去重以「同來源、同標題、7 天內」併卡,不區分就會掉一則。
+
+帶了 CVSS 與產品之後,判定層會多兩種結果(舊系統沒有):命中邊界設備關鍵字且 CVSS ≥ 9 的通告落在 `R-CVSS-EDGE`(優先序同為 P2);
+產品含 Microsoft 產品名的通告會多 `msft` 標籤。
 
 項目的 id 沿用舊系統(`make_id("ics", 通告頁網址)`),封存不會出現重複。醫療器材通告(ICSMA)的網址是 `ics-medical-advisories/…`
 ——舊系統一律寫成 `ics-advisories/…`,所以 ICSMA 的 id 與舊系統不同(舊封存裡的 ICSMA 紀錄不會被新紀錄接上)。
@@ -36,7 +48,8 @@ SOURCE_NAME = "CISA ICS Advisory"
 TAGS = ("ot",)
 
 _ROW = re.compile(r'^"(\d{4}/(icsm?a-\d{2}-\d{3}-\d{2}[a-z]?)\.json)","([^"]+)"$', re.I)
-_REVOKED = re.compile(r"\b(?:revoked|withdrawn)\b", re.I)
+_REVOKED = re.compile(r"\badvisory\s+(?:is|was|has\s+been)\s+(?:revoked|withdrawn)\b|\b(?:revoked|withdrawn)\s+(?:this\s+|the\s+)?advisory\b", re.I)
+_COSMETIC = re.compile(r"^\s*Revision\s*[-–—:]", re.I)      # CISA 對格式修正的固定寫法;實質更新寫「Update A - …」「… Republication …」
 _PAGE = "https://www.cisa.gov/news-events/{section}/{code}"
 
 
@@ -72,6 +85,8 @@ class Advisory:
     cvss: float = None
     products: list = field(default_factory=list)
     revoked: bool = False
+    cosmetic: bool = False          # 最新一筆修訂只是格式修正
+    substantive: str = None         # `cosmetic` 時:最後一筆實質修訂的日期(原字串);找不到就是 None
 
 
 def _text(value):
@@ -115,25 +130,29 @@ def parse_advisory(data, code):
     summary = next((_text(n.get("text")) for n in _dicts(doc.get("notes")) if n.get("category") == "summary"), "")
     revisions = _dicts(tracking.get("revision_history"))
     latest_revision = _text(revisions[-1].get("summary")) if revisions else ""
-    status = _text(tracking.get("status")).lower()
+    cosmetic = bool(_COSMETIC.match(latest_revision))
+    real_dates = [_text(r.get("date")) for r in revisions if not _COSMETIC.match(_text(r.get("summary")))]
+    name = _text(doc.get("title"))
     vulnerabilities = _dicts(data.get("vulnerabilities"))
     tree = data.get("product_tree") if isinstance(data.get("product_tree"), dict) else {}
     scores = list(_scores(vulnerabilities))
     return Advisory(
-        title=_text(doc.get("title")) or code.upper(),
+        title=f"{name} ({code.upper()})" if name else code.upper(),     # 附編號:同標題的不同通告才不會被去重併掉(見檔頭)
         summary=summary,
         released=_text(tracking.get("current_release_date")) or None,
         url=page_url(code),                                     # 一律由編號組出;不採信通告自帶的連結(真實通告的 self 連結就是這個網址)
         cves=[c for c in (_text(v.get("cve")) for v in vulnerabilities) if c],
         cvss=max(scores) if scores else None,
         products=_products(tree.get("branches")),
-        revoked=bool(status == "withdrawn" or _REVOKED.search(summary) or _REVOKED.search(latest_revision)),
+        revoked=bool(_REVOKED.search(summary) or _REVOKED.search(latest_revision)),
+        cosmetic=cosmetic,
+        substantive=(real_dates[-1] or None) if cosmetic and real_dates else None,
     )
 
 
-def _item(adv, listed, now):
+def _item(adv, listed, now, effective=None):
     released = dates.parse_date(adv.released, now=now) if adv.released else None
-    when = released or listed
+    when = effective or released or listed
     summary = adv.summary
     if adv.cves:
         summary = ("CVE:" + ", ".join(adv.cves) + (" | " + summary if summary else ""))
@@ -171,12 +190,14 @@ def collect(ctx, fetch, now):
     cutoff = now - timedelta(days=WINDOW_DAYS)
     # 清單是整份歷史(四千多列):先留視窗內的,健康表的原始筆數才是「視窗內的通告數」;時間看不懂的列不採計
     dated = [(row, when) for row, when in ((row, dates.parse_date(row[2], now=now)) for row in rows) if when is not None and when >= cutoff]
-    result = sc.finalize_items(dated, date_of=lambda e: e[1], cap=CAP)
-    kept = ctx.apply(result)
-    if result.truncated:
-        ctx.note(f"視窗內的通告超過上限 {CAP} 則,只取最新的 {CAP} 則(另有 {result.truncated} 則未列)")
-    items, failed, revoked, skipped = [], [], 0, 0
-    for (path, code, _), listed in kept:
+    # 上限算的是「列出的通告」:被撤銷與只有格式修訂的不佔名額(否則整批重發的舊通告會擠掉新通告),所以這裡只排序、不截斷
+    kept = ctx.apply(sc.finalize_items(dated, date_of=lambda e: e[1]))
+    items, failed, revoked, reissued, skipped = [], [], [], [], 0
+    for position, ((path, code, _), listed) in enumerate(kept):
+        if len(items) >= CAP:
+            ctx.truncated = len(kept) - position
+            ctx.note(f"視窗內的通告超過上限 {CAP} 則,只取最新的 {CAP} 則(另有 {ctx.truncated} 則未列)")
+            break
         if ctx.budget.exhausted():
             skipped += 1
             continue
@@ -186,16 +207,24 @@ def collect(ctx, fetch, now):
             failed.append(f"{code} → {type(exc).__name__}: {exc}")
             continue
         if adv.revoked:
-            revoked += 1
+            revoked.append(code)
             continue
-        items.append(_item(adv, listed, now))
-    attempted = len(kept) - skipped
+        effective = dates.parse_date(adv.substantive, now=now) if adv.substantive else None
+        if effective is not None and effective < cutoff:          # 舊通告只被修了格式:不算新(日期看不懂時照常列出)
+            reissued.append(code)
+            continue
+        items.append(_item(adv, listed, now, effective))
+    attempted = len(kept) - skipped - (ctx.truncated or 0)
+    if kept and not attempted:
+        raise sc.SourceFailure("budget", f"清單取得後時間預算就用盡,{len(kept)} 則通告一則都沒讀到")
     if attempted and len(failed) == attempted:
-        raise sc.SourceFailure("all_failed", f"{attempted} 則通告全部無法取得:{failed[0]}")
+        raise sc.SourceFailure("bad_shape", f"{attempted} 則通告全部無法取得:{failed[0]}")
     if failed:
         ctx.note(f"{len(failed)}/{attempted} 則通告無法取得,本輪略過:{failed[0]}")
     if revoked:
-        ctx.note(f"{revoked} 則通告已被撤銷,不列出")
+        ctx.note(f"{len(revoked)} 則通告已被撤銷,不列出:{', '.join(revoked)}")
+    if reissued:
+        ctx.note(f"{len(reissued)} 則舊通告只有格式修訂,不列出:{', '.join(reissued)}")
     if skipped:
         ctx.note(f"超過時間預算,{skipped} 則通告未取得")
     return items

@@ -121,7 +121,7 @@ class ParseAdvisoryTest(unittest.TestCase):
 
     def test_a_real_advisory_gives_title_summary_date_url_cve_cvss_and_products(self):
         adv = self.parsed("icsa-26-328-03")
-        self.assertEqual(adv.title, "Danfoss AK-SM 8xxA Series")
+        self.assertEqual(adv.title, "Danfoss AK-SM 8xxA Series (ICSA-26-328-03)")
         self.assertTrue(adv.summary.startswith("Successful exploitation of this vulnerability could allow an attacker to execute arbitrary"))
         self.assertEqual(adv.released, "2026-11-24T06:00:00.000000Z")
         self.assertEqual(adv.url, "https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03")
@@ -156,16 +156,20 @@ class ParseAdvisoryTest(unittest.TestCase):
         base = json.loads(advisory("icsa-26-001-01"))
         self.assertFalse(cisa_ics.parse_advisory(base, "icsa-26-001-01").revoked)
         by_summary = json.loads(advisory("icsa-26-001-01", summary="This advisory has been withdrawn."))
-        by_status = json.loads(advisory("icsa-26-001-01", status="withdrawn"))
         by_revision = json.loads(advisory("icsa-26-001-01"))
         by_revision["document"]["tracking"]["revision_history"].append({"number": "2", "date": "2026-11-25", "summary": "Revoked advisory"})
-        for doc in (by_summary, by_status, by_revision):
+        for doc in (by_summary, by_revision):
             self.assertTrue(cisa_ics.parse_advisory(doc, "icsa-26-001-01").revoked)
 
     def test_words_like_rejects_in_a_mitigation_do_not_revoke_an_advisory(self):
         """真實通告 ICSA-26-246-02 的緩解措施寫「cloud rejects connections」;早期修訂寫過撤銷、之後又恢復的也不算。"""
-        doc = json.loads(advisory("icsa-26-001-01", summary="The cloud rejects connections from old clients."))
-        self.assertFalse(cisa_ics.parse_advisory(doc, "icsa-26-001-01").revoked)
+        for summary in ("The cloud rejects connections from old clients.", "The device accepts a revoked certificate.",
+                        "A withdrawn firmware image can still be installed. This advisory describes the fix."):
+            doc = json.loads(advisory("icsa-26-001-01", summary=summary))
+            self.assertFalse(cisa_ics.parse_advisory(doc, "icsa-26-001-01").revoked, summary)
+        product = json.loads(advisory("icsa-26-001-01"))
+        product["document"]["tracking"]["revision_history"].append({"number": "2", "summary": "Update A - Withdrawn product X from the affected list"})
+        self.assertFalse(cisa_ics.parse_advisory(product, "icsa-26-001-01").revoked, "撤掉的是產品,不是通告")
         restored = json.loads(advisory("icsa-26-001-01"))
         restored["document"]["tracking"]["revision_history"] = [{"number": "1", "summary": "Revoked advisory"},
                                                                  {"number": "2", "summary": "Republished with corrected data"}]
@@ -173,8 +177,8 @@ class ParseAdvisoryTest(unittest.TestCase):
 
     def test_missing_or_odd_fields_fall_back_instead_of_raising(self):
         adv = cisa_ics.parse_advisory({"document": {}}, "icsa-26-001-01")
-        self.assertEqual((adv.title, adv.summary, adv.released, adv.cves, adv.cvss, adv.products),
-                         ("ICSA-26-001-01", "", None, [], None, []))
+        self.assertEqual((adv.title, adv.summary, adv.released, adv.cves, adv.cvss, adv.products, adv.cosmetic),
+                         ("ICSA-26-001-01", "", None, [], None, [], False))
         self.assertEqual(adv.url, "https://www.cisa.gov/news-events/ics-advisories/icsa-26-001-01")
         odd = {"document": {"title": 7, "notes": "x", "references": [None, {"category": "self", "url": 5}], "tracking": []},
                "product_tree": {"branches": "x"}, "vulnerabilities": [None, {"cve": 9, "scores": "x"}, {"scores": [{"cvss_v3": {"baseScore": "9"}}]}]}
@@ -185,8 +189,8 @@ class ParseAdvisoryTest(unittest.TestCase):
             with self.assertRaises(sc.SourceFailure):
                 cisa_ics.parse_advisory(bad, "icsa-26-001-01")
 
-    def test_only_a_cisa_gov_advisory_page_is_taken_from_the_references(self):
-        """通告自帶的連結只認 cisa.gov 的通告頁;別的網址(或別的通告)一律用編號組出來的。"""
+    def test_the_link_is_built_from_the_advisory_number_whatever_the_document_says(self):
+        """不採信通告自帶的連結:網址一律由編號組出。"""
         for url in ("https://evil.example/ics-advisories/icsa-26-001-01", "https://www.cisa.gov/news-events/ics-advisories/icsa-25-999-01",
                     "http://www.cisa.gov/news-events/ics-advisories/icsa-26-001-01"):
             doc = json.loads(advisory("icsa-26-001-01"))
@@ -211,7 +215,7 @@ class CollectTest(unittest.TestCase):
     def test_the_seven_day_window_keeps_the_recent_advisories_newest_first(self):
         health, items = one_round(world("icsa-26-328-03"))
         self.assertEqual((health.status, health.raw, health.truncated), ("ok", 6, None))       # 原始筆數是視窗內的通告數,不是整份歷史清單(20 列)
-        self.assertEqual([i["title"] for i in items][:1], ["Vendor Product"])                  # 328-02(07:00)比 328-03(06:00)新
+        self.assertEqual([i["title"] for i in items][:1], ["Vendor Product (ICSA-26-328-02)"])                  # 328-02(07:00)比 328-03(06:00)新
         codes = [i["url"].rsplit("/", 1)[1] for i in items]
         self.assertEqual(codes, ["icsa-26-328-02", "icsa-26-328-03", "icsa-26-328-01", "icsa-26-323-03", "icsa-26-323-02", "icsa-26-323-01"])
 
@@ -219,7 +223,7 @@ class CollectTest(unittest.TestCase):
         _, items = one_round(world("icsa-26-328-03"))
         item = next(i for i in items if i["url"].endswith("icsa-26-328-03"))
         self.assertEqual(item["id"], make_id("ics", "https://www.cisa.gov/news-events/ics-advisories/icsa-26-328-03"))
-        self.assertEqual((item["title"], item["tier"], item["sourceKey"], item["tags"]), ("Danfoss AK-SM 8xxA Series", 4, "cisa_ics", ["ot"]))
+        self.assertEqual((item["title"], item["tier"], item["sourceKey"], item["tags"]), ("Danfoss AK-SM 8xxA Series (ICSA-26-328-03)", 4, "cisa_ics", ["ot"]))
         self.assertEqual((item["date"], item["dateInferred"]), ("2026-11-24T06:00:00+00:00", False))
         self.assertEqual((item["cve"], item["cvss"], item["assets"]), ("CVE-2026-129713", 9.8, "Danfoss AK-SM8xxA"))
         self.assertEqual(item["sources"], [{"name": "CISA ICS Advisory", "url": item["url"]}])
@@ -287,12 +291,95 @@ class CollectTest(unittest.TestCase):
         self.assertTrue(all(a["date"] >= b["date"] for a, b in zip(items, items[1:])), "留下的是最新的 40 則")
         self.assertTrue(any("上限 40" in n and "5 則" in n for n in health.notes), health.notes)
 
-    def test_a_revoked_advisory_is_not_listed_and_is_noted(self):
+    def test_reissued_and_revoked_advisories_do_not_use_up_the_cap(self):
+        """真實情形(2026-11-18):25 則只有格式修訂的舊通告排在最前面;上限若先套,會擠掉 10 則真正的新通告。"""
+        rows = [(f"icsa-26-320-{n:02d}", f"2026-11-2{n % 5}T06:00:{n:02d}.000000Z") for n in range(1, 46)]
+        table = {BASE + "changes.csv": changes(*rows)}
+        for code, when in rows:
+            table[BASE + f"2026/{code}.json"] = advisory(code, released=when)
+        newest = sorted(rows, key=lambda r: r[1], reverse=True)[:6]
+        for code, when in newest[:5]:
+            doc = json.loads(advisory(code, released=when))
+            doc["document"]["tracking"]["revision_history"] = [{"number": "1", "date": "2020-01-01T06:00:00Z", "summary": "Initial Publication"},
+                                                                {"number": "2", "date": when, "summary": "Revision - Correcting encoding conversions"}]
+            table[BASE + f"2026/{code}.json"] = json.dumps(doc).encode()
+        table[BASE + f"2026/{newest[5][0]}.json"] = advisory(newest[5][0], released=newest[5][1], summary="This advisory is revoked.")
+        health, items = one_round(table)
+        self.assertEqual((len(items), health.raw, health.truncated), (39, 45, None))          # 45 − 5 − 1,不到上限,沒有截斷
+
+    def test_the_cap_counts_listed_advisories_and_the_rest_are_reported_unread(self):
+        rows = [(f"icsa-26-320-{n:02d}", f"2026-11-2{n % 5}T06:00:{n:02d}.000000Z") for n in range(1, 46)]
+        table = {BASE + "changes.csv": changes(*rows)}
+        for code, when in rows:
+            table[BASE + f"2026/{code}.json"] = advisory(code, released=when)
+        code, when = max(rows, key=lambda r: r[1])
+        table[BASE + f"2026/{code}.json"] = advisory(code, released=when, summary="This advisory is revoked.")
+        calls = []
+        health, items = one_round(table, calls=calls)
+        self.assertEqual((len(items), health.truncated), (40, 4))                              # 讀了 41 則(1 則撤銷),剩 4 則沒讀
+        self.assertEqual(len(calls), 1 + 41)
+
+    def test_the_failure_note_counts_only_the_advisories_that_were_read(self):
+        rows = [(f"icsa-26-320-{n:02d}", f"2026-11-2{n % 5}T06:00:{n:02d}.000000Z") for n in range(1, 46)]
+        table = {BASE + "changes.csv": changes(*rows)}
+        for code, when in rows:
+            table[BASE + f"2026/{code}.json"] = advisory(code, released=when)
+        table[BASE + f"2026/{max(rows, key=lambda r: r[1])[0]}.json"] = b"{broken"
+        health, items = one_round(table)
+        self.assertEqual((len(items), health.truncated), (40, 4))
+        self.assertTrue(any("1/41 則" in n for n in health.notes), health.notes)             # 分母是讀過的 41 則,不含沒讀的 4 則
+
+    def test_a_revoked_advisory_is_not_listed_and_is_noted_by_its_number(self):
         table = world(extra={BASE + "2026/icsa-26-328-01.json": real("icsa-26-209-02")})
         health, items = one_round(table)
         self.assertEqual(len(items), 5)
         self.assertFalse(any(i["url"].endswith("icsa-26-328-01") for i in items))
-        self.assertTrue(any("撤銷" in n and "1" in n for n in health.notes), health.notes)
+        self.assertTrue(any("撤銷" in n and "icsa-26-328-01" in n for n in health.notes), health.notes)
+
+    def test_an_old_advisory_whose_latest_revision_is_only_cosmetic_is_not_new(self):
+        """擁有者 2026-11-29 裁示。真實情形:2026-11-18 有 24 則 2017～2025 年的舊通告被重新標上當天的時間,
+        修訂說明是「Revision - Correcting encoding conversions」(固定資料 icsma-21-007-01 是其中一則)。"""
+        table = world(extra={BASE + "2026/icsa-26-328-01.json": real("icsma-21-007-01")})
+        health, items = one_round(table)
+        self.assertEqual(len(items), 5)
+        self.assertFalse(any(i["url"].endswith("icsa-26-328-01") for i in items))
+        self.assertTrue(any("格式修訂" in n and "icsa-26-328-01" in n for n in health.notes), health.notes)
+
+    def test_a_recent_advisory_with_a_cosmetic_revision_is_still_listed_with_its_real_date(self):
+        doc = json.loads(advisory("icsa-26-328-01", released="2026-11-24T09:00:00Z"))
+        doc["document"]["tracking"]["revision_history"] = [{"number": "1", "date": "2026-11-20T06:00:00Z", "summary": "Initial Publication"},
+                                                            {"number": "2", "date": "2026-11-24T09:00:00Z", "summary": "Revision - Fixed typo in URL"}]
+        _, items = one_round(world(extra={BASE + "2026/icsa-26-328-01.json": json.dumps(doc).encode()}))
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-01"))
+        self.assertEqual(item["date"], "2026-11-20T06:00:00+00:00")                            # 日期是最後一次實質修訂
+
+    def test_a_cosmetic_revision_after_a_recent_update_uses_the_update_not_the_first_release(self):
+        doc = json.loads(advisory("icsa-26-328-01", released="2026-11-24T09:00:00Z"))
+        doc["document"]["tracking"]["revision_history"] = [{"number": "1", "date": "2025-03-01T06:00:00Z", "summary": "Initial Publication"},
+                                                            {"number": "2", "date": "2026-11-21T06:00:00Z", "summary": "Update A - Added products"},
+                                                            {"number": "3", "date": "2026-11-24T09:00:00Z", "summary": "Revision - Fixed typo"}]
+        _, items = one_round(world(extra={BASE + "2026/icsa-26-328-01.json": json.dumps(doc).encode()}))
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-01"))
+        self.assertEqual(item["date"], "2026-11-21T06:00:00+00:00")
+
+    def test_a_real_update_to_an_old_advisory_is_listed(self):
+        doc = json.loads(advisory("icsa-26-328-01", released="2026-11-24T09:00:00Z"))
+        doc["document"]["tracking"]["revision_history"] = [{"number": "1", "date": "2025-03-01T06:00:00Z", "summary": "Initial Publication"},
+                                                            {"number": "2", "date": "2026-11-24T09:00:00Z", "summary": "Update B - Updated CVE information"}]
+        _, items = one_round(world(extra={BASE + "2026/icsa-26-328-01.json": json.dumps(doc).encode()}))
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-01"))
+        self.assertEqual(item["date"], "2026-11-24T09:00:00+00:00")
+
+    def test_two_advisories_with_one_title_keep_different_titles(self):
+        """真實情形:ICSA-26-274-04 與 -05 標題相同、同日發布、CVE 不同;去重以「同來源、同標題、7 天內」併卡,不區分會掉一則的 CVE。"""
+        table = world(extra={BASE + "2026/icsa-26-328-01.json": advisory("icsa-26-328-01", title="Same Product", cves=("CVE-2026-1",)),
+                             BASE + "2026/icsa-26-328-02.json": advisory("icsa-26-328-02", title="Same Product", cves=("CVE-2026-2",))})
+        _, items = one_round(table)
+        titles = sorted(i["title"] for i in items if i["title"].startswith("Same Product"))
+        self.assertEqual(titles, ["Same Product (ICSA-26-328-01)", "Same Product (ICSA-26-328-02)"])
+        from collector import dedupe
+        merged = dedupe.dedupe([{**i, "corroboration": 1, "sourceTags": ["ot"]} for i in items], lambda it: it)
+        self.assertEqual(len(merged), len(items), "同標題的兩則通告不得被併成一張")
 
     def test_one_advisory_that_cannot_be_read_is_skipped_and_the_rest_are_kept(self):
         for bad in (http_fetch.FetchError("http", "HTTP 502"), b"<html>error</html>", b"{not json", b'{"document": "x"}'):
@@ -332,6 +419,20 @@ class CollectTest(unittest.TestCase):
         self.assertEqual((health.status, len(items), len(calls)), ("ok", 2, 3))
         self.assertTrue(any("4 則" in n and "預算" in n for n in health.notes), health.notes)
 
+    def test_a_budget_gone_before_any_advisory_is_read_fails_the_source(self):
+        """清單抓完預算就用完:一則通告都沒讀到,不得以「0 筆、ok」呈現。"""
+        clock = {"t": 0.0}
+        table = world()
+
+        def slow_list(url, **kw):
+            clock["t"] += 500
+            return Resp(table[url])
+        run = sc.Run(budget_sec=10000, monotonic=lambda: clock["t"])
+        items = run.collect(cisa_ics.SPEC, lambda ctx: cisa_ics.collect(ctx, slow_list, NOW))
+        health = run.health["cisa_ics"]
+        self.assertEqual((health.status, items), ("error", []))
+        self.assertIn("預算", health.error)
+
     def test_only_the_csaf_repository_is_fetched_with_a_bounded_timeout(self):
         """擁有者 2026-11-29 裁示:不做 cisa.gov feed 與 Google News 的備援。"""
         calls, timeouts = [], []
@@ -368,6 +469,15 @@ class JudgedTest(unittest.TestCase):
         self.assertEqual((judged["priority"], judged["priorityRule"]), ("P2", "R-OT-ADVISORY"))
         self.assertEqual((judged["admiralty"][0], judged["confidence"]), ("A", "confirmed"))
         self.assertIn("ot", judged["tags"])
+
+    def test_a_critical_edge_device_advisory_is_still_p2_under_the_edge_rule(self):
+        """帶了 CVSS 之後,命中邊界設備關鍵字且 CVSS ≥ 9 的通告會先落到 R-CVSS-EDGE(排在 R-OT-ADVISORY 前);優先序同為 P2。
+        真實樣本 73 則裡有 1 則(ICSA-26-246-02,IXON VPN Client,9.6)。舊系統不帶 CVSS,一律是 R-OT-ADVISORY。"""
+        table = world(extra={BASE + "2026/icsa-26-328-02.json": advisory("icsa-26-328-02", title="Acme VPN Client", scores=(9.6,))})
+        _, items = one_round(table)
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-02"))
+        judged = judge_chain.judge_item({**item, "sourceTags": list(item["tags"]), "corroboration": 1}, CTX, {"cisa_ics": "ok"}, BOOK)
+        self.assertEqual((judged["priority"], judged["priorityRule"]), ("P2", "R-CVSS-EDGE"))
 
 
 if __name__ == "__main__":

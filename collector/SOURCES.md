@@ -30,9 +30,14 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 12. **時間預算**:關鍵來源 120 秒、其餘 30 秒(實際是主網址 15 秒、備援 7.5 秒)。逐筆抓內文的來源要在 `source_contract.SOURCE_BUDGET_SEC` 明列。
 13. **收集位置** `collector/pipeline.py`:關鍵來源(`source_contract.CRITICAL_SOURCES`)在前,其餘在兩個聚合器之後。健康表照這個順序列出。
     `tests/test_pipeline.py`:`world()` 補上這個來源的網址(否則每個整輪測試都多一個失敗的來源);健康表順序的預期加一列。
-14. **去重的來源優先序** `dedupe.SOURCE_PRECEDENCE`:官方來源要在表裡,同一事件才會留官方那一張。
+14. **去重** `collector/dedupe.py`:
+    - `SOURCE_PRECEDENCE`:官方來源要在表裡,同一事件才會留官方那一張。
+    - `CVE_SOURCES`:只有列在這裡的來源會以 CVE 編號互併;漏洞資料庫類的來源要加,通告類(一則多個 CVE)不加。
+    - 「同來源、同標題、7 天內」會併成一張:來源若會發出標題相同的不同項目,標題要帶上能區分的編號(例:`cisa_ics` 附通告編號)。
 15. **判定層清單** `collector/rule_discipline.py`:新模組若被回放載入,加進 `JUDGMENT_FILES` 或 `REPLAY_LOADED_EXEMPT` 並寫理由
     (`tests/test_pr_body_check.py` 的 `ReplayLoadedModulesTest` 會告訴你)。改到 `rules_table.py` 的 PR 要附三節與兩行計數。
+15a. **來源可靠度** `rules_table.ADMIRALTY["sourceReliability"]`(SPEC §6.5 的表):來源鍵要列在對應的等級,否則落到預設等級。
+15b. **舊封存回放** `tools/legacy_replay.py` 的 `_LEGACY_DEFAULT_TAGS`:來源有固定標籤時加一列,舊紀錄回放才會帶同樣的標籤。
 16. **佔位的健康列**:來源原本列在 `pipeline.FIXED_UNCONFIGURED` 的話(threatfox、otx、greynoise),接上後要從那裡拿掉。
 17. **SPEC §4.2** 該來源的列改成實際的做法;§7.1 的收集順序若有變也要改。
 
