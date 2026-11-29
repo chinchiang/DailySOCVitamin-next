@@ -722,6 +722,32 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(b.timeout(30), 5)
 
 
+class SlowRunWarningTest(unittest.TestCase):
+    """M4 第 01 張:抓取用掉整輪預算的一半以上才警示(剛好一半不算);從這一輪開始時起算。"""
+
+    def run_after(self, seconds):
+        clock = Clock()                                           # 起點不是 0:經過時間要扣掉起點
+        run = sc.Run(monotonic=clock)
+        for key, ms in (("a", 5000), ("b", 90000), ("c", 1000), ("d", 60000), ("e", 60000)):
+            run.record_health(key, 6, key, key, "ok", ms=ms)
+        clock.advance(seconds)
+        return run
+
+    def test_up_to_half_the_budget_is_quiet(self):
+        for seconds in (0, 200, 269, 270):
+            self.assertIsNone(self.run_after(seconds).slow_warning(), seconds)
+
+    def test_more_than_half_names_the_seconds_the_budget_and_the_three_slowest(self):
+        self.assertEqual(self.run_after(271).slow_warning(),
+                         "fetch-slow: 抓取用了 271 秒(整輪預算 540 秒);最慢:b 90 秒、d 60 秒、e 60 秒")
+
+    def test_the_share_follows_the_budget_of_the_run(self):
+        clock = Clock()
+        run = sc.Run(budget_sec=100, monotonic=clock)
+        clock.advance(51)
+        self.assertEqual(run.slow_warning(), "fetch-slow: 抓取用了 51 秒(整輪預算 100 秒);最慢:")
+
+
 class RunBudgetTest(unittest.TestCase):
     def test_run_stops_at_540_and_marks_degraded_ac_s08(self):
         run, clock = make_run()                       # 預設 540 秒
