@@ -518,8 +518,9 @@ class RoundTest(unittest.TestCase):
         self.assertEqual((row["status"], row["items"]), ("ok", 1))
 
     def test_a_patch_tuesday_becomes_fifteen_microsoft_cards_and_one_summary_card(self):    # M4 第 04 張
-        """整輪:MSRC 的真實 feed 片段 → 判定 → latest.json。"""
-        feed = (ROOT / "tests" / "fixtures" / "psirt" / "msrc-slice.xml").read_bytes()
+        """整輪:MSRC 的真實 feed 片段 → 判定 → latest.json。片段裡的 Patch Tuesday 是 11-10 16:00(UTC),比這裡的「現在」晚,
+        所以把那一天搬到 11-09;更晚的項目(日期在未來)會被來源略過。"""
+        feed = (ROOT / "tests" / "fixtures" / "psirt" / "msrc-slice.xml").read_bytes().replace(b" 10 Nov 2026 ", b" 09 Nov 2026 ")
         self.repo.run(world(**{psirt.SOURCES_BY_KEY["psirt_msrc"].urls[0]: feed}))
         latest = self.repo.read("docs/data/latest.json")
         mine = [i for i in latest["items"] if i["sourceKey"] == "psirt_msrc"]

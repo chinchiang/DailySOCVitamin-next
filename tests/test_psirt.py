@@ -5,6 +5,8 @@
 資訊性修訂、Chrome 指派的 CVE、只有「Information published.」的第三方 CVE、同一個 CVE 的兩則、一則 ADV 通告;
 `fortinet.xml` 是 Fortinet feed 的整份回應(50 則,2026-11-10 單日 46 則)。
 """
+import email.utils
+import re
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -51,12 +53,20 @@ def one_round(source, table, now=NOW, calls=None):
     return run.health[source.spec.key], items
 
 
-def msrc(now=NOW, feed=MSRC_FEED):
-    return one_round(MSRC, {MSRC.urls[0]: feed}, now)
+def upto(feed, now):
+    """固定了時間點的測試,輸入也要固定:拿掉 feed 裡晚於 `now` 的項目(真實回應取自 11-29,比測試的「現在」晚)。"""
+    def keep(match):
+        when = email.utils.parsedate_to_datetime(re.search(r"<pubDate>(.*?)</pubDate>", match.group(0)).group(1))
+        return match.group(0) if when <= now else ""
+    return re.sub(r"<item\b.*?</item>", keep, feed.decode("utf-8"), flags=re.S).encode("utf-8")
 
 
-def fortinet(now=NOW, feed=FORTINET_FEED):
-    return one_round(FORTINET, {FORTINET.urls[0]: feed}, now)
+def msrc(now=NOW, feed=None):
+    return one_round(MSRC, {MSRC.urls[0]: upto(MSRC_FEED, now) if feed is None else feed}, now)
+
+
+def fortinet(now=NOW, feed=None):
+    return one_round(FORTINET, {FORTINET.urls[0]: upto(FORTINET_FEED, now) if feed is None else feed}, now)
 
 
 def rss(*entries):
@@ -89,7 +99,7 @@ class SpecTest(unittest.TestCase):
 class MsrcTest(unittest.TestCase):
     def test_a_patch_tuesday_lists_fifteen_and_one_summary_card(self):
         health, items = msrc()
-        self.assertEqual((health.status, len(cards(items)), health.raw, health.truncated), ("ok", 15, 34, 8))
+        self.assertEqual((health.status, len(cards(items)), health.raw, health.truncated), ("ok", 15, 28, 8))
         summary_of(items)                                                                       # 恰好一張
 
     def test_the_fifteen_are_ranked_by_impact_type(self):
@@ -102,20 +112,22 @@ class MsrcTest(unittest.TestCase):
     def test_within_one_impact_type_edge_device_keywords_come_first_then_newer(self):
         day = "Tue, 10 Nov 2026 08:00:00 -0800"
         entries = [(f"CVE-2026-{n:04d} Thing {n} Remote Code Execution Vulnerability", f"https://m.example/{n}", "plain", day) for n in range(1, 17)]
-        entries.append(("CVE-2026-0099 Windows VPN Remote Code Execution Vulnerability", "https://m.example/99", "A firewall bypass.",
+        entries.append(("CVE-2026-0099 Windows VPN Remote Code Execution Vulnerability", "https://m.example/99", "plain",
                         "Mon, 09 Nov 2026 08:00:00 -0800"))
         entries.append(("CVE-2026-0098 Late Remote Code Execution Vulnerability", "https://m.example/98", "plain", "Wed, 11 Nov 2026 08:00:00 -0800"))
         _, items = msrc(feed=rss(*entries))
         self.assertEqual([i["cve"] for i in cards(items)][:2], ["CVE-2026-0099", "CVE-2026-0098"])
 
     def test_the_summary_card_gives_the_total_and_the_impact_breakdown(self):
-        _, items = msrc()
+        health, items = msrc()
         card = summary_of(items)
         self.assertEqual(card["title"], "Microsoft MSRC:近 7 日 23 筆產品安全通告(個別列出 15 筆)")
         self.assertIn("遠端程式碼執行 6、權限提升 6、安全功能繞過 3、資訊洩漏/偽冒/竄改 4、阻斷服務 3、其他 1", card["summary"])
         self.assertEqual((card["url"], card["tier"], card["sourceKey"], card["tags"]),
-                         ("https://msrc.microsoft.com/update-guide/", 2, "psirt_msrc", ["summary"]))
+                         ("https://msrc.microsoft.com/update-guide/", 2, "psirt_msrc", ["vuln", "summary"]))
         self.assertEqual(card["sources"], [{"name": "Microsoft MSRC", "url": "https://msrc.microsoft.com/update-guide/"}])
+        self.assertIn("資訊性修訂與非微軟產品的 CVE 已排除。", card["summary"])
+        self.assertTrue(any("23 筆" in n and "15 筆" in n and "彙總卡" in n for n in health.notes), health.notes)
 
     def test_one_release_has_one_summary_card_however_many_days_it_stays_in_the_window(self):
         """擁有者 2026-11-29 裁示:同一批只有一張。id 與日期都以該批最大的發布日為準(舊系統每天一張新的)。"""
@@ -127,13 +139,13 @@ class MsrcTest(unittest.TestCase):
     def test_informational_revisions_are_dropped_and_counted(self):
         health, items = msrc()
         self.assertFalse(any("ASP.NET Core Information Disclosure" in i["title"] for i in items))   # 11-11 的資訊性修訂
-        self.assertTrue(any("6 則" in n and "資訊性修訂" in n for n in health.notes), health.notes)
+        self.assertTrue(any("3 則" in n and "資訊性修訂" in n for n in health.notes), health.notes)
 
     def test_cves_of_other_vendors_are_dropped_and_counted(self):
         """擁有者 2026-11-29 裁示:Chrome 指派的 CVE、說明只有「Information published.」的(Chromium、Linux 核心、第三方元件)不列。"""
         health, items = msrc()
         self.assertFalse(any("Chromium" in i["title"] or "Linux Kernel" in i["title"] or "MessagePack" in i["title"] for i in items))
-        self.assertTrue(any("4 則" in n and "非微軟" in n for n in health.notes), health.notes)
+        self.assertTrue(any("1 則" in n and "非微軟" in n for n in health.notes), health.notes)
 
     def test_a_description_that_only_starts_with_information_published_is_kept(self):
         day = "Tue, 10 Nov 2026 08:00:00 -0800"
@@ -163,7 +175,7 @@ class MsrcTest(unittest.TestCase):
         link = "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109463"
         self.assertEqual(item["id"], make_id("psirt", "msrc", link, item["title"]))
         self.assertEqual((item["url"], item["cve"], item["tier"], item["sourceKey"], item["tags"], item["dateInferred"]),
-                         (link, "CVE-2026-109463", 2, "psirt_msrc", [], False))
+                         (link, "CVE-2026-109463", 2, "psirt_msrc", ["vuln"], False))
         self.assertEqual(item["sources"], [{"name": "Microsoft MSRC", "url": link}])
         self.assertEqual(item["date"], "2026-11-10T16:00:00+00:00")
         self.assertTrue(item["summary"].startswith("Deserialization of untrusted data in"), item["summary"])
@@ -199,6 +211,49 @@ class MsrcTest(unittest.TestCase):
         _, items = msrc(feed=rss(*(day("09", 3) + day("10", 10) + day("11", 5))))
         card = summary_of(items)
         self.assertEqual((card["id"], card["date"][:10]), (make_id("psirt-summary", "msrc", "2026-11-10"), "2026-11-10"))
+        _, tied = msrc(feed=rss(*(day("09", 8) + day("10", 8))))                               # 同數取較新的一天
+        self.assertEqual(summary_of(tied)["id"], make_id("psirt-summary", "msrc", "2026-11-10"))
+
+    def test_a_newer_day_that_alone_exceeds_the_cap_gets_its_own_summary_card(self):
+        """審查發現:只看筆數最多的一天,後來的加發要等大批滑出視窗才有卡。以「單日就超過上限的最新一天」為準,沒有才看筆數最多的一天。"""
+        def day(d, n):
+            return [(f"CVE-2026-{d}{k:02d} Thing Remote Code Execution Vulnerability", f"https://m.example/{d}-{k}", "plain",
+                     f"{d} Nov 2026 08:00:00 -0800") for k in range(n)]
+        _, items = msrc(feed=rss(*(day("09", 20) + day("11", 16))))
+        self.assertEqual(summary_of(items)["id"], make_id("psirt-summary", "msrc", "2026-11-11"))
+        _, items = msrc(feed=rss(*(day("09", 20) + day("11", 15))))                            # 11 日沒有超過上限
+        self.assertEqual(summary_of(items)["id"], make_id("psirt-summary", "msrc", "2026-11-09"))
+
+    def test_the_summary_card_is_dated_by_the_last_advisory_of_its_day(self):
+        entries = [(f"CVE-2026-{n:04d} Thing Remote Code Execution Vulnerability", f"https://m.example/{n}", "plain",
+                    f"Tue, 10 Nov 2026 {8 + n % 3:02d}:00:00 -0800") for n in range(16)]
+        _, items = msrc(feed=rss(*entries))
+        self.assertEqual(summary_of(items)["date"], "2026-11-10T18:00:00+00:00")
+
+    def test_a_chrome_assigned_cve_is_not_listed(self):
+        day = "Tue, 10 Nov 2026 08:00:00 -0800"
+        _, items = msrc(feed=rss(("Chromium CVE-2026-125342: Uninitialized resource", "https://m.example/c",
+                                  "This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium.", day),
+                                 ("CVE-2026-123 Short number Remote Code Execution Vulnerability", "https://m.example/s", "plain", day)))
+        self.assertEqual([(i["title"][:14], "cve" in i) for i in items], [("CVE-2026-123 S", False)])       # 編號至少四位數才算 CVE
+
+    def test_entries_whose_date_cannot_be_trusted_are_skipped_and_noted(self):
+        """個別項目的日期讀不到或在未來:略過那一則並備註(不當成「現在」收進來;feed 保留 90 天,這種項目不會自己滑出視窗)。"""
+        health, items = msrc(feed=rss(("CVE-2026-0001 A Remote Code Execution Vulnerability", "https://m.example/1", "x", "Tue, 10 Nov 2026 08:00:00 -0800"),
+                                      ("CVE-2026-0002 B Remote Code Execution Vulnerability", "https://m.example/2", "x", "soon"),
+                                      ("CVE-2026-0003 C Remote Code Execution Vulnerability", "https://m.example/3", "x", "Fri, 20 Nov 2026 08:00:00 -0800")))
+        self.assertEqual((health.status, [i["cve"] for i in items], [i["dateInferred"] for i in items]), ("ok", ["CVE-2026-0001"], [False]))
+        self.assertTrue(any("2 則" in n and "日期" in n for n in health.notes), health.notes)
+
+    def test_a_cve_excluded_in_any_of_its_entries_is_excluded_altogether(self):
+        """真實情形:CVE-2026-111497(Google 的 Brotli)初次發布是「Information published.」,之後一則修訂寫的是別的說明。"""
+        link = "https://m.example/brotli"
+        health, items = msrc(feed=rss(("CVE-2026-1114 Google: Brotli decoder", link, "INFORMATION PUBLISHED.", "Sat, 31 Oct 2026 08:00:00 -0700"),
+                                      ("CVE-2026-1114 Google: Brotli decoder", link, "Updated the Security Updates table.", "Wed, 11 Nov 2026 08:00:00 -0800"),
+                                      ("CVE-2026-0002 Word Remote Code Execution Vulnerability", "https://m.example/2",
+                                       "Related to an issue where This CVE was assigned by Chrome appears mid-sentence.", "Tue, 10 Nov 2026 08:00:00 -0800")))
+        self.assertEqual([i["cve"] for i in items], ["CVE-2026-0002"])
+        self.assertTrue(any("1 則" in n and "非微軟" in n for n in health.notes), health.notes)
 
     def test_a_score_written_in_an_msrc_description_is_not_taken(self):
         day = "Tue, 10 Nov 2026 08:00:00 -0800"
@@ -240,7 +295,7 @@ class FortinetTest(unittest.TestCase):
     def test_a_big_release_lists_the_fifteen_highest_scores_and_one_summary_card(self):
         health, items = fortinet()
         listed = cards(items)
-        self.assertEqual((health.status, len(listed), health.raw, health.truncated), ("ok", 15, 48, 33))
+        self.assertEqual((health.status, len(listed), health.raw, health.truncated), ("ok", 15, 46, 31))
         scores = [i["cvss"] for i in listed]
         self.assertEqual(scores, sorted(scores, reverse=True))
         self.assertEqual(scores[0], 9.8)
@@ -249,9 +304,10 @@ class FortinetTest(unittest.TestCase):
     def test_the_summary_card_gives_the_severity_breakdown(self):
         _, items = fortinet()
         card = summary_of(items)
-        self.assertEqual(card["title"], "Fortinet PSIRT:近 7 日 48 筆產品安全通告(個別列出 15 筆)")
-        self.assertIn("重大(CVSS ≥ 9) 9、高(7–8.9) 38、其他 1", card["summary"])
+        self.assertEqual(card["title"], "Fortinet PSIRT:近 7 日 46 筆產品安全通告(個別列出 15 筆)")
+        self.assertIn("重大(CVSS ≥ 9) 9、高(7–8.9) 36、其他 1", card["summary"])
         self.assertEqual((card["url"], card["id"]), ("https://www.fortiguard.com/psirt", make_id("psirt-summary", "fortinet", "2026-11-10")))
+        self.assertIn("查詢。資訊性修訂已排除。", card["summary"])
 
     def test_an_item_carries_the_legacy_id_the_score_and_the_cve_when_named(self):
         _, items = fortinet(now=datetime(2026, 11, 22, 4, 0, tzinfo=UTC))                      # 視窗內只有 11-18、11-20 兩則
@@ -260,7 +316,7 @@ class FortinetTest(unittest.TestCase):
         link = "https://fortiguard.fortinet.com/psirt/FG-IR-26-278"
         self.assertEqual(java["id"], make_id("psirt", "fortinet", link, "Java4Shell Vulnerability - CVE-2026-114938"))   # id 用原標題
         self.assertEqual((java["url"], java["cve"], java["cvss"], java["tier"], java["sourceKey"], java["tags"]),
-                         (link, "CVE-2026-114938", 8.1, 2, "psirt_fortinet", []))
+                         (link, "CVE-2026-114938", 8.1, 2, "psirt_fortinet", ["vuln"]))
         self.assertEqual(java["date"], "2026-11-18T07:00:00+00:00")
         self.assertNotIn("<", java["summary"])
 
@@ -297,10 +353,38 @@ class FortinetTest(unittest.TestCase):
         _, items = fortinet(feed=rss(*entries))
         self.assertIn("重大(CVSS ≥ 9) 3、高(7–8.9) 7、其他 6", summary_of(items)["summary"])
 
+    def test_a_cve_number_run_into_the_next_word_is_still_read(self):
+        """真實說明去掉標籤後是「CVE-2026-114938Vulnerability in the Oracle Java SE…」。"""
+        day = "Tue, 10 Nov 2026 00:00:00 -0700"
+        _, items = fortinet(feed=rss(("Java issue", "https://f.example/1", "&lt;p&gt;cve-2026-114938Vulnerability in Java&lt;/p&gt;", day)))
+        self.assertEqual(items[0]["cve"], "CVE-2026-114938")
+
+    def test_advisories_without_a_score_rank_last_and_are_noted(self):
+        day = "Tue, 10 Nov 2026 00:00:00 -0700"
+        entries = [(f"T{n}", f"https://f.example/{n}", "CVSSv3 Score: 5.0 text", day) for n in range(15)]
+        entries.insert(0, ("NoScore", "https://f.example/x", "CVSSv4 Score: 9.9 text", day))
+        health, items = fortinet(feed=rss(*entries))
+        self.assertNotIn("NoScore", [i["title"] for i in cards(items)])
+        self.assertTrue(any("1 則" in n and "CVSS" in n for n in health.notes), health.notes)
+
+    def test_equal_scores_put_edge_devices_first_then_newer(self):
+        entries = [(f"T{n}", f"https://f.example/{n}", "CVSSv3 Score: 8.0 text", "Mon, 09 Nov 2026 00:00:00 -0700") for n in range(15)]
+        entries.append(("Newer", "https://f.example/new", "CVSSv3 Score: 8.0 text", "Tue, 10 Nov 2026 00:00:00 -0700"))
+        entries.append(("Edge", "https://f.example/edge", "CVSSv3 Score: 8.0 in the SSL VPN firewall", "Sun, 08 Nov 2026 00:00:00 -0700"))
+        _, items = fortinet(feed=rss(*entries))
+        self.assertEqual([i["title"] for i in cards(items)][:2], ["Edge", "Newer"])
+
+    def test_the_advisory_number_is_read_from_links_with_a_query_or_a_slash(self):
+        day = "Tue, 10 Nov 2026 00:00:00 -0700"
+        _, items = fortinet(feed=rss(("A", "https://fortiguard.fortinet.com/psirt/fg-ir-26-001?x=1", "t", day),
+                                     ("B", "https://fortiguard.fortinet.com/psirt/FG-IR-26-002/", "t", day),
+                                     ("C", "https://f.example/other", "t", day)))
+        self.assertEqual(sorted(i["title"] for i in items), ["A (FG-IR-26-001)", "B (FG-IR-26-002)", "C"])
+
     def test_the_declared_feed_address_is_the_fallback(self):                                   # AC-S01
         calls = []
-        health, items = one_round(FORTINET, {FORTINET.urls[0]: http_fetch.FetchError("network", "x"), FORTINET.urls[1]: FORTINET_FEED},
-                                  calls=calls)
+        health, items = one_round(FORTINET, {FORTINET.urls[0]: http_fetch.FetchError("network", "x"),
+                                             FORTINET.urls[1]: upto(FORTINET_FEED, NOW)}, calls=calls)
         self.assertEqual((health.status, len(cards(items)), calls), ("ok", 15, list(FORTINET.urls)))
         self.assertTrue(any("備援" in n for n in health.notes), health.notes)
 
@@ -329,6 +413,14 @@ class JudgmentTest(unittest.TestCase):
         out = judged(next(i for i in items if "CVE-2026-109463" in i["title"]), "psirt_msrc")
         self.assertTrue({"msft", "vuln"} <= set(out["tags"]), out["tags"])
         self.assertEqual(out["admiralty"][0], "B")
+
+    def test_a_fortinet_advisory_naming_a_watched_company_is_a_watchlist_vulnerability(self):
+        """審查發現:Fortinet 的標題多半是弱點類型名稱,判定層從標題導不出 `vuln`;來源要像舊系統一樣固定帶上。"""
+        day = "Tue, 10 Nov 2026 00:00:00 -0700"
+        _, items = fortinet(feed=rss(("Stack-based overflow in ASUS integration connector", "https://f.example/1", "CVSSv3 Score: 7.5 text", day)))
+        out = judged(items[0], "psirt_fortinet")
+        self.assertIn("vuln", out["tags"])
+        self.assertEqual((out["priority"], out["priorityRule"]), ("P2", "R-WATCH-VULN"))
 
     def test_a_critical_fortinet_edge_advisory_is_p2(self):
         """帶了 CVSS 之後:CVSS ≥ 9 且命中邊界設備關鍵字 → `R-CVSS-EDGE`(真實回應 50 則中 3 則)。"""
