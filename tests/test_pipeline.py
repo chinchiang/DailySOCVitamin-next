@@ -2168,12 +2168,13 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertLess(self.clock, sc.RUN_BUDGET_SEC)
 
     def test_every_noncritical_source_hanging_at_once_leaves_most_of_the_run_budget(self):
-        """M4 第 01 張:六個非關鍵來源(五個新聞與 TWCERT 新聞)同時不回應,各自在 30 秒的預算內停下——
+        """M4 第 01 張:六個非關鍵來源(五個核心新聞與 TWCERT 新聞)同時不回應,各自在 30 秒的預算內停下——
         合計不到整輪預算的一半,沒有來源被略過。修正前每個可耗 120 秒,六個就超過 540 秒。"""
-        hanging = {u for src in news_rss.SOURCES for u in src.urls} | {twcert.SOURCES_BY_KEY["twcert_news"].url}
+        core_news = news_rss.SOURCES[:5]
+        hanging = {u for src in core_news for u in src.urls} | {twcert.SOURCES_BY_KEY["twcert_news"].url}
         result = self.run_round(hanging)
         rows = self.health()
-        stuck = [src.spec.key for src in news_rss.SOURCES] + ["twcert_news"]
+        stuck = [src.spec.key for src in core_news] + ["twcert_news"]
         self.assertEqual(len(stuck), 6)
         for key in stuck:
             self.assertEqual(rows[key]["status"], "error", key)

@@ -258,10 +258,10 @@
 | `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 7 天、上限 20 筆；預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺**。`cve` 取第一個、`cvss` 取最高分、`assets` 為影響產品，其餘寫入摘要（TVN ID｜CVE｜CVSS 與向量｜問題描述｜解決方法）；feed 無日期時以公開日期（臺北時間）為項目日期；單篇公告頁失敗或超過預算時沿用 feed 欄位並記降級備註 |
 | `nvd` | NVD REST API（`services.nvd.nist.gov/rest/json/cves/2.0`,查近 **3 天**發布者,`params.nvdWindowDays`；時間用 UTC；沒有第二個端點）,依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁（由新到舊）；無金鑰間隔 6 秒、有金鑰 0.6 秒；單頁逾時 60 秒 | A | 只看 CVSS ≥ `params.cvssCritical`（v4.0／v3.1／v3.0 各評分的最高值,不分 NVD 或通報單位自評；被駁回者不計）。**個別列出**命中邊界設備／OT 關鍵字或監控名單公司者,由新到舊最多 10 筆（`params.nvdCap`）；另出**每日一張彙總卡**（標籤 `vuln`、`summary`,id 含臺北日期）交代重大漏洞總數（M4 第 05 張,擁有者裁示兩項都照舊系統）。缺頁（頁數上限、時間預算、單頁失敗；或首頁已滿卻讀不到總筆數）保住已取得者並備註「覆蓋率偏低」（結論寫在備註最前面,不被逐頁的錯誤訊息擠掉）；首頁失敗、結構不符、回報有資料而首頁是空的、無 CVE 編號或無可讀日期 → 來源失敗。個別列出與判定用同一段文字（說明的前 400 字）。金鑰放 `apiKey` 標頭,不進網址、日誌與輸出。**目前線上以無金鑰執行**：收集步驟不得取用機密（INV-53）,金鑰如何進收集步驟留待 M4 第 10 張決定 |
 | `euvd` | ENISA 歐盟漏洞資料庫 search 端點（`…/api/search?exploited=true`,**不帶日期參數**；備援：舊端點 `…/api/exploitedvulnerabilities`,只回最新數筆,使用時標降級） | **21 天,看「遭利用日期」**（`exploitedSince`；`params.euvdWindowDays`；M4 第 07 張,擁有者裁示——原規格與舊系統看發布日,會漏掉早就發布、最近才被確認遭利用的漏洞）；每頁 100、固定讀最新更新的 3 頁（端點依更新日由新到舊排；「列為遭利用」不一定會動到更新日,所以不提早停。已知限制：排在第 300 筆之後、更新日沒動卻新近被列為遭利用者看不到）；預算 120 秒 | A | 「已遭利用」標籤 → `exploited`（判定為 P1 `R-EXPLOITED-AUTH`）。遭利用日期沒給的紀錄以發布日判斷；有給但讀不懂或在未來者略過並備註；項目日期為遭利用日期。帶 `cve`（別名中的第一個）、`cvss`、`assets`（廠商與產品,最多 3 個）；id 沿用舊系統。缺頁（第二頁以後失敗、時間預算）或讀滿 3 頁仍未涵蓋整個視窗 → 保住已取得者並備註「覆蓋率偏低」；search 與備援都失敗、或備援回空清單 → 來源失敗；有資料卻無任何可讀日期 → 來源失敗；個別紀錄日期讀不到或編號不是 `EUVD-年-數字` → 略過並備註。不逐筆查單筆端點（search 已帶產品） |
-| `cert_jpcert` | RSS（`jpcert.rdf`，英文版備援） | 8 筆／14 天 | A | |
-| `cert_certeu` | RSS（兩個網址） | 8 筆／14 天 | A | |
+| `cert_jpcert` | RSS（`jpcert.rdf`；英文版 feed 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | **不收「Weekly Report: …」**（M4 第 08 張,擁有者裁示：一週十幾則在同一頁的不同錨點,去重的網址鍵忽略錨點會併成一張,並佔滿上限、擠掉警示）；健康表備註濾掉幾則。不過相關性濾網 |
+| `cert_certeu` | RSS（`publications/security-advisories-rss`；原列的第二個網址 `rss.xml` 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | 不過相關性濾網 |
 | `cert_enisa` | Google News 鏡像（官方已無 feed） | 8 筆／30 天 | A | 須濾除 FAQ、條款等靜態頁 |
-| `cert_nukib` | `nukib.gov.cz/rss.xml`，備援 Google News（捷克語系） | 8 筆／30 天 | A | |
+| `cert_nukib` | `nukib.gov.cz/rss.xml`，備援 Google News（捷克語系） | 8 筆／30 天 | A | 內容為捷克文的機關新聞；不過相關性濾網 |
 
 #### T2 廠商通告
 
@@ -288,8 +288,8 @@
 | `research_nozomi` | Google News 鏡像 | 8／30 | B | 同上 |
 | `research_team82` | Google News 鏡像（兩種查詢） | 10／30 | B | |
 | `research_sansics` | Google News 鏡像 | 6／30 | B | |
-| `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | |
-| `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | |
+| `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | 固定標籤 `ot`；不過相關性濾網。官方 feed 對一般的請求回 403,要靠換瀏覽器標頭重試才取得到 |
+| `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | 固定標籤 `ot`；不過相關性濾網 |
 | `ot_darkreading` | 僅 Google News 鏡像 | 8／14 | B | |
 
 #### T5 勒索／外洩
@@ -307,7 +307,7 @@
 |---|---|
 | `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B；視窗 4 天（`NEWS_WINDOW_DAYS`），上限各 30 筆，`news_databreaches` 為 20 筆並固定帶 `leak` 標籤（上限在相關性與非情資過濾之後才套用，S-5） |
 | `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn` 因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
-| `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
+| `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；10 筆／14 天（`params.newsSourceCaps`、`newsSourceWindowDays`）；不過相關性濾網,但套**研究類的行銷頁過濾**（課程、活動、白皮書、併購,以及去掉站名後不超過 4 個字又沒有威脅或研究字樣的產品頁；標題具威脅語意者不算）；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
 | `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容 |
 
 新聞類通用要求（`news_relevant`）：須具資安語意才收錄；研究類與 Google News 鏡像須濾除行銷、課程、活動、獎項、徵才與站名頁。行銷字樣分兩級：一般行銷字樣在標題具威脅語意時不算行銷；網路研討會、高峰會、網站靜態頁一律排除。
@@ -1521,12 +1521,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-30"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-30b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-30",
+  "rulesVersion": "2026-11-30b",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1584,7 +1584,24 @@
       "news_therecord": 30,
       "news_hackernews": 30,
       "news_securityweek": 30,
-      "news_databreaches": 20
+      "news_databreaches": 20,
+      "news_csn": 30,
+      "research_unit42": 10,
+      "research_mandiant": 10,
+      "ot_securityweek": 8,
+      "ot_industrialcyber": 8,
+      "cert_jpcert": 8,
+      "cert_certeu": 8,
+      "cert_nukib": 8
+    },
+    "newsSourceWindowDays": {
+      "research_unit42": 14,
+      "research_mandiant": 14,
+      "ot_securityweek": 14,
+      "ot_industrialcyber": 14,
+      "cert_jpcert": 14,
+      "cert_certeu": 14,
+      "cert_nukib": 30
     }
   },
   "priorityRules": [

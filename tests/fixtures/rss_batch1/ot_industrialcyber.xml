@@ -1,0 +1,537 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Industrial Cyber</title>
+	<atom:link href="https://industrialcyber.co/feed/" rel="self" type="application/rss+xml" />
+	<link>https://industrialcyber.co/</link>
+	<description>Industrial and OT Cybersecurity News, Analysis, and Resources for Manufacturing and Critical Infrastructure</description>
+	<lastBuildDate>Fri, 27 Nov 2026 07:39:08 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://industrialcyber.co/wp-content/uploads/2026/01/Industrial-cyber-fav.png</url>
+	<title>Industrial Cyber</title>
+	<link>https://industrialcyber.co/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>Booba ransomware spreads from US water treatment plant to local government network, exposing IT/OT network security gap</title>
+		<link>https://industrialcyber.co/threats-attacks/booba-ransomware-spreads-from-us-water-treatment-plant-to-local-government-network-exposing-it-ot-network-security-gap/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 07:39:03 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[IT/OT Collaboration]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[SOC & Incident Response]]></category>
+		<category><![CDATA[Supply Chain Security]]></category>
+		<category><![CDATA[System Design & Architecture]]></category>
+		<category><![CDATA[Threat Landscape]]></category>
+		<category><![CDATA[Utilities: Energy & Power, Water, Waste]]></category>
+		<category><![CDATA[Booba]]></category>
+		<category><![CDATA[Booba ransomware]]></category>
+		<category><![CDATA[control systems]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[cyber attack]]></category>
+		<category><![CDATA[cyber incident]]></category>
+		<category><![CDATA[cybersecurity]]></category>
+		<category><![CDATA[cybersecurity risks]]></category>
+		<category><![CDATA[ICS Cybersecurity]]></category>
+		<category><![CDATA[incident response]]></category>
+		<category><![CDATA[industrial control]]></category>
+		<category><![CDATA[IT/OT cybersecurity]]></category>
+		<category><![CDATA[local government]]></category>
+		<category><![CDATA[Managed Detection and Response]]></category>
+		<category><![CDATA[network security]]></category>
+		<category><![CDATA[network segmentation]]></category>
+		<category><![CDATA[network segments]]></category>
+		<category><![CDATA[network visibility]]></category>
+		<category><![CDATA[OT security]]></category>
+		<category><![CDATA[ransomware]]></category>
+		<category><![CDATA[ransomware attack]]></category>
+		<category><![CDATA[ransomware intelligence]]></category>
+		<category><![CDATA[SOCRadar]]></category>
+		<category><![CDATA[ThreatDown]]></category>
+		<category><![CDATA[water and wastewater]]></category>
+		<category><![CDATA[water treatment]]></category>
+		<category><![CDATA[water utility cybersecurity]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56222</guid>
+
+					<description><![CDATA[<p>New data from ThreatDown reported that Booba ransomware hit an East Coast water treatment plant in November and...</p>
+<p>The post <a href="https://industrialcyber.co/threats-attacks/booba-ransomware-spreads-from-us-water-treatment-plant-to-local-government-network-exposing-it-ot-network-security-gap/">Booba ransomware spreads from US water treatment plant to local government network, exposing IT/OT network security gap</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>BSI publishes first standards supporting EU Cyber Resilience Act, gives manufacturers product security risk framework</title>
+		<link>https://industrialcyber.co/regulation-standards-and-compliance/bsi-publishes-first-standards-supporting-eu-cyber-resilience-act-gives-manufacturers-product-security-risk-framework/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 07:37:52 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Backup, recovery and Resilience]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Product security]]></category>
+		<category><![CDATA[Regulation, Standards and Compliance]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[SOC & Incident Response]]></category>
+		<category><![CDATA[Supply Chain Security]]></category>
+		<category><![CDATA[System Design & Architecture]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[AI cybersecurity]]></category>
+		<category><![CDATA[British Standards Institution]]></category>
+		<category><![CDATA[BS EN 40000-1-1]]></category>
+		<category><![CDATA[BS EN 40000-1-2]]></category>
+		<category><![CDATA[BS EN 40000-1-3]]></category>
+		<category><![CDATA[BS EN 40000-1-4]]></category>
+		<category><![CDATA[BSI]]></category>
+		<category><![CDATA[CE marking]]></category>
+		<category><![CDATA[CEN]]></category>
+		<category><![CDATA[CENELEC]]></category>
+		<category><![CDATA[conformity assessment]]></category>
+		<category><![CDATA[connected devices]]></category>
+		<category><![CDATA[connected product security]]></category>
+		<category><![CDATA[CRA]]></category>
+		<category><![CDATA[Cyber Resilience Act]]></category>
+		<category><![CDATA[cybersecurity]]></category>
+		<category><![CDATA[cybersecurity regulation]]></category>
+		<category><![CDATA[cybersecurity standards]]></category>
+		<category><![CDATA[ETSI]]></category>
+		<category><![CDATA[EU Cyber Resilience Act]]></category>
+		<category><![CDATA[EU cybersecurity]]></category>
+		<category><![CDATA[EU product compliance]]></category>
+		<category><![CDATA[EU regulatory compliance]]></category>
+		<category><![CDATA[generic security requirements]]></category>
+		<category><![CDATA[hardware security]]></category>
+		<category><![CDATA[IoT cybersecurity]]></category>
+		<category><![CDATA[manufacturing cybersecurity]]></category>
+		<category><![CDATA[product cybersecurity]]></category>
+		<category><![CDATA[product lifecycle security]]></category>
+		<category><![CDATA[product risk]]></category>
+		<category><![CDATA[product risk management]]></category>
+		<category><![CDATA[products with digital elements]]></category>
+		<category><![CDATA[risk assessment]]></category>
+		<category><![CDATA[smart device security]]></category>
+		<category><![CDATA[software security]]></category>
+		<category><![CDATA[supply chain cybersecurity]]></category>
+		<category><![CDATA[UK manufacturers]]></category>
+		<category><![CDATA[vulnerability handling]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56224</guid>
+
+					<description><![CDATA[<p>The British Standards Institution (BSI), the U.K.&#8217;s national standards body, this week published the first two standards supporting...</p>
+<p>The post <a href="https://industrialcyber.co/regulation-standards-and-compliance/bsi-publishes-first-standards-supporting-eu-cyber-resilience-act-gives-manufacturers-product-security-risk-framework/">BSI publishes first standards supporting EU Cyber Resilience Act, gives manufacturers product security risk framework</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>CISA flags critical vulnerabilities in Danfoss, Schneider Electric and AutomationDirect industrial products</title>
+		<link>https://industrialcyber.co/cisa/cisa-flags-critical-vulnerabilities-in-danfoss-schneider-electric-and-automationdirect-industrial-products/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 07:36:59 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Backup, recovery and Resilience]]></category>
+		<category><![CDATA[CISA]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[IT/OT Collaboration]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[Manufacturing]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[Secure-by-Design]]></category>
+		<category><![CDATA[SOC & Incident Response]]></category>
+		<category><![CDATA[System Design & Architecture]]></category>
+		<category><![CDATA[Threat Landscape]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[AK-SM 8xxA Series]]></category>
+		<category><![CDATA[AutomationDirect]]></category>
+		<category><![CDATA[buffer overflow]]></category>
+		<category><![CDATA[C-More EA9]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[Danfoss]]></category>
+		<category><![CDATA[Ecostruxure]]></category>
+		<category><![CDATA[energy]]></category>
+		<category><![CDATA[ICS advisories]]></category>
+		<category><![CDATA[ICS Cybersecurity]]></category>
+		<category><![CDATA[ICS vulnerabilities]]></category>
+		<category><![CDATA[industrial control systems]]></category>
+		<category><![CDATA[industrial cybersecurity]]></category>
+		<category><![CDATA[manufacturing]]></category>
+		<category><![CDATA[OT cybersecurity]]></category>
+		<category><![CDATA[OT security]]></category>
+		<category><![CDATA[OT security patches]]></category>
+		<category><![CDATA[Power Build Rapsody]]></category>
+		<category><![CDATA[Schneider Electric]]></category>
+		<category><![CDATA[vulnerability management]]></category>
+		<category><![CDATA[vulnerability mitigation]]></category>
+		<category><![CDATA[water and wastewater]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56218</guid>
+
+					<description><![CDATA[<p>The U.S. Cybersecurity and Infrastructure Security Agency (CISA) published three ICS (industrial control systems) advisories this week covering...</p>
+<p>The post <a href="https://industrialcyber.co/cisa/cisa-flags-critical-vulnerabilities-in-danfoss-schneider-electric-and-automationdirect-industrial-products/">CISA flags critical vulnerabilities in Danfoss, Schneider Electric and AutomationDirect industrial products</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>Volant Manticore expands Iran-linked cyber espionage from Cyprus to Saudi Arabia, targeting critical sectors</title>
+		<link>https://industrialcyber.co/ransomware/volant-manticore-expands-iran-linked-cyber-espionage-from-cyprus-to-saudi-arabia-targeting-critical-sectors/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Thu, 26 Nov 2026 10:06:16 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Backup, recovery and Resilience]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Identity and Access Management (IAM)]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[IT/OT Collaboration]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[Manufacturing]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[Supply Chain Security]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[advanced persistent threat (APT)]]></category>
+		<category><![CDATA[aviation cybersecurity]]></category>
+		<category><![CDATA[Check Point Research]]></category>
+		<category><![CDATA[credential harvesting]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[cyber espionage]]></category>
+		<category><![CDATA[cyber threat]]></category>
+		<category><![CDATA[cybersecurity]]></category>
+		<category><![CDATA[Cyprus]]></category>
+		<category><![CDATA[healthcare cybersecurity]]></category>
+		<category><![CDATA[Homa Framework]]></category>
+		<category><![CDATA[industrial cybersecurity]]></category>
+		<category><![CDATA[IPFS command-and-control]]></category>
+		<category><![CDATA[KuboShell backdoor]]></category>
+		<category><![CDATA[MeshCentral]]></category>
+		<category><![CDATA[MuddyC2Go]]></category>
+		<category><![CDATA[MuddyWater]]></category>
+		<category><![CDATA[N-able RMM]]></category>
+		<category><![CDATA[NetLock RMM]]></category>
+		<category><![CDATA[phishing campaigns]]></category>
+		<category><![CDATA[remote monitoring and management]]></category>
+		<category><![CDATA[RMM tools]]></category>
+		<category><![CDATA[Saudi Arabia]]></category>
+		<category><![CDATA[telecommunications security]]></category>
+		<category><![CDATA[Volant Manticore]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56203</guid>
+
+					<description><![CDATA[<p>New research from Check Point uncovers Volant Manticore, a previously undocumented Iran-nexus cyber espionage group active since at...</p>
+<p>The post <a href="https://industrialcyber.co/ransomware/volant-manticore-expands-iran-linked-cyber-espionage-from-cyprus-to-saudi-arabia-targeting-critical-sectors/">Volant Manticore expands Iran-linked cyber espionage from Cyprus to Saudi Arabia, targeting critical sectors</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>EU proposes Quantum Act to strengthen industrial capabilities, secure supply chains, advance post-quantum readiness</title>
+		<link>https://industrialcyber.co/regulation-standards-and-compliance/eu-proposes-quantum-act-to-strengthen-industrial-capabilities-secure-supply-chains-advance-post-quantum-readiness/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Thu, 26 Nov 2026 10:05:00 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Regulation, Standards and Compliance]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[critical infrastructure protection]]></category>
+		<category><![CDATA[cryptographic security]]></category>
+		<category><![CDATA[cybersecurity]]></category>
+		<category><![CDATA[digital infrastructure]]></category>
+		<category><![CDATA[encryption]]></category>
+		<category><![CDATA[EU Quantum Act]]></category>
+		<category><![CDATA[EU Quantum Strategy]]></category>
+		<category><![CDATA[European Commission]]></category>
+		<category><![CDATA[Infrastructure Security]]></category>
+		<category><![CDATA[post-quantum cryptography]]></category>
+		<category><![CDATA[Quantum Act]]></category>
+		<category><![CDATA[quantum computing]]></category>
+		<category><![CDATA[quantum cybersecurity]]></category>
+		<category><![CDATA[quantum industrialisation]]></category>
+		<category><![CDATA[quantum research and development]]></category>
+		<category><![CDATA[quantum resilience]]></category>
+		<category><![CDATA[quantum security]]></category>
+		<category><![CDATA[quantum supply chains]]></category>
+		<category><![CDATA[quantum technologies]]></category>
+		<category><![CDATA[quantum technology]]></category>
+		<category><![CDATA[quantum-resistant]]></category>
+		<category><![CDATA[quantum-safe future]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56205</guid>
+
+					<description><![CDATA[<p>The European Commission proposed on Wednesday a Quantum Act aimed at translating Europe’s research strengths in quantum technologies...</p>
+<p>The post <a href="https://industrialcyber.co/regulation-standards-and-compliance/eu-proposes-quantum-act-to-strengthen-industrial-capabilities-secure-supply-chains-advance-post-quantum-readiness/">EU proposes Quantum Act to strengthen industrial capabilities, secure supply chains, advance post-quantum readiness</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>FDD urges US Congress to designate space systems as critical infrastructure sector, citing cyber and counterspace threats</title>
+		<link>https://industrialcyber.co/critical-infrastructure/fdd-urges-us-congress-to-designate-space-systems-as-critical-infrastructure-sector-citing-cyber-and-counterspace-threats/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Thu, 26 Nov 2026 10:03:27 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Backup, recovery and Resilience]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[IT/OT Collaboration]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[Supply Chain Security]]></category>
+		<category><![CDATA[Threat Landscape]]></category>
+		<category><![CDATA[commercial space]]></category>
+		<category><![CDATA[communication security]]></category>
+		<category><![CDATA[Counterspace threats]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[critical infrastructure sector]]></category>
+		<category><![CDATA[cyber resilience]]></category>
+		<category><![CDATA[FDD]]></category>
+		<category><![CDATA[GPS security]]></category>
+		<category><![CDATA[ground station security]]></category>
+		<category><![CDATA[infrastructure protection]]></category>
+		<category><![CDATA[NASA]]></category>
+		<category><![CDATA[PNT Security]]></category>
+		<category><![CDATA[positioning navigation and timing]]></category>
+		<category><![CDATA[risk management]]></category>
+		<category><![CDATA[satellite communications]]></category>
+		<category><![CDATA[satellite cybersecurity]]></category>
+		<category><![CDATA[satellite security]]></category>
+		<category><![CDATA[satellite supply chain security]]></category>
+		<category><![CDATA[situational awareness]]></category>
+		<category><![CDATA[space cybersecurity]]></category>
+		<category><![CDATA[space infrastructure]]></category>
+		<category><![CDATA[space infrastructure protection]]></category>
+		<category><![CDATA[space infrastructure resilience]]></category>
+		<category><![CDATA[space security]]></category>
+		<category><![CDATA[space systems]]></category>
+		<category><![CDATA[Space Threat]]></category>
+		<category><![CDATA[space threats]]></category>
+		<category><![CDATA[threat intelligence]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56207</guid>
+
+					<description><![CDATA[<p>The Foundation for Defense of Democracies (FDD) has called on the U.S. Congress to designate space-based systems as...</p>
+<p>The post <a href="https://industrialcyber.co/critical-infrastructure/fdd-urges-us-congress-to-designate-space-systems-as-critical-infrastructure-sector-citing-cyber-and-counterspace-threats/">FDD urges US Congress to designate space systems as critical infrastructure sector, citing cyber and counterspace threats</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>PTC expands FedRAMP offerings with Windchill+ and Onshape Government Federal for defense contractors</title>
+		<link>https://industrialcyber.co/news/ptc-expands-fedramp-offerings-with-windchill-and-onshape-government-federal-for-defense-contractors/</link>
+		
+		<dc:creator><![CDATA[Industrial Cyber News Desk]]></dc:creator>
+		<pubDate>Thu, 26 Nov 2026 09:51:24 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[Vendors]]></category>
+		<category><![CDATA[aerospace and defense cybersecurity]]></category>
+		<category><![CDATA[Arena PLM]]></category>
+		<category><![CDATA[AWS GovCloud]]></category>
+		<category><![CDATA[cloud CAD]]></category>
+		<category><![CDATA[CMMC]]></category>
+		<category><![CDATA[controlled unclassified information]]></category>
+		<category><![CDATA[CUI protection]]></category>
+		<category><![CDATA[Cybersecurity Maturity Model Certification]]></category>
+		<category><![CDATA[data management]]></category>
+		<category><![CDATA[defense contractors]]></category>
+		<category><![CDATA[DoD cybersecurity]]></category>
+		<category><![CDATA[federal cloud security]]></category>
+		<category><![CDATA[federal cybersecurity]]></category>
+		<category><![CDATA[FedRAMP]]></category>
+		<category><![CDATA[FedRAMP authorization]]></category>
+		<category><![CDATA[FedRAMP Moderate]]></category>
+		<category><![CDATA[FedRAMP Moderate Equivalent]]></category>
+		<category><![CDATA[industrial cybersecurity]]></category>
+		<category><![CDATA[Microsoft Azure Government]]></category>
+		<category><![CDATA[NIST SP 800-53]]></category>
+		<category><![CDATA[Onshape Government Federal]]></category>
+		<category><![CDATA[PDM]]></category>
+		<category><![CDATA[PLM]]></category>
+		<category><![CDATA[PLM security]]></category>
+		<category><![CDATA[product data]]></category>
+		<category><![CDATA[product lifecycle management]]></category>
+		<category><![CDATA[PTC]]></category>
+		<category><![CDATA[Servigistics]]></category>
+		<category><![CDATA[supply chain security]]></category>
+		<category><![CDATA[U.S. Department of Defense]]></category>
+		<category><![CDATA[Windchill+]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56209</guid>
+
+					<description><![CDATA[<p>PTC announced an expansion of its FedRAMP offerings for U.S. federal agencies and contractors. PTC’s Windchill+ product lifecycle...</p>
+<p>The post <a href="https://industrialcyber.co/news/ptc-expands-fedramp-offerings-with-windchill-and-onshape-government-federal-for-defense-contractors/">PTC expands FedRAMP offerings with Windchill+ and Onshape Government Federal for defense contractors</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>NRWA&#8217;s Water Watch Center supports nearly 100 water utilities with free cybersecurity monitoring across 26 US states</title>
+		<link>https://industrialcyber.co/utilities-energy-power-water-waste/nrwas-water-watch-center-supports-nearly-100-water-utilities-with-free-cybersecurity-monitoring-across-26-us-states/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Wed, 25 Nov 2026 10:09:46 +0000</pubDate>
+				<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Backup, recovery and Resilience]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[SOC & Incident Response]]></category>
+		<category><![CDATA[System Design & Architecture]]></category>
+		<category><![CDATA[Threat Landscape]]></category>
+		<category><![CDATA[Utilities: Energy & Power, Water, Waste]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[Craig Newmark Philanthropies]]></category>
+		<category><![CDATA[critical infrastructure cybersecurity]]></category>
+		<category><![CDATA[cyber attacks]]></category>
+		<category><![CDATA[cyber incident]]></category>
+		<category><![CDATA[cybersecurity monitoring]]></category>
+		<category><![CDATA[DARPA]]></category>
+		<category><![CDATA[Defendify]]></category>
+		<category><![CDATA[Hewlett Foundation]]></category>
+		<category><![CDATA[incident response]]></category>
+		<category><![CDATA[Infrastructure Security]]></category>
+		<category><![CDATA[L1 Secure]]></category>
+		<category><![CDATA[Legato Security]]></category>
+		<category><![CDATA[Managed Detection and Response]]></category>
+		<category><![CDATA[MDR]]></category>
+		<category><![CDATA[National Rural Water Association]]></category>
+		<category><![CDATA[NRWA]]></category>
+		<category><![CDATA[Rapid7]]></category>
+		<category><![CDATA[rural water]]></category>
+		<category><![CDATA[Sentinel Technologies]]></category>
+		<category><![CDATA[threat intelligence]]></category>
+		<category><![CDATA[utility cybersecurity]]></category>
+		<category><![CDATA[vulnerabilities]]></category>
+		<category><![CDATA[wastewater cybersecurity]]></category>
+		<category><![CDATA[water cybersecurity]]></category>
+		<category><![CDATA[water infrastructure]]></category>
+		<category><![CDATA[water utilities]]></category>
+		<category><![CDATA[Water Watch Center]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56197</guid>
+
+					<description><![CDATA[<p>The National Rural Water Association (NRWA) reported growing demand for cybersecurity assistance among small and rural water and...</p>
+<p>The post <a href="https://industrialcyber.co/utilities-energy-power-water-waste/nrwas-water-watch-center-supports-nearly-100-water-utilities-with-free-cybersecurity-monitoring-across-26-us-states/">NRWA&#8217;s Water Watch Center supports nearly 100 water utilities with free cybersecurity monitoring across 26 US states</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>NCSC warns agentic AI frameworks boost cyberattacks by exploiting exposed credentials, API flaws, security gaps</title>
+		<link>https://industrialcyber.co/ai/ncsc-warns-agentic-ai-frameworks-boost-cyberattacks-by-exploiting-exposed-credentials-api-flaws-security-gaps/</link>
+		
+		<dc:creator><![CDATA[Anna Ribeiro]]></dc:creator>
+		<pubDate>Wed, 25 Nov 2026 10:03:59 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Attacks and Vulnerabilities]]></category>
+		<category><![CDATA[Control device security]]></category>
+		<category><![CDATA[Critical infrastructure]]></category>
+		<category><![CDATA[Industrial Cyber Attacks]]></category>
+		<category><![CDATA[IT/OT Collaboration]]></category>
+		<category><![CDATA[Malware, Phishing & Ransomware]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Risk & Compliance]]></category>
+		<category><![CDATA[Secure Remote Access]]></category>
+		<category><![CDATA[SOC & Incident Response]]></category>
+		<category><![CDATA[Supply Chain Security]]></category>
+		<category><![CDATA[Threat Landscape]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[access management]]></category>
+		<category><![CDATA[agentic AI]]></category>
+		<category><![CDATA[agentic threats]]></category>
+		<category><![CDATA[AI cybersecurity]]></category>
+		<category><![CDATA[API security]]></category>
+		<category><![CDATA[API vulnerabilities]]></category>
+		<category><![CDATA[ARTEX framework]]></category>
+		<category><![CDATA[Attack Surface Management]]></category>
+		<category><![CDATA[automated cyber attacks]]></category>
+		<category><![CDATA[bot detection]]></category>
+		<category><![CDATA[Critical Infrastructure]]></category>
+		<category><![CDATA[cyber attacks]]></category>
+		<category><![CDATA[cyber resilience]]></category>
+		<category><![CDATA[cyber threat]]></category>
+		<category><![CDATA[cybersecurity]]></category>
+		<category><![CDATA[cybersecurity defense]]></category>
+		<category><![CDATA[cybersecurity threats]]></category>
+		<category><![CDATA[deception technology]]></category>
+		<category><![CDATA[exposed credentials]]></category>
+		<category><![CDATA[honeytokens]]></category>
+		<category><![CDATA[IAM security]]></category>
+		<category><![CDATA[identity management]]></category>
+		<category><![CDATA[infrastructure as code]]></category>
+		<category><![CDATA[internet-facing assets]]></category>
+		<category><![CDATA[least privilege access]]></category>
+		<category><![CDATA[NCSC]]></category>
+		<category><![CDATA[offensive frameworks]]></category>
+		<category><![CDATA[penetration testing]]></category>
+		<category><![CDATA[red teaming]]></category>
+		<category><![CDATA[threat actors]]></category>
+		<category><![CDATA[vulnerability exploitation]]></category>
+		<category><![CDATA[vulnerability management]]></category>
+		<category><![CDATA[zero trust security]]></category>
+		<guid isPermaLink="false">https://industrialcyber.co/?p=56192</guid>
+
+					<description><![CDATA[<p>The U.K. National Cyber Security Centre (NCSC) reported a marked increase in artificial intelligence (AI)-assisted cyberattacks since September...</p>
+<p>The post <a href="https://industrialcyber.co/ai/ncsc-warns-agentic-ai-frameworks-boost-cyberattacks-by-exploiting-exposed-credentials-api-flaws-security-gaps/">NCSC warns agentic AI frameworks boost cyberattacks by exploiting exposed credentials, API flaws, security gaps</a> appeared first on <a href="https://industrialcyber.co">Industrial Cyber</a>.</p>
+]]></description>
+										
+					
+		
+		
+			</item>
+	</channel>
+</rss>

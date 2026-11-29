@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:dcterms="http://purl.org/dc/terms/"
+>
+
+<channel>
+	<title>Unit 42</title>
+	<atom:link href="https://unit42.paloaltonetworks.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://unit42.paloaltonetworks.com/</link>
+	<description>Palo Alto Networks</description>
+	<lastBuildDate>Wed, 25 Nov 2026 13:39:41 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://unit42.paloaltonetworks.com/wp-content/uploads/2024/06/icon-Unit42-180x180-1.png</url>
+	<title>Unit 42</title>
+	<link>https://unit42.paloaltonetworks.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>The AI Threat Horizon: Why Speed, Edge AI and Baselines Are Our Best Defense</title>
+		<link>https://unit42.paloaltonetworks.com/ai-threat-horizon/</link>
+		
+		<dc:creator><![CDATA[Yoni Allon]]></dc:creator>
+		<pubDate>Wed, 25 Nov 2026 15:00:09 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[endpoint]]></category>
+		<category><![CDATA[real-time detection]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190215</guid>
+
+					<description><![CDATA[<p>Unit 42 examines the evolution of AI-driven cyberattacks and outlines proactive defense strategies for security teams.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/ai-threat-horizon/">The AI Threat Horizon: Why Speed, Edge AI and Baselines Are Our Best Defense</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>4</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/05_Opinion_Category_1505x922-300x300.jpg</featuredImage>
+		<dcterms:extent>4</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/05_Opinion_Category_1505x922.jpg" type="image/jpeg"  length="481462"/>
+			</item>
+		<item>
+		<title>NGINX HTTP/2 Use-After-Free: CVE-2026-123633</title>
+		<link>https://unit42.paloaltonetworks.com/cve-2026-123633-nginx-http2-vulnerability/</link>
+		
+		<dc:creator><![CDATA[Bon Berry]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 23:00:14 +0000</pubDate>
+				<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[CVE-2026-123633]]></category>
+		<category><![CDATA[memN0ps]]></category>
+		<category><![CDATA[NGINX]]></category>
+		<category><![CDATA[Proxy]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190150</guid>
+
+					<description><![CDATA[<p>Technical analysis of CVE-2026-123633, an NGINX HTTP/2 use-after-free flaw, with details on affected versions, sanitizer tests, and patch guidance.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/cve-2026-123633-nginx-http2-vulnerability/">NGINX HTTP/2 Use-After-Free: CVE-2026-123633</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>10</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Security-Technology_Category_1920x900-300x300.jpg</featuredImage>
+		<dcterms:extent>10</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Security-Technology_Category_1920x900.jpg" type="image/jpeg"  length="954235"/>
+			</item>
+		<item>
+		<title>Recent Trends and Tactics of Agentic AI Attacks</title>
+		<link>https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/</link>
+		
+		<dc:creator><![CDATA[Noa Dekel and Tom Fakterman]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 15:00:19 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[AI agents]]></category>
+		<category><![CDATA[Credential Harvesting]]></category>
+		<category><![CDATA[Lateral Movement]]></category>
+		<category><![CDATA[privilege escalation]]></category>
+		<category><![CDATA[Reconnaissance]]></category>
+		<category><![CDATA[Remote Access Trojan]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=190007</guid>
+
+					<description><![CDATA[<p>We tracked campaigns where attackers deployed autonomous AI agents to automate multi-platform intrusions, using standard tools while leaving distinct operational traces.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/">Recent Trends and Tactics of Agentic AI Attacks</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>17</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_260323351-2-300x300.jpeg</featuredImage>
+		<dcterms:extent>17</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_260323351-2.jpeg" type="image/jpeg"  length="845233"/>
+			</item>
+		<item>
+		<title>Dialing for Data: Inside the Com’s High-Profile Heists</title>
+		<link>https://unit42.paloaltonetworks.com/com-affiliate-vishing-attacks/</link>
+		
+		<dc:creator><![CDATA[Unit 42]]></dc:creator>
+		<pubDate>Fri, 20 Nov 2026 22:00:25 +0000</pubDate>
+				<category><![CDATA[Cybercrime]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[Bling Libra]]></category>
+		<category><![CDATA[browser extension]]></category>
+		<category><![CDATA[Extortion]]></category>
+		<category><![CDATA[social engineering]]></category>
+		<category><![CDATA[Vishing]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189953</guid>
+
+					<description><![CDATA[<p>Our analysis of Com affiliate vishing attacks, cloud data theft and extortion campaigns targeting healthcare and finance, with actionable defense guidance.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/com-affiliate-vishing-attacks/">Dialing for Data: Inside the Com’s High-Profile Heists</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>11</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/12_Cybercrime_Category_1920x900-300x300.jpg</featuredImage>
+		<dcterms:extent>11</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/12_Cybercrime_Category_1920x900.jpg" type="image/jpeg"  length="852737"/>
+			</item>
+		<item>
+		<title>Borrowed Code, Real Consequences: What OPTIMJACK Teaches Us</title>
+		<link>https://unit42.paloaltonetworks.com/optimjack-supply-chain-attack/</link>
+		
+		<dc:creator><![CDATA[Sherrod DeGrippo]]></dc:creator>
+		<pubDate>Tue, 17 Nov 2026 20:43:14 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[JavaScript]]></category>
+		<category><![CDATA[malicious injection attack]]></category>
+		<category><![CDATA[payload]]></category>
+		<category><![CDATA[software supply-chain attack]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189918</guid>
+
+					<description><![CDATA[<p>The OPTIMJACK supply chain attack demonstrates how a compromised vendor script can expose websites, highlighting the need for strict segmentation.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/optimjack-supply-chain-attack/">Borrowed Code, Real Consequences: What OPTIMJACK Teaches Us</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>3</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/09_Opinion_Category_1505x922-300x300.jpg</featuredImage>
+		<dcterms:extent>3</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/09_Opinion_Category_1505x922.jpg" type="image/jpeg"  length="566151"/>
+			</item>
+		<item>
+		<title>QUIC and Covert: Novel HTTP/3-Powered RATs Target Southeast Asian Governments</title>
+		<link>https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/</link>
+		
+		<dc:creator><![CDATA[Tom Fakterman]]></dc:creator>
+		<pubDate>Mon, 16 Nov 2026 23:00:55 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[backdoor]]></category>
+		<category><![CDATA[Credential Harvesting]]></category>
+		<category><![CDATA[data exfiltration]]></category>
+		<category><![CDATA[DLL Sideloading]]></category>
+		<category><![CDATA[phishing]]></category>
+		<category><![CDATA[shellcode]]></category>
+		<category><![CDATA[TGR-STA-0049]]></category>
+		<category><![CDATA[XOR]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189752</guid>
+
+					<description><![CDATA[<p>We uncover a Southeast Asian cyberespionage campaign deploying PerfectPioneer RAT, modular KUKURAT and stealth HTTP/3 C2 communication channels.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/custom-rats-target-southeast-asia-governments/">QUIC and Covert: Novel HTTP/3-Powered RATs Target Southeast Asian Governments</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>26</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Nation-State-cyberattacks_1920x900-3-300x300.jpg</featuredImage>
+		<dcterms:extent>26</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/06_Nation-State-cyberattacks_1920x900-3.jpg" type="image/jpeg"  length="1508396"/>
+			</item>
+		<item>
+		<title>Attackers Use Autonomous AI to Target Semiconductor, Defense and Civil Society Sectors</title>
+		<link>https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/</link>
+		
+		<dc:creator><![CDATA[Unit 42]]></dc:creator>
+		<pubDate>Thu, 12 Nov 2026 15:00:31 +0000</pubDate>
+				<category><![CDATA[Malware]]></category>
+		<category><![CDATA[Threat Research]]></category>
+		<category><![CDATA[API]]></category>
+		<category><![CDATA[DeepSeek]]></category>
+		<category><![CDATA[exploits]]></category>
+		<category><![CDATA[guardrails]]></category>
+		<category><![CDATA[penetration testing]]></category>
+		<category><![CDATA[privilege escalation]]></category>
+		<category><![CDATA[VPN]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189684</guid>
+
+					<description><![CDATA[<p>Our analysis of how attackers used the open-source Cairn AI agent framework to autonomously breach semiconductor, defense and civic targets.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/">Attackers Use Autonomous AI to Target Semiconductor, Defense and Civil Society Sectors</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>8</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_992950050-5-300x300.jpg</featuredImage>
+		<dcterms:extent>8</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/AdobeStock_992950050-5.jpg" type="image/jpeg"  length="1555076"/>
+			</item>
+		<item>
+		<title>ARTEX and AI-Powered Red Teaming Tools: What Defenders Need to Know</title>
+		<link>https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/</link>
+		
+		<dc:creator><![CDATA[Cuong Dinh, Richard Emerson, Samantha Stallings, Ofek Lahiani and Ben Magee]]></dc:creator>
+		<pubDate>Wed, 11 Nov 2026 23:00:53 +0000</pubDate>
+				<category><![CDATA[General]]></category>
+		<category><![CDATA[Insights]]></category>
+		<category><![CDATA[GenAI]]></category>
+		<category><![CDATA[LLM]]></category>
+		<category><![CDATA[penetration testing]]></category>
+		<guid isPermaLink="false">https://unit42.paloaltonetworks.com/?p=189723</guid>
+
+					<description><![CDATA[<p>Learn what Unit 42 discovered about attacker use of AI-powered red team tools, and how to mitigate these attacks.</p>
+<p>The post <a href="https://unit42.paloaltonetworks.com/artex-and-ai-powered-red-teaming-tools/">ARTEX and AI-Powered Red Teaming Tools: What Defenders Need to Know</a> appeared first on <a href="https://unit42.paloaltonetworks.com">Unit 42</a>.</p>
+]]></description>
+		
+		
+		
+		<readTime>6</readTime>
+		<featuredImage>https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/02_General_Category_1505x922-300x300.jpg</featuredImage>
+		<dcterms:extent>6</dcterms:extent>
+		<enclosure url="https://unit42.paloaltonetworks.com/wp-content/uploads/2026/11/02_General_Category_1505x922.jpg" type="image/jpeg"  length="606662"/>
+			</item>
+		</channel>
+</rss>
