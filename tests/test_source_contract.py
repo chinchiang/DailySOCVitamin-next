@@ -684,12 +684,23 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(sc.SOURCE_BUDGET_SEC["twcert"], 120)
         self.assertEqual(sc.SOURCE_BUDGET_SEC["nvd"], 150)
         self.assertEqual(sc.DEFAULT_SOURCE_BUDGET_SEC, 120)
+        self.assertEqual(sc.NONCRITICAL_SOURCE_BUDGET_SEC, 30)
+
+    def test_noncritical_sources_get_a_short_budget_unless_listed(self):
+        """M4 第 01 張:來源一個接一個抓,幾個非關鍵來源同時卡到底不得吃光整輪的 540 秒。
+        明列的照表;關鍵來源沒列的 120 秒;其餘(新聞、研究、鏡像類,正常不到 1 秒)30 秒。"""
+        for key, seconds in (("nvd", 150), ("epss", 90), ("twcert", 120), ("cisa_ics", 120), ("greynoise", 60),
+                             ("cisa_kev", 120), ("ransomware_live", 120), ("ransomlook", 120),
+                             ("twcert_news", 30), ("news_bleeping", 30), ("research_dragos", 30), ("unknown", 30)):
+            self.assertEqual(sc.source_budget_sec(key), seconds, key)
+        self.assertTrue(all(sc.source_budget_sec(k) >= 90 for k in sc.CRITICAL_SOURCES), "關鍵來源不得落到短預算")
 
     def test_per_source_budget_and_run_cap(self):
         clock = Clock()
         b = sc.Budget("nvd", monotonic=clock)
         self.assertEqual(b.left(), 150)
-        self.assertEqual(sc.Budget("unknown", monotonic=clock).left(), 120)
+        self.assertEqual(sc.Budget("unknown", monotonic=clock).left(), 30)
+        self.assertEqual(sc.Budget("cisa_kev", monotonic=clock).left(), 120)
         capped = sc.Budget("nvd", run_deadline=clock.t + 40, monotonic=clock)
         self.assertEqual(capped.left(), 40)
         self.assertEqual(sc.Budget("epss", run_deadline=clock.t + 500, monotonic=clock).left(), 90)
@@ -709,6 +720,32 @@ class BudgetTest(unittest.TestCase):
         clock.advance(10)
         self.assertTrue(b.exhausted())
         self.assertEqual(b.timeout(30), 5)
+
+
+class SlowRunWarningTest(unittest.TestCase):
+    """M4 第 01 張:抓取用掉整輪預算的一半以上才警示(剛好一半不算);從這一輪開始時起算。"""
+
+    def run_after(self, seconds):
+        clock = Clock()                                           # 起點不是 0:經過時間要扣掉起點
+        run = sc.Run(monotonic=clock)
+        for key, ms in (("a", 5000), ("b", 90000), ("c", 1000), ("d", 60000), ("e", 60000)):
+            run.record_health(key, 6, key, key, "ok", ms=ms)
+        clock.advance(seconds)
+        return run
+
+    def test_up_to_half_the_budget_is_quiet(self):
+        for seconds in (0, 200, 269, 270):
+            self.assertIsNone(self.run_after(seconds).slow_warning(), seconds)
+
+    def test_more_than_half_names_the_seconds_the_budget_and_the_three_slowest(self):
+        self.assertEqual(self.run_after(271).slow_warning(),
+                         "fetch-slow: 本輪到抓取結束已用 271 秒(整輪預算 540 秒);最慢:b 90 秒、d 60 秒、e 60 秒")
+
+    def test_the_share_follows_the_budget_of_the_run(self):
+        clock = Clock()
+        run = sc.Run(budget_sec=100, monotonic=clock)
+        clock.advance(51)
+        self.assertEqual(run.slow_warning(), "fetch-slow: 本輪到抓取結束已用 51 秒(整輪預算 100 秒);最慢:")
 
 
 class RunBudgetTest(unittest.TestCase):
