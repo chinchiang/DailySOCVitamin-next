@@ -131,6 +131,16 @@ class WindowTest(unittest.TestCase):
         health, items = one_round(first(page(rows)))
         self.assertEqual(([i["cve"] for i in items], health.raw), (["CVE-2026-0002", "CVE-2026-0001"], 3))
 
+    def test_an_exploited_date_that_is_given_but_unusable_skips_the_row_instead_of_falling_back(self):
+        """審查發現:遭利用日期「有給但讀不懂或在未來」時,不得無聲改用發布日(日期會再變,或整筆無聲消失)——略過並備註。
+        只有欄位沒給才看發布日。"""
+        rows = [row(1, exploited="soon"), row(2, exploited="Dec 25, 2026, 12:00:00 AM"), row(3)]
+        health, items = one_round(first(page(rows)))
+        self.assertEqual([i["cve"] for i in items], ["CVE-2026-0003"])
+        self.assertTrue(any("2 筆" in n and "日期" in n for n in health.notes), health.notes)
+        health, items = one_round(first(page([row(1, exploited="soon"), row(2, exploited="later")])))   # 發布日可讀也沒用:全部不可用 → 失敗
+        self.assertEqual((health.status, items), ("error", []))
+
     def test_rows_with_no_readable_date_at_all_fail_the_source(self):                           # AC-S04
         rows = [row(1, exploited="soon", published="later"), row(2, exploited=None, published=None)]
         health, items = one_round(first(page(rows)))
@@ -186,6 +196,13 @@ class FieldTest(unittest.TestCase):
 
 
 class PagingTest(unittest.TestCase):
+    """每頁 100、最多 3 頁;這裡把頁面大小縮成 2 來測分頁。"""
+
+    def setUp(self):
+        patcher = mock.patch.object(euvd, "PAGE_SIZE", 2)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def pages(self, counts, total, **kw):
         table, n = {}, 0
         for pg, count in enumerate(counts):
@@ -195,33 +212,51 @@ class PagingTest(unittest.TestCase):
 
     def test_one_page_is_enough_when_it_holds_the_total(self):
         calls = []
-        one_round(first(SLICE), calls=calls)
-        self.assertEqual(len(calls), 1)
+        health, items = one_round(self.pages([2], total=2), calls=calls)
+        self.assertEqual((len(calls), len(items), health.notes), (1, 2, []))
 
-    def test_paging_stops_once_a_page_reaches_entries_updated_before_the_window(self):
-        """結果依更新日由新到舊排:某一頁最舊的更新日已在視窗之前,後面的頁不可能有視窗內才列為遭利用的項目。"""
-        table = self.pages([2, 2], total=1827)
-        table[euvd.page_url(0)] = page([row(1), row(2, exploited="Jan 1, 2026, 12:00:00 AM", updated="Nov 1, 2026, 1:00:00 AM")], total=1827)
+    def test_three_pages_are_read_even_when_a_page_reaches_old_updates(self):
+        """審查發現:端點依更新日由新到舊排,但「列為遭利用」不一定會動到更新日(真實樣本 300 筆裡有 4 筆遭利用日期晚於更新日)。
+        不能看到舊的更新日就停——固定讀滿 3 頁。"""
+        table = self.pages([2, 2, 2], total=1827, exploited="Jan 1, 2026, 12:00:00 AM", updated="Nov 1, 2026, 1:00:00 AM")
+        table[euvd.page_url(1)] = page([row(50, exploited="Nov 25, 2026, 12:00:00 AM", updated="Oct 22, 2026, 1:00:00 AM"),
+                                        row(51, exploited="Jan 1, 2026, 12:00:00 AM", updated="Oct 21, 2026, 1:00:00 AM")], total=1827)
         calls = []
         health, items = one_round(table, calls=calls)
-        self.assertEqual((len(calls), [i["cve"] for i in items], health.notes), (1, ["CVE-2026-0001"], []))
+        self.assertEqual(([url for url, _ in calls], [i["cve"] for i in items]), ([euvd.page_url(n) for n in range(3)], ["CVE-2026-0050"]))
+        self.assertEqual(health.notes, [], "第 3 頁最舊的更新日已在視窗之前:不算覆蓋率偏低")
 
-    def test_at_most_three_pages_and_a_still_recent_third_page_flags_coverage(self):
+    def test_a_third_page_that_reaches_past_the_window_is_full_coverage(self):
+        table = self.pages([2, 2], total=1827)
+        table[euvd.page_url(2)] = page([row(8), row(9, exploited="Jan 1, 2026, 12:00:00 AM", updated="Oct 1, 2026, 1:00:00 AM")], total=1827)
+        health, items = one_round(table)
+        self.assertEqual((len(items), health.notes), (5, []))                                   # 第 3 頁最舊的更新日在視窗之前
+
+    def test_a_third_page_still_inside_the_window_flags_coverage(self):
         calls = []
         health, items = one_round(self.pages([2, 2, 2, 2], total=8), calls=calls)
         self.assertEqual(([url for url, _ in calls], len(items)), ([euvd.page_url(n) for n in range(3)], 6))
         self.assertIn("覆蓋率偏低", health.notes[0])
         self.assertIn("8 筆", health.notes[0])
 
-    def test_an_empty_page_ends_the_paging(self):
+    def test_a_short_or_empty_page_ends_the_paging(self):
         calls = []
-        table = {euvd.page_url(0): page([row(1)], total=50), euvd.page_url(1): page([], total=50)}
-        one_round(table, calls=calls)
+        one_round({euvd.page_url(0): page([row(1), row(2)], total=50), euvd.page_url(1): page([], total=50)}, calls=calls)
         self.assertEqual(len(calls), 2)
+        calls.clear()
+        health, _ = one_round({euvd.page_url(0): page([row(1), row(2)], total=50), euvd.page_url(1): page([row(3)], total=50)}, calls=calls)
+        self.assertEqual((len(calls), health.notes), (2, []))
+
+    def test_an_unreadable_total_does_not_stop_a_full_page(self):
+        for total in ("1827", None, True):
+            calls = []
+            table = {euvd.page_url(n): json.dumps({"items": [row(n * 2 + 1), row(n * 2 + 2)], "total": total}).encode() for n in range(2)}
+            table[euvd.page_url(2)] = json.dumps({"items": [row(9)], "total": total}).encode()
+            _, items = one_round(table, calls=calls)
+            self.assertEqual((len(calls), len(items)), (3, 5), total)
 
     def test_a_later_page_that_fails_keeps_the_first_and_flags_coverage(self):
-        table = self.pages([2], total=4)
-        health, items = one_round(table)
+        health, items = one_round(self.pages([2], total=4))
         self.assertEqual((health.status, len(items)), ("ok", 2))
         self.assertIn("覆蓋率偏低", health.notes[0])
 
@@ -260,6 +295,11 @@ class FailureTest(unittest.TestCase):
         health, items = one_round({euvd.FALLBACK_URL: b'{"oops": 1}'})
         self.assertEqual((health.status, items), ("error", []))
 
+    def test_an_empty_fallback_is_a_failure_not_a_quiet_empty_round(self):
+        for body in (b"[]", page([])):
+            health, items = one_round({euvd.FALLBACK_URL: body})
+            self.assertEqual((health.status, items), ("error", []), body)
+
     def test_the_fallback_may_be_a_bare_list_or_an_object_with_items(self):
         rows = [row(1)]
         for body in (json.dumps(rows).encode(), page(rows)):
@@ -297,6 +337,17 @@ class JudgmentTest(unittest.TestCase):
         self.assertEqual((card["sourceKey"], card["cvss"], card["assets"]), ("cisa_kev", 9.0, "Mitel micollab"))
         self.assertIn("exploited", card["tags"])
         self.assertIn(mine["id"], card["mergedIds"])
+
+
+    def test_an_nvd_card_of_the_same_cve_is_absorbed_and_the_result_is_p1(self):               # 票項「與 NVD 同 CVE 合併」
+        _, items = one_round(first(SLICE))
+        mine = judged(next(i for i in items if i["url"].endswith("EUVD-2026-130376")))
+        nvd = judged({"id": "nvd-1", "title": "CVE-2026-133303 — CVSS 9.0 重大漏洞", "summary": "Mitel flaw.", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-133303",
+                      "date": "2026-11-20T00:00:00+00:00", "tier": 1, "sourceKey": "nvd", "sources": [{"name": "NVD", "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-133303"}],
+                      "tags": ["vuln"], "cve": "CVE-2026-133303", "cvss": 9.0}, {"nvd": "ok", "euvd": "ok"})
+        [card] = dedupe.dedupe([nvd, mine], lambda it: judged({**it, "tags": list(it.get("sourceTags") or it["tags"])}, {"nvd": "ok", "euvd": "ok"}))
+        self.assertEqual((card["sourceKey"], card["priority"], card["priorityRule"]), ("euvd", "P1", "R-EXPLOITED-AUTH"))
+        self.assertIn("nvd-1", card["mergedIds"])
 
 
 if __name__ == "__main__":
