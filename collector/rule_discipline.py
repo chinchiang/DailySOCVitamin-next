@@ -100,6 +100,7 @@ JUDGMENT_FILES = frozenset({
     "collector/source_ledger.py",                               # 來源可靠度的人工覆蓋進 Admiralty 評鑑
     # 回放量不到、但直接改變判定輸入(同 dedupe.py、kev_flags.py 的先例:三節照寫,兩行計數照實填)
     "collector/darkweb_cross.py",                               # 雙聚合器交叉決定 corroboration(M2 第 23 張)
+    "collector/epss.py",                                        # EPSS 富化決定 R-EPSS-HIGH 的輸入(M4 第 06 張)
 })
 # 回放會載入、卻不必列入 JUDGMENT_FILES 的模組,及理由(M2 第 23 張)。`tests/test_pr_body_check.py` 實際執行回放的匯入,
 # 要求載入的每個 collector 模組都在 JUDGMENT_FILES 或這張表;判定層多匯入一個模組時,要在兩者之一表態

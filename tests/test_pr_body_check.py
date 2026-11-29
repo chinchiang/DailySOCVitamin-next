@@ -30,6 +30,7 @@ JUDGMENT_FILES = [
     "collector/rejudge.py", "collector/pii.py", "collector/dates.py", "collector/ids.py",   # M2 第 23 張:回放會載入
     "collector/source_ledger.py",
     "collector/darkweb_cross.py",                                                   # M2 第 23 張:決定佐證數,性質同 dedupe
+    "collector/epss.py",                                                            # M4 第 06 張:決定 R-EPSS-HIGH 的輸入
     "tests/golden/rules-table.json",
 ]
 NEIGHBOURS = ["collector/replay.py", "collector/rule_discipline.py", "collector/rules_table.py.bak", "docs/data/latest.json",

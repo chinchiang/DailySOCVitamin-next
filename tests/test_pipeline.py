@@ -599,10 +599,28 @@ class RoundTest(unittest.TestCase):
         latest = self.repo.read("docs/data/latest.json")
         by_source = {i["sourceKey"]: i for i in latest["items"]}
         self.assertEqual((by_source["cisa_ics"]["epss"], by_source["cisa_kev"]["epss"]), (0.6, 0.6))
+        self.assertEqual((by_source["cisa_ics"]["priority"], by_source["cisa_ics"]["priorityRule"]), ("P2", "R-EPSS-HIGH"))
         self.assertEqual(by_source["cisa_ics"]["epssMeta"], {"scoreDate": "2026-11-09", "modelVersion": "未取得", "source": "FIRST EPSS API"})
         self.assertEqual(by_source["cisa_kev"]["priorityRule"], "R-KEV")
         [row] = [h for h in latest["health"] if h["key"] == "epss"]
         self.assertEqual((row["status"], row["items"]), ("ok", 2))
+
+    def test_an_epss_outage_does_not_demote_the_cards_it_was_holding_up(self):
+        """審查發現:EPSS 查詢失敗的那一輪,靠它撐住 P2 的卡不得假降級(下一輪又假升級)。沿用上一輪的分數。"""
+        doc = json.loads((ROOT / "tests" / "fixtures" / "cisa_ics" / "icsa-26-328-03.json").read_text(encoding="utf-8"))
+        tracking = doc["document"]["tracking"]
+        tracking["current_release_date"] = tracking["initial_release_date"] = "2026-11-09T06:00:00.000000Z"
+        for revision in tracking["revision_history"]:
+            revision["date"] = "2026-11-09T06:00:00.000000Z"
+        for vuln in doc["vulnerabilities"]:
+            vuln["scores"] = []
+        base = {cisa_ics.BASE_URL + "changes.csv": b'"2026/icsa-26-328-03.json","2026-11-09T06:00:00.000000Z"\n',
+                cisa_ics.BASE_URL + "2026/icsa-26-328-03.json": json.dumps(doc).encode()}
+        self.repo.run(world(**base, **{epss.BASE_URL: epss_reply("0.600000000")}))
+        result = self.repo.run(world(**base, **{epss.BASE_URL: http_fetch.FetchError("network", "x")}), now=NOW + timedelta(hours=11))
+        [card] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "cisa_ics"]
+        self.assertEqual((card["priority"], card["priorityRule"], card["epss"], card["transitionStatus"]), ("P2", "R-EPSS-HIGH", 0.6, "ONGOING"))
+        self.assertEqual(result.run_status["criticalErrors"], ["epss"])
 
     def test_without_epss_the_items_are_judged_as_before_and_the_round_reports_it(self):
         result = self.repo.run(world(**{epss.BASE_URL: http_fetch.FetchError("network", "x")}))
@@ -2180,6 +2198,24 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertFalse(set(skipped) & sc.CRITICAL_SOURCES, skipped)
         self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC)
 
+    def test_the_slow_warning_counts_the_enrichment_too(self):
+        """M4 第 06 張:`fetch-slow` 在最後一次抓取(EPSS 富化)之後才結算——EPSS 卡住的時間要算進警示的秒數。"""
+        slow = ({cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL, ransomlook.RECENT_API_URL}
+                | {u for src in news_rss.SOURCES for u in src.urls})
+        table = world()
+        spent = []
+
+        def epss_hangs(url):                                                       # KEV 正常(有 CVE 可查);EPSS 每次嘗試耗 20 秒
+            self.clock += 20
+            spent.append(20)
+            raise TimeoutError("timed out")
+        table[epss.BASE_URL] = epss_hangs
+        result = self.run_round(slow, table)
+        self.assertTrue(spent, "前提:EPSS 真的被查了")
+        self.assertGreater(self.clock, sc.RUN_BUDGET_SEC / 2)
+        [hit] = [w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")]
+        self.assertIn(f"已用 {round(self.clock)} 秒", hit)
+
     def test_a_round_that_spends_more_than_half_its_budget_fetching_says_so(self):
         """M4 第 01 張:抓取用掉整輪預算的一半以上 → `run-status` 留一則警示,寫明用了幾秒與最慢的來源。"""
         slow = ({cisa_kev.KEV_URL, cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL, ransomlook.RECENT_API_URL}
@@ -2188,7 +2224,7 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertGreater(self.clock, sc.RUN_BUDGET_SEC / 2)                      # 前提:三個關鍵來源與五個新聞都卡住
         hits = [w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")]
         self.assertEqual(len(hits), 1, result.run_status["warnings"])
-        self.assertIn(f"{round(self.clock)} 秒", hits[0])
+        self.assertIn(f"{round(self.clock)} 秒", hits[0])                            # 含富化(EPSS)之後的時間:警示在最後一次抓取之後才結算
         self.assertIn("540", hits[0])
         for key in ("cisa_kev", "ransomware_live", "ransomlook"):
             self.assertIn(key, hits[0])

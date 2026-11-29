@@ -28,7 +28,8 @@ SPEC = sc.SourceSpec("cisa_kev", 1, "CISA KEV 已知遭利用漏洞", "CISA Know
 # 規格 §5.2 的項目欄位中,本切片還沒有產生的(之後的票補齊):
 PENDING_FIELDS = (
     "mergedIds", "corroboration", "sourceTags", "sectors", "matchedCompanies",          # 第 7、17、18 張
-    "cvss", "epss", "epssMeta",                                                          # 第 3 層來源(M2)
+    "cvss",                                                                              # KEV 目錄沒有分數
+    "epss", "epssMeta",                                                                  # 由 `collector/epss.py` 在判定前補上(M4 第 06 張)
     "admiralty", "admiraltyBasis", "confidence", "priority", "priorityRule",             # 判定層(judge_chain)
     "action", "owner", "sla", "assessment",                                              # 第 13 張
     "transitionStatus", "transition", "isNew",                                           # 主流程(transition.py)

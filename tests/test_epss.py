@@ -66,10 +66,10 @@ def item(cve=None, **extra):
     return {"id": f"x-{cve}", "title": "t", **({"cve": cve} if cve else {}), **extra}
 
 
-def one_round(items, fetch, *, sleeps=None, mono=None):
+def one_round(items, fetch, *, sleeps=None, mono=None, previous=None):
     run = sc.Run(**({"monotonic": mono} if mono else {}))
     sleep = (lambda seconds: sleeps.append(seconds)) if sleeps is not None else (lambda seconds: None)
-    got = run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, fetch, items, now=NOW, sleep=sleep))
+    got = run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, fetch, items, now=NOW, sleep=sleep, previous=previous))
     return run.health["epss"], got
 
 
@@ -137,6 +137,14 @@ class ValueTest(unittest.TestCase):
         _, items = self.values({"cve": "CVE-2026-0001", "epss": "0.2"}, row("CVE-2026-0002", date=""))
         self.assertEqual([i["epssMeta"]["scoreDate"] for i in items], ["2026-11-29", "2026-11-29"])
 
+    def test_only_a_plain_date_is_taken_as_the_score_date(self):
+        _, items = self.values(row("CVE-2026-0001", date=" 2026-11-28 "), row("CVE-2026-0002", date="<b>yesterday</b>" * 50))
+        self.assertEqual([i["epssMeta"]["scoreDate"] for i in items], ["2026-11-28", "2026-11-29"])
+
+    def test_a_negative_score_is_a_bad_row(self):
+        _, items = self.values(row("CVE-2026-0001", "-0.1"), row("CVE-2026-0002", "0"))
+        self.assertEqual([i.get("epss") for i in items], [None, 0.0])
+
     def test_bad_rows_are_skipped_and_counted(self):
         health, items = self.values(row("CVE-2026-0001", "high"), row("CVE-2026-0001", "1.7"), row("CVE-2026-0001", True), None,
                                     {"epss": "0.3"}, row("CVE-2026-0002", "0.3"))
@@ -148,6 +156,72 @@ class ValueTest(unittest.TestCase):
         health, got = one_round(items, fixed(reply(row("CVE-1999-0001", "0.9"), row("cve-2026-0002", "0.4"))))
         self.assertEqual([i.get("epss") for i in items], [None, 0.4])
         self.assertEqual(got, [{"cve": "CVE-2026-0002", "epss": 0.4}])                          # 健康表的「取得」只算問過的
+
+
+class MalformedCveTest(unittest.TestCase):
+    """審查發現:項目的 `cve` 來自外部 feed。帶空白、逗號、`&`、`#` 的值拼進網址會讓整批失敗,或把別的參數帶進請求。"""
+
+    def test_only_well_formed_cve_numbers_are_asked_and_the_rest_are_noted(self):
+        calls = []
+        bad = ["CVE 2026 0002", "CVE-2026-0002, CVE-2026-0003", "CVE-2026-0002&envelope=true", "CVE-2026-0001#frag", "CVE-2026-" + "9" * 9000,
+               "CVE-2026-123", "GHSA-xxxx", "CVE-2026-０００１"]
+        items = [item("CVE-2026-0001")] + [item(b) for b in bad]
+        health, got = one_round(items, answering(calls=calls))
+        self.assertEqual([asked(url) for url, _ in calls], [["CVE-2026-0001"]])
+        self.assertEqual((health.status, health.raw, len(got)), ("ok", 1, 1))
+        self.assertTrue(any("8 個" in n and "格式" in n for n in health.notes), health.notes)
+        self.assertTrue(all("epss" not in i for i in items[1:]))
+
+
+class CarryOverTest(unittest.TestCase):
+    """審查發現:查詢失敗的那一輪,靠 EPSS 撐住 P2 的卡會整批假降級、下一輪再假升級。
+    本輪**沒查成**的 CVE(整體失敗、該批失敗、該批沒輪到)沿用上一輪的分數(`scoreDate` 看得出是舊的);
+    FIRST **有回應但沒有**該 CVE 時才留空。"""
+
+    PREVIOUS = {"CVE-2026-0001": {"epss": 0.61, "epssMeta": {"scoreDate": "2026-11-27", "modelVersion": "未取得", "source": "FIRST EPSS API"}}}
+
+    def test_a_total_failure_keeps_the_previous_scores_and_still_fails_the_source(self):
+        items = [item("cve-2026-0001"), item("CVE-2026-0002")]
+        health, got = one_round(items, fixed(http_fetch.FetchError("network", "x")), previous=self.PREVIOUS)
+        self.assertEqual((health.status, got), ("error", []))
+        self.assertEqual((items[0]["epss"], items[0]["epssMeta"]["scoreDate"]), (0.61, "2026-11-27"))
+        self.assertNotIn("epss", items[1])
+
+    def test_a_failed_or_skipped_batch_keeps_the_previous_scores_of_its_cves(self):
+        items = [item(f"CVE-2026-{n:04d}") for n in range(250)]
+        previous = {"CVE-2026-0150": {"epss": 0.7, "epssMeta": {"scoreDate": "2026-11-27"}}, "CVE-2026-0005": {"epss": 0.9, "epssMeta": {"scoreDate": "2026-11-27"}}}
+        health, _ = one_round(items, answering(failing=(1,)), previous=previous)
+        self.assertEqual((items[150]["epss"], items[150]["epssMeta"]), (0.7, {"scoreDate": "2026-11-27"}))   # 第 2 批失敗:沿用
+        self.assertEqual(items[5]["epss"], 0.1235)                                              # 第 1 批查到了:用新的
+        self.assertTrue(any("沿用上一輪" in n and "1 個" in n for n in health.notes), health.notes)
+
+    def test_a_cve_that_first_answered_without_is_left_empty(self):
+        items = [item("CVE-2026-0001"), item("CVE-2026-0002")]
+        _, _ = one_round(items, fixed(reply(row("CVE-2026-0002", "0.2"))), previous=self.PREVIOUS)
+        self.assertNotIn("epss", items[0])
+
+    def test_a_batch_that_was_never_reached_keeps_the_previous_scores_too(self):
+        clock = {"t": 0.0}
+
+        def slow(url, **kw):
+            clock["t"] += 100
+            return Resp(reply(*(row(c) for c in asked(url))))
+        items = [item(f"CVE-2026-{n:04d}") for n in range(150)]
+        previous = {"CVE-2026-0120": {"epss": 0.8, "epssMeta": {"scoreDate": "2026-11-27"}}}
+        health, _ = one_round(items, slow, mono=lambda: clock["t"], previous=previous)
+        self.assertEqual((items[120]["epss"], items[0]["epss"]), (0.8, 0.1235))                 # 第 2 批沒輪到:沿用
+
+    def test_previous_scores_are_read_from_last_rounds_items(self):
+        meta = {"scoreDate": "2026-11-27", "modelVersion": "未取得", "source": "FIRST EPSS API"}
+        last = [{"cve": "cve-2026-0001", "epss": 0.61, "epssMeta": meta}, {"cve": "CVE-2026-0002", "epss": "high", "epssMeta": meta},
+                {"cve": "CVE-2026-0003", "epss": 0.3}, {"cve": "CVE-2026-0004", "epss": True, "epssMeta": meta},
+                {"cve": "CVE-2026-0005", "epss": 1.5, "epssMeta": meta}, {"cve": "not a cve", "epss": 0.5, "epssMeta": meta}, {"title": "x"}, None]
+        self.assertEqual(epss.previous_scores(last), {"CVE-2026-0001": {"epss": 0.61, "epssMeta": meta}})
+
+    def test_previous_values_that_are_not_scores_are_ignored(self):
+        items = [item("CVE-2026-0001")]
+        one_round(items, fixed(http_fetch.FetchError("network", "x")), previous={"CVE-2026-0001": {"epss": "high", "epssMeta": "x"}})
+        self.assertNotIn("epss", items[0])
 
 
 class CoverageTest(unittest.TestCase):
@@ -206,6 +280,19 @@ class FailureTest(unittest.TestCase):
         health, got = one_round(items, slow, mono=lambda: clock["t"])
         self.assertEqual((health.status, len(got)), ("ok", 200))                                # 90 秒只夠兩批
         self.assertTrue(any("2/4 批未查詢" in n and "預算" in n for n in health.notes), health.notes)
+
+    def test_every_attempted_batch_failing_is_a_failure_even_when_others_were_skipped(self):
+        clock = {"t": 0.0}
+
+        def slow_fail(url, **kw):
+            clock["t"] += 100
+            raise http_fetch.FetchError("timeout", "x")
+        health, got = one_round([item(f"CVE-2026-{n:04d}") for n in range(250)], slow_fail, mono=lambda: clock["t"])
+        self.assertEqual((health.status, got), ("error", []))
+
+    def test_the_http_status_is_recorded(self):
+        health, _ = one_round([item("CVE-2026-0001")], answering())
+        self.assertEqual(health.http, 200)
 
     def test_each_request_is_bounded_by_the_budget(self):
         calls = []
