@@ -199,6 +199,12 @@ class ParseAdvisoryTest(unittest.TestCase):
         doc["vulnerabilities"] = [{"cve": "CVE-2026-1", "scores": [{"cvss_v3": {"baseScore": 6.1}}, {"cvss_v4": {"baseScore": 9.3}}]},
                                   {"cve": "CVE-2026-2", "scores": [{"cvss_v3": {"baseScore": 99}}, {"cvss_v3": {"baseScore": True}}]}]
         self.assertEqual(cisa_ics.parse_advisory(doc, "icsa-26-001-01").cvss, 9.3)
+        doc["vulnerabilities"] = [{"cve": "CVE-2026-1", "scores": [{"cvss_v3": {"baseScore": True}}]}]
+        self.assertIsNone(cisa_ics.parse_advisory(doc, "icsa-26-001-01").cvss, "布林不是分數")
+
+    def test_a_product_listed_twice_appears_once(self):
+        doc = json.loads(advisory("icsa-26-001-01", products=(("Acme", "Gateway"), ("Acme", "Gateway"), ("Acme", "Router"))))
+        self.assertEqual(cisa_ics.parse_advisory(doc, "icsa-26-001-01").products, ["Acme Gateway", "Acme Router"])
 
 
 class CollectTest(unittest.TestCase):
@@ -217,6 +223,7 @@ class CollectTest(unittest.TestCase):
         self.assertEqual((item["date"], item["dateInferred"]), ("2026-11-24T06:00:00+00:00", False))
         self.assertEqual((item["cve"], item["cvss"], item["assets"]), ("CVE-2026-129713", 9.8, "Danfoss AK-SM8xxA"))
         self.assertEqual(item["sources"], [{"name": "CISA ICS Advisory", "url": item["url"]}])
+        self.assertTrue(item["summary"].startswith("CVE:CVE-2026-129713 | Successful exploitation of this vulnerability"), item["summary"][:80])
         self.assertLessEqual(len(item["summary"]), cisa_ics.SUMMARY_MAX)
         self.assertNotIn("confidence", item)                     # 信心與 Admiralty 由判定層給
         self.assertNotIn("admiralty", item)
@@ -228,6 +235,48 @@ class CollectTest(unittest.TestCase):
         for key in ("cve", "cvss", "assets"):
             self.assertNotIn(key, item)
 
+    def test_several_cves_list_them_all_in_the_summary_and_the_first_one_is_the_cve(self):
+        _, items = one_round(world(extra={BASE + "2026/icsa-26-328-02.json": real("icsa-26-281-02")}))
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-02"))
+        self.assertEqual((item["cve"], item["cvss"]), ("CVE-2026-100730", 9.8))
+        self.assertTrue(item["summary"].startswith("CVE:CVE-2026-100730, CVE-2026-105281, CVE-2026-85479"), item["summary"])
+        self.assertFalse(item["summary"].endswith("|"), "沒有摘要文字時不留尾巴")
+
+    def test_long_text_is_cut_and_the_asset_list_is_capped(self):
+        many = tuple(("Acme", f"Model {n}") for n in range(8))
+        table = world(extra={BASE + "2026/icsa-26-328-02.json": advisory("icsa-26-328-02", summary="x" * 900, products=many)})
+        _, items = one_round(table)
+        item = next(i for i in items if i["url"].endswith("icsa-26-328-02"))
+        self.assertEqual(len(item["summary"]), cisa_ics.SUMMARY_MAX)
+        self.assertEqual(item["assets"], "; ".join(f"Acme Model {n}" for n in range(6)))
+
+    def test_a_row_whose_time_cannot_be_read_is_not_counted_or_fetched(self):
+        calls = []
+        table = {BASE + "changes.csv": changes(("icsa-26-320-01", "2026-11-24T06:00:00.000000Z")) + b'"2026/icsa-26-320-02.json","sometime"\n',
+                 BASE + "2026/icsa-26-320-01.json": advisory("icsa-26-320-01"), BASE + "2026/icsa-26-320-02.json": advisory("icsa-26-320-02")}
+        health, items = one_round(table, calls=calls)
+        self.assertEqual((health.status, len(items), health.raw), ("ok", 1, 1))
+        self.assertNotIn(BASE + "2026/icsa-26-320-02.json", calls)
+
+    def test_a_changes_file_with_rows_but_no_readable_time_at_all_fails_the_source(self):
+        """有通告列卻沒有任何一列的時間讀得懂:多半是格式改版,不得以「0 筆、ok」呈現(AC-S04)。"""
+        body = b'"2026/icsa-26-320-01.json","sometime"\n"2026/icsa-26-320-02.json","later"\n'
+        health, items = one_round({BASE + "changes.csv": body})
+        self.assertEqual((health.status, items), ("error", []))
+
+    def test_the_timeout_of_each_fetch_shrinks_with_the_budget_that_is_left(self):
+        clock = {"t": 0.0}
+        timeouts = []
+        table = world()
+
+        def fetch(url, timeout=None, **kw):
+            timeouts.append(timeout)
+            clock["t"] += 55                                      # 清單後剩 65 秒、第 1 則後剩 10 秒
+            return Resp(table[url])
+        run = sc.Run(monotonic=lambda: clock["t"])
+        run.collect(cisa_ics.SPEC, lambda ctx: cisa_ics.collect(ctx, fetch, NOW))
+        self.assertEqual(timeouts, [30, 30, 11])
+
     def test_more_than_the_cap_keeps_the_newest_forty_and_says_so(self):
         rows = [(f"icsa-26-320-{n:02d}", f"2026-11-2{n % 5}T06:00:{n:02d}.000000Z") for n in range(1, 46)]
         table = {BASE + "changes.csv": changes(*rows)}
@@ -236,6 +285,7 @@ class CollectTest(unittest.TestCase):
         health, items = one_round(table)
         self.assertEqual((len(items), health.raw, health.truncated), (40, 45, 5))
         self.assertTrue(all(a["date"] >= b["date"] for a, b in zip(items, items[1:])), "留下的是最新的 40 則")
+        self.assertTrue(any("上限 40" in n and "5 則" in n for n in health.notes), health.notes)
 
     def test_a_revoked_advisory_is_not_listed_and_is_noted(self):
         table = world(extra={BASE + "2026/icsa-26-328-01.json": real("icsa-26-209-02")})
