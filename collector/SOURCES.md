@@ -29,6 +29,8 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 11. **無資料天數**:預設 30 天。來源正常的發布間隔若接近或超過它,在 `PARAMS` 的 `sourceStaleDaysByKey`(或類別表)加列。
 12. **時間預算**:關鍵來源 120 秒、其餘 30 秒(實際是主網址 15 秒、備援 7.5 秒)。逐筆抓內文的來源要在 `source_contract.SOURCE_BUDGET_SEC` 明列。
 13. **收集位置** `collector/pipeline.py`:關鍵來源(`source_contract.CRITICAL_SOURCES`)在前,其餘在兩個聚合器之後。健康表照這個順序列出。
+    例外是**富化**(`epss`):要先知道本輪有哪些 CVE,只能排在所有來源之後、判定之前;它靠 `Run(reserve_sec=…)` 保留的時間保住
+    (剩餘時間只夠富化時,排在後面的非關鍵來源會被略過)。新增非關鍵來源會把最壞情形往這條線推,合併風險要寫。
     `tests/test_pipeline.py`:`world()` 補上這個來源的網址(否則每個整輪測試都多一個失敗的來源);健康表順序的預期加一列。
 14. **去重** `collector/dedupe.py`:
     - `SOURCE_PRECEDENCE`:官方來源要在表裡,同一事件才會留官方那一張。

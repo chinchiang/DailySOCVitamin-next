@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, epss, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -298,6 +298,25 @@ NVD_URL = nvd.query_url(NOW)                 # 查詢網址帶時間;別的「�
 NVD_EMPTY = b'{"resultsPerPage": 0, "startIndex": 0, "totalResults": 0, "vulnerabilities": []}'
 
 
+def epss_reply(score="0.010000000"):
+    """EPSS 的查詢網址隨 CVE 而變:表裡放的是「依網址產生回應」的函式(每個被問到的 CVE 都回一列)。"""
+    def answer(url):
+        rows = [{"cve": c, "epss": score, "percentile": "0.5", "date": "2026-11-09"} for c in url.split("cve=", 1)[1].split(",")]
+        return json.dumps({"status": "OK", "total": len(rows), "data": rows}).encode("utf-8")
+    return answer
+
+
+def resolve(table, url):
+    """`(表的鍵, 回應)`:查詢網址帶參數的來源(NVD、EPSS)對回表裡固定的那一格;回應是函式就呼叫它。沒列的網址回 None。"""
+    key = url
+    if url.startswith(epss.BASE_URL + "?"):
+        key = epss.BASE_URL
+    elif url not in table and url.startswith(nvd.BASE_URL + "?") and "startIndex" not in url:
+        key = NVD_URL
+    value = table.get(key)
+    return key, (value(url) if callable(value) else value)
+
+
 def world(**overrides):
     """每個來源一個正常但幾乎是空的回應;`overrides` 依網址覆寫(值為 bytes 或例外)。"""
     table = {cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001"),
@@ -310,15 +329,15 @@ def world(**overrides):
     for src in psirt.SOURCES:
         table[src.urls[0]] = EMPTY_RSS
     table[NVD_URL] = NVD_EMPTY
+    table[epss.BASE_URL] = epss_reply()
     table.update(overrides)
     return table
 
 
 def serving(table):
     def fetch(url, **kw):
-        if url not in table and url.startswith(nvd.BASE_URL + "?") and "startIndex" not in url:
-            url = NVD_URL
-        v = table.get(url, http_fetch.FetchError("network", "連線失敗"))
+        _, v = resolve(table, url)
+        v = http_fetch.FetchError("network", "連線失敗") if v is None else v
         if isinstance(v, Exception):
             raise v
         return type("Resp", (), {"body": v, "status": 200})()
@@ -556,7 +575,7 @@ class RoundTest(unittest.TestCase):
             seen.append((url, kw.get("auth_headers")))
             if url.startswith(nvd.BASE_URL):
                 raise http_fetch.FetchError("http", "HTTP 403 apiKey=s3cr3t-nvd-key rejected")
-            return type("Resp", (), {"body": table[url], "status": 200})()
+            return type("Resp", (), {"body": resolve(table, url)[1], "status": 200})()
         pipeline.run_round(self.repo.root, fetch, NOW, write=self.repo.write, remove=self.repo.remove,
                            remove_state=self.repo.remove_state, environ={"NVD_API_KEY": "s3cr3t-nvd-key"})
         self.assertEqual([auth for url, auth in seen if url.startswith(nvd.BASE_URL)], [{"apiKey": "s3cr3t-nvd-key"}])
@@ -564,6 +583,51 @@ class RoundTest(unittest.TestCase):
         self.assertNotIn("s3cr3t-nvd-key", self.repo.landed())
         rows = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
         self.assertEqual(rows["nvd"]["status"], "error")
+
+    def test_epss_is_filled_in_before_judging(self):                                        # M4 第 06 張;AC-R15
+        """整輪:CISA ICS 的通告(非 KEV、帶 CVE)查到 EPSS 0.6 → `R-EPSS-HIGH`(判定在富化之後);KEV 的卡也帶分數。"""
+        doc = json.loads((ROOT / "tests" / "fixtures" / "cisa_ics" / "icsa-26-328-03.json").read_text(encoding="utf-8"))
+        tracking = doc["document"]["tracking"]
+        tracking["current_release_date"] = tracking["initial_release_date"] = "2026-11-09T06:00:00.000000Z"
+        for revision in tracking["revision_history"]:
+            revision["date"] = "2026-11-09T06:00:00.000000Z"
+        for vuln in doc["vulnerabilities"]:
+            vuln["scores"] = []                                                     # 拿掉 CVSS:優先序只能來自 EPSS
+        self.repo.run(world(**{cisa_ics.BASE_URL + "changes.csv": b'"2026/icsa-26-328-03.json","2026-11-09T06:00:00.000000Z"\n',
+                               cisa_ics.BASE_URL + "2026/icsa-26-328-03.json": json.dumps(doc).encode(),
+                               epss.BASE_URL: epss_reply("0.600000000")}))
+        latest = self.repo.read("docs/data/latest.json")
+        by_source = {i["sourceKey"]: i for i in latest["items"]}
+        self.assertEqual((by_source["cisa_ics"]["epss"], by_source["cisa_kev"]["epss"]), (0.6, 0.6))
+        self.assertEqual((by_source["cisa_ics"]["priority"], by_source["cisa_ics"]["priorityRule"]), ("P2", "R-EPSS-HIGH"))
+        self.assertEqual(by_source["cisa_ics"]["epssMeta"], {"scoreDate": "2026-11-09", "modelVersion": "未取得", "source": "FIRST EPSS API"})
+        self.assertEqual(by_source["cisa_kev"]["priorityRule"], "R-KEV")
+        [row] = [h for h in latest["health"] if h["key"] == "epss"]
+        self.assertEqual((row["status"], row["items"]), ("ok", 2))
+
+    def test_an_epss_outage_does_not_demote_the_cards_it_was_holding_up(self):
+        """審查發現:EPSS 查詢失敗的那一輪,靠它撐住 P2 的卡不得假降級(下一輪又假升級)。沿用上一輪的分數。"""
+        doc = json.loads((ROOT / "tests" / "fixtures" / "cisa_ics" / "icsa-26-328-03.json").read_text(encoding="utf-8"))
+        tracking = doc["document"]["tracking"]
+        tracking["current_release_date"] = tracking["initial_release_date"] = "2026-11-09T06:00:00.000000Z"
+        for revision in tracking["revision_history"]:
+            revision["date"] = "2026-11-09T06:00:00.000000Z"
+        for vuln in doc["vulnerabilities"]:
+            vuln["scores"] = []
+        base = {cisa_ics.BASE_URL + "changes.csv": b'"2026/icsa-26-328-03.json","2026-11-09T06:00:00.000000Z"\n',
+                cisa_ics.BASE_URL + "2026/icsa-26-328-03.json": json.dumps(doc).encode()}
+        self.repo.run(world(**base, **{epss.BASE_URL: epss_reply("0.600000000")}))
+        result = self.repo.run(world(**base, **{epss.BASE_URL: http_fetch.FetchError("network", "x")}), now=NOW + timedelta(hours=11))
+        [card] = [i for i in self.repo.read("docs/data/latest.json")["items"] if i["sourceKey"] == "cisa_ics"]
+        self.assertEqual((card["priority"], card["priorityRule"], card["epss"], card["transitionStatus"]), ("P2", "R-EPSS-HIGH", 0.6, "ONGOING"))
+        self.assertEqual(result.run_status["criticalErrors"], ["epss"])
+
+    def test_without_epss_the_items_are_judged_as_before_and_the_round_reports_it(self):
+        result = self.repo.run(world(**{epss.BASE_URL: http_fetch.FetchError("network", "x")}))
+        latest = self.repo.read("docs/data/latest.json")
+        self.assertTrue(all("epss" not in i for i in latest["items"]))
+        self.assertEqual([i["priorityRule"] for i in latest["items"]], ["R-KEV"])
+        self.assertEqual(result.run_status["criticalErrors"], ["epss"])
 
     def test_community_row_counts_the_unverified_claims(self):
         live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-09 08:00:00"},
@@ -584,7 +648,7 @@ class RoundTest(unittest.TestCase):
             "cisa_kev", "twcert", "nvd", "ransomware_live", "ransomlook", "twcert_news",   # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
             "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
-            *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
+            *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "greynoise", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))
         self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx", "greynoise")))
@@ -2032,7 +2096,7 @@ class FetchBudgetRoundTest(unittest.TestCase):
                 self.clock += timeout
                 self.spent[url] = self.spent.get(url, 0) + timeout
                 raise TimeoutError("timed out")
-            body = table.get(url)
+            _, body = resolve(table, url)
             if body is None:
                 raise OSError("unreachable")
             return 200, {}, body, url
@@ -2110,13 +2174,47 @@ class FetchBudgetRoundTest(unittest.TestCase):
 
     def test_critical_sources_are_collected_before_the_others(self):
         """M4 第 01 張:整輪預算不夠時被犧牲的必須是非關鍵來源——關鍵來源一律排在前面。加來源時不得打亂。
-        這裡看的是「收集階段」的來源;判定前的富化(EPSS,M4 第 06 張)在所有來源之後才抓,到時要另外處理(見該票)。"""
+        這裡看的是「收集階段」的來源;判定前的富化(EPSS,M4 第 06 張)要先知道有哪些 CVE,只能排在所有來源之後——
+        它靠保留預算保住(`test_epss_still_runs_when_every_source_hangs`)。"""
         self.run_round(set())
-        fetched = [h["key"] for h in self.repo.read("docs/data/latest.json")["health"] if h["status"] not in ("unconfigured", "derived")]
+        fetched = [h["key"] for h in self.repo.read("docs/data/latest.json")["health"]
+                   if h["status"] not in ("unconfigured", "derived") and h["key"] != "epss"]   # EPSS 是富化:排最後,另有保留預算(見下一個測試)
         critical = [k for k in fetched if k in sc.CRITICAL_SOURCES]
         self.assertGreaterEqual(len(critical), 4)                                  # 前提:KEV、TWCERT、兩個聚合器
         self.assertGreater(len(fetched), len(critical))                            # 前提:也有非關鍵來源
         self.assertEqual(fetched[:len(critical)], critical, f"關鍵來源要先抓:{fetched}")
+
+    def test_epss_still_runs_when_every_source_hangs(self):
+        """M4 第 06 張(擁有者裁示:替 EPSS 保留 90 秒):所有來源都不回應的最壞情形,EPSS 仍然執行;被略過的只會是非關鍵來源。"""
+        table = world()
+        hanging = {u for u in table if u != epss.BASE_URL} | {cisa_kev.KEV_MIRROR_URL} | {u for src in news_rss.SOURCES for u in src.urls} \
+            | {u for src in psirt.SOURCES for u in src.urls}
+        self.run_round(hanging, table)
+        health = self.health()
+        self.assertNotIn("未執行", health["epss"]["error"] or "")
+        self.assertEqual(health["epss"]["status"], "ok")                           # 沒有 CVE 可查:正常的 0 筆
+        skipped = [k for k, h in health.items() if "未執行" in (h["error"] or "")]
+        self.assertTrue(skipped, "前提:這個情境真的把預算用到只剩保留量")
+        self.assertFalse(set(skipped) & sc.CRITICAL_SOURCES, skipped)
+        self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC)
+
+    def test_the_slow_warning_counts_the_enrichment_too(self):
+        """M4 第 06 張:`fetch-slow` 在最後一次抓取(EPSS 富化)之後才結算——EPSS 卡住的時間要算進警示的秒數。"""
+        slow = ({cisa_kev.KEV_MIRROR_URL, rlive.RECENT_API_URL, rlive.TAIWAN_API_URL, ransomlook.RECENT_API_URL}
+                | {u for src in news_rss.SOURCES for u in src.urls})
+        table = world()
+        spent = []
+
+        def epss_hangs(url):                                                       # KEV 正常(有 CVE 可查);EPSS 每次嘗試耗 20 秒
+            self.clock += 20
+            spent.append(20)
+            raise TimeoutError("timed out")
+        table[epss.BASE_URL] = epss_hangs
+        result = self.run_round(slow, table)
+        self.assertTrue(spent, "前提:EPSS 真的被查了")
+        self.assertGreater(self.clock, sc.RUN_BUDGET_SEC / 2)
+        [hit] = [w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")]
+        self.assertIn(f"已用 {round(self.clock)} 秒", hit)
 
     def test_a_round_that_spends_more_than_half_its_budget_fetching_says_so(self):
         """M4 第 01 張:抓取用掉整輪預算的一半以上 → `run-status` 留一則警示,寫明用了幾秒與最慢的來源。"""
@@ -2126,7 +2224,7 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertGreater(self.clock, sc.RUN_BUDGET_SEC / 2)                      # 前提:三個關鍵來源與五個新聞都卡住
         hits = [w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")]
         self.assertEqual(len(hits), 1, result.run_status["warnings"])
-        self.assertIn(f"{round(self.clock)} 秒", hits[0])
+        self.assertIn(f"{round(self.clock)} 秒", hits[0])                            # 含富化(EPSS)之後的時間:警示在最後一次抓取之後才結算
         self.assertIn("540", hits[0])
         for key in ("cisa_kev", "ransomware_live", "ransomlook"):
             self.assertIn(key, hits[0])
@@ -2156,8 +2254,9 @@ class EverySourceIsBudgetedTest(unittest.TestCase):
         seen = {}
 
         def fetch(url, **kw):
-            seen[url] = kw.get("time_left")
-            return type("Resp", (), {"body": table[url], "status": 200})()
+            key, body = resolve(table, url)
+            seen[key] = kw.get("time_left")
+            return type("Resp", (), {"body": body, "status": 200})()
 
         pipeline.run_round(repo.root, fetch, NOW, write=repo.write)
         self.assertEqual(set(seen), set(table))                                    # 前提:每個來源都抓過

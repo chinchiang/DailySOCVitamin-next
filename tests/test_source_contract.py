@@ -748,6 +748,47 @@ class SlowRunWarningTest(unittest.TestCase):
         self.assertEqual(run.slow_warning(), "fetch-slow: 本輪到抓取結束已用 51 秒(整輪預算 100 秒);最慢:")
 
 
+class EnrichmentReserveTest(unittest.TestCase):
+    """M4 第 06 張(擁有者 2026-11-29 裁示):替判定前的富化(EPSS,關鍵來源)保留預算。收集階段剩下的時間少於保留量時,
+    後面的**非關鍵**來源直接略過;關鍵來源不受影響。"""
+
+    def takes(self, clock, seconds):
+        def fn(ctx):
+            clock.advance(seconds)
+            return [{"id": ctx.spec.key}]
+        return fn
+
+    def test_the_reserve_is_the_epss_budget_and_off_by_default(self):
+        self.assertEqual(sc.ENRICH_RESERVE_SEC, sc.source_budget_sec("epss"))
+        run, clock = make_run()
+        clock.advance(500)                                                       # 剩 40 秒:沒有保留時非關鍵來源照跑
+        self.assertEqual(len(run.collect(spec("news_x"), self.takes(clock, 1))), 1)
+
+    def test_a_non_critical_source_is_skipped_once_only_the_reserve_is_left(self):
+        run, clock = make_run(reserve_sec=90)
+        clock.advance(449)                                                       # 剩 91 秒:還可以
+        self.assertEqual(len(run.collect(spec("news_a"), self.takes(clock, 1))), 1)
+        self.assertEqual(len(run.collect(spec("news_b"), self.takes(clock, 1))), 0)   # 剩 90 秒:只剩保留的
+        self.assertEqual(run.health["news_b"].status, "error")
+        self.assertIn("保留", run.health["news_b"].error)
+        self.assertEqual((run.skipped, run.degraded), (["news_b"], True))
+
+    def test_critical_sources_may_use_the_reserve(self):
+        run, clock = make_run(reserve_sec=90)
+        clock.advance(500)
+        self.assertEqual(len(run.collect(spec("nvd"), self.takes(clock, 1))), 1)
+        self.assertEqual(len(run.collect(spec("epss"), self.takes(clock, 1))), 1)
+
+    def test_a_non_critical_source_cannot_run_into_the_reserve(self):
+        """來源自己的預算也以「整輪期限減保留量」為界:它的抓取不會吃掉留給富化的時間。"""
+        run, clock = make_run(reserve_sec=90)
+        clock.advance(440)                                                       # 剩 100 秒,扣掉保留只剩 10 秒
+        left = []
+        run.collect(spec("news_a"), lambda ctx: left.append(ctx.budget.left()) or [])
+        run.collect(spec("twcert"), lambda ctx: left.append(ctx.budget.left()) or [])
+        self.assertEqual(left, [10, 100])
+
+
 class RunBudgetTest(unittest.TestCase):
     def test_run_stops_at_540_and_marks_degraded_ac_s08(self):
         run, clock = make_run()                       # 預設 540 秒
