@@ -7,7 +7,8 @@
 
 分頁(SPEC §4.2):API 依發布時間由舊到新回傳,單頁 2,000 筆。首頁之後依 `totalResults` 由新到舊再抓,最多 4 頁;
 頁與頁之間沒金鑰等 6 秒、有 `NVD_API_KEY` 等 0.6 秒(NIST 的速率限制)。頁數上限、時間預算或單頁失敗造成的缺頁,保住已取得的
-(最新的優先)並在健康表備註「覆蓋率偏低」——不記全綠,也不讓已取得的頁作廢。
+(最新的優先)並在健康表備註「覆蓋率偏低」——不記全綠,也不讓已取得的頁作廢。備註的結論寫在最前面(健康表只留前 300 字)。
+已知限制:`http_fetch` 對單頁的重試(含換瀏覽器標頭再試)不受頁間等待約束,一頁遇到限速時短時間內會多打幾次;目前 3 天的量一頁就取完。
 
 金鑰只是提速:沒有照常收集。金鑰放在 `apiKey` 標頭(只送給原來源,跨來源轉址不轉送,由 `http_fetch` 負責);不進網址、日誌與輸出
 (`secrets()` 交給 `Run.collect` 遮蔽)。
@@ -98,10 +99,13 @@ def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
 
     first = page(0)
     rows = list(first["vulnerabilities"])
-    total = first.get("totalResults")
-    total = total if isinstance(total, int) and not isinstance(total, bool) and total >= len(rows) else len(rows)
-    starts = list(range(len(rows), total, PAGE_SIZE)) if rows else []
-    missing = failed = 0
+    reported = first.get("totalResults")
+    readable = isinstance(reported, int) and not isinstance(reported, bool) and reported >= len(rows)
+    total = reported if readable else len(rows)
+    if readable and total and not rows:
+        raise sc.SourceFailure("bad_shape", f"NVD 回報 {total} 筆,首頁卻是空的")
+    starts = list(range(len(rows), total, PAGE_SIZE))
+    missing, failures = 0, []
     for n, start in enumerate(reversed(starts)):                  # API 由舊到新排:從最後一頁(最新)往回抓
         if n >= MAX_EXTRA_PAGES or ctx.budget.exhausted() or ctx.budget.left() < interval:
             missing = len(starts) - n
@@ -110,12 +114,16 @@ def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
         try:
             rows.extend(page(start)["vulnerabilities"])
         except Exception as exc:  # noqa: BLE001 —— 單頁失敗不讓已取得的頁作廢
-            failed += 1
-            ctx.note(f"分頁 startIndex={start} 取得失敗:{type(exc).__name__}: {exc}")
-    if failed:
-        ctx.note(f"NVD 回報 {total} 筆,{failed} 頁取得失敗;覆蓋率偏低,部分 CVE 可能缺漏")
+            failures.append(f"startIndex {start}:{type(exc).__name__}: {exc}")
+    # 結論放最前面:健康表與 run-status 只留備註的前幾百字,逐頁的錯誤訊息很長時不能把「覆蓋率偏低」擠掉
+    if failures:
+        ctx.note(f"覆蓋率偏低:NVD 回報 {total} 筆,{len(failures)} 頁取得失敗,部分 CVE 可能缺漏")
     if missing:
-        ctx.note(f"NVD 回報 {total} 筆,{missing} 頁未取得(頁數上限或時間預算);覆蓋率偏低,已優先取得最新的,較舊的 CVE 可能缺漏")
+        ctx.note(f"覆蓋率偏低:NVD 回報 {total} 筆,{missing} 頁未取得(頁數上限或時間預算);已先取最新的幾頁")
+    if not readable and len(rows) >= PAGE_SIZE:
+        ctx.note(f"覆蓋率偏低:首頁已滿 {PAGE_SIZE} 筆但讀不到總筆數,無法分頁")
+    for failure in failures:
+        ctx.note(failure)
     ctx.raw = total
 
     cves = {}
@@ -143,8 +151,12 @@ def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
     return items
 
 
+def _summary(cve):
+    return _description(cve)[:SUMMARY_MAX].strip()
+
+
 def _relevant(cve, watchlist):
-    text = f"{cve['id']} {_description(cve)}"
+    text = f"{cve['id']} {_summary(cve)}"                         # 與項目帶出去的文字相同:判定層只看得到這一段
     return bool(watchlist.kw_hit(text, "edge") or watchlist.kw_hit(text, "ot") or watchlist.match(text))
 
 
@@ -155,7 +167,7 @@ def _item(cve, score, when, now):
         "date": dates.to_iso(when or now),
         "dateInferred": when is None,
         "title": f"{cve['id']} — CVSS {score:.1f} 重大漏洞",
-        "summary": _description(cve)[:SUMMARY_MAX].strip(),
+        "summary": _summary(cve),
         "url": url,
         "tier": SPEC.tier,
         "sourceKey": SPEC.key,

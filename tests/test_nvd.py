@@ -137,6 +137,11 @@ class QueryTest(unittest.TestCase):
                          (["2026-11-26T05:00:00.000+00:00"], ["2026-11-29T05:00:00.000+00:00"], ["2000"]))
         self.assertNotIn("startIndex", query)
 
+    def test_a_now_in_another_time_zone_is_converted(self):
+        calls = []
+        one_round({0: page([])}, NOW.astimezone(timezone(timedelta(hours=8))), calls=calls)
+        self.assertEqual(parse_qs(urlsplit(calls[0][0]).query)["pubEndDate"], ["2026-11-29T05:00:00.000+00:00"])
+
 
 class SelectionTest(unittest.TestCase):
     def test_nine_is_critical_and_just_under_is_not(self):
@@ -192,6 +197,11 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual((health.status, items, health.raw), ("ok", [], 1))
         health, items = one_round({0: page([])})
         self.assertEqual((health.status, items, health.raw), ("ok", [], 0))
+
+    def test_a_keyword_beyond_the_kept_summary_does_not_list_the_item(self):
+        """審查發現:個別列出看整段說明、判定只看得到前 400 字,會列出一張判定層認不出來的卡。兩邊用同一段文字。"""
+        _, items = one_round({0: page([cve(1, text="A plugin flaw. " + "x" * 500 + " It affects the SSL VPN firewall.")])})
+        self.assertEqual(listed(items), [])
 
     def test_the_english_description_is_used_and_cut(self):
         _, items = one_round({0: page([cve(1, text=EDGE + " word" * 200)])})
@@ -254,6 +264,34 @@ class PagingTest(unittest.TestCase):
         self.assertTrue(any("1 頁取得失敗" in n and "覆蓋率偏低" in n for n in health.notes), health.notes)
         self.assertEqual(summary_of(items)["title"], "NVD:近 3 日新增 5 筆 CVSS≥9.0 重大漏洞")
 
+    def test_the_coverage_warning_survives_long_error_messages(self):
+        """審查發現:逐頁的錯誤訊息很長時,健康表只留前 300 字,「覆蓋率偏低」排在後面會被截掉。"""
+        long = "讀取逾時(https://services.nvd.nist.gov/rest/json/cves/2.0 重試 3 次後仍無回應)" * 3
+        table = self.pages(9)
+        for start in (2, 4, 6, 8):
+            table[start] = http_fetch.FetchError("timeout", long)
+        with mock.patch.object(nvd, "PAGE_SIZE", 2):
+            health, _ = one_round(table)
+        self.assertEqual(health.status, "ok")
+        self.assertIn("覆蓋率偏低", health.notes[0])
+        self.assertIn("覆蓋率偏低", health.to_dict()["degraded"][:200])
+        self.assertTrue(any("startIndex 8" in n for n in health.notes), health.notes)       # 細節仍留著,只是排在後面
+
+    def test_an_empty_first_page_with_a_total_is_a_failure(self):
+        health, items = one_round({0: page([], total=874)})
+        self.assertEqual((health.status, items), ("error", []))
+
+    def test_a_full_first_page_with_an_unreadable_total_is_flagged(self):
+        with mock.patch.object(nvd, "PAGE_SIZE", 1):                                            # True 不是筆數(即使它等於 1)
+            health, _ = one_round({0: json.dumps({"totalResults": True, "vulnerabilities": [cve(1)]}).encode()})
+        self.assertTrue(any("覆蓋率偏低" in n for n in health.notes), health.notes)
+        for total in ("many", True, None, 1):                                                   # 1 比首頁的筆數還少:不可信
+            body = json.dumps({"totalResults": total, "vulnerabilities": [cve(1), cve(2)]}).encode()
+            with mock.patch.object(nvd, "PAGE_SIZE", 2):
+                health, _ = one_round({0: body})
+            self.assertEqual((health.status, health.raw), ("ok", 2), total)
+            self.assertTrue(any("覆蓋率偏低" in n for n in health.notes), (total, health.notes))
+
     def test_the_key_never_appears_in_a_note(self):
         table = self.pages(5)
         table[2] = http_fetch.FetchError("http", "403 for apiKey=s3cr3t-key")
@@ -282,7 +320,7 @@ class PagingTest(unittest.TestCase):
         body = json.dumps({"totalResults": "many", "vulnerabilities": [cve(1)]}).encode()
         calls = []
         health, items = one_round({0: body}, calls=calls)
-        self.assertEqual((health.status, health.raw, len(calls)), ("ok", 1, 1))
+        self.assertEqual((health.status, health.raw, len(calls), health.notes), ("ok", 1, 1, []))   # 首頁沒滿:不是缺頁
 
 
 class FailureTest(unittest.TestCase):
