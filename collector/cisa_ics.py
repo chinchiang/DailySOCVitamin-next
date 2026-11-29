@@ -90,8 +90,8 @@ def _products(branches, vendor=""):
         if category == "vendor":
             out += _products(node.get("branches"), name)
         elif category == "product_name":
-            if name:
-                out.append(f"{vendor} {name}".strip())
+            if name:                                             # 產品名已含廠商名(或兩者同名)時不重複
+                out.append(name if not vendor or name.lower().startswith(vendor.lower()) else f"{vendor} {name}")
         else:
             out += _products(node.get("branches"), vendor)
     return list(dict.fromkeys(out))
@@ -167,9 +167,11 @@ def collect(ctx, fetch, now):
 
     body = bytes(get(BASE_URL + "changes.csv").body)
     rows = parse_changes(body.decode("utf-8", errors="replace"))
-    dated = [(row, dates.parse_date(row[2], now=now)) for row in rows]
     sc.require_parseable_dates(rows, lambda row: row[2], now=now)
-    result = sc.finalize_items(dated, date_of=lambda e: e[1], cutoff=now - timedelta(days=WINDOW_DAYS), cap=CAP)
+    cutoff = now - timedelta(days=WINDOW_DAYS)
+    # 清單是整份歷史(四千多列):先留視窗內的,健康表的原始筆數才是「視窗內的通告數」;時間看不懂的列不採計
+    dated = [(row, when) for row, when in ((row, dates.parse_date(row[2], now=now)) for row in rows) if when is not None and when >= cutoff]
+    result = sc.finalize_items(dated, date_of=lambda e: e[1], cap=CAP)
     kept = ctx.apply(result)
     if result.truncated:
         ctx.note(f"視窗內的通告超過上限 {CAP} 則,只取最新的 {CAP} 則(另有 {result.truncated} 則未列)")

@@ -138,6 +138,11 @@ class ParseAdvisoryTest(unittest.TestCase):
                                         "Grid Protection Alliance openHistorian"])
         self.assertEqual(adv.summary, "")                         # 這則真實通告沒有摘要文字
 
+    def test_a_vendor_named_like_its_product_is_not_repeated(self):
+        """真實通告有廠商與產品同名的(例:libumqtt);不要寫成「libumqtt libumqtt」。"""
+        doc = json.loads(advisory("icsa-26-001-01", products=(("libumqtt", "libumqtt"), ("Acme", "Acme Gateway"), ("", "Solo"))))
+        self.assertEqual(cisa_ics.parse_advisory(doc, "icsa-26-001-01").products, ["libumqtt", "Acme Gateway", "Solo"])
+
     def test_a_medical_advisory_links_to_the_medical_advisories_page(self):
         adv = self.parsed("icsma-26-295-01")
         self.assertEqual(adv.url, "https://www.cisa.gov/news-events/ics-medical-advisories/icsma-26-295-01")
@@ -199,7 +204,7 @@ class ParseAdvisoryTest(unittest.TestCase):
 class CollectTest(unittest.TestCase):
     def test_the_seven_day_window_keeps_the_recent_advisories_newest_first(self):
         health, items = one_round(world("icsa-26-328-03"))
-        self.assertEqual((health.status, health.raw, health.truncated), ("ok", 20, None))
+        self.assertEqual((health.status, health.raw, health.truncated), ("ok", 6, None))       # 原始筆數是視窗內的通告數,不是整份歷史清單(20 列)
         self.assertEqual([i["title"] for i in items][:1], ["Vendor Product"])                  # 328-02(07:00)比 328-03(06:00)新
         codes = [i["url"].rsplit("/", 1)[1] for i in items]
         self.assertEqual(codes, ["icsa-26-328-02", "icsa-26-328-03", "icsa-26-328-01", "icsa-26-323-03", "icsa-26-323-02", "icsa-26-323-01"])
@@ -260,7 +265,7 @@ class CollectTest(unittest.TestCase):
     def test_nothing_in_the_window_is_ok_with_no_items(self):
         """7 天內沒有新通告是正常的(實際資料有過一整週只有 3 則);不算失敗。"""
         health, items = one_round(world(), now=NOW + timedelta(days=30))
-        self.assertEqual((health.status, items, health.raw), ("ok", [], 20))
+        self.assertEqual((health.status, items, health.raw), ("ok", [], 0))
 
     def test_an_exhausted_budget_stops_fetching_and_reports_how_many_were_left(self):
         clock = {"t": 0.0}

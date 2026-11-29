@@ -283,7 +283,7 @@
 
 | `key` | 取得方式 | 上限／視窗 | 可靠度 | 備註 |
 |---|---|---|---|---|
-| `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`），403 時改瀏覽器標頭重試 | `CSAF_CAP` 40；預算 120 秒 | A | 以 `ICSA-yy-ddd-nn` 或 `ICSMA-…` 為正規網址；2026-09 曾有通告整份撤銷、CVE 駁回的案例，須處理修訂 |
+| `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`；先讀 `changes.csv`,再逐份抓通告 JSON）。**不做備援 feed**（M4 第 03 張：cisa.gov 對 runner 回 403、Google News 鏡像只有標題；抓不到就記為該來源失敗） | **7 天**、上限 40（`params.cisaIcsWindowDays`、`cisaIcsCap`；舊系統 14 天,發布集中的週會截斷）；預算 120 秒 | A | 通告頁為正規網址：`…/ics-advisories/icsa-yy-ddd-nn`,醫療器材為 `…/ics-medical-advisories/icsma-…`；id 沿用舊系統（ICSMA 因網址區段不同而與舊系統不同）。取 `cve`（第一個）、`cvss`（最高分）、`assets`（廠商與產品）,全部 CVE 寫在摘要開頭（舊系統只取標題與摘要）。`changes.csv` 一列通告都認不出來即失敗；個別通告失敗只略過那一則,全部失敗才算來源失敗。**撤銷**：`tracking.status` 仍是 `final`,以摘要或最新修訂紀錄的 revoked／withdrawn 字樣判定（2026-09 的 ICSA-26-209-02：CVE 遭駁回）,被撤銷的通告不列出、備註記筆數 |
 | `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed |
 | `research_nozomi` | Google News 鏡像 | 8／30 | B | 同上 |
 | `research_team82` | Google News 鏡像（兩種查詢） | 10／30 | B | |
