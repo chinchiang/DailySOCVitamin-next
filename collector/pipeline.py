@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import archive, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
+from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, events, judge_chain, judgment, news_rss
 from collector import ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector import watchlist as watchlist_module
@@ -376,6 +376,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
     for src in (s for s in by_critical if not s.spec.critical):
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
+    items += run.collect(cisa_ics.SPEC, lambda ctx: cisa_ics.collect(ctx, sc.budgeted(fetch, ctx), now))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     slow = run.slow_warning()

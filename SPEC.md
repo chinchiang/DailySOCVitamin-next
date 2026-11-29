@@ -283,7 +283,7 @@
 
 | `key` | 取得方式 | 上限／視窗 | 可靠度 | 備註 |
 |---|---|---|---|---|
-| `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`），403 時改瀏覽器標頭重試 | `CSAF_CAP` 40；預算 120 秒 | A | 以 `ICSA-yy-ddd-nn` 或 `ICSMA-…` 為正規網址；2026-09 曾有通告整份撤銷、CVE 駁回的案例，須處理修訂 |
+| `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`；先讀 `changes.csv`,再逐份抓通告 JSON）。**不做備援 feed**（M4 第 03 張：cisa.gov 對 runner 回 403、Google News 鏡像只有標題；抓不到就記為該來源失敗） | **7 天**、上限 40（`params.cisaIcsWindowDays`、`cisaIcsCap`；舊系統 14 天,發布集中的週會截斷）；預算 120 秒 | A | 通告頁為正規網址：`…/ics-advisories/icsa-yy-ddd-nn`,醫療器材為 `…/ics-medical-advisories/icsma-…`；id 沿用舊系統（ICSMA 因網址區段不同而與舊系統不同）。取 `cve`（第一個）、`cvss`（最高分）、`assets`（廠商與產品）,全部 CVE 寫在摘要開頭（舊系統只取標題與摘要）。**標題附通告編號**（`… (ICSA-26-328-03)`；CISA 會同日發出標題相同的不同通告,不區分會被 §6.10 的同標題規則併掉）。帶了 CVSS 與產品後,命中邊界設備關鍵字且 CVSS ≥ 9 者落在 `R-CVSS-EDGE`（同為 P2）,產品含 Microsoft 產品名者多 `msft` 標籤。`changes.csv` 一列通告都認不出來即失敗；個別通告失敗只略過那一則,全部失敗、或清單取得後預算即用盡（一則都沒讀到）才算來源失敗。**撤銷**：`tracking.status` 仍是 `final`,實際以摘要裡「通告被撤銷」的句型（advisory is revoked／has been withdrawn）或最新修訂說明的「Revoked advisory」判定（2026-09 的 ICSA-26-209-02：CVE 遭駁回）；內文提到被撤銷的憑證、撤下的產品不算。被撤銷的通告不列出、備註記編號。**只有格式修訂的不算新**（擁有者 2026-11-29 裁示）：最新修訂說明以「Revision -」開頭時,改以前一筆實質修訂的日期判斷視窗——不在視窗內就不列、備註記編號（2026-11-18 有 24 則舊通告因編碼修正被整批重發）；在視窗內的照常列出,日期用實質修訂的 |
 | `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed |
 | `research_nozomi` | Google News 鏡像 | 8／30 | B | 同上 |
 | `research_team82` | Google News 鏡像（兩種查詢） | 10／30 | B | |
@@ -1521,12 +1521,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-27"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-27",
+  "rulesVersion": "2026-11-29",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1556,6 +1556,8 @@
     "newsWindowDays": 4,
     "twcertWindowDays": 7,
     "twcertChannelCap": 20,
+    "cisaIcsWindowDays": 7,
+    "cisaIcsCap": 40,
     "darkwebDisplayLimit": 60,
     "sourceStaleDays": 30,
     "shortSummaryMinChars": 10,

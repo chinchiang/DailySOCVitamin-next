@@ -7,6 +7,7 @@
 - 票:`tickets/rebuild-mN/issues/NN-*.md`(`N` 是里程碑序號;依賴寫在每張票的 `Blocked by`;舊庫 `.scratch/` 裡的是舊版,不再更新)。
 - 交接檔:`handoffs/`;新對話先讀最新的一份(檔名 `YYYY-MM-DD-mN-NN.md`,先比日期、同日再比票號 `NN`)。
 - 改動 id 或合併規則前:`collector/ids.py` 檔頭列出以項目 id 比對的模組。
+- 加一個來源:`collector/SOURCES.md` 列出要動的每個地方(模組、規則表、收集位置、測試、SPEC)。
 - 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);技能要求放暫存目錄的檔案也放這裡(交接檔放 `handoffs/`,要提交);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
 - 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
