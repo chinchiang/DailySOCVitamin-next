@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, epss, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, epss, euvd, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -329,6 +329,7 @@ def world(**overrides):
     for src in psirt.SOURCES:
         table[src.urls[0]] = EMPTY_RSS
     table[NVD_URL] = NVD_EMPTY
+    table[euvd.page_url(0)] = b'{"items": [], "total": 0}'
     table[epss.BASE_URL] = epss_reply()
     table.update(overrides)
     return table
@@ -629,6 +630,25 @@ class RoundTest(unittest.TestCase):
         self.assertEqual([i["priorityRule"] for i in latest["items"]], ["R-KEV"])
         self.assertEqual(result.run_status["criticalErrors"], ["epss"])
 
+    def test_an_euvd_entry_is_p1_and_joins_the_kev_card_of_the_same_cve(self):               # M4 第 07 張;SPEC §6.5 #5、§6.10
+        """整輪:EUVD 兩筆「已遭利用」(遭利用日期搬到測試的「現在」之前)。一筆的 CVE 也在 KEV → 併進 KEV 那張卡並補上產品與分數;
+        另一筆獨立成卡,判 P1/`R-EXPLOITED-AUTH`。"""
+        def entry(n, cve):
+            return {"id": f"EUVD-2026-{n}", "description": "An exploited flaw.", "datePublished": "Aug 1, 2026, 1:00:00 AM",
+                    "dateUpdated": "Nov 9, 2026, 1:00:00 AM", "exploitedSince": "Nov 8, 2026, 12:00:00 AM", "baseScore": 9.1,
+                    "aliases": f"GHSA-x\n{cve}\n", "enisaIdProduct": [{"product": {"name": "Router", "vendor": {"name": "Acme"}}}],
+                    "enisaIdVendor": [{"vendor": {"name": "Acme"}}]}
+        body = json.dumps({"items": [entry(1001, "CVE-2026-0001"), entry(1002, "CVE-2026-7777")], "total": 2}).encode()
+        self.repo.run(world(**{euvd.page_url(0): body}))
+        latest = self.repo.read("docs/data/latest.json")
+        by_cve = {i["cve"]: i for i in latest["items"]}
+        self.assertEqual(sorted(by_cve), ["CVE-2026-0001", "CVE-2026-7777"])
+        kev_card, own = by_cve["CVE-2026-0001"], by_cve["CVE-2026-7777"]
+        self.assertEqual((kev_card["sourceKey"], kev_card["cvss"], "exploited" in kev_card["tags"]), ("cisa_kev", 9.1, True))
+        self.assertEqual((own["sourceKey"], own["priority"], own["priorityRule"], own["assets"]), ("euvd", "P1", "R-EXPLOITED-AUTH", "Acme Router"))
+        [row] = [h for h in latest["health"] if h["key"] == "euvd"]
+        self.assertEqual((row["status"], row["items"]), ("ok", 2))
+
     def test_community_row_counts_the_unverified_claims(self):
         live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-09 08:00:00"},
                            {"victim": "Beta Corp", "group": "akira", "discovered": "2026-11-09 09:00:00"}]).encode()
@@ -648,6 +668,7 @@ class RoundTest(unittest.TestCase):
             "cisa_kev", "twcert", "nvd", "ransomware_live", "ransomlook", "twcert_news",   # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
             "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
+            "euvd",                                                                    # M4 第 07 張
             *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "greynoise", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))

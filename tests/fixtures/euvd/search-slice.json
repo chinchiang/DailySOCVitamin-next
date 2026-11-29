@@ -1,0 +1,535 @@
+{
+"items": [
+{
+"id": "EUVD-2026-135954",
+"enisaUuid": "dec038b5-e351-31f4-927d-0eff7623bd1c",
+"description": "Improper Check for Unusual or Exceptional Conditions vulnerability in Drupal Drupal core allows Forceful Browsing. This issue affects Drupal core versions: from 0.0.0 to 10.6.23, from 11.0.0 to 11.3.23, from 11.4.0 to 11.4.14.",
+"datePublished": "Nov 26, 2026, 12:44:43 AM",
+"dateUpdated": "Nov 28, 2026, 4:55:26 AM",
+"baseScore": 9.8,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "GHSA-qqvx-wc6h-6prm\nCVE-2026-136716\n",
+"assigner": "drupal",
+"epss": 5.46,
+"exploitedSince": "Nov 27, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "c01c6fe1-8031-35c0-8103-a813a0d56c43",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "11.0.0 <11.3.23"
+},
+{
+"id": "e04bdd0f-b27c-355a-b49c-448ecd1a0f8a",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "0.0.0 <10.6.23"
+},
+{
+"id": "f95554c4-0966-3c65-b898-42703b6f75c8",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "11.4.0 <11.4.14"
+}
+],
+"enisaIdVendor": [
+{
+"id": "feecfbfa-326c-3638-ae7f-db10c457bc25",
+"vendor": {
+"name": "Drupal"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-135952",
+"enisaUuid": "757336e4-236d-374d-9c39-212a9b54ac4d",
+"description": "Missing Authentication for Critical Function vulnerability in Drupal Drupal core allows Exploiting Incorrectly Configured Access Control Security Levels. This issue affects Drupal core versions: from 0.0.0 to 10.6.22, from 11.0.0 to 11.3.22, from 11.4.0 to 11.4.13.",
+"datePublished": "Nov 26, 2026, 12:44:41 AM",
+"dateUpdated": "Nov 27, 2026, 2:06:01 PM",
+"baseScore": 8.1,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "GHSA-rxxp-22w8-2353\nCVE-2026-132165\n",
+"assigner": "drupal",
+"epss": 13.98,
+"exploitedSince": "Nov 24, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "1bd3ac83-5c4f-365d-86da-5f13468f3fae",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "11.4.0 <11.4.13"
+},
+{
+"id": "52524478-cb09-3bca-9520-de9a873482e7",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "0.0.0 <10.6.22"
+},
+{
+"id": "8723c33c-cff6-3c33-b9aa-7fdc926e7cb4",
+"product": {
+"name": "drupal core",
+"vendor": {
+"name": "Drupal"
+}
+},
+"product_version": "11.0.0 <11.3.22"
+}
+],
+"enisaIdVendor": [
+{
+"id": "f9882968-c1dc-3d12-a337-b07f516c267c",
+"vendor": {
+"name": "Drupal"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-108169",
+"enisaUuid": "42d57d45-3372-37f9-9ddd-62b353c64700",
+"description": "A buffer overflow vulnerability in the Brotli decoder (c/dec/decode.c) in Google Brotli versions 1.0.3 through 1.2.0 on all platforms allows a remote unauthenticated attacker to corrupt adjacent decoder state memory, disclose sensitive memory contents, cause a denial of service, or potentially execute arbitrary code using a crafted Brotli-compressed stream.\n\n\n\n\n\nUsers need to update any Brotli libraries or binaries between 1.0.3 through 1.2.0 to the latest available version: 1.0.10 or 1.1.1 or 1.2.1.",
+"datePublished": "Oct 22, 2026, 1:35:41 PM",
+"dateUpdated": "Nov 27, 2026, 1:30:06 PM",
+"baseScore": 9.2,
+"baseScoreVersion": "4.0",
+"baseScoreVector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+"references": "",
+"aliases": "PYSEC-2026-4323\nPYSEC-2026-4322\nGHSA-9v8h-qqgm-4m35\nCVE-2026-111497\n",
+"assigner": "Google",
+"epss": 99.99,
+"exploitedSince": "Oct 27, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "3162cbe2-1794-385a-8d96-8a15aa0de535",
+"product": {
+"name": "Brotli",
+"vendor": {
+"name": "Google LLC"
+}
+},
+"product_version": "1.1.0 <1.1.1"
+},
+{
+"id": "4d846675-d170-38a3-b1c5-f3ace6cc6041",
+"product": {
+"name": "Brotli",
+"vendor": {
+"name": "Google LLC"
+}
+},
+"product_version": "1.0.3 <1.0.10"
+},
+{
+"id": "9daba050-dd06-37c7-add9-0d10c757b0f9",
+"product": {
+"name": "Brotli",
+"vendor": {
+"name": "Google LLC"
+}
+},
+"product_version": "1.2.0 <1.2.1"
+}
+],
+"enisaIdVendor": [
+{
+"id": "3bb0d9af-b66f-3f75-b84f-0ca357930743",
+"vendor": {
+"name": "Google"
+}
+}
+]
+},
+{
+"id": "EUVD-2020-0037",
+"enisaUuid": "ccdc42d5-3a46-32a6-99e2-c3b105d6710c",
+"description": "The previous default setting for Airflow's Experimental API was to allow all API requests without authentication, but this poses security risks to users who miss this fact. From Airflow 1.10.11 the default has been changed to deny all requests by default and is documented at https://airflow.apache.org/docs/1.10.11/security.html#api-authentication. Note this change fixes it for new installs but existing users need to change their config to default `[api]auth_backend = airflow.api.auth.backend.deny_all` as mentioned in the Updating Guide: https://github.com/apache/airflow/blob/1.10.11/UPDATING.md#experimental-api-will-deny-all-request-by-default",
+"datePublished": "Nov 10, 2020, 12:00:00 AM",
+"dateUpdated": "Nov 27, 2026, 12:56:01 PM",
+"baseScore": 9.8,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "CVE-2020-13927\nGHSA-hhx9-p69v-cx2j\nPYSEC-2020-18\n",
+"assigner": "apache",
+"epss": 99.78,
+"exploitedSince": "Jan 18, 2022, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "1fabec22-a280-328c-847b-ed12109e15f9",
+"product": {
+"name": "Apache Airflow",
+"vendor": {
+"name": "Apache Software Foundation"
+}
+},
+"product_version": "0 <1.10.11"
+}
+],
+"enisaIdVendor": [
+{
+"id": "f602145b-1cd9-3e88-b8e9-41a1d46410b5",
+"vendor": {
+"name": "n/a"
+}
+}
+]
+},
+{
+"id": "EUVD-2020-0032",
+"enisaUuid": "a4994185-5c4d-3c97-978b-8c8dc888983d",
+"description": "An issue was found in Apache Airflow versions 1.10.10 and below. A remote code/command injection vulnerability was discovered in one of the example DAGs shipped with Airflow which would allow any authenticated user to run arbitrary commands as the user running airflow worker/scheduler (depending on the executor in use). If you already have examples disabled by setting load_examples=False in the config then you are not vulnerable.",
+"datePublished": "Jul 16, 2020, 12:00:00 AM",
+"dateUpdated": "Nov 27, 2026, 12:55:57 PM",
+"baseScore": 8.8,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "PYSEC-2020-14\nCVE-2020-11978\nGHSA-rvmq-4x66-q7j3\n",
+"assigner": "apache",
+"epss": 99.19,
+"exploitedSince": "Jan 18, 2022, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "ca5e89b4-334f-313b-8dac-0a4d9f2234dc",
+"product": {
+"name": "Apache Airflow",
+"vendor": {
+"name": "Apache Software Foundation"
+}
+},
+"product_version": "0 ≤1.10.10"
+}
+],
+"enisaIdVendor": [
+{
+"id": "c8dfaf4c-fcf3-36dd-a4cf-270bf90b6a23",
+"vendor": {
+"name": "Apache Software Foundation"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-130376",
+"enisaUuid": "91c52694-9a94-31da-940f-1778029eae7c",
+"description": "A vulnerability in the Audio, Web, and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker to leverage pre-staged malicious content to conduct an XML injection attack due to insufficient parameter validation. A successful exploit could allow an attacker to execute arbitrary commands within the context of the system. This is MTLVULN-1862.",
+"datePublished": "Nov 19, 2026, 4:16:03 PM",
+"dateUpdated": "Nov 26, 2026, 4:55:55 AM",
+"baseScore": 9.0,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H",
+"references": "",
+"aliases": "GHSA-8gqf-4fvw-rc5m\nCVE-2026-133303\n",
+"assigner": "mitre",
+"epss": 1.55,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "f6464372-8090-375b-be72-eb7d2a3f7247",
+"product": {
+"name": "micollab",
+"vendor": {
+"name": "Mitel"
+}
+},
+"product_version": "0 ≤10.3 (10.3.0.18)"
+}
+],
+"enisaIdVendor": [
+{
+"id": "93edb731-3b46-3c48-9055-287297f61525",
+"vendor": {
+"name": "Mitel"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-130381",
+"enisaUuid": "4f739466-31f4-3cc6-82b3-d2205c808be1",
+"description": "A vulnerability in the Audio, Web, and Video Conferencing (AWV) component of Mitel MiCollab through 10.3 (10.3.0.18) could allow an unauthenticated attacker, with knowledge of a specific system-generated random identifier or pre-staged content, to conduct an unauthorized access attack due to improper authentication mechanisms. A successful exploit could allow an attacker to obtain sensitive information. The vulnerability is limited to the affected functionality and does not provide unrestricted access to arbitrary files elsewhere on the system. This is MTLVULN-1863.",
+"datePublished": "Nov 19, 2026, 4:22:22 PM",
+"dateUpdated": "Nov 26, 2026, 4:55:54 AM",
+"baseScore": 5.9,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
+"references": "",
+"aliases": "GHSA-m3fg-h3j7-px6r\nCVE-2026-133311\n",
+"assigner": "mitre",
+"epss": 1.13,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "d13c5e1c-6ced-3bca-b3ae-8a96df27cd2f",
+"product": {
+"name": "micollab",
+"vendor": {
+"name": "Mitel"
+}
+},
+"product_version": "0 ≤10.3 (10.3.0.18)"
+}
+],
+"enisaIdVendor": [
+{
+"id": "c7c6ae95-19fe-396c-8e67-b2d92feda672",
+"vendor": {
+"name": "Mitel"
+}
+}
+]
+},
+{
+"id": "EUVD-2023-29803",
+"enisaUuid": "ce2771b0-04b5-3350-9e70-c414907bad3b",
+"description": "Due to improper input validation, an authenticated remote attacker could execute arbitrary commands on the target system.",
+"datePublished": "Aug 21, 2023, 8:30:02 PM",
+"dateUpdated": "Nov 26, 2026, 4:55:53 AM",
+"baseScore": 9.9,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H",
+"references": "",
+"aliases": "CVE-2023-25915\nGHSA-3jj6-g8g9-j5w2\n",
+"assigner": "DIVD",
+"epss": 2.94,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "6ea75b97-d3cd-3da6-b6b1-60b583b24638",
+"product": {
+"name": "AK-SM800A",
+"vendor": {
+"name": "Danfoss"
+}
+},
+"product_version": "< 3.3"
+}
+],
+"enisaIdVendor": [
+{
+"id": "9dc230f3-88e7-3c4b-8bfc-70ccd68f8008",
+"vendor": {
+"name": "Danfoss"
+}
+}
+]
+},
+{
+"id": "EUVD-2023-29802",
+"enisaUuid": "0a9cd9ab-3633-3b77-99fa-e0c7419cc115",
+"description": "Due to improper restriction, authenticated attackers could retrieve and read system files of the underlying server through the XML interface. The information that can be read can lead to a full system compromise.",
+"datePublished": "Aug 21, 2023, 8:30:03 PM",
+"dateUpdated": "Nov 26, 2026, 4:55:52 AM",
+"baseScore": 8.8,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "GHSA-cmrr-63r4-j6f9\nCVE-2023-25914\n",
+"assigner": "DIVD",
+"epss": 2.18,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "34d8d738-45dd-3713-bc8f-0a9a3fdf9ad1",
+"product": {
+"name": "AK-SM800A",
+"vendor": {
+"name": "Danfoss"
+}
+},
+"product_version": "< 3.3"
+}
+],
+"enisaIdVendor": [
+{
+"id": "616f026b-d20e-3973-b535-b96091e83b8c",
+"vendor": {
+"name": "Danfoss"
+}
+}
+]
+},
+{
+"id": "EUVD-2025-13996",
+"enisaUuid": "ee392fbf-f340-35ac-b06c-8d4150c4277f",
+"description": "Improper Authentication vulnerability in Danfoss AKSM8xxA Series.This issue affects Danfoss AK-SM 8xxA Series prior to version 4.2",
+"datePublished": "May 8, 2025, 9:41:20 AM",
+"dateUpdated": "Nov 26, 2026, 4:55:48 AM",
+"baseScore": 8.2,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:L/A:H",
+"references": "",
+"aliases": "GHSA-6p47-2pgh-wj76\nCVE-2025-41450\n",
+"assigner": "Danfoss",
+"epss": 5.09,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "b82a92c4-cca7-326d-90a8-9d33b895e3eb",
+"product": {
+"name": "AK-SM 8xxA Series",
+"vendor": {
+"name": "Danfoss"
+}
+},
+"product_version": "0 <4.2"
+}
+],
+"enisaIdVendor": [
+{
+"id": "dee94df8-aa56-3dad-b66d-310561d41b77",
+"vendor": {
+"name": "Danfoss"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-112215",
+"enisaUuid": "b3c7a93c-58d9-31c4-984c-90184cc104ab",
+"description": "An Improper Neutralization of Special Elements used in an OS Command vulnerability in the AutomatedProvisioner in Juniper Networks Session Smart Conductor allows a remote attacker to execute arbitrary commands as root via a specially crafted salt minion ID.",
+"datePublished": "Oct 28, 2026, 4:35:53 PM",
+"dateUpdated": "Nov 26, 2026, 4:55:45 AM",
+"baseScore": 9.8,
+"baseScoreVersion": "3.1",
+"baseScoreVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+"references": "",
+"aliases": "CVE-2026-103406\nGHSA-4q6m-6p89-9rmf\n",
+"assigner": "juniper",
+"epss": 1.54,
+"exploitedSince": "Nov 25, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "10e12d88-690a-399e-b0a4-acc461648411",
+"product": {
+"name": "Session Smart Conductor",
+"vendor": {
+"name": "Juniper Networks"
+}
+},
+"product_version": "7.2.0 <7.2.3"
+},
+{
+"id": "7f7778a4-d526-38d2-a030-03dff536fdc5",
+"product": {
+"name": "Session Smart Conductor",
+"vendor": {
+"name": "Juniper Networks"
+}
+},
+"product_version": "7.1.0 <7.1.7"
+},
+{
+"id": "f8abf421-ff8f-3fc5-b875-0c1023b5aa19",
+"product": {
+"name": "Session Smart Conductor",
+"vendor": {
+"name": "Juniper Networks"
+}
+},
+"product_version": "0 <7.0.5"
+}
+],
+"enisaIdVendor": [
+{
+"id": "70cc5851-5f8a-3545-8d81-c2c0f43ef791",
+"vendor": {
+"name": "Juniper Networks"
+}
+}
+]
+},
+{
+"id": "EUVD-2026-107265",
+"enisaUuid": "8c112d87-d5c7-3473-982c-a1caf22fab02",
+"description": "PHP has various global state that temporarily points into request memory. In some scenarios, global state may not be correctly reset, or may be repopulated after being reset. The global state may then refer to request memory even after it has been freed. Subsequent requests may read or branch on this stale state before it is fully initialized. Multiple strategies can trigger this condition and produce remote code execution (RCE).",
+"datePublished": "Oct 21, 2026, 1:54:43 PM",
+"dateUpdated": "Nov 24, 2026, 11:35:45 AM",
+"baseScore": 9.2,
+"baseScoreVersion": "4.0",
+"baseScoreVector": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+"references": "",
+"aliases": "CVE-2026-109619\n",
+"assigner": "php",
+"epss": 20.75,
+"exploitedSince": "Oct 26, 2026, 12:00:00 AM",
+"enisaIdProduct": [
+{
+"id": "1b113c96-b8ae-306f-a344-00027d768a2e",
+"product": {
+"name": "PHP",
+"vendor": {
+"name": "PHP Group"
+}
+},
+"product_version": "8.5.* <8.5.12"
+},
+{
+"id": "304d7f17-76b3-38c7-8740-d19810d1c274",
+"product": {
+"name": "PHP",
+"vendor": {
+"name": "PHP Group"
+}
+},
+"product_version": "8.3.* <8.3.36"
+},
+{
+"id": "32ce6f56-65fd-32d2-bd2e-a3d9c9e9fdaf",
+"product": {
+"name": "PHP",
+"vendor": {
+"name": "PHP Group"
+}
+},
+"product_version": "8.4.* <8.4.27"
+},
+{
+"id": "e4b4fdb9-268e-3c67-83ea-5153eeaafdd8",
+"product": {
+"name": "PHP",
+"vendor": {
+"name": "PHP Group"
+}
+},
+"product_version": "8.2.* <8.2.35"
+}
+],
+"enisaIdVendor": [
+{
+"id": "1477d9ce-fd95-3086-b23a-25d69e8aa239",
+"vendor": {
+"name": "PHP Group"
+}
+}
+]
+}
+],
+"total": 12
+}

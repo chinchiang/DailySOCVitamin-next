@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, events, judge_chain, judgment, news_rss
+from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, euvd, events, judge_chain, judgment, news_rss
 from collector import nvd, psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector import watchlist as watchlist_module
@@ -382,6 +382,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     items += run.collect(cisa_ics.SPEC, lambda ctx: cisa_ics.collect(ctx, sc.budgeted(fetch, ctx), now))
     for src in psirt.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: psirt.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
+    items += run.collect(euvd.SPEC, lambda ctx: euvd.collect(ctx, sc.budgeted(fetch, ctx), now))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留
