@@ -132,6 +132,11 @@ class JpcertTest(unittest.TestCase):
         self.assertEqual([i["url"] for i in items], ["https://www.jpcert.or.jp/at/1.html"])
         self.assertTrue(any("1 則" in n for n in health.notes), health.notes)
 
+    def test_weekly_report_in_the_middle_of_a_title_is_not_skipped(self):
+        body = rss(("注意喚起: Weekly Report: で紹介した脆弱性の悪用", "https://www.jpcert.or.jp/at/2.html", DAY), ("Weekly Report 第 48 号の訂正", "https://www.jpcert.or.jp/at/3.html", DAY))
+        health, items = collected("cert_jpcert", body)
+        self.assertEqual((len(items), health.notes), (2, []))
+
     def test_the_weekly_report_rule_is_only_for_jpcert(self):
         _, items = collected("cert_certeu", rss(("Weekly Report: something", "https://cert.europa.eu/x", DAY)))
         self.assertEqual(len(items), 1)
@@ -207,10 +212,16 @@ class ResearchFilterTest(unittest.TestCase):
         health, items = collected("research_mandiant")
         self.assertEqual((len(items), health.raw), (3, 5))
 
-    def test_a_course_page_in_a_research_feed_is_dropped(self):
-        body = rss(("OT Security Training Course", "https://x.example/c", DAY), ("New Backdoor Targets Routers", "https://x.example/b", DAY))
-        self.assertEqual([i["title"] for i in collected("research_unit42", body)[1]], ["New Backdoor Targets Routers"])
-        self.assertEqual(len(collected("ot_industrialcyber", body)[1]), 2)                      # 非研究類不套這層
+    def test_a_course_page_in_a_research_feed_is_dropped_and_counted(self):
+        """審查提醒:研究類的過濾會無聲丟文章(短標題的研究報告也可能被丟)——濾掉幾則要寫進備註,健康表才看得出來。"""
+        body = rss(("OT Security Training Course", "https://x.example/c", DAY), ("New Backdoor Targets Routers", "https://x.example/b", DAY),
+                   ("Old Training Course", "https://x.example/o", "Thu, 01 Oct 2026 08:00:00 GMT"))
+        health, items = collected("research_unit42", body)
+        self.assertEqual([i["title"] for i in items], ["New Backdoor Targets Routers"])
+        self.assertTrue(any("1 則" in n and "行銷" in n for n in health.notes), health.notes)
+        self.assertEqual(collected("research_unit42")[0].notes, [])                              # 真實樣本沒有被濾掉的
+        health, items = collected("ot_industrialcyber", body)                                   # 非研究類不套這層,也不備註
+        self.assertEqual((len(items), health.notes), (2, []))
 
 
 class FallbackTest(unittest.TestCase):
@@ -226,6 +237,8 @@ class FallbackTest(unittest.TestCase):
         body = rss(("Hackers Target Water Utility PLCs", "https://www.securityweek.com/a", DAY))
         health, items = one_round("ot_securityweek", {source.urls[1]: body})
         self.assertEqual((health.status, [i["tags"] for i in items], items[0]["tier"]), ("ok", [["ot"]], 4))
+        self.assertIn("site:securityweek.com", source.urls[1])
+        self.assertEqual(items[0]["sources"][0]["name"], "SecurityWeek ICS/OT")
 
     def test_a_single_address_source_that_fails_is_an_error(self):                              # AC-S02
         for key in ("cert_jpcert", "cert_certeu", "research_unit42", "ot_industrialcyber"):
@@ -243,15 +256,34 @@ BOOK = cf.ConfirmationBook(cf.parse_confirmations({"schemaVersion": cf.SCHEMA_VE
 
 
 class JudgmentTest(unittest.TestCase):
-    def reliability(self, key):
-        _, items = collected(key)
-        out = judge_chain.judge_item({**items[0], "sourceTags": list(items[0]["tags"]), "corroboration": 1}, CTX, {key: "ok"}, BOOK)
-        return out["admiralty"][0], out["priority"]
+    def judged(self, key, body=None):
+        _, items = collected(key, body)
+        return [judge_chain.judge_item({**i, "sourceTags": list(i["tags"]), "corroboration": 1}, CTX, {key: "ok"}, BOOK) for i in items]
 
     def test_reliability_follows_the_source_table(self):                                        # SPEC §6.5:CERT A、研究與資安媒體 B、二手轉載 C
-        got = {key: self.reliability(key) for key in BATCH}
-        self.assertEqual({k: v[0] for k, v in got.items()}, {"cert_jpcert": "A", "cert_certeu": "A", "cert_nukib": "A", "research_unit42": "B",
-                                                              "research_mandiant": "B", "news_csn": "C", "ot_securityweek": "B", "ot_industrialcyber": "C"})
+        got = {key: {out["admiralty"][0] for out in self.judged(key)} for key in BATCH}
+        self.assertEqual(got, {"cert_jpcert": {"A"}, "cert_certeu": {"A"}, "cert_nukib": {"A"}, "research_unit42": {"B"},
+                               "research_mandiant": {"B"}, "news_csn": {"C"}, "ot_securityweek": {"B"}, "ot_industrialcyber": {"C"}})
+
+    def test_the_real_samples_are_all_p3_and_only_the_certs_are_confirmed(self):
+        for key in BATCH:
+            results = self.judged(key)
+            self.assertTrue(results, key)
+            self.assertEqual({(r["priority"], r["priorityRule"]) for r in results}, {("P3", "R-RESEARCH")}, key)
+            self.assertEqual({r["confidence"] for r in results}, {"confirmed" if key.startswith("cert_") else "credible"}, key)
+
+    def test_ot_media_items_go_to_the_ot_contact_but_are_never_ot_advisories(self):
+        """固定標籤 `ot` 讓 OT 媒體的每一則(含政策與產業新聞)都派給 OT 窗口(沿用舊系統);它們是 credible,不會成為 `R-OT-ADVISORY`。"""
+        for key in ("ot_securityweek", "ot_industrialcyber"):
+            results = self.judged(key)
+            self.assertEqual({r["action"] for r in results}, {"T-02"}, key)
+            self.assertNotIn("R-OT-ADVISORY", {r["priorityRule"] for r in results}, key)
+
+    def test_a_cert_advisory_about_industrial_control_systems_is_an_ot_advisory(self):
+        """SPEC §6.5 #12:層級 1、2、4 的已證實來源命中 OT 關鍵字 → P2/`R-OT-ADVISORY`。這批是 `cisa_ics` 之外第一批會觸發它的來源。"""
+        body = rss(("Critical Vulnerabilities in Siemens SIMATIC PLC", "https://cert.europa.eu/publications/security-advisories/2026-099", DAY))
+        [out] = self.judged("cert_certeu", body)
+        self.assertEqual((out["priority"], out["priorityRule"]), ("P2", "R-OT-ADVISORY"))
 
 
 if __name__ == "__main__":

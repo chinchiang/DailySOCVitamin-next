@@ -306,7 +306,7 @@
 | `key` | 備註 |
 |---|---|
 | `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B；視窗 4 天（`NEWS_WINDOW_DAYS`），上限各 30 筆，`news_databreaches` 為 20 筆並固定帶 `leak` 標籤（上限在相關性與非情資過濾之後才套用，S-5） |
-| `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn` 因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
+| `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn`（30 筆／4 天,過相關性濾網）因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
 | `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；10 筆／14 天（`params.newsSourceCaps`、`newsSourceWindowDays`）；不過相關性濾網,但套**研究類的行銷頁過濾**（課程、活動、白皮書、併購,以及去掉站名後不超過 4 個字又沒有威脅或研究字樣的產品頁；標題具威脅語意者不算）；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
 | `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容 |
 

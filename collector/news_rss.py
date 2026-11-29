@@ -157,7 +157,10 @@ def collect(source, ctx, fetch, now, watchlist):
                                      lambda body: sc.parse_feed_body(body, note=ctx.note), note=ctx.note)
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     cutoff = now - timedelta(days=source.window_days)
-    skipped = sum(1 for e, posted in entries if _skipped(source, e) and (posted is None or posted >= cutoff))
+    in_window = [e for e, posted in entries if posted is None or posted >= cutoff]
+    skipped = sum(1 for e in in_window if _skipped(source, e))
+    marketing = sum(1 for e in in_window if source.research and not _skipped(source, e) and e["title"]
+                    and is_marketing(e["title"], research=True))
 
     def keep(entry_):
         e = entry_[0]
@@ -170,6 +173,8 @@ def collect(source, ctx, fetch, now, watchlist):
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff, keep=keep, cap=source.cap)
     if skipped:
         ctx.note(f"視窗內 {skipped} 則 {source.skip_label} 不收")
+    if marketing:                                             # 研究類的過濾較嚴,短標題的研究報告也可能被丟:寫出來才看得見
+        ctx.note(f"視窗內 {marketing} 則被行銷頁過濾濾掉")
     return [_build_item(source, e, posted, now) for e, posted in ctx.apply(result)]
 
 

@@ -189,7 +189,7 @@ class CollectTest(unittest.TestCase):
 
 
 class SourceTableTest(unittest.TestCase):
-    """§4.2 T6:只有五個 B 級媒體;`news_csn`、`news_reuters`(C 級)不在 M1。"""
+    """§4.2 T6:核心五個 B 級媒體;`news_csn`、`news_reuters`(C 級)不在 M1。"""
 
     def test_the_five_core_news_sources_come_first(self):
         """M4 第 08 張起這張表還有 CERT、研究與 OT 來源(`tests/test_rss_batch1.py`);核心五個排在最前面、設定不變。"""
