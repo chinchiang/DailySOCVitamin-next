@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -291,6 +291,9 @@ def kev_catalog(*cves):
     return json.dumps({"title": "t", "catalogVersion": "v", "count": len(rows), "vulnerabilities": rows}).encode()
 
 
+ICS_CHANGES = b'"2020/icsa-20-001-01.json","2020-01-01T06:00:00.000000Z"\n'
+
+
 def world(**overrides):
     """每個來源一個正常但幾乎是空的回應;`overrides` 依網址覆寫(值為 bytes 或例外)。"""
     table = {cisa_kev.KEV_URL: kev_catalog("CVE-2026-0001"),
@@ -299,6 +302,7 @@ def world(**overrides):
         table[src.url] = EMPTY_RSS
     for src in news_rss.SOURCES:
         table[src.urls[0]] = EMPTY_RSS
+    table[cisa_ics.BASE_URL + "changes.csv"] = ICS_CHANGES       # 一則很舊的通告:清單讀得懂、視窗內沒有通告
     table.update(overrides)
     return table
 
@@ -512,6 +516,7 @@ class RoundTest(unittest.TestCase):
         rows = {h["key"]: h for h in latest["health"]}
         self.assertEqual(list(rows), [
             "cisa_kev", "twcert", "ransomware_live", "ransomlook", "twcert_news",       # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
+            "cisa_ics",                                                                # M4 第 03 張
             *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))

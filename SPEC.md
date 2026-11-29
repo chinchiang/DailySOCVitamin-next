@@ -1521,12 +1521,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-27"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-27",
+  "rulesVersion": "2026-11-29",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1556,6 +1556,8 @@
     "newsWindowDays": 4,
     "twcertWindowDays": 7,
     "twcertChannelCap": 20,
+    "cisaIcsWindowDays": 7,
+    "cisaIcsCap": 40,
     "darkwebDisplayLimit": 60,
     "sourceStaleDays": 30,
     "shortSummaryMinChars": 10,
