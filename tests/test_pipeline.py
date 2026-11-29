@@ -2027,8 +2027,18 @@ class FetchBudgetRoundTest(unittest.TestCase):
         for key in ("cisa_kev", "twcert", "ransomware_live", "ransomlook"):
             self.assertEqual(rows[key]["status"], "ok", key)
 
+    def test_a_short_budget_source_still_reaches_its_mirror_when_the_primary_hangs(self):
+        """30 秒的短預算下,主網址不回應時備援仍連得到:主網址最多用掉一半(15 秒),備援還有時間。"""
+        src = next(s for s in news_rss.SOURCES if len(s.urls) > 1)
+        self.assertEqual(sc.source_budget_sec(src.spec.key), sc.NONCRITICAL_SOURCE_BUDGET_SEC)   # 前提:它用的是短預算
+        self.run_round({src.urls[0]}, world(**{src.urls[1]: EMPTY_RSS}))
+        self.assertIn(src.urls[1], [url for url, _ in self.opened])
+        self.assertEqual(self.health()[src.spec.key]["status"], "ok")
+        self.assertLessEqual(self.spent[src.urls[0]], sc.NONCRITICAL_SOURCE_BUDGET_SEC * sc.CALL_SHARE + http_fetch.MIN_TIMEOUT)
+
     def test_critical_sources_are_collected_before_the_others(self):
-        """M4 第 01 張:整輪預算不夠時被犧牲的必須是非關鍵來源——關鍵來源一律排在前面。加來源時不得打亂。"""
+        """M4 第 01 張:整輪預算不夠時被犧牲的必須是非關鍵來源——關鍵來源一律排在前面。加來源時不得打亂。
+        這裡看的是「收集階段」的來源;判定前的富化(EPSS,M4 第 06 張)在所有來源之後才抓,到時要另外處理(見該票)。"""
         self.run_round(set())
         fetched = [h["key"] for h in self.repo.read("docs/data/latest.json")["health"] if h["status"] not in ("unconfigured", "derived")]
         critical = [k for k in fetched if k in sc.CRITICAL_SOURCES]

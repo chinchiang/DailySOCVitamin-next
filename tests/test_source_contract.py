@@ -739,13 +739,13 @@ class SlowRunWarningTest(unittest.TestCase):
 
     def test_more_than_half_names_the_seconds_the_budget_and_the_three_slowest(self):
         self.assertEqual(self.run_after(271).slow_warning(),
-                         "fetch-slow: 抓取用了 271 秒(整輪預算 540 秒);最慢:b 90 秒、d 60 秒、e 60 秒")
+                         "fetch-slow: 本輪到抓取結束已用 271 秒(整輪預算 540 秒);最慢:b 90 秒、d 60 秒、e 60 秒")
 
     def test_the_share_follows_the_budget_of_the_run(self):
         clock = Clock()
         run = sc.Run(budget_sec=100, monotonic=clock)
         clock.advance(51)
-        self.assertEqual(run.slow_warning(), "fetch-slow: 抓取用了 51 秒(整輪預算 100 秒);最慢:")
+        self.assertEqual(run.slow_warning(), "fetch-slow: 本輪到抓取結束已用 51 秒(整輪預算 100 秒);最慢:")
 
 
 class RunBudgetTest(unittest.TestCase):

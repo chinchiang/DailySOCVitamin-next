@@ -26,7 +26,7 @@ from collector import dates, feed_parser, http_fetch, rules_table as rt
 STATUSES = ("ok", "error", "unconfigured", "derived")
 RUN_BUDGET_SEC = 540
 DEFAULT_SOURCE_BUDGET_SEC = 120
-# 逐來源預算(秒);沿用現行系統的數值(SPEC §4.2 備註),未列者用預設
+# 逐來源預算(秒);沿用現行系統的數值(SPEC §4.2 備註)。未列者見 `source_budget_sec`:關鍵來源用預設,其餘用短預算
 SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 60, "osv": 120,
                      "nvd": 150, "epss": 90}
 # 一次抓取最多用掉來源剩餘預算的這個比例:主網址不回應時,備援網址才還有時間(M3 第 03 張)
@@ -34,6 +34,8 @@ CALL_SHARE = 0.5
 CRITICAL_SOURCES = frozenset({"cisa_kev", "twcert", "ransomware_live", "ransomlook", "nvd", "epss"})
 # 非關鍵且沒有明列的來源(新聞、研究、鏡像類)的預算:它們正常不到 1 秒(2026-11 實測),而來源是一個接一個抓的——
 # 每個都給 120 秒的話,五個同時卡到底就吃光整輪的 540 秒(M4 第 01 張)。關鍵來源沒明列時仍用 DEFAULT_SOURCE_BUDGET_SEC。
+# 注意 CALL_SHARE:一次抓取最多用剩餘預算的一半,所以 30 秒實際上是「主網址最多 15 秒、第二個網址最多 7.5 秒」——
+# 主網址超過 15 秒才回應的來源這一輪會記為失敗(下一輪再試)。
 NONCRITICAL_SOURCE_BUDGET_SEC = 30
 # 抓取用掉整輪預算的這個比例以上時,在 run-status 留警示(M4 第 01 張)
 SLOW_RUN_SHARE = 0.5
@@ -224,13 +226,14 @@ class Run:
         return self._mono() >= self.deadline
 
     def slow_warning(self):
-        """抓取到目前為止用掉整輪預算的 `SLOW_RUN_SHARE` 以上 → 一則警示(用了幾秒、最慢的幾個來源);否則 None。
+        """從這一輪開始(含讀上一輪資料)到現在,用掉整輪預算的 `SLOW_RUN_SHARE` 以上 → 一則警示(用了幾秒、最慢的幾個來源);否則 None。
+        要在**最後一次抓取之後**呼叫:M4 加上判定前的富化(EPSS 等)時,呼叫點要跟著移到富化之後,否則它們不會被算進來。
         來源是一個接一個抓的:這則警示是「再多卡一兩個來源,排在後面的就會被略過」的預告。"""
         spent = self._mono() - self.started
         if spent <= self.budget_sec * SLOW_RUN_SHARE:
             return None
         slowest = sorted(self.health.values(), key=lambda h: (-h.ms, h.key))[:SLOW_RUN_TOP]
-        return (f"fetch-slow: 抓取用了 {round(spent)} 秒(整輪預算 {self.budget_sec} 秒);最慢:"
+        return (f"fetch-slow: 本輪到抓取結束已用 {round(spent)} 秒(整輪預算 {self.budget_sec} 秒);最慢:"
                 + "、".join(f"{h.key} {round(h.ms / 1000)} 秒" for h in slowest))
 
     def record_health(self, key, tier, name_zh, name_en, status, items=0, ms=0, error=None, http=None,
