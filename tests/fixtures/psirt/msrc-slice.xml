@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss
+  version="2.0">
+  <channel>
+    <title>MSRC Security Update Guide</title>
+    <link>https://msrc.microsoft.com/update-guide/</link>
+    <description />
+    <lastBuildDate>Fri, 27 Nov 2026 08:02:58 Z</lastBuildDate>
+    <item
+      Revision="3.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-62840</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-62840</link>
+      <category>CVE</category>
+      <title>CVE-2026-62840 Linux Kernel Elevation of Privilege Vulnerability</title>
+      <description>Information published.</description>
+      <pubDate>Fri, 27 Nov 2026 01:10:39 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-112732</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-112732</link>
+      <category>CVE</category>
+      <title>CVE-2026-112732 Microsoft Office Visio Remote Code Execution Vulnerability</title>
+      <description>Information published. This CVE was addressed by updates that were released in November 2026, but the CVE was inadvertently omitted from the November 2026 Security Updates. This is an informational change only. Customers who have already installed the November 2026 updates do not need to take any further action.</description>
+      <pubDate>Tue, 24 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-69291</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-69291</link>
+      <category>CVE</category>
+      <title>CVE-2026-69291 Windows Volume Manager Extension Driver Remote Code Execution Vulnerability</title>
+      <description>Updated an acknowledgement. This is an informational change only.</description>
+      <pubDate>Mon, 23 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-78462</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-78462</link>
+      <category>CVE</category>
+      <title>CVE-2026-78462 Visual Studio Code Security Feature Bypass Vulnerability</title>
+      <description>Updated an acknowledgement. This is an informational change only.</description>
+      <pubDate>Mon, 23 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125342</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125342</link>
+      <category>CVE</category>
+      <title>Chromium CVE-2026-125342: Uninitialized resource</title>
+      <description>This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2026) for more information.</description>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-125344</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125344</link>
+      <category>CVE</category>
+      <title>Chromium CVE-2026-125344: Type confusion</title>
+      <description>This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2026) for more information.</description>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105544</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105544</link>
+      <category>CVE</category>
+      <title>CVE-2026-105544 .NET Elevation of Privilege Vulnerability</title>
+      <description>Changes made to the security updates links and information.  This is an informational change only.</description>
+      <pubDate>Wed, 11 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109475</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109475</link>
+      <category>CVE</category>
+      <title>CVE-2026-109475 .NET Denial of Service Vulnerability</title>
+      <description>Changes made to the security updates links and information.  This is an informational change only.</description>
+      <pubDate>Wed, 11 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="2.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109476</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109476</link>
+      <category>CVE</category>
+      <title>CVE-2026-109476 ASP.NET Core Information Disclosure Vulnerability</title>
+      <description>Changes made to the security updates links and information.  This is an informational change only.</description>
+      <pubDate>Wed, 11 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-102868</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-102868</link>
+      <category>CVE</category>
+      <title>CVE-2026-102868 Windows Shell Information Disclosure Vulnerability</title>
+      <description>&lt;p&gt;Exposure of sensitive system information to an unauthorized control sphere in Windows Shell allows an authorized attacker to disclose information locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105582</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105582</link>
+      <category>CVE</category>
+      <title>CVE-2026-105582 Windows DWM Core Library Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Release of invalid pointer or reference in Windows DWM Core Library allows an authorized attacker to elevate privileges locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105583</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105583</link>
+      <category>CVE</category>
+      <title>CVE-2026-105583 Windows DWM Core Library Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Release of invalid pointer or reference in Windows DWM Core Library allows an authorized attacker to elevate privileges locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105584</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105584</link>
+      <category>CVE</category>
+      <title>CVE-2026-105584 Windows Inventory Backup Information Disclosure Vulnerability</title>
+      <description>&lt;p&gt;Use of externally-controlled format string in Windows Inventory Backup allows an authorized attacker to disclose information locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105586</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105586</link>
+      <category>CVE</category>
+      <title>CVE-2026-105586 Microsoft Windows SCSI Class System File Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Null pointer dereference in Microsoft Windows SCSI Class System File allows an authorized attacker to elevate privileges locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105587</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105587</link>
+      <category>CVE</category>
+      <title>CVE-2026-105587 Windows OLE DB Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Heap-based buffer overflow in Windows OLE DB allows an authorized attacker to elevate privileges locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105588</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105588</link>
+      <category>CVE</category>
+      <title>CVE-2026-105588 Windows DHCP Server Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Missing authentication for critical function in Windows DHCP Server allows an authorized attacker to elevate privileges locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-105590</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105590</link>
+      <category>CVE</category>
+      <title>CVE-2026-105590 Windows Active Directory Certificate Services Security Feature Bypass</title>
+      <description>&lt;p&gt;Improper certificate validation in Windows Active Directory Certificate Services allows an authorized attacker to bypass a security feature over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-100204</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-100204</link>
+      <category>CVE</category>
+      <title>CVE-2026-100204 HEIF Image Extensions Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Use after free in HEIF Image Extensions allows an unauthorized attacker to execute code locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-108411</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-108411</link>
+      <category>CVE</category>
+      <title>CVE-2026-108411 Microsoft ODBC Driver Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Heap-based buffer overflow in Windows ODBC Driver allows an unauthorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109463</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109463</link>
+      <category>CVE</category>
+      <title>CVE-2026-109463 Windows DNS Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Deserialization of untrusted data in Windows DNS allows an unauthorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109467</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109467</link>
+      <category>CVE</category>
+      <title>CVE-2026-109467 Azure DevOps Server Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Improper authentication in Azure DevOps allows an authorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-66801</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-66801</link>
+      <category>CVE</category>
+      <title>CVE-2026-66801 Microsoft Xbox Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Heap-based buffer overflow in Xbox allows an unauthorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-114164</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-114164</link>
+      <category>CVE</category>
+      <title>CVE-2026-114164 HEVC Video Extensions Remote Code Execution Vulnerability</title>
+      <description>&lt;p&gt;Integer underflow (wrap or wraparound) in Microsoft Windows Codecs Library allows an unauthorized attacker to execute code over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-102236</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-102236</link>
+      <category>CVE</category>
+      <title>CVE-2026-102236 Visual Studio Code Security Feature Bypass Vulnerability</title>
+      <description>&lt;p&gt;Improper restriction of rendered ui layers or frames in Visual Studio Code allows an unauthorized attacker to bypass a security feature locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109462</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109462</link>
+      <category>CVE</category>
+      <title>CVE-2026-109462 Azure Firmware Security Feature Bypass Vulnerability</title>
+      <description>&lt;p&gt;Improper check for certificate revocation in Azure Firmware allows an authorized attacker to bypass a security feature locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-108402</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-108402</link>
+      <category>CVE</category>
+      <title>CVE-2026-108402 Windows Layer-2 Bridge Network Driver Denial of Service Vulnerability</title>
+      <description>&lt;p&gt;Missing release of memory after effective lifetime in Windows Layer-2 Bridge Network Driver allows an unauthorized attacker to deny service over an adjacent network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109475</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109475</link>
+      <category>CVE</category>
+      <title>CVE-2026-109475 .NET Denial of Service Vulnerability</title>
+      <description>&lt;p&gt;Stack-based buffer overflow in .NET allows an unauthorized attacker to deny service over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109478</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109478</link>
+      <category>CVE</category>
+      <title>CVE-2026-109478 ASP.NET Core Denial of Service Vulnerability</title>
+      <description>&lt;p&gt;Inefficient algorithmic complexity in ASP.NET Core allows an unauthorized attacker to deny service over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-102200</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-102200</link>
+      <category>CVE</category>
+      <title>CVE-2026-102200 Windows NTFS Tampering Vulnerability</title>
+      <description>&lt;p&gt;Time-of-check time-of-use (toctou) race condition in Windows NTFS allows an authorized attacker to perform tampering locally.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-109454</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109454</link>
+      <category>CVE</category>
+      <title>CVE-2026-109454 Microsoft Office SharePoint Spoofing Vulnerability</title>
+      <description>&lt;p&gt;Improper neutralization of input during web page generation ('cross-site scripting') in Microsoft Office SharePoint allows an authorized attacker to perform spoofing over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.1000000000">
+      <guid
+        isPermaLink="false">CVE-2026-119990</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-119990</link>
+      <category>CVE</category>
+      <title>CVE-2026-119990 Azure OpenAI Elevation of Privilege Vulnerability</title>
+      <description>Updated the Customer Action Required information and FAQ to clarify that Microsoft has fully mitigated this vulnerability and no customer action is required.</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="88.0000000000">
+      <guid
+        isPermaLink="false">ADV990001</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/ADV990001</link>
+      <category>ADV</category>
+      <title>ADV990001 Latest Servicing Stack Updates</title>
+      <description>Advisory updated to announce new versions of Servicing Stack Updates are available.  Please see the FAQ for details.</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="3.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-92707</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-92707</link>
+      <category>CVE</category>
+      <title>CVE-2026-92707 MessagePack-CSharp Denial of Service Vulnerability</title>
+      <description>Information published.</description>
+      <pubDate>Tue, 10 Nov 2026 14:50:30 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-119990</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-119990</link>
+      <category>CVE</category>
+      <title>CVE-2026-119990 Azure OpenAI Elevation of Privilege Vulnerability</title>
+      <description>&lt;p&gt;Missing authentication for critical function in Azure OpenAI allows an unauthorized attacker to elevate privileges over a network.&lt;/p&gt;</description>
+      <pubDate>Tue, 10 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-119260</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-119260</link>
+      <category>CVE</category>
+      <title>Chromium CVE-2026-119260: Use after free</title>
+      <description>This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2026) for more information.</description>
+      <pubDate>Wed, 04 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-118321</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118321</link>
+      <category>CVE</category>
+      <title>Chromium CVE-2026-118321: Use after free</title>
+      <description>This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2026) for more information.</description>
+      <pubDate>Wed, 04 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+    <item
+      Revision="1.0000000000">
+      <guid
+        isPermaLink="false">CVE-2026-118314</guid>
+      <link>https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118314</link>
+      <category>CVE</category>
+      <title>Chromium CVE-2026-118314: Incorrect reference resolution</title>
+      <description>This CVE was assigned by Chrome. Microsoft Edge (Chromium-based) ingests Chromium, which addresses this vulnerability. Please see [Google Chrome Releases](https://chromereleases.googleblog.com/2026) for more information.</description>
+      <pubDate>Wed, 04 Nov 2026 08:00:00 -0800</pubDate>
+    </item>
+  </channel>
+</rss>

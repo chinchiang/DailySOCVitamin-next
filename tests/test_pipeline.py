@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, pipeline, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, http_fetch, news_rss, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -303,6 +303,8 @@ def world(**overrides):
     for src in news_rss.SOURCES:
         table[src.urls[0]] = EMPTY_RSS
     table[cisa_ics.BASE_URL + "changes.csv"] = ICS_CHANGES       # 一則很舊的通告:清單讀得懂、視窗內沒有通告
+    for src in psirt.SOURCES:
+        table[src.urls[0]] = EMPTY_RSS
     table.update(overrides)
     return table
 
@@ -515,6 +517,19 @@ class RoundTest(unittest.TestCase):
         [row] = [h for h in latest["health"] if h["key"] == "cisa_ics"]
         self.assertEqual((row["status"], row["items"]), ("ok", 1))
 
+    def test_a_patch_tuesday_becomes_fifteen_microsoft_cards_and_one_summary_card(self):    # M4 第 04 張
+        """整輪:MSRC 的真實 feed 片段 → 判定 → latest.json。片段裡的 Patch Tuesday 是 11-10 16:00(UTC),比這裡的「現在」晚,
+        所以把那一天搬到 11-09;更晚的項目(日期在未來)會被來源略過。"""
+        feed = (ROOT / "tests" / "fixtures" / "psirt" / "msrc-slice.xml").read_bytes().replace(b" 10 Nov 2026 ", b" 09 Nov 2026 ")
+        self.repo.run(world(**{psirt.SOURCES_BY_KEY["psirt_msrc"].urls[0]: feed}))
+        latest = self.repo.read("docs/data/latest.json")
+        mine = [i for i in latest["items"] if i["sourceKey"] == "psirt_msrc"]
+        self.assertEqual((len(mine), sum("summary" in i["sourceTags"] for i in mine)), (16, 1))
+        self.assertTrue(all("msft" in i["tags"] for i in mine))
+        self.assertTrue(all("priority" in i and i["admiralty"].startswith("B") for i in mine))
+        [row] = [h for h in latest["health"] if h["key"] == "psirt_msrc"]
+        self.assertEqual((row["status"], row["items"]), ("ok", 16))
+
     def test_community_row_counts_the_unverified_claims(self):
         live = json.dumps([{"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-09 08:00:00"},
                            {"victim": "Beta Corp", "group": "akira", "discovered": "2026-11-09 09:00:00"}]).encode()
@@ -533,6 +548,7 @@ class RoundTest(unittest.TestCase):
         self.assertEqual(list(rows), [
             "cisa_kev", "twcert", "ransomware_live", "ransomlook", "twcert_news",       # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
+            "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
             *[s.spec.key for s in news_rss.SOURCES], "threatfox", "otx", "greynoise", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))

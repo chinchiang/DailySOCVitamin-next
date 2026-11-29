@@ -267,8 +267,8 @@
 
 | `key` | 取得方式 | 上限 | 可靠度 | 備註 |
 |---|---|---|---|---|
-| `psirt_msrc` | Microsoft 安全更新資料 | 大量發布時（Patch Tuesday）個別列出重點 15 筆（`PSIRT_CAP`）＋ 1 張彙總卡 | B | 重點排序依影響類型：RCE > 權限提升 > 安全功能繞過 > 資訊洩漏／偽冒／竄改 > 阻斷服務 |
-| `psirt_fortinet` | Fortinet PSIRT | 15 筆 | B | 「僅資訊性修訂」的更新須濾除 |
+| `psirt_msrc` | Microsoft 安全更新資料（RSS `api.msrc.microsoft.com/update-guide/rss`；約 3 MB、近 90 天 5,000 多則；沒有第二個網址） | **7 天**（`params.psirtWindowDays`）；大量發布時（Patch Tuesday）個別列出重點 15 筆（`params.psirtCap`）＋ 1 張彙總卡 | B | 重點排序依影響類型：RCE > 權限提升 > 安全功能繞過 > 資訊洩漏／偽冒／竄改 > 阻斷服務,同類型內命中邊界設備關鍵字者在前、較新者在前。feed 沒有 CVSS。**不列**：資訊性修訂（說明含 informational update／change only）；**非微軟產品的 CVE**（M4 第 04 張：說明以「This CVE was assigned by Chrome」開頭,或說明只有「Information published.」——Chromium、Linux 核心、第三方元件）；兩者在健康表備註筆數。非微軟的判定以連結為單位（該連結在 feed 裡任何一則符合,整個 CVE 不列）。同一連結在視窗內多則只留一則（最新、未被濾掉的那一則）。個別項目的日期讀不到或在未來 → 略過並備註。**彙總卡**（標籤 `vuln`、`summary`）：標題含總數,摘要含影響類型分布；**同一批只有一張**——id 與日期以「單日就超過上限的最新一天」為準,沒有這樣的一天才用筆數最多的一天（同數取較新；日以 UTC 分；舊系統 id 含當天日期,每天多一筆）。大批滑出視窗後剩下的若仍超過上限,會換成另一張。項目 id 與固定標籤 `vuln` 沿用舊系統；`cve` 取標題與說明裡的第一個編號 |
+| `psirt_fortinet` | Fortinet PSIRT（RSS `filestore.fortinet.com/fortiguard/rss/ir.xml`；備援為 feed 自己宣告的 `fortiguard.fortinet.com/rss/ir.xml`） | 7 天、個別列出 15 筆（同上）；超過時另出 1 張彙總卡（摘要為 CVSS 嚴重度分布） | B | 「僅資訊性修訂」的更新須濾除。**取 CVSS**（M4 第 04 張：說明欄的「CVSSv3 Score」；舊系統不取）：超過上限時依分數由高到低選取（同分時邊界設備關鍵字、較新者在前；讀不到分數者排最後並備註筆數）；CVSS ≥ 9 且命中邊界設備關鍵字者落在 `R-CVSS-EDGE`（P2）。**標題附通告編號**（`… (FG-IR-26-247)`；不同通告常用同一個標題,不區分會被 §6.10 的同標題規則併掉；id 仍用原標題計算）。說明或標題寫出 CVE 編號時帶 `cve`。修訂只在說明尾端註記、發布日期不變 |
 
 #### T3 暴露面／掃描／富化
 
@@ -1521,12 +1521,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-29b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-29",
+  "rulesVersion": "2026-11-29b",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1558,6 +1558,8 @@
     "twcertChannelCap": 20,
     "cisaIcsWindowDays": 7,
     "cisaIcsCap": 40,
+    "psirtWindowDays": 7,
+    "psirtCap": 15,
     "darkwebDisplayLimit": 60,
     "sourceStaleDays": 30,
     "shortSummaryMinChars": 10,
