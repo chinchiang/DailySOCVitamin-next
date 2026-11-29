@@ -1,10 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T08:49:13+08:00",
-  "sourcesOk": 10,
-  "sourcesTotal": 14,
+  "generatedAt": "2026-11-29T19:28:57+08:00",
+  "sourcesOk": 13,
+  "sourcesTotal": 17,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
-  "warnings": []
+  "warnings": [
+    "psirt_msrc: 11 則資訊性修訂不列出 ; 1 則非微軟產品的 CVE(Chromium、第三方元件)不列出"
+  ]
 }
