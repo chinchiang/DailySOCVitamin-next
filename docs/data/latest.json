@@ -1,19 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T19:28:57+08:00",
+  "generatedAt": "2026-11-30T08:49:35+08:00",
   "timezone": "Asia/Taipei",
-  "rulesVersion": "2026-11-29b",
+  "rulesVersion": "2026-11-30",
   "kevCatalogTotal": 1808,
   "kpis": {
     "ransomLeak": 0,
-    "unverified": 2,
+    "unverified": 3,
     "big5": 0,
     "semi": 0,
     "ems": 0
   },
   "trend": {
     "days": [
-      "2026-10-31",
       "2026-11-01",
       "2026-11-02",
       "2026-11-03",
@@ -42,7 +41,8 @@
       "2026-11-26",
       "2026-11-27",
       "2026-11-28",
-      "2026-11-29"
+      "2026-11-29",
+      "2026-11-30"
     ],
     "series": {
       "ransomLeak": [
@@ -99,7 +99,6 @@
         0,
         0,
         0,
-        0,
         1,
         0,
         0,
@@ -107,7 +106,8 @@
         0,
         0,
         0,
-        0
+        0,
+        1
       ],
       "big5": [
         0,
@@ -209,49 +209,21 @@
   },
   "prioCounts": {
     "P0": 1,
-    "P1": 78,
+    "P1": 80,
     "P2": 11,
-    "P3": 68
+    "P3": 70
   },
   "confCounts": {
-    "confirmed": 87,
-    "credible": 48,
-    "unverified": 23
+    "confirmed": 89,
+    "credible": 47,
+    "unverified": 26
   },
   "newCounts": {
     "P0": 0,
-    "P1": 0,
-    "total": 11
+    "P1": 3,
+    "total": 17
   },
   "runsSummary": [
-    {
-      "ts": "2026-11-23T08:47:34+08:00",
-      "kpis": {
-        "ransomLeak": 0,
-        "unverified": 1,
-        "big5": 0,
-        "semi": 0,
-        "ems": 0
-      },
-      "newCounts": {
-        "P0": 0,
-        "P1": 0,
-        "total": 12
-      },
-      "prioCounts": {
-        "P0": 0,
-        "P1": 68,
-        "P2": 5,
-        "P3": 65
-      },
-      "confCounts": {
-        "confirmed": 68,
-        "credible": 53,
-        "unverified": 17
-      },
-      "ok": 11,
-      "total": 14
-    },
     {
       "ts": "2026-11-23T19:28:24+08:00",
       "kpis": {
@@ -559,6 +531,34 @@
       },
       "ok": 13,
       "total": 17
+    },
+    {
+      "ts": "2026-11-30T08:49:35+08:00",
+      "kpis": {
+        "ransomLeak": 0,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 0
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 3,
+        "total": 17
+      },
+      "prioCounts": {
+        "P0": 1,
+        "P1": 80,
+        "P2": 11,
+        "P3": 70
+      },
+      "confCounts": {
+        "confirmed": 89,
+        "credible": 47,
+        "unverified": 26
+      },
+      "ok": 17,
+      "total": 20
     }
   ],
   "items": [
@@ -576,11 +576,16 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Synology DiskStation Manager (DSM)",
       "cve": "CVE-2024-10441",
@@ -591,7 +596,14 @@
         "detectedAt": "2026-11-24T00:41:35.684552+00:00",
         "dateAdded": "2026-11-18"
       },
+      "epss": 0.0276,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -627,6 +639,10 @@
         "action": "建議立即告警",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "e9ea68d45054bf26"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P0",
@@ -636,6 +652,89 @@
         "changedAt": "2026-11-24T08:41:35+08:00"
       },
       "isNew": false
+    },
+    {
+      "corroboration": 1,
+      "id": "83e1ad8938cfce73",
+      "date": "2026-11-30T00:18:03.790750+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#81b73d] — 遭 whitearmor 勒索集團公布於 leak site",
+      "summary": "Greetings,\n\n[受害者 已遮蔽#81b73d] (Hon Hai Precision Industry) is the world's largest contract electronics manufacturer, assembling devices for Apple and others, and a major AI server maker. Its 2025 annual revenue was approximately NT$8.1 trillion (about US$257.2 billion).\n\nWe hold [受害者 已遮蔽#81b73d]'s HR and recruitment b",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak",
+        "taiwan",
+        "company-verify"
+      ],
+      "victimName": "[受害者 已遮蔽#81b73d]",
+      "group": "whitearmor",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [
+        {
+          "sector": "electronics",
+          "id": "foxconn",
+          "zh": "鴻海精密",
+          "en": "Foxconn (Hon Hai)",
+          "ticker": "2317",
+          "sub": "ems"
+        }
+      ],
+      "sectors": [
+        "electronics"
+      ],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": "Unverified-CompanySpecific",
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P1",
+      "priorityRule": "R-COMPANY-VERIFY",
+      "unverifiedClaim": true,
+      "action": "T-05-VERIFY",
+      "owner": "CSIRT / CTI 分析師",
+      "sla": "2h 複查",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "高",
+        "twNoteZh": "命中監控名單:鴻海精密",
+        "twNoteEn": "Watchlist hit: Foxconn (Hon Hai)",
+        "action": "2h 內複查(不得宣告遭入侵)",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P1",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
     },
     {
       "corroboration": 1,
@@ -877,18 +976,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Drupal Core",
       "cve": "CVE-2026-136716",
       "kevDueDate": "2026-11-30",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0546,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -924,6 +1035,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "3042090504075f29"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -948,18 +1063,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Hewlett Packard Enterprise (HPE) Juniper Session Smart Conductor and Session Smart Router",
       "cve": "CVE-2026-103406",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0154,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -995,6 +1122,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "3338f7c1b2b8b691"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1019,18 +1150,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Vates Xen Orchestra",
       "cve": "CVE-2026-133469",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.3332,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1066,6 +1209,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "aad3f1578006e732"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1090,18 +1237,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Danfoss AK-SM 800A Series",
       "cve": "CVE-2025-41450",
       "kevDueDate": "2026-12-09",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0509,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1137,6 +1296,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.2,
+      "mergedIds": [
+        "3de1dc0bceb144fd"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1161,18 +1324,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Danfoss AK-SM 800A Series",
       "cve": "CVE-2023-25914",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0218,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1208,6 +1383,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.8,
+      "mergedIds": [
+        "feddd1ad20c1b2a0"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1232,18 +1411,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Danfoss AK-SM 800A Series",
       "cve": "CVE-2023-25915",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0294,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1279,6 +1470,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.9,
+      "mergedIds": [
+        "6ca9dd00bdfb45ac"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1303,18 +1498,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Mitel MiCollab",
       "cve": "CVE-2026-133324",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0097,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1350,6 +1557,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 5.3,
+      "mergedIds": [
+        "2da03a5f5ca599aa"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1374,18 +1585,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Mitel MiCollab",
       "cve": "CVE-2026-133275",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.009,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1421,6 +1644,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 5.3,
+      "mergedIds": [
+        "ed187282c7d36234"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1445,18 +1672,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Mitel MiCollab",
       "cve": "CVE-2026-133311",
       "kevDueDate": "2026-12-09",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0113,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1492,6 +1731,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 5.9,
+      "mergedIds": [
+        "ee39efd1a2ba0c23"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1516,18 +1759,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Mitel MiCollab",
       "cve": "CVE-2026-133303",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0155,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1563,6 +1818,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.0,
+      "mergedIds": [
+        "21f4bad796545714"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1587,18 +1846,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Mitel MiCollab",
       "cve": "CVE-2026-133323",
       "kevDueDate": "2026-11-28",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.1242,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1634,6 +1905,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 10.0,
+      "mergedIds": [
+        "1095c4430ce0863b"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1643,6 +1918,81 @@
         "changedAt": "2026-11-26T08:44:46+08:00"
       },
       "isNew": false
+    },
+    {
+      "corroboration": 1,
+      "id": "eb11d40d4a8da989",
+      "date": "2026-11-25T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "EUVD-2025-35527 — Crocoblock JetSearch · CVE-2025-49931 — EUVD 確認遭利用漏洞",
+      "summary": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection') vulnerability in Crocoblock JetSearch jet-search allows Blind SQL Injection.This issue affects JetSearch: from n/a through 3.5.10.",
+      "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2025-35527",
+      "tier": 1,
+      "sourceKey": "euvd",
+      "sources": [
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
+        }
+      ],
+      "tags": [
+        "vuln",
+        "exploited"
+      ],
+      "cve": "CVE-2025-49931",
+      "cvss": 9.3,
+      "assets": "Crocoblock JetSearch",
+      "epss": 0.0061,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
+      "sourceTags": [
+        "vuln",
+        "exploited"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "ENISA EUVD 依獨立證據確認遭利用",
+        "credEn": "ENISA EUVD confirmed exploited on independent evidence"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-EXPLOITED-AUTH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P1",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
     },
     {
       "corroboration": 1,
@@ -1658,18 +2008,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Optimizely Web Experimentation",
       "cve": "CVE-2026-132224",
       "kevDueDate": "2026-11-27",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0106,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1705,6 +2067,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 7.1,
+      "mergedIds": [
+        "7356229f68cbe281"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1729,18 +2095,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Idunno AntiCsrf",
       "cve": "CVE-2026-131914",
       "kevDueDate": "2026-11-27",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0424,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1776,6 +2154,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.3,
+      "mergedIds": [
+        "27993e3deb0e0673"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1800,18 +2182,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Drupal Core",
       "cve": "CVE-2026-132165",
       "kevDueDate": "2026-11-27",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.1398,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1847,6 +2241,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.1,
+      "mergedIds": [
+        "e43f774d7f3bc2c9"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1871,18 +2269,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Project MONAI MONAI Label",
       "cve": "CVE-2026-133968",
       "kevDueDate": "2026-11-26",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.6275,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1918,6 +2328,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "07a7f70168402e1c"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1942,18 +2356,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "N-able MailAssure",
       "cve": "CVE-2026-134624",
       "kevDueDate": "2026-11-26",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0186,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -1989,6 +2415,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.3,
+      "mergedIds": [
+        "6a5098a836276edc"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2013,18 +2443,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Apache Roller",
       "cve": "CVE-2026-129448",
       "kevDueDate": "2026-11-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.2416,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2060,6 +2502,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "113640f74e80cb04"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2084,18 +2530,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Broadcom VMware vCenter",
       "cve": "CVE-2026-123890",
       "kevDueDate": "2026-11-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0501,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2131,6 +2589,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "7f79ddcfb99bd61b"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2155,18 +2617,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "SAP NetWeaver",
       "cve": "CVE-2025-42884",
       "kevDueDate": "2026-11-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.011,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2202,6 +2676,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 6.5,
+      "mergedIds": [
+        "e2d7f824d06644b2"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2226,18 +2704,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Cisco Expressway Series",
       "cve": "CVE-2026-76466",
       "kevDueDate": "2026-11-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.027,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2273,6 +2763,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "fa20857ce70c199b"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2282,6 +2776,81 @@
         "changedAt": "2026-11-21T08:43:49+08:00"
       },
       "isNew": false
+    },
+    {
+      "corroboration": 1,
+      "id": "79f57a0b22dd9edf",
+      "date": "2026-11-20T00:00:00+00:00",
+      "dateInferred": false,
+      "title": "EUVD-2026-131451 — Danfoss AK-SC 355, Danfoss AK-SM 800 · CVE-2026-127057 — EUVD 確認遭利用漏洞",
+      "summary": "The\nDanfoss legacy AK-SC 355 and AK-SM 800 Series are vulnerable to unauthorized\naccess when default credentials or known passwords are used for authentication.\nThese products were manufactured with default credentials documented in the\nproduct manual. All versions are affected.",
+      "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-131451",
+      "tier": 1,
+      "sourceKey": "euvd",
+      "sources": [
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
+        }
+      ],
+      "tags": [
+        "vuln",
+        "exploited"
+      ],
+      "cve": "CVE-2026-127057",
+      "cvss": 9.9,
+      "assets": "Danfoss AK-SC 355, Danfoss AK-SM 800",
+      "epss": 0.0054,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
+      "sourceTags": [
+        "vuln",
+        "exploited"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A1",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 1,
+        "credZh": "ENISA EUVD 依獨立證據確認遭利用",
+        "credEn": "ENISA EUVD confirmed exploited on independent evidence"
+      },
+      "confidence": "confirmed",
+      "priority": "P1",
+      "priorityRule": "R-EXPLOITED-AUTH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "建議納入日報",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P1",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
     },
     {
       "corroboration": 1,
@@ -2297,18 +2866,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "BerriAI LiteLLM",
       "cve": "CVE-2026-40217",
       "kevDueDate": "2026-12-02",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.2063,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2344,6 +2925,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.8,
+      "mergedIds": [
+        "71d4d2772d1e36d5"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2368,18 +2953,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Vanderbilt University Research Electronic Data Capture (REDCap)",
       "cve": "CVE-2026-90817",
       "kevDueDate": "2026-11-21",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.3758,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2415,6 +3012,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "3666dd6bfea011c4"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2439,18 +3040,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Apache Axis",
       "cve": "CVE-2026-90436",
       "kevDueDate": "2026-11-21",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.027,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2486,6 +3099,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.8,
+      "mergedIds": [
+        "980414eee71b98cd"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2510,18 +3127,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Perforce Puppet Enterprise",
       "cve": "CVE-2026-115731",
       "kevDueDate": "2026-12-01",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.1258,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2557,6 +3186,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.4,
+      "mergedIds": [
+        "6e3457fcd573462a"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2581,18 +3214,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "UnrealIRCd UnrealIRCd",
       "cve": "CVE-2026-114713",
       "kevDueDate": "2026-11-16",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.102,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2628,6 +3273,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.6,
+      "mergedIds": [
+        "bd2dc75cfaa299ec"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2652,18 +3301,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Check Point Multiple Products",
       "cve": "CVE-2026-123039",
       "kevDueDate": "2026-11-16",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0023,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2699,6 +3360,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 7.8,
+      "mergedIds": [
+        "5370ac903dec82c8"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2723,11 +3388,16 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
         "vuln",
+        "exploited",
         "msft"
       ],
       "assets": "Microsoft Office",
@@ -2735,7 +3405,14 @@
       "kevDueDate": "2026-11-24",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0104,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2771,6 +3448,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 6.5,
+      "mergedIds": [
+        "8060f160bf6c83f4"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2795,18 +3476,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Openwave Messaging Limited Webtop Media Transcoder",
       "cve": "CVE-2026-111793",
       "kevDueDate": "2026-11-24",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0098,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2842,6 +3535,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 4.3,
+      "mergedIds": [
+        "e702ca37c3295da0"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2866,18 +3563,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Cisco BroadWorks",
       "cve": "CVE-2026-20320",
       "kevDueDate": "2026-11-24",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.013,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2913,6 +3622,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 7.5,
+      "mergedIds": [
+        "6cc61768cc7f4199"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2937,18 +3650,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Barracuda Networks Multiple Products",
       "cve": "CVE-2026-111560",
       "kevDueDate": "2026-11-13",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.108,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -2984,6 +3709,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.6,
+      "mergedIds": [
+        "e61d34eff435b784"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -3008,18 +3737,30 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "Barracuda Networks Barracuda Email Security Gateway (ESG)",
       "cve": "CVE-2026-116606",
       "kevDueDate": "2026-11-13",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.138,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -3055,6 +3796,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 9.3,
+      "mergedIds": [
+        "237e23c989c5045b"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -3079,11 +3824,16 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
         "vuln",
+        "exploited",
         "msft"
       ],
       "assets": "Google Chromium",
@@ -3091,7 +3841,14 @@
       "kevDueDate": "2026-11-24",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.068,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -3127,6 +3884,10 @@
         "action": "建議納入日報",
         "srcHealth": "OK"
       },
+      "cvss": 8.8,
+      "mergedIds": [
+        "92b678dfe16b8e63"
+      ],
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -3162,6 +3923,12 @@
       "kevDueDate": "2026-11-12",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0855,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3233,6 +4000,12 @@
       "kevDueDate": "2026-11-12",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.8963,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3304,6 +4077,12 @@
       "kevDueDate": "2026-11-12",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.4369,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3375,6 +4154,12 @@
       "kevDueDate": "2026-11-12",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0078,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3446,6 +4231,12 @@
       "kevDueDate": "2026-11-20",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0054,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3517,6 +4308,12 @@
       "kevDueDate": "2026-11-18",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0079,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3588,6 +4385,12 @@
       "kevDueDate": "2026-11-06",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0215,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3659,6 +4462,12 @@
       "kevDueDate": "2026-11-13",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0083,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3730,6 +4539,12 @@
       "kevDueDate": "2026-11-02",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0056,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3801,6 +4616,12 @@
       "kevDueDate": "2026-11-01",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.7431,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3872,6 +4693,12 @@
       "kevDueDate": "2026-11-01",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0099,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -3943,6 +4770,12 @@
       "kevDueDate": "2026-11-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0047,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4014,6 +4847,12 @@
       "kevDueDate": "2026-10-31",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0296,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4085,6 +4924,12 @@
       "kevDueDate": "2026-11-10",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0785,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4156,6 +5001,12 @@
       "kevDueDate": "2026-11-10",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.9999,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4227,6 +5078,12 @@
       "kevDueDate": "2026-10-29",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.4508,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4298,6 +5155,12 @@
       "kevDueDate": "2026-10-29",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.2075,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4369,6 +5232,12 @@
       "kevDueDate": "2026-10-26",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0094,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4440,6 +5309,12 @@
       "kevDueDate": "2026-10-26",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.3287,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4511,6 +5386,12 @@
       "kevDueDate": "2026-10-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0161,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4582,6 +5463,12 @@
       "kevDueDate": "2026-10-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.1489,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4653,6 +5540,12 @@
       "kevDueDate": "2026-11-03",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0545,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4724,6 +5617,12 @@
       "kevDueDate": "2026-10-23",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0573,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4795,6 +5694,12 @@
       "kevDueDate": "2026-11-03",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0545,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4867,6 +5772,12 @@
       "kevDueDate": "2026-11-03",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0035,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -4938,6 +5849,12 @@
       "kevDueDate": "2026-10-19",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0315,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5009,6 +5926,12 @@
       "kevDueDate": "2026-10-19",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0083,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5080,6 +6003,12 @@
       "kevDueDate": "2026-10-18",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0428,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5151,6 +6080,12 @@
       "kevDueDate": "2026-10-17",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.5497,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5222,6 +6157,12 @@
       "kevDueDate": "2026-10-17",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0272,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5293,6 +6234,12 @@
       "kevDueDate": "2026-10-17",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0916,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5364,6 +6311,12 @@
       "kevDueDate": "2026-10-17",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0197,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5435,6 +6388,12 @@
       "kevDueDate": "2026-10-16",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.245,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5507,6 +6466,12 @@
       "kevDueDate": "2026-10-16",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0098,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5578,6 +6543,12 @@
       "kevDueDate": "2026-10-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.9958,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5649,6 +6620,12 @@
       "kevDueDate": "2026-10-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.9692,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5720,6 +6697,12 @@
       "kevDueDate": "2026-10-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0385,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5791,6 +6774,12 @@
       "kevDueDate": "2026-10-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.886,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5862,6 +6851,12 @@
       "kevDueDate": "2026-10-11",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.995,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -5933,6 +6928,12 @@
       "kevDueDate": "2026-10-07",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.012,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -6004,6 +7005,12 @@
       "kevDueDate": "2026-10-05",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
+      "epss": 0.0651,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "kev",
         "vuln"
@@ -6075,77 +7082,12 @@
       "kevDueDate": "2026-10-05",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "sourceTags": [
-        "kev",
-        "vuln"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "A1",
-      "admiraltyBasis": {
-        "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
-        "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+      "epss": 0.1452,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
       },
-      "confidence": "confirmed",
-      "priority": "P1",
-      "priorityRule": "R-KEV",
-      "unverifiedClaim": false,
-      "action": "T-01",
-      "owner": "SOC → IT 基礎架構",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "高",
-        "verify": "已核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "建議納入日報",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P1",
-        "toPriority": "P1",
-        "fromConfidence": "confirmed",
-        "toConfidence": "confirmed",
-        "changedAt": "2026-11-19T13:48:28+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
-      "id": "a620eeace452abb7",
-      "date": "2026-10-01T00:00:00+00:00",
-      "dateInferred": false,
-      "title": "CVE-2026-104286 — Fortinet FortiMail Path Traversal Vulnerability",
-      "summary": "Fortinet FortiMail contains a path traversal and an improper neutralization of NULL byte or NULL character vulnerability that may allow an unauthenticated attacker to write arbitrary files on the underlying system via crafted HTTP or HTTPS requests.",
-      "url": "https://www.cve.org/CVERecord?id=CVE-2026-104286",
-      "tier": 1,
-      "sourceKey": "cisa_kev",
-      "sources": [
-        {
-          "name": "CISA KEV",
-          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
-        }
-      ],
-      "tags": [
-        "kev",
-        "vuln"
-      ],
-      "assets": "Fortinet FortiMail",
-      "cve": "CVE-2026-104286",
-      "kevDueDate": "2026-10-04",
-      "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
-      "kevRansom": false,
       "sourceTags": [
         "kev",
         "vuln"
@@ -6215,6 +7157,12 @@
       "cve": "CVE-2026-135772",
       "cvss": 8.6,
       "assets": "所有 firmware 版本",
+      "epss": 0.0059,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -6370,6 +7318,12 @@
       "cve": "CVE-2026-137705",
       "cvss": 9.9,
       "assets": "行政資訊入口網",
+      "epss": 0.0081,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -6820,6 +7774,12 @@
       "cve": "CVE-2026-119055",
       "cvss": 5.3,
       "assets": "Schneider Electric EcoStruxure Power Build Rapsody software",
+      "epss": 0.0018,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "ot"
       ],
@@ -6855,15 +7815,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P2",
         "toPriority": "P2",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6887,6 +7847,12 @@
       "cve": "CVE-2026-129713",
       "cvss": 9.8,
       "assets": "Danfoss AK-SM8xxA",
+      "epss": 0.0197,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "ot"
       ],
@@ -6922,15 +7888,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P2",
         "toPriority": "P2",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -6954,6 +7920,12 @@
       "cve": "CVE-2026-127280",
       "cvss": 7.8,
       "assets": "AutomationDirect C-More EA9 Programming Software",
+      "epss": 0.0031,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "ot"
       ],
@@ -6989,15 +7961,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P2",
         "toPriority": "P2",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7022,6 +7994,12 @@
       "cve": "CVE-2026-137707",
       "cvss": 5.1,
       "assets": "Mail2000 v7.0; Mail2000 v8.0",
+      "epss": 0.0048,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -7091,6 +8069,12 @@
       "cve": "CVE-2026-137704",
       "cvss": 8.8,
       "assets": "DWM-222W(硬體版本B1)韌體 v1.02.00(含)以前版本",
+      "epss": 0.0032,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -7143,7 +8127,7 @@
       "date": "2026-11-26T07:35:00+00:00",
       "dateInferred": false,
       "title": "網擎資訊｜MailGates/MailAudit - Command Injection",
-      "summary": "網擎資訊｜MailGates/MailAudit - Command Injection",
+      "summary": "TVN-202611006 | CVE:CVE-2026-137389 | CVSS 最高 8.8(CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) | 網擎資訊開發之MailGates/MailAudit存在Command Injection漏洞，已通過身分鑑別之遠端攻擊者可注入指令並於伺服器上執行。 | 解決方法:標準版：請透過產品線上更新頁面，依序安裝修補程式。v5 系列更新至5.2.10.103，v6 系列更新至6.2.11.065。 客製版：請聯繫網擎資訊技術服務團隊，確認適用的修補程式並協助更新。 雲端版：MailCloud(含 EaaS)環境已全數更新，服務不受影響，使用者無須採取額外措施。",
       "url": "https://www.twcert.org.tw/tw/cp-132-11436-adf1c-1.html",
       "tier": 1,
       "sourceKey": "twcert",
@@ -7157,6 +8141,15 @@
         "taiwan",
         "vuln"
       ],
+      "cve": "CVE-2026-137389",
+      "cvss": 8.8,
+      "assets": "MailGates/MailAudit v6 6.2.11.065 (不含)以前版本; MailGates/MailAudit v5 5.2.10.103 (不含)以前版本",
+      "epss": 0.0159,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -7209,7 +8202,7 @@
       "date": "2026-11-26T07:32:00+00:00",
       "dateInferred": false,
       "title": "網擎資訊｜Mail2000 - OS Command Injection",
-      "summary": "網擎資訊｜Mail2000 - OS Command Injection",
+      "summary": "TVN-202611007 | CVE:CVE-2026-137390 | CVSS 最高 8.8(CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H) | 網擎資訊開發之Mail2000存在OS Command Injection漏洞，已通過身分鑑別之遠端攻擊者可注入任意作業系統指令並於伺服器上執行。 | 解決方法:雲端版：MailCloud（含 EaaS）環境已全數更新，服務不受影響，使用者無須採取額外措施。 標準版：請透過產品線上更新頁面，依序安裝修補程式。依序更新 Patch v8.0 SP2 第 085 包。 客製版：請聯繫網擎資訊技術服務團隊，確認適用的修補程式並協助更新。",
       "url": "https://www.twcert.org.tw/tw/cp-132-11434-7bc4b-1.html",
       "tier": 1,
       "sourceKey": "twcert",
@@ -7223,6 +8216,15 @@
         "taiwan",
         "vuln"
       ],
+      "cve": "CVE-2026-137390",
+      "cvss": 8.8,
+      "assets": "Mail2000 v8 版本",
+      "epss": 0.0159,
+      "epssMeta": {
+        "scoreDate": "2026-11-29",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
         "taiwan",
         "vuln"
@@ -7342,6 +8344,71 @@
     },
     {
       "corroboration": 1,
+      "id": "abda564b9f41135e",
+      "date": "2026-11-24T02:16:00+00:00",
+      "dateInferred": false,
+      "title": "冒名短劇APP誘導開啟無障礙權限，籲Android使用者僅從官方商店下載",
+      "summary": "民眾在社群平台看到有興趣的短劇片段，想下載 APP 繼續觀看時，應留意下載來源。若透過搜尋結果或社群貼文中的連結下載安裝檔，可能遇到冒用熱門 APP 名稱或圖示的惡意程式。TWCERT/CC 提醒，Android 使用者應從官方應用程式商店下載 APP，並留意 APP 要求開啟的權限是否與其用途相符。\n來源不明的 APK 可能暗藏惡意程式\nAndroid 可透過官方應用程式商店以外的管道安裝 APP，這種方式稱為「側載」。不法人士可能將惡意程式包裝成 Android 應用程式安裝檔（APK），仿冒熱門 APP，或假借 Google Play、Chrome 更新的名義誘導民眾下載。安裝來源不明的 APK，可能讓惡意程式進入手機，使個人資料或帳號資訊面臨外洩風險。\n留意與 APP 用途無關的無障礙服務要求\n無障礙服務可協助身心障礙者操作 Android 裝置，例如螢幕閱讀器 TalkBack ",
+      "url": "https://www.twcert.org.tw/tw/cp-104-11426-ea310-1.html",
+      "tier": 6,
+      "sourceKey": "twcert_news",
+      "sources": [
+        {
+          "name": "TWCERT/CC 資安新聞",
+          "url": "https://www.twcert.org.tw/tw/cp-104-11426-ea310-1.html"
+        }
+      ],
+      "tags": [
+        "taiwan",
+        "ransom"
+      ],
+      "sourceTags": [
+        "taiwan"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "C3",
+      "admiraltyBasis": {
+        "rel": "C",
+        "relZh": "一般媒體或經聚合器之二手轉載",
+        "relEn": "General media / second-hand via aggregator",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "T-05",
+      "owner": "CSIRT",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "低",
+        "twNoteZh": "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)",
+        "twNoteEn": "International news syndicated by TWCERT/CC (no Taiwan nexus in content)",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "credible",
+        "toConfidence": "credible",
+        "changedAt": "2026-11-25T19:28:55+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 1,
       "id": "a99478d28cc7b31d",
       "date": "2026-11-21T17:23:07.745050+00:00",
       "dateInferred": false,
@@ -7414,6 +8481,1226 @@
     },
     {
       "corroboration": 1,
+      "id": "d11075c13e904d1c",
+      "date": "2026-11-30T00:49:35.279942+00:00",
+      "dateInferred": false,
+      "title": "NVD:近 3 日新增 50 筆 CVSS≥9.0 重大漏洞",
+      "summary": "彙總項。個別列出者為命中邊界設備/OT/監控名單關鍵字之項目;其餘請至 NVD 查詢。",
+      "url": "https://nvd.nist.gov/vuln/search",
+      "tier": 1,
+      "sourceKey": "nvd",
+      "sources": [
+        {
+          "name": "NVD",
+          "url": "https://nvd.nist.gov/vuln/search"
+        }
+      ],
+      "tags": [
+        "vuln",
+        "summary"
+      ],
+      "sourceTags": [
+        "vuln",
+        "summary"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A2",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 2,
+        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
+        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
+      },
+      "confidence": "confirmed",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "cd1f5c4931fa45f1",
+      "date": "2026-11-30T00:38:42+00:00",
+      "dateInferred": false,
+      "title": "New Balance Japan Data Breach Exposes 3.74 Million Customer Records After KARTE Cyberattack",
+      "summary": "Guru Baran reports: New Balance Japan says up to 3.74 million customer records from its official online store were exposed after an attacker gained unauthorized access to KARTE, a service run by Japanese software company PLAID. In its November 26 breach notice, the retailer said the affected records contained dates of birth and recent purchase...",
+      "url": "https://databreaches.net/2026/11/29/new-balance-japan-data-breach-exposes-3-74-million-customer-records-after-karte-cyberattack/",
+      "tier": 6,
+      "sourceKey": "news_databreaches",
+      "sources": [
+        {
+          "name": "DataBreaches.net",
+          "url": "https://databreaches.net/2026/11/29/new-balance-japan-data-breach-exposes-3-74-million-customer-records-after-karte-cyberattack/"
+        }
+      ],
+      "tags": [
+        "leak",
+        "ransom"
+      ],
+      "sourceTags": [
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "B3",
+      "admiraltyBasis": {
+        "rel": "B",
+        "relZh": "編輯標準完善之資安專業媒體",
+        "relEn": "Security media with strong editorial standards",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "a95ee2ff314a503d",
+      "date": "2026-11-30T00:17:38.639745+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#4118d1] — 遭 inc ransom 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#4118d1]",
+      "group": "inc",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "c2c2cc898bf49c1a",
+      "date": "2026-11-30T00:17:37.755011+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a3fd00] — 遭 inc ransom 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a3fd00]",
+      "group": "inc",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "435c2e4c96043393",
+      "date": "2026-11-30T00:17:36.819456+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#bf33e5] — 遭 inc ransom 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#bf33e5]",
+      "group": "inc",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "02abf7fdb8a118a0",
+      "date": "2026-11-29T19:51:32.812125+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#b8c82c] — 遭 Eclipse 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#b8c82c]",
+      "victimCountry": "KW",
+      "group": "eclipse",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "4a5ccae780406807",
+      "date": "2026-11-29T19:21:42.937824+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#c28aff] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#c28aff]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "9f98a675de0cbbd8",
+      "date": "2026-11-29T19:21:03.285803+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a0b43f] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a0b43f]",
+      "victimCountry": "ES",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "a8d5f09318564f39",
+      "date": "2026-11-29T16:52:59.645435+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#98ba31] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#98ba31]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "1acdc2a5c9f7e8a0",
+      "date": "2026-11-29T16:21:34.819132+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#cd8a05] — 遭 Eclipse 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#cd8a05]",
+      "victimCountry": "MX",
+      "group": "eclipse",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "56b2e189ed074464",
+      "date": "2026-11-29T15:16:42+00:00",
+      "dateInferred": false,
+      "title": "New Balance Japan suffers breach exposing 3.7 million customer records",
+      "summary": "New Balance Japan has announced it suffered a third-party data breach that exposed 3.74 million customer records from its online store. [...]",
+      "url": "https://www.bleepingcomputer.com/news/security/new-balance-japan-suffers-breach-exposing-37-million-customer-records/",
+      "tier": 6,
+      "sourceKey": "news_bleeping",
+      "sources": [
+        {
+          "name": "BleepingComputer",
+          "url": "https://www.bleepingcomputer.com/news/security/new-balance-japan-suffers-breach-exposing-37-million-customer-records/"
+        }
+      ],
+      "tags": [
+        "ransom"
+      ],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "B3",
+      "admiraltyBasis": {
+        "rel": "B",
+        "relZh": "編輯標準完善之資安專業媒體",
+        "relEn": "Security media with strong editorial standards",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "cb4b9b522a7dee09",
+      "date": "2026-11-29T13:51:51.704443+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#330b01] — 遭 Eclipse 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#330b01]",
+      "victimCountry": "GH",
+      "group": "eclipse",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "3ea8df69140f64f6",
+      "date": "2026-11-29T13:19:04.030289+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#c7a842] — 遭 rhysida 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#c7a842]",
+      "victimCountry": "US",
+      "group": "rhysida",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "1d6194f60a479a0d",
+      "date": "2026-11-29T13:16:14.976412+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a605e2] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a605e2]",
+      "victimCountry": "AU",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 2,
+      "id": "2f939a9b270af86b",
+      "date": "2026-11-29T13:15:44.954647+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#25d50b] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#25d50b]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 2,
+      "id": "8547b465c1d50495",
+      "date": "2026-11-29T12:58:39.651647+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#eed6f3] — 遭 Whitearmor 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#eed6f3]",
+      "victimCountry": null,
+      "group": "whitearmor",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "f3288475b2935257",
+      "date": "2026-11-29T10:26:36.356266+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#0f8fa6] — 遭 rhysida 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#0f8fa6]",
+      "victimCountry": "GB",
+      "group": "rhysida",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-11-30T08:49:35+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 1,
       "id": "65f61f9a65e01581",
       "date": "2026-11-29T10:18:58.220920+00:00",
       "dateInferred": false,
@@ -7472,15 +9759,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7542,15 +9829,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7612,15 +9899,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7682,155 +9969,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
-      "id": "1d6194f60a479a0d",
-      "date": "2026-11-29T10:18:51.619039+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#a605e2] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#a605e2]",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-29T19:28:57+08:00"
-      },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
-      "id": "2f939a9b270af86b",
-      "date": "2026-11-29T10:18:50.712640+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#25d50b] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#25d50b]",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-29T19:28:57+08:00"
-      },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -7892,85 +10039,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
-      "id": "f3288475b2935257",
-      "date": "2026-11-29T09:23:51.875607+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#0f8fa6] — 遭 rhysida 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#0f8fa6]",
-      "group": "rhysida",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-29T19:28:57+08:00"
-      },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -8037,11 +10114,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-11-29T19:28:57+08:00"
       },
@@ -8755,20 +10832,16 @@
       "isNew": false
     },
     {
-      "corroboration": 2,
+      "corroboration": 1,
       "id": "6c473ad6493f8eb0",
-      "date": "2026-11-28T09:51:37.365281+00:00",
+      "date": "2026-11-28T09:18:07.918982+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#ad6cdc] — 遭 pear 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
@@ -8780,7 +10853,6 @@
         "leak"
       ],
       "victimName": "[受害者 已遮蔽#ad6cdc]",
-      "victimCountry": "US",
       "group": "pear",
       "sourceTags": [
         "darkweb",
@@ -8794,56 +10866,52 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D3",
+      "admiralty": "D4",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
       },
-      "confidence": "credible",
+      "confidence": "unverified",
       "priority": "P3",
-      "priorityRule": "R-RESEARCH",
+      "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "需人工覆核",
+        "verify": "未核實",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "僅記錄",
+        "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "DE-ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-29T08:49:13+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
       },
       "isNew": false
     },
     {
-      "corroboration": 2,
+      "corroboration": 1,
       "id": "cb9513d8208ded91",
-      "date": "2026-11-28T09:51:04.204030+00:00",
+      "date": "2026-11-28T09:18:06.964466+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#a701f8] — 遭 pear 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
@@ -8855,7 +10923,6 @@
         "leak"
       ],
       "victimName": "[受害者 已遮蔽#a701f8]",
-      "victimCountry": "US",
       "group": "pear",
       "sourceTags": [
         "darkweb",
@@ -8869,56 +10936,52 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D3",
+      "admiralty": "D4",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
       },
-      "confidence": "credible",
+      "confidence": "unverified",
       "priority": "P3",
-      "priorityRule": "R-RESEARCH",
+      "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "需人工覆核",
+        "verify": "未核實",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "僅記錄",
+        "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "DE-ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-29T08:49:13+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
       },
       "isNew": false
     },
     {
-      "corroboration": 2,
+      "corroboration": 1,
       "id": "e76119e3df3a9c99",
-      "date": "2026-11-28T09:50:31.225145+00:00",
+      "date": "2026-11-28T09:18:06.005165+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#5fd028] — 遭 pear 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
@@ -8930,7 +10993,6 @@
         "leak"
       ],
       "victimName": "[受害者 已遮蔽#5fd028]",
-      "victimCountry": "US",
       "group": "pear",
       "sourceTags": [
         "darkweb",
@@ -8944,38 +11006,38 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D3",
+      "admiralty": "D4",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
       },
-      "confidence": "credible",
+      "confidence": "unverified",
       "priority": "P3",
-      "priorityRule": "R-RESEARCH",
+      "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "需人工覆核",
+        "verify": "未核實",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "僅記錄",
+        "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "DE-ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-29T08:49:13+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-11-30T08:49:35+08:00"
       },
       "isNew": false
     },
@@ -10352,71 +12414,6 @@
       "isNew": false
     },
     {
-      "corroboration": 1,
-      "id": "0d1307aab54649e1",
-      "date": "2026-11-27T14:14:55+00:00",
-      "dateInferred": false,
-      "title": "The Biggest Data Breach Settlements of 2026",
-      "summary": "James Coker writes: In 2026, we saw a vast number of class action settlement agreements reached in regard to high-profile data breach incidents that have taken place during the past few years, some of which have also been subject to separate regulatory action. Here are the biggest data breach class action settlement agreements announced in...",
-      "url": "https://databreaches.net/2026/11/27/the-biggest-data-breach-settlements-of-2026/",
-      "tier": 6,
-      "sourceKey": "news_databreaches",
-      "sources": [
-        {
-          "name": "DataBreaches.net",
-          "url": "https://databreaches.net/2026/11/27/the-biggest-data-breach-settlements-of-2026/"
-        }
-      ],
-      "tags": [
-        "leak",
-        "ransom"
-      ],
-      "sourceTags": [
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "B3",
-      "admiraltyBasis": {
-        "rel": "B",
-        "relZh": "編輯標準完善之資安專業媒體",
-        "relEn": "Security media with strong editorial standards",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-28T08:44:05+08:00"
-      },
-      "isNew": false
-    },
-    {
       "corroboration": 2,
       "id": "d19729248488db28",
       "date": "2026-11-27T14:13:22.305438+00:00",
@@ -10838,291 +12835,6 @@
     },
     {
       "corroboration": 1,
-      "id": "dcb7f3345b835eb7",
-      "date": "2026-11-27T09:17:47.295950+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#55f9d7] — 遭 majinahanashi 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#55f9d7]",
-      "group": "majinahanashi",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "5d6a0a1e47de80f4",
-      "date": "2026-11-27T08:43:28.332506+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#53fe6d] — 遭 iah6477 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#53fe6d]",
-      "victimCountry": "US",
-      "group": "iah",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-28T08:44:05+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
-      "id": "9bae6d3880f42d3d",
-      "date": "2026-11-27T08:17:24.053629+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#b15347] — 遭 majinahanashi 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#b15347]",
-      "group": "majinahanashi",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
-      "id": "1caf375a02f05e6e",
-      "date": "2026-11-27T08:17:23.069735+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#418e57] — 遭 majinahanashi 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#418e57]",
-      "group": "majinahanashi",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
       "id": "2bc57f4fa2651f82",
       "date": "2026-11-27T07:44:49+00:00",
       "dateInferred": false,
@@ -11166,609 +12878,6 @@
       "sla": "本週",
       "assessment": {
         "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "8eaf11f0dfa87996",
-      "date": "2026-11-27T07:05:42.140322+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#503cd3] — 遭 Puppeteer 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#503cd3]",
-      "victimCountry": "ES",
-      "group": "puppeteer",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "c125587f7cf8b356",
-      "date": "2026-11-27T07:05:28.723450+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#d50e1a] — 遭 Puppeteer 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#d50e1a]",
-      "victimCountry": "US",
-      "group": "puppeteer",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "d845efd97a1b207c",
-      "date": "2026-11-27T06:44:27.409518+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#c6831f] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#c6831f]",
-      "victimCountry": "BE",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "7caefe40f1054f18",
-      "date": "2026-11-27T03:51:24.060440+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#e7f145] — 遭 spacebears 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#e7f145]",
-      "victimCountry": "DE",
-      "group": "spacebears",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "170cea6d1e45ba39",
-      "date": "2026-11-27T01:02:46.848958+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#1a7800] — 遭 direwolf 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#1a7800]",
-      "victimCountry": "NL",
-      "group": "direwolf",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "9a374b2bb5124265",
-      "date": "2026-11-27T00:58:27.884689+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#3b34ba] — 遭 bravox 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#3b34ba]",
-      "victimCountry": "CH",
-      "group": "bravox",
-      "mergedIds": [
-        "31beaecf8f834018"
-      ],
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "46aedd146f89b0a1",
-      "date": "2026-11-26T23:33:19.069527+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#dadaa9] — 遭 Whitearmor 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#dadaa9]",
-      "victimCountry": "US",
-      "group": "whitearmor",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-11-27T19:29:04+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "11dea72135464b2d",
-      "date": "2026-11-26T23:32:02.466288+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#4bfd33] — 遭 PixelLeaks 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#4bfd33]",
-      "victimCountry": "US",
-      "group": "pixelleaks",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
         "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
@@ -11857,15 +12966,15 @@
       "name_zh": "CISA KEV 已知遭利用漏洞",
       "name_en": "CISA Known Exploited Vulnerabilities",
       "status": "ok",
-      "items": 78,
+      "items": 77,
       "raw": 1808,
       "truncated": null,
-      "ms": 266,
+      "ms": 290,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "twcert",
@@ -11876,12 +12985,28 @@
       "items": 6,
       "raw": 20,
       "truncated": null,
-      "ms": 9869,
+      "ms": 9423,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
+    },
+    {
+      "key": "nvd",
+      "tier": 1,
+      "name_zh": "NVD 國家漏洞資料庫(CVSS≥9)",
+      "name_en": "NVD critical CVEs (CVSS≥9)",
+      "status": "ok",
+      "items": 1,
+      "raw": 548,
+      "truncated": null,
+      "ms": 416,
+      "http": 200,
+      "error": "",
+      "degraded": "",
+      "staleDays": null,
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "ransomware_live",
@@ -11892,12 +13017,12 @@
       "items": 106,
       "raw": 107,
       "truncated": null,
-      "ms": 1459,
+      "ms": 1527,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "ransomlook",
@@ -11908,28 +13033,28 @@
       "items": 200,
       "raw": 200,
       "truncated": null,
-      "ms": 1107,
+      "ms": 1016,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "twcert_news",
       "tier": 6,
       "name_zh": "TWCERT/CC 資安新聞(轉載)",
       "name_en": "TWCERT/CC security news (syndicated)",
-      "status": "error",
-      "items": 0,
-      "raw": null,
+      "status": "ok",
+      "items": 1,
+      "raw": 20,
       "truncated": null,
-      "ms": 689,
+      "ms": 1442,
       "http": 200,
-      "error": "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式",
+      "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-28T00:44:05.792422+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "cisa_ics",
@@ -11940,12 +13065,12 @@
       "items": 3,
       "raw": 3,
       "truncated": null,
-      "ms": 381,
+      "ms": 432,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "psirt_msrc",
@@ -11956,7 +13081,7 @@
       "items": 0,
       "raw": 12,
       "truncated": null,
-      "ms": 1484,
+      "ms": 1280,
       "http": 200,
       "error": "",
       "degraded": "11 則資訊性修訂不列出 ; 1 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
@@ -11972,7 +13097,7 @@
       "items": 0,
       "raw": 0,
       "truncated": null,
-      "ms": 901,
+      "ms": 633,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -11980,20 +13105,36 @@
       "lastData": null
     },
     {
+      "key": "euvd",
+      "tier": 1,
+      "name_zh": "EUVD 歐盟漏洞資料庫(已遭利用)",
+      "name_en": "ENISA EUVD exploited vulnerabilities",
+      "status": "ok",
+      "items": 35,
+      "raw": 35,
+      "truncated": null,
+      "ms": 3287,
+      "http": 200,
+      "error": "",
+      "degraded": "",
+      "staleDays": null,
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
+    },
+    {
       "key": "news_bleeping",
       "tier": 6,
       "name_zh": "BleepingComputer 資安新聞",
       "name_en": "BleepingComputer security news",
       "status": "ok",
-      "items": 2,
+      "items": 3,
       "raw": 15,
       "truncated": null,
-      "ms": 70,
+      "ms": 92,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "news_therecord",
@@ -12004,7 +13145,7 @@
       "items": 0,
       "raw": 5,
       "truncated": null,
-      "ms": 115,
+      "ms": 143,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -12020,7 +13161,7 @@
       "items": 0,
       "raw": 50,
       "truncated": null,
-      "ms": 235,
+      "ms": 287,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -12036,12 +13177,12 @@
       "items": 4,
       "raw": 10,
       "truncated": null,
-      "ms": 89,
+      "ms": 137,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "news_databreaches",
@@ -12052,12 +13193,28 @@
       "items": 4,
       "raw": 10,
       "truncated": null,
-      "ms": 126,
+      "ms": 91,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
+    },
+    {
+      "key": "epss",
+      "tier": 3,
+      "name_zh": "FIRST EPSS 利用機率",
+      "name_en": "FIRST EPSS Exploit Prediction",
+      "status": "ok",
+      "items": 86,
+      "raw": 88,
+      "truncated": null,
+      "ms": 198,
+      "http": 200,
+      "error": "",
+      "degraded": "",
+      "staleDays": null,
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     },
     {
       "key": "threatfox",
@@ -12113,7 +13270,7 @@
       "name_zh": "社群/未驗證訊號(人工複核佇列)",
       "name_en": "Community / unverified signals",
       "status": "derived",
-      "items": 212,
+      "items": 214,
       "raw": null,
       "truncated": null,
       "ms": 0,
@@ -12121,7 +13278,7 @@
       "error": "單一來源未核實宣稱自動轉入本層人工複核",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-11-29T11:28:57.911101+00:00"
+      "lastData": "2026-11-30T00:49:35.279942+00:00"
     }
   ],
   "nextRuns": [],
