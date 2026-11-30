@@ -2168,12 +2168,13 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertLess(self.clock, sc.RUN_BUDGET_SEC)
 
     def test_every_noncritical_source_hanging_at_once_leaves_most_of_the_run_budget(self):
-        """M4 第 01 張:六個非關鍵來源(五個新聞與 TWCERT 新聞)同時不回應,各自在 30 秒的預算內停下——
+        """M4 第 01 張:其中六個非關鍵來源(五個核心新聞與 TWCERT 新聞)同時不回應,各自在 30 秒的預算內停下——
         合計不到整輪預算的一半,沒有來源被略過。修正前每個可耗 120 秒,六個就超過 540 秒。"""
-        hanging = {u for src in news_rss.SOURCES for u in src.urls} | {twcert.SOURCES_BY_KEY["twcert_news"].url}
+        core_news = news_rss.SOURCES[:5]
+        hanging = {u for src in core_news for u in src.urls} | {twcert.SOURCES_BY_KEY["twcert_news"].url}
         result = self.run_round(hanging)
         rows = self.health()
-        stuck = [src.spec.key for src in news_rss.SOURCES] + ["twcert_news"]
+        stuck = [src.spec.key for src in core_news] + ["twcert_news"]
         self.assertEqual(len(stuck), 6)
         for key in stuck:
             self.assertEqual(rows[key]["status"], "error", key)
@@ -2256,6 +2257,20 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertGreater(self.clock, 100)                                        # 前提:兩個關鍵來源卡住,用掉一百多秒
         self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC / 2)
         self.assertEqual([w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")], [])
+
+    def test_every_noncritical_source_hanging_leaves_room_for_the_enrichment(self):
+        """M4 第 08 張:非關鍵來源(TWCERT 新聞、CISA ICS、PSIRT、EUVD、十三個 RSS)全部不回應的最壞情形——沒有來源被略過,
+        而且在「整輪期限減去替 EPSS 保留的 90 秒」之前結束。再加非關鍵來源會把它往這條線推(第 09 張要重看)。"""
+        table = world()
+        hanging = ({u for src in news_rss.SOURCES for u in src.urls} | {u for src in psirt.SOURCES for u in src.urls}
+                   | {twcert.SOURCES_BY_KEY["twcert_news"].url, cisa_ics.BASE_URL + "changes.csv", euvd.page_url(0), euvd.FALLBACK_URL})
+        result = self.run_round(hanging, table)
+        rows = self.health()
+        self.assertEqual([k for k, h in rows.items() if "未執行" in (h["error"] or "")], [])
+        self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC - sc.ENRICH_RESERVE_SEC)
+        self.assertGreater(self.clock, 300)                                        # 前提:真的卡了一大段時間
+        self.assertEqual(rows["epss"]["status"], "ok")
+        self.assertEqual(result.run_status["criticalErrors"], [])
 
     def test_a_healthy_round_is_unchanged(self):
         result = self.run_round(set())

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>ICS/OT News - SecurityWeek</title>
+	<atom:link href="https://www.securityweek.com/category/ics-ot/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.securityweek.com/category/ics-ot/</link>
+	<description>Cybersecurity News, Insights &#38; Analysis</description>
+	<lastBuildDate>Wed, 25 Nov 2026 09:14:20 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://www.securityweek.com/wp-content/uploads/2023/01/cropped-SecurityWeek-Icon-32x32.jpeg</url>
+	<title>ICS/OT News - SecurityWeek</title>
+	<link>https://www.securityweek.com/category/ics-ot/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>Elecbrakes Bluetooth Vulnerabilities Expose Trailers to Forced Braking</title>
+		<link>https://www.securityweek.com/elecbrakes-bluetooth-vulnerabilities-expose-trailers-to-forced-braking/</link>
+		
+		<dc:creator><![CDATA[Eduard Kovacs]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 10:44:44 +0000</pubDate>
+				<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[Bluetooth]]></category>
+		<category><![CDATA[braking]]></category>
+		<category><![CDATA[Featured]]></category>
+		<category><![CDATA[ICS]]></category>
+		<category><![CDATA[truck]]></category>
+		<category><![CDATA[vulnerability]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=51025</guid>
+
+					<description><![CDATA[<p>Critical Bluetooth flaws in Elecbrakes controllers could let nearby attackers force trailer braking, potentially causing accidents.</p>
+<p>The post <a href="https://www.securityweek.com/elecbrakes-bluetooth-vulnerabilities-expose-trailers-to-forced-braking/">Elecbrakes Bluetooth Vulnerabilities Expose Trailers to Forced Braking</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>Peninsula Energy Halts Trading After Cyber Incident Hits US Uranium Mine</title>
+		<link>https://www.securityweek.com/peninsula-energy-halts-trading-after-cyber-incident-hits-us-uranium-mine/</link>
+		
+		<dc:creator><![CDATA[Ionut Arghire]]></dc:creator>
+		<pubDate>Tue, 24 Nov 2026 10:35:04 +0000</pubDate>
+				<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[Australia]]></category>
+		<category><![CDATA[cyberattack]]></category>
+		<category><![CDATA[Featured]]></category>
+		<category><![CDATA[mining]]></category>
+		<category><![CDATA[Peninsula Energy]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=51022</guid>
+
+					<description><![CDATA[<p>The company told the ASX that a cybersecurity incident at its Wyoming uranium project would temporarily affect operations.</p>
+<p>The post <a href="https://www.securityweek.com/peninsula-energy-halts-trading-after-cyber-incident-hits-us-uranium-mine/">Peninsula Energy Halts Trading After Cyber Incident Hits US Uranium Mine</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>Hackers Probe Newly Disclosed Flaws in Copeland Refrigeration Controllers</title>
+		<link>https://www.securityweek.com/hackers-probe-newly-disclosed-flaws-in-copeland-refrigeration-controllers/</link>
+		
+		<dc:creator><![CDATA[Eduard Kovacs]]></dc:creator>
+		<pubDate>Mon, 16 Nov 2026 11:05:42 +0000</pubDate>
+				<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[controller]]></category>
+		<category><![CDATA[Copeland]]></category>
+		<category><![CDATA[exploited]]></category>
+		<category><![CDATA[ICS]]></category>
+		<category><![CDATA[refrigeration]]></category>
+		<category><![CDATA[vulnerability]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=50818</guid>
+
+					<description><![CDATA[<p>Vulncheck disclosed 14 vulnerabilities affecting Copeland XWEB EVO controllers, including two that threat actors quickly targeted.</p>
+<p>The post <a href="https://www.securityweek.com/hackers-probe-newly-disclosed-flaws-in-copeland-refrigeration-controllers/">Hackers Probe Newly Disclosed Flaws in Copeland Refrigeration Controllers</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>No Signs of Hacking in FAA Ground Stop as FBI Reportedly Probes Software Update</title>
+		<link>https://www.securityweek.com/no-signs-of-hacking-in-faa-ground-stop-as-fbi-reportedly-probes-software-update/</link>
+		
+		<dc:creator><![CDATA[Eduard Kovacs]]></dc:creator>
+		<pubDate>Sat, 14 Nov 2026 08:40:22 +0000</pubDate>
+				<category><![CDATA[Government]]></category>
+		<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[Incident Response]]></category>
+		<category><![CDATA[airplanes]]></category>
+		<category><![CDATA[Aviation]]></category>
+		<category><![CDATA[cyberattack]]></category>
+		<category><![CDATA[FAA]]></category>
+		<category><![CDATA[Featured]]></category>
+		<category><![CDATA[ground stop]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=50794</guid>
+
+					<description><![CDATA[<p>Officials say there is no evidence of a cyberattack behind the nationwide FAA outage, which may have been caused by a software update.</p>
+<p>The post <a href="https://www.securityweek.com/no-signs-of-hacking-in-faa-ground-stop-as-fbi-reportedly-probes-software-update/">No Signs of Hacking in FAA Ground Stop as FBI Reportedly Probes Software Update</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>ICS Patch Tuesday: Siemens Flags High-Severity Flaws, Node2Shell Exposure</title>
+		<link>https://www.securityweek.com/ics-patch-tuesday-siemens-flags-high-severity-flaws-node2shell-exposure/</link>
+		
+		<dc:creator><![CDATA[Eduard Kovacs]]></dc:creator>
+		<pubDate>Wed, 11 Nov 2026 10:35:15 +0000</pubDate>
+				<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[Vulnerabilities]]></category>
+		<category><![CDATA[ICS]]></category>
+		<category><![CDATA[ICS Patch Tuesday]]></category>
+		<category><![CDATA[vulnerability]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=50692</guid>
+
+					<description><![CDATA[<p>Pre-Patch Tuesday advisories were published by VDE CERT, Phoenix Contact, Johnson Controls, and Hitachi Energy. </p>
+<p>The post <a href="https://www.securityweek.com/ics-patch-tuesday-siemens-flags-high-severity-flaws-node2shell-exposure/">ICS Patch Tuesday: Siemens Flags High-Severity Flaws, Node2Shell Exposure</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		<item>
+		<title>US Agencies Urge Organizations to Harden Refrigeration Controllers</title>
+		<link>https://www.securityweek.com/us-agencies-urge-organizations-to-harden-refrigeration-controllers/</link>
+		
+		<dc:creator><![CDATA[Ionut Arghire]]></dc:creator>
+		<pubDate>Fri, 06 Nov 2026 13:02:26 +0000</pubDate>
+				<category><![CDATA[Government]]></category>
+		<category><![CDATA[ICS/OT]]></category>
+		<category><![CDATA[alert]]></category>
+		<category><![CDATA[CISA]]></category>
+		<category><![CDATA[ICS]]></category>
+		<category><![CDATA[refrigeration]]></category>
+		<category><![CDATA[US]]></category>
+		<guid isPermaLink="false">https://www.securityweek.com/?p=50591</guid>
+
+					<description><![CDATA[<p>The recommendations come amid attacks targeting fridges and freezers in supermarkets and blood banks in Europe.</p>
+<p>The post <a href="https://www.securityweek.com/us-agencies-urge-organizations-to-harden-refrigeration-controllers/">US Agencies Urge Organizations to Harden Refrigeration Controllers</a> appeared first on <a href="https://www.securityweek.com">SecurityWeek</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+		</channel>
+</rss>

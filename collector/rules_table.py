@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-11-30"
+RULES_VERSION = "2026-11-30b"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -69,7 +69,13 @@ PARAMS = {
     "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
     "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
     # 各新聞來源的數量上限(過濾之後才套用);鍵必須與 news_rss.SOURCES 一一對應
-    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20},
+    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20,
+                       # M4 第 08 張:有官方 feed 的八個來源(§4.2;沿用舊系統)
+                       "news_csn": 30, "research_unit42": 10, "research_mandiant": 10, "ot_securityweek": 8, "ot_industrialcyber": 8,
+                       "cert_jpcert": 8, "cert_certeu": 8, "cert_nukib": 8},
+    # 視窗不是 `newsWindowDays` 的 RSS 來源(§4.2):CERT、研究與 OT 專區發布得慢,視窗較長
+    "newsSourceWindowDays": {"research_unit42": 14, "research_mandiant": 14, "ot_securityweek": 14, "ot_industrialcyber": 14,
+                             "cert_jpcert": 14, "cert_certeu": 14, "cert_nukib": 30},
 }
 
 def _probe_row(order, key, rule_id, priority, when, spec_ref, probe, negatives=None, members=None, note=None):

@@ -450,7 +450,11 @@ SPEC_PARAMS = {
     "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
     "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
     # 各新聞來源的數量上限(過濾之後才套用)
-    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20},
+    "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20,
+                       "news_csn": 30, "research_unit42": 10, "research_mandiant": 10, "ot_securityweek": 8, "ot_industrialcyber": 8,   # M4 第 08 張
+                       "cert_jpcert": 8, "cert_certeu": 8, "cert_nukib": 8},
+    "newsSourceWindowDays": {"research_unit42": 14, "research_mandiant": 14, "ot_securityweek": 14, "ot_industrialcyber": 14,          # §4.2
+                             "cert_jpcert": 14, "cert_certeu": 14, "cert_nukib": 30},
 }
 
 
@@ -482,7 +486,7 @@ class ParamsTest(unittest.TestCase):
                  (epss, "MIN_COVERAGE", "epssMinCoverage"), (euvd, "WINDOW_DAYS", "euvdWindowDays"),
                  (source_contract, "DEFAULT_STALE_DAYS", "sourceStaleDays"), (admiralty, "SHORT_MIN_SUMMARY", "shortSummaryMinChars"),
                  (source_contract, "STALE_DAYS_BY_KEY", "sourceStaleDaysByKey"),
-                 (source_contract, "STALE_DAYS_BY_CATEGORY", "sourceStaleDaysByCategory"), (news_rss, "CAPS", "newsSourceCaps"))
+                 (source_contract, "STALE_DAYS_BY_CATEGORY", "sourceStaleDaysByCategory"), (news_rss, "CAPS", "newsSourceCaps"), (news_rss, "WINDOWS", "newsSourceWindowDays"))
         for module, name, key in wired:
             with self.subTest(key=key):
                 self.assertEqual(getattr(module, name), SPEC_PARAMS[key])
@@ -494,9 +498,11 @@ class ParamsTest(unittest.TestCase):
         from collector import news_rss
         caps = {source.spec.key: source.cap for source in news_rss.SOURCES}
         self.assertEqual(caps, SPEC_PARAMS["newsSourceCaps"])
-        source = Path(news_rss.__file__).read_text(encoding="utf-8")
-        for key in caps:
-            self.assertRegex(source, rf'CAPS\["{key}"\]', f"{key} 的上限必須寫成 CAPS[{key!r}]")
+        windows = {source.spec.key: source.window_days for source in news_rss.SOURCES}
+        self.assertEqual(windows, {key: SPEC_PARAMS["newsSourceWindowDays"].get(key, SPEC_PARAMS["newsWindowDays"]) for key in caps})
+        self.assertLessEqual(set(SPEC_PARAMS["newsSourceWindowDays"]), set(caps), "視窗表裡不得有沒在收的來源")
+        source = Path(news_rss.__file__).read_text(encoding="utf-8")                      # 來源表由 `_source` 建:上限與視窗只在那裡取一次
+        self.assertEqual((source.count("CAPS[key]"), source.count("WINDOWS.get(key, NEWS_WINDOW_DAYS)")), (1, 1))
 
     def test_the_stale_tables_are_the_ones_the_threshold_uses(self):
         from collector import source_contract as sc

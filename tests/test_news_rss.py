@@ -18,6 +18,8 @@ from collector.watchlist import Watchlist  # noqa: E402
 
 UTC = timezone.utc
 NOW = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
+CORE = ["news_bleeping", "news_therecord", "news_hackernews", "news_securityweek", "news_databreaches"]     # M1/M2 的五個專業資安媒體
+CORE_SOURCES = [news_rss.SOURCES_BY_KEY[k] for k in CORE]
 WL = Watchlist.load()
 RELEVANT = "Foxconn hit by ransomware attack"                    # 資安語意 + 監控名單公司
 
@@ -187,14 +189,14 @@ class CollectTest(unittest.TestCase):
 
 
 class SourceTableTest(unittest.TestCase):
-    """§4.2 T6:只有五個 B 級媒體;`news_csn`、`news_reuters`(C 級)不在 M1。"""
+    """§4.2 T6:核心五個 B 級媒體;`news_csn`、`news_reuters`(C 級)不在 M1。"""
 
-    def test_exactly_the_five_core_news_sources(self):
-        self.assertEqual([s.spec.key for s in news_rss.SOURCES],
-                         ["news_bleeping", "news_therecord", "news_hackernews", "news_securityweek", "news_databreaches"])
+    def test_the_five_core_news_sources_come_first(self):
+        """M4 第 08 張起這張表還有 CERT、研究與 OT 來源(`tests/test_rss_batch1.py`);核心五個排在最前面、設定不變。"""
+        self.assertEqual([s.spec.key for s in news_rss.SOURCES][:5], CORE)
 
     def test_caps_tags_tier_and_stale_category(self):
-        table = {s.spec.key: (s.cap, s.tags, s.spec.tier, s.spec.category) for s in news_rss.SOURCES}
+        table = {s.spec.key: (s.cap, s.tags, s.spec.tier, s.spec.category) for s in CORE_SOURCES}
         self.assertEqual(table, {
             "news_bleeping": (30, (), 6, "filtered_news"), "news_therecord": (30, (), 6, "filtered_news"),
             "news_hackernews": (30, (), 6, "filtered_news"), "news_securityweek": (30, (), 6, "filtered_news"),
@@ -202,7 +204,7 @@ class SourceTableTest(unittest.TestCase):
         self.assertEqual(news_rss.NEWS_WINDOW_DAYS, 4)
 
     def test_feed_urls(self):
-        self.assertEqual({s.spec.key: s.urls for s in news_rss.SOURCES}, {
+        self.assertEqual({s.spec.key: s.urls for s in CORE_SOURCES}, {
             "news_bleeping": ("https://www.bleepingcomputer.com/feed/",),
             "news_therecord": ("https://therecord.media/feed",),
             "news_hackernews": ("https://feeds.feedburner.com/TheHackersNews",),
@@ -214,7 +216,7 @@ class SourceTableTest(unittest.TestCase):
             if path.name == "rules_table.py":                     # 可靠度 C 的成員清單(§6.4.1)不是收集程式
                 continue
             text = path.read_text(encoding="utf-8")
-            for key in ("news_csn", "news_reuters"):
+            for key in ("news_reuters",):                         # `news_csn` 自 M4 第 08 張起收;Reuters 走 Google News 鏡像,屬第 09 張
                 with self.subTest(file=path.name, key=key):
                     self.assertFalse(key in text, f"{path.name} 出現 {key}")
 
@@ -224,7 +226,7 @@ def one_round(now, table, state):
     """五個新聞來源同一輪走 `Run`,回傳 `(run, items_by_key, summary)`。"""
     run = sc.Run()
     items = {src.spec.key: run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, serving(table), now, WL))
-             for src in news_rss.SOURCES}
+             for src in CORE_SOURCES}
     stale = sc.update_stale(state, list(run.health.values()), now)
     return run, items, sc.summarize(run, stale)
 
@@ -252,11 +254,11 @@ class RoundTest(unittest.TestCase):
         _, _, at_five = one_round(NOW + timedelta(days=5, hours=23), quiet, state)
         self.assertEqual(at_five["criticalStale"], [])
         run, _, at_six = one_round(NOW + timedelta(days=6), quiet, state)
-        self.assertEqual({k: h.stale_days for k, h in run.health.items()}, dict.fromkeys(news_rss.SOURCES_BY_KEY, 6))
+        self.assertEqual({k: h.stale_days for k, h in run.health.items()}, dict.fromkeys(CORE, 6))
         self.assertEqual(at_six["criticalStale"], [])
 
     def test_five_day_threshold_comes_from_the_filtered_news_category(self):
-        for src in news_rss.SOURCES:
+        for src in CORE_SOURCES:
             with self.subTest(key=src.spec.key):
                 self.assertEqual(sc.stale_threshold(src.spec.key, src.spec.category), 5)
 

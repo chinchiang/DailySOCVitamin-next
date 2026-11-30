@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Cyber Security News</title>
+	<atom:link href="https://cybersecuritynews.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://cybersecuritynews.com/</link>
+	<description>World&#039;s #1 Premier Cybersecurity and Hacking News Portal</description>
+	<lastBuildDate>Sun, 29 Nov 2026 16:47:06 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	
+
+<image>
+	<url>https://cybersecuritynews.com/wp-content/uploads/2025/12/cropped-CSN-Favico-32x32.webp</url>
+	<title>Cyber Security News</title>
+	<link>https://cybersecuritynews.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">192061645</site>	<item>
+		<title>New Balance Japan Data Breach Exposes 3.74 Million Customer Records After KARTE Cyberattack</title>
+		<link>https://cybersecuritynews.com/new-balance-japan-data-breach/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Sun, 29 Nov 2026 16:47:04 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[Data Breach]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<category><![CDATA[data breach]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176679</guid>
+
+					<description><![CDATA[<p>New Balance Japan says up to 3.74 million customer records from its official online store were exposed after an attacker gained unauthorized access to KARTE, a service run by Japanese software company PLAID. In its November 26 breach notice, the retailer said the affected records contained dates of birth and recent purchase details, but not [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/new-balance-japan-data-breach/">New Balance Japan Data Breach Exposes 3.74 Million Customer Records After KARTE Cyberattack</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/New-Balance-Japan-Data-Breach.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176679</post-id>	</item>
+		<item>
+		<title>SAT Provider College Board Hacked, Exposing User Data and Triggering Password Resets</title>
+		<link>https://cybersecuritynews.com/sat-provider-college-board-hacked/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Sun, 29 Nov 2026 11:07:42 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176675</guid>
+
+					<description><![CDATA[<p>College Board, the nonprofit that administers the SAT, disclosed a cyberattack that exposed users’ names and email addresses and allowed hackers to initiate password resets for some accounts. The attackers reached systems used to create new accounts and submit financial aid applications through CSS Profile. College Board temporarily suspended both services over Thanksgiving weekend, leaving [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/sat-provider-college-board-hacked/">SAT Provider College Board Hacked, Exposing User Data and Triggering Password Resets</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/SAT-Provider-College-Board-Hacked.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176675</post-id>	</item>
+		<item>
+		<title>Hackers Breach pCloud Pass, Expose User Emails, Then Trigger Login Alerts Despite 2FA</title>
+		<link>https://cybersecuritynews.com/pcloud-pass-sent-login-alerts/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Sun, 29 Nov 2026 02:23:36 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[Data Breach]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176669</guid>
+
+					<description><![CDATA[<p>pCloud says a cyberattack on its pCloud Pass password manager exposed a small number of user email addresses and led to login attempts that triggered automatic security alerts. Some users reported getting unfamiliar device alerts even though they had two-factor authentication (2FA) enabled. The company said it quickly contained the attack and that its separate [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/pcloud-pass-sent-login-alerts/">Hackers Breach pCloud Pass, Expose User Emails, Then Trigger Login Alerts Despite 2FA</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/pCloud-Data-Breach.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176669</post-id>	</item>
+		<item>
+		<title>Critical Erlang/OTP Flaw Could Let Hackers Impersonate TLS Servers and Intercept Encrypted Traffic</title>
+		<link>https://cybersecuritynews.com/critical-erlang-otp-flaw/</link>
+		
+		<dc:creator><![CDATA[Abinaya]]></dc:creator>
+		<pubDate>Sat, 28 Nov 2026 10:09:43 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[Vulnerability]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=175906</guid>
+
+					<description><![CDATA[<p>A critical Erlang/OTP flaw, CVE-2026-124286 (CVSS 9.1), disclosed on November 24, 2026, allows attackers to impersonate trusted servers and intercept or modify TLS-protected traffic. The flaw affects TLS 1.2 clients, even those with server identity verification enabled, but does not impact TLS 1.3 connections. During the TLS handshake, clients use server certificates to verify the [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/critical-erlang-otp-flaw/">Critical Erlang/OTP Flaw Could Let Hackers Impersonate TLS Servers and Intercept Encrypted Traffic</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/Critical-Erlang_OTP-Flaw-Could-Let-Hackers-Impersonate-TLS-Servers-and-Intercept-Encrypted-Traffic.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">175906</post-id>	</item>
+		<item>
+		<title>Kenya eCitizen Data Breach &#8211; Hackers Reportedly Leak Identity Records of 32 Million Kenyans</title>
+		<link>https://cybersecuritynews.com/kenya-ecitizen-data-breach/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Sat, 28 Nov 2026 09:14:31 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[Data Breach]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176271</guid>
+
+					<description><![CDATA[<p>Hackers have reportedly begun publishing identity records from Kenya’s eCitizen platform on the dark web. Nation’s review of the leaked eCitizen files found that the attackers had accessed data on 32,128,394 Kenyans. The figure reflects the reported scale of access. It does not mean every record has been published, and Kenyan authorities have not confirmed [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/kenya-ecitizen-data-breach/">Kenya eCitizen Data Breach &#8211; Hackers Reportedly Leak Identity Records of 32 Million Kenyans</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/Kenya-eCitizen-Data-Breach.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176271</post-id>	</item>
+		<item>
+		<title>Telegram Warns iPhone Users Are Being Hacked on a Massive Scale; Just Visiting a Website Could Be Enough</title>
+		<link>https://cybersecuritynews.com/iphone-users-are-being-hacked/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Sat, 28 Nov 2026 04:48:49 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176205</guid>
+
+					<description><![CDATA[<p>Telegram is sending security alerts to iPhone users running older versions of iOS, CEO Pavel Durov said on November 27. In a post on X, Durov said iPhone users were being hacked “on a massive scale” and warned that opening a website could be enough to break into a vulnerable device. The alert tells users [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/iphone-users-are-being-hacked/">Telegram Warns iPhone Users Are Being Hacked on a Massive Scale; Just Visiting a Website Could Be Enough</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/iPhone-Users-Are-Being-Hacked.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176205</post-id>	</item>
+		<item>
+		<title>Hackers Set Freezer Controls to 100°C, Then Lock Technicians Out of the System</title>
+		<link>https://cybersecuritynews.com/freezer-control-cyberattack/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 14:52:38 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176155</guid>
+
+					<description><![CDATA[<p>Hackers changed a freezer chamber’s temperature setting to 100°C at Salamerija Alpija, a meat processing plant in Tolmin, Slovenia. When a service technician tried to sign in to the cooling control system, his access was blocked. Instead of the controls, his screen showed a photo of Italian minister Matteo Salvini with a caption that translates [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/freezer-control-cyberattack/">Hackers Set Freezer Controls to 100°C, Then Lock Technicians Out of the System</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/Hackers-Set-Freezer-Controls-to-100°C.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176155</post-id>	</item>
+		<item>
+		<title>12-Year-Old NFS2ROOT Linux Flaw Let Hackers Take Full Control of Servers Without a Password</title>
+		<link>https://cybersecuritynews.com/nfs2root-linux-vulnerability/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 14:48:39 +0000</pubDate>
+				<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176143</guid>
+
+					<description><![CDATA[<p>A critical Linux kernel flaw called NFS2ROOT could let an attacker take full control of an unpatched Network File System (NFS) server without logging in. The vulnerability, tracked as CVE-2026-99362, affects the Linux kernel’s NFS server when NFSv4.1 or NFSv4.2 is enabled and an attacker can reach TCP port 2049. The affected code dates back [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/nfs2root-linux-vulnerability/">12-Year-Old NFS2ROOT Linux Flaw Let Hackers Take Full Control of Servers Without a Password</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/12-Year-Old-NFS2ROOT-Linux-Flaw.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176143</post-id>	</item>
+		<item>
+		<title>Hackers Break Into U.S. Air Force Cloud Platform Used to Manage Military Operations and Data</title>
+		<link>https://cybersecuritynews.com/hackers-break-u-s-air-force-cloud/</link>
+		
+		<dc:creator><![CDATA[Guru Baran]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 14:01:11 +0000</pubDate>
+				<category><![CDATA[Cyber Security]]></category>
+		<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176104</guid>
+
+					<description><![CDATA[<p>Hackers broke into Cloud One, the U.S. Air Force’s main cloud computing platform, putting sensitive military, personnel, and logistics data at risk. Three people familiar with the breach told Reuters about the intrusion. Two said it was discovered during upgrade work within roughly a month of the November 27 report. It was not determined who [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/hackers-break-u-s-air-force-cloud/">Hackers Break Into U.S. Air Force Cloud Platform Used to Manage Military Operations and Data</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/Hackers-Breach-U.S.-Air-Force.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176104</post-id>	</item>
+		<item>
+		<title>New SYS010 Malware Uses Fake Facebook Ads to Steal Meta Business Accounts and Gmail Data</title>
+		<link>https://cybersecuritynews.com/new-sys010-malware/</link>
+		
+		<dc:creator><![CDATA[Tushar Subhra Dutta]]></dc:creator>
+		<pubDate>Fri, 27 Nov 2026 12:29:38 +0000</pubDate>
+				<category><![CDATA[Cyber Security News]]></category>
+		<category><![CDATA[Threats]]></category>
+		<category><![CDATA[cyber security]]></category>
+		<category><![CDATA[cyber security news]]></category>
+		<guid isPermaLink="false">https://cybersecuritynews.com/?p=176077</guid>
+
+					<description><![CDATA[<p>Fake Facebook ads offering free animated Windows wallpapers are spreading SYS010, an information stealer that targets Meta Business accounts and webmail. The download delivers a working wallpaper app, but it also runs malware in the background. On selected computers, the malware forces browsers to install extensions that can steal session cookies and collect Facebook advertising [&#8230;]</p>
+<p>The post <a href="https://cybersecuritynews.com/new-sys010-malware/">New SYS010 Malware Uses Fake Facebook Ads to Steal Meta Business Accounts and Gmail Data</a> appeared first on <a href="https://cybersecuritynews.com">Cyber Security News</a>.</p>
+]]></description>
+										
+					
+		
+		
+		<media:content url="https://cybersecuritynews.com/wp-content/uploads/2026/11/New-SYS010-Malware-Uses-Fake-Facebook-Ads-to-Steal-Meta-Business-Accounts-and-Gmail-Data.webp" medium="image"></media:content>
+<post-id xmlns="com-wordpress:feed-additions:1">176077</post-id>	</item>
+	</channel>
+</rss>
