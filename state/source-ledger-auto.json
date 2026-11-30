@@ -2,72 +2,87 @@
   "schemaVersion": 1,
   "sources": {
     "cisa_ics": {
-      "runs_observed": 1,
+      "runs_observed": 2,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "cisa_kev": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "community": {
-      "runs_observed": 7,
+      "runs_observed": 8,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "epss": {
+      "runs_observed": 1,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "euvd": {
+      "runs_observed": 1,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_bleeping": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_databreaches": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_hackernews": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_securityweek": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "news_therecord": {
-      "runs_observed": 7,
+      "runs_observed": 8,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "nvd": {
+      "runs_observed": 1,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "psirt_fortinet": {
-      "runs_observed": 1,
+      "runs_observed": 2,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "psirt_msrc": {
-      "runs_observed": 1,
+      "runs_observed": 2,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomlook": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomware_live": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert": {
-      "runs_observed": 7,
+      "runs_observed": 8,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert_news": {
-      "runs_observed": 4,
+      "runs_observed": 5,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     }
