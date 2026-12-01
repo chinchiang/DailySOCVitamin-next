@@ -452,9 +452,13 @@ SPEC_PARAMS = {
     # 各新聞來源的數量上限(過濾之後才套用)
     "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20,
                        "news_csn": 30, "research_unit42": 10, "research_mandiant": 10, "ot_securityweek": 8, "ot_industrialcyber": 8,   # M4 第 08 張
-                       "cert_jpcert": 8, "cert_certeu": 8, "cert_nukib": 8},
+                       "cert_jpcert": 8, "cert_certeu": 8, "cert_nukib": 8,
+                       "cert_enisa": 8, "research_dragos": 10, "research_nozomi": 8, "research_sansics": 6, "research_team82": 10,     # M4 第 09 張(鏡像)
+                       "ot_darkreading": 8},
     "newsSourceWindowDays": {"research_unit42": 14, "research_mandiant": 14, "ot_securityweek": 14, "ot_industrialcyber": 14,          # §4.2
-                             "cert_jpcert": 14, "cert_certeu": 14, "cert_nukib": 30},
+                             "cert_jpcert": 14, "cert_certeu": 14, "cert_nukib": 30,
+                             "cert_enisa": 30, "research_dragos": 14, "research_nozomi": 30, "research_sansics": 30, "research_team82": 30,
+                             "ot_darkreading": 14},
 }
 
 

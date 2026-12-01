@@ -2258,19 +2258,32 @@ class FetchBudgetRoundTest(unittest.TestCase):
         self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC / 2)
         self.assertEqual([w for w in result.run_status["warnings"] if w.startswith("fetch-slow:")], [])
 
-    def test_every_noncritical_source_hanging_leaves_room_for_the_enrichment(self):
-        """M4 第 08 張:非關鍵來源(TWCERT 新聞、CISA ICS、PSIRT、EUVD、十三個 RSS)全部不回應的最壞情形——沒有來源被略過,
-        而且在「整輪期限減去替 EPSS 保留的 90 秒」之前結束。再加非關鍵來源會把它往這條線推(第 09 張要重看)。"""
+    def test_every_noncritical_source_hanging_skips_only_mirrors_and_leaves_room_for_the_enrichment(self):
+        """非關鍵來源(TWCERT 新聞、CISA ICS、PSIRT、EUVD、十九個 RSS)全部不回應的最壞情形。M4 第 09 張,擁有者 2026-12-01 裁示:
+        只靠 Google News 鏡像的來源排最後,**關鍵來源正常時**時間只剩保留給 EPSS 的 90 秒,被略過的只會是它們;有官方 feed 的來源一個都不略過,
+        EPSS 照常執行。再加非鏡像的非關鍵來源會把略過的線往前推到它們身上——這個測試會變紅。"""
         table = world()
         hanging = ({u for src in news_rss.SOURCES for u in src.urls} | {u for src in psirt.SOURCES for u in src.urls}
                    | {twcert.SOURCES_BY_KEY["twcert_news"].url, cisa_ics.BASE_URL + "changes.csv", euvd.page_url(0), euvd.FALLBACK_URL})
         result = self.run_round(hanging, table)
         rows = self.health()
-        self.assertEqual([k for k, h in rows.items() if "未執行" in (h["error"] or "")], [])
-        self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC - sc.ENRICH_RESERVE_SEC)
+        skipped = [k for k, h in rows.items() if "未執行" in (h["error"] or "")]
+        mirrors = [s.spec.key for s in news_rss.SOURCES if s.mirror]
+        self.assertEqual(skipped, mirrors[-len(skipped):], "被略過的必須是排在最後的鏡像來源")
+        self.assertEqual(skipped, ["research_nozomi", "research_sansics", "research_team82", "ot_darkreading"])
+        self.assertTrue(all(rows[k]["status"] == "error" for k in skipped))
+        # 最後一個有執行的來源可以超過保留線,但最多一個逾時下限(期限快到時單次逾時不低於 5 秒):EPSS 至少還有 85 秒
+        self.assertLessEqual(self.clock, sc.RUN_BUDGET_SEC - sc.ENRICH_RESERVE_SEC + http_fetch.MIN_TIMEOUT)
         self.assertGreater(self.clock, 300)                                        # 前提:真的卡了一大段時間
         self.assertEqual(rows["epss"]["status"], "ok")
         self.assertEqual(result.run_status["criticalErrors"], [])
+
+    def test_mirrors_are_collected_when_the_other_sources_answer(self):
+        """鏡像排最後不等於平常收不到:其他來源正常時六個鏡像都執行。"""
+        self.run_round(set())
+        rows = self.health()
+        for key in (s.spec.key for s in news_rss.SOURCES if s.mirror):
+            self.assertEqual((rows[key]["status"], rows[key]["error"] or ""), ("ok", ""), key)
 
     def test_a_healthy_round_is_unchanged(self):
         result = self.run_round(set())

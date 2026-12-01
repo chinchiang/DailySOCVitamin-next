@@ -260,7 +260,7 @@
 | `euvd` | ENISA 歐盟漏洞資料庫 search 端點（`…/api/search?exploited=true`,**不帶日期參數**；備援：舊端點 `…/api/exploitedvulnerabilities`,只回最新數筆,使用時標降級） | **21 天,看「遭利用日期」**（`exploitedSince`；`params.euvdWindowDays`；M4 第 07 張,擁有者裁示——原規格與舊系統看發布日,會漏掉早就發布、最近才被確認遭利用的漏洞）；每頁 100、固定讀最新更新的 3 頁（端點依更新日由新到舊排；「列為遭利用」不一定會動到更新日,所以不提早停。已知限制：排在第 300 筆之後、更新日沒動卻新近被列為遭利用者看不到）；預算 120 秒 | A | 「已遭利用」標籤 → `exploited`（判定為 P1 `R-EXPLOITED-AUTH`）。遭利用日期沒給的紀錄以發布日判斷；有給但讀不懂或在未來者略過並備註；項目日期為遭利用日期。帶 `cve`（別名中的第一個）、`cvss`、`assets`（廠商與產品,最多 3 個）；id 沿用舊系統。缺頁（第二頁以後失敗、時間預算）或讀滿 3 頁仍未涵蓋整個視窗 → 保住已取得者並備註「覆蓋率偏低」；search 與備援都失敗、或備援回空清單 → 來源失敗；有資料卻無任何可讀日期 → 來源失敗；個別紀錄日期讀不到或編號不是 `EUVD-年-數字` → 略過並備註。不逐筆查單筆端點（search 已帶產品） |
 | `cert_jpcert` | RSS（`jpcert.rdf`；英文版 feed 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | **不收「Weekly Report: …」**（M4 第 08 張,擁有者裁示：一週十幾則在同一頁的不同錨點,去重的網址鍵忽略錨點會併成一張,並佔滿上限、擠掉警示）；健康表備註濾掉幾則。不過相關性濾網 |
 | `cert_certeu` | RSS（`publications/security-advisories-rss`；原列的第二個網址 `rss.xml` 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | 不過相關性濾網 |
-| `cert_enisa` | Google News 鏡像（官方已無 feed） | 8 筆／30 天 | A | 須濾除 FAQ、條款等靜態頁 |
+| `cert_enisa` | Google News 鏡像（`site:enisa.europa.eu`；官方已無 feed） | 8 筆／30 天 | A | 套研究類的行銷頁過濾：FAQ、條款等靜態頁與「EUVD-… - EUVD」之類的資料庫頁不收（實測視窗內九成以上是後者）,健康表備註濾掉幾則；鏡像項目的共同處理見 T6 表「Google News 鏡像來源」列 |
 | `cert_nukib` | `nukib.gov.cz/rss.xml`，備援 Google News（捷克語系） | 8 筆／30 天 | A | 內容為捷克文的機關新聞；不過相關性濾網 |
 
 #### T2 廠商通告
@@ -284,13 +284,13 @@
 | `key` | 取得方式 | 上限／視窗 | 可靠度 | 備註 |
 |---|---|---|---|---|
 | `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`；先讀 `changes.csv`,再逐份抓通告 JSON）。**不做備援 feed**（M4 第 03 張：cisa.gov 對 runner 回 403、Google News 鏡像只有標題；抓不到就記為該來源失敗） | **7 天**、上限 40（`params.cisaIcsWindowDays`、`cisaIcsCap`；舊系統 14 天,發布集中的週會截斷）；預算 120 秒 | A | 通告頁為正規網址：`…/ics-advisories/icsa-yy-ddd-nn`,醫療器材為 `…/ics-medical-advisories/icsma-…`；id 沿用舊系統（ICSMA 因網址區段不同而與舊系統不同）。取 `cve`（第一個）、`cvss`（最高分）、`assets`（廠商與產品）,全部 CVE 寫在摘要開頭（舊系統只取標題與摘要）。**標題附通告編號**（`… (ICSA-26-328-03)`；CISA 會同日發出標題相同的不同通告,不區分會被 §6.10 的同標題規則併掉）。帶了 CVSS 與產品後,命中邊界設備關鍵字且 CVSS ≥ 9 者落在 `R-CVSS-EDGE`（同為 P2）,產品含 Microsoft 產品名者多 `msft` 標籤。`changes.csv` 一列通告都認不出來即失敗；個別通告失敗只略過那一則,全部失敗、或清單取得後預算即用盡（一則都沒讀到）才算來源失敗。**撤銷**：`tracking.status` 仍是 `final`,實際以摘要裡「通告被撤銷」的句型（advisory is revoked／has been withdrawn）或最新修訂說明的「Revoked advisory」判定（2026-09 的 ICSA-26-209-02：CVE 遭駁回）；內文提到被撤銷的憑證、撤下的產品不算。被撤銷的通告不列出、備註記編號。**只有格式修訂的不算新**（擁有者 2026-11-29 裁示）：最新修訂說明以「Revision -」開頭時,改以前一筆實質修訂的日期判斷視窗——不在視窗內就不列、備註記編號（2026-11-18 有 24 則舊通告因編碼修正被整批重發）；在視窗內的照常列出,日期用實質修訂的 |
-| `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed |
-| `research_nozomi` | Google News 鏡像 | 8／30 | B | 同上 |
-| `research_team82` | Google News 鏡像（兩種查詢） | 10／30 | B | |
-| `research_sansics` | Google News 鏡像 | 6／30 | B | |
+| `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed；固定標籤 `ot`；鏡像項目的共同處理見 T6 表「Google News 鏡像來源」列 |
+| `research_nozomi` | Google News 鏡像（`site:nozominetworks.com/blog`） | 8／30 | B | 同上 |
+| `research_team82` | Google News 鏡像（`site:claroty.com/team82`；備援：關鍵字 `"team82" claroty`） | 10／30 | B | 同上。**備援只在第一種查詢失敗時用**（M4 第 09 張,擁有者裁示；備援回的多半是別家媒體對 Team82 的報導）；第一種回 0 則是正常的空結果 |
+| `research_sansics` | Google News 鏡像（`site:sans.org` 加 `"ics" OR "operational technology"`） | 6／30 | B | 同 `research_dragos`；課程、活動、電子報由研究類的行銷頁過濾濾掉（實測視窗內約七成）,健康表備註濾掉幾則 |
 | `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | 固定標籤 `ot`；不過相關性濾網。官方 feed 對一般的請求回 403,要靠換瀏覽器標頭重試才取得到 |
 | `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | 固定標籤 `ot`；不過相關性濾網 |
-| `ot_darkreading` | 僅 Google News 鏡像 | 8／14 | B | |
+| `ot_darkreading` | 僅 Google News 鏡像（`site:darkreading.com/ics-ot-security`） | 8／14 | B | 同 `research_dragos` |
 
 #### T5 勒索／外洩
 
@@ -306,7 +306,8 @@
 | `key` | 備註 |
 |---|---|
 | `news_bleeping`、`news_therecord`、`news_hackernews`、`news_securityweek`、`news_databreaches` | 專業資安媒體，可靠度 B；視窗 4 天（`NEWS_WINDOW_DAYS`），上限各 30 筆，`news_databreaches` 為 20 筆並固定帶 `leak` 標籤（上限在相關性與非情資過濾之後才套用，S-5） |
-| `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn`（30 筆／4 天,過相關性濾網）因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主；`news_reuters` 經 Google News |
+| `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn`（30 筆／4 天,過相關性濾網）因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主。**`news_reuters` 不收**（M4 第 09 張,擁有者 2026-12-01 裁示：Google News 鏡像回的是 Reuters 的一般新聞,實測 100 則過相關性濾網後 0 則；可靠度表仍保留這個鍵） |
+| Google News 鏡像來源（`cert_enisa`、`research_dragos`、`research_nozomi`、`research_sansics`、`research_team82`、`ot_darkreading`；M4 第 09 張） | 只靠鏡像的來源（網址全是 `news.google.com`；有官方 feed、鏡像只是備援者不算）。標題去掉結尾的「 - 站名」（站名取自該則的 `<source>`,標題以它結尾才去；項目的出處名稱也用它——Team82 備援回的別家媒體報導不掛 Claroty 的名字,但可靠度仍照來源鍵）；摘要清空（鏡像的摘要欄只是指回同一連結的 HTML）；**連結不還原**——項目網址與 id 用 Google News 的不透明網址（還原要逐則多一次請求）,所以跨來源的同一篇不會以網址併卡；Google 偶爾給同一篇兩個網址（舊封存約 3%）,同輪靠「同來源同標題 7 天」併成一張,分在不同輪出現時會多一張卡。一律不過相關性濾網、套研究類的行銷頁過濾。無資料天數 14 天（`sourceStaleDaysByCategory.mirror_research`）。**排在所有 RSS 來源的最後**：關鍵來源正常、整輪時間只剩保留給富化的部分時,被略過的只會是它們（關鍵來源也卡住時,排在更前面的非關鍵來源一樣會被略過）（§7.1 第 8 步） |
 | `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；10 筆／14 天（`params.newsSourceCaps`、`newsSourceWindowDays`）；不過相關性濾網,但套**研究類的行銷頁過濾**（課程、活動、白皮書、併購,以及去掉站名後不超過 4 個字又沒有威脅或研究字樣的產品頁；標題具威脅語意者不算）；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
 | `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容 |
 
@@ -740,7 +741,7 @@
 3. 讀上一輪項目；清理其個資；讀歷史（損毀 → 中止整輪）；清理歷史個資。「損毀」含讀不到內容的情況（非 UTF-8 位元組、讀取錯誤、巢狀過深）：上一輪 `latest.json` 視為沒有上一輪並警示；歷史檔中止整輪；KEV 旗標快照視同首次執行（§6.5.1）；某月封存標為讀不了、本輪不改寫。任何一種都不得以未處理的例外使整輪崩潰。
 4. 建立 id 別名表；遷移上一輪的宣稱 id（集團名正規化）。
 5. 讀封存（`archive_before`，120 天）。
-6. 收集：**關鍵來源先抓**（M4 第 01 張；來源一個接一個抓,整輪預算不夠時被略過的是排在後面的,必須是非關鍵來源）。關鍵來源：KEV → KEV 勒索旗標翻轉 → `twcert` → NVD → Ransomware.live → RansomLook → **雙聚合器交叉**（EPSS 富化在判定之前另行執行）；其後是非關鍵來源：`twcert_news` → `cisa_ics` → PSIRT → EUVD → RSS 群 → ThreatFox／OTX（有金鑰時）。來源健康表照收集順序列出。原順序（`twcert_news`、`cisa_ics`、PSIRT 排在聚合器之前）沿自現行系統,M4 第 01 張改。
+6. 收集：**關鍵來源先抓**（M4 第 01 張；來源一個接一個抓,整輪預算不夠時被略過的是排在後面的,必須是非關鍵來源）。關鍵來源：KEV → KEV 勒索旗標翻轉 → `twcert` → NVD → Ransomware.live → RansomLook → **雙聚合器交叉**（EPSS 富化在判定之前另行執行）；其後是非關鍵來源：`twcert_news` → `cisa_ics` → PSIRT → EUVD → RSS 群（只靠 Google News 鏡像的六個排最後）→ ThreatFox／OTX（有金鑰時）。來源健康表照收集順序列出。原順序（`twcert_news`、`cisa_ics`、PSIRT 排在聚合器之前）沿自現行系統,M4 第 01 張改。
 7. 其餘固定健康列：`threatfox`、`otx`、`greynoise` 缺組態時記 `unconfigured`；`community` 記 `derived`。範圍外的來源（§0）不列入健康表。
 8. **EPSS 富化**（所有帶 CVE 的項目，須在判定前）；GreyNoise 富化（有金鑰時，僅 KEV）。EPSS 是關鍵來源,但要先知道本輪有哪些 CVE,只能排在所有來源之後——所以**替它保留預算**（M4 第 06 張,擁有者裁示）：整輪剩餘時間不超過 EPSS 的預算（90 秒,`ENRICH_RESERVE_SEC`）時,後面的**非關鍵**來源直接略過（健康表記「整輪時間預算只剩保留給富化的部分」）,非關鍵來源自己的抓取也不得用到這段時間；關鍵來源不受限。`fetch-slow` 警示在富化之後才結算。
 9. 記錄 `sourceTags`；以網址穩定 id；暗網項目延續佐證證據。
@@ -1521,12 +1522,12 @@
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-11-30b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-12-01"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-11-30b",
+  "rulesVersion": "2026-12-01",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1592,7 +1593,13 @@
       "ot_industrialcyber": 8,
       "cert_jpcert": 8,
       "cert_certeu": 8,
-      "cert_nukib": 8
+      "cert_nukib": 8,
+      "cert_enisa": 8,
+      "research_dragos": 10,
+      "research_nozomi": 8,
+      "research_sansics": 6,
+      "research_team82": 10,
+      "ot_darkreading": 8
     },
     "newsSourceWindowDays": {
       "research_unit42": 14,
@@ -1601,7 +1608,13 @@
       "ot_industrialcyber": 14,
       "cert_jpcert": 14,
       "cert_certeu": 14,
-      "cert_nukib": 30
+      "cert_nukib": 30,
+      "cert_enisa": 30,
+      "research_dragos": 14,
+      "research_nozomi": 30,
+      "research_sansics": 30,
+      "research_team82": 30,
+      "ot_darkreading": 14
     }
   },
   "priorityRules": [

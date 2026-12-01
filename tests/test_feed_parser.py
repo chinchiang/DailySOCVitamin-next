@@ -143,6 +143,15 @@ class HostileInputTest(unittest.TestCase):
         self.assertEqual([i["title"] for i in r.items], ["one & more", "two & <b>"])
         self.assertEqual(r.items[0]["published"], "d1")
 
+    def test_rss_source_is_the_original_publisher_and_atom_source_is_not_read(self):
+        """RSS 的 <source> 是轉載時的原出處(Google News 鏡像每則都有);Atom 的 <source> 是一整個 feed 的中繼資料,不取。"""
+        rss = b'<rss><channel><item><title>t - Dragos</title><link>http://a/1</link><source url="https://www.dragos.com">Dragos</source></item>' \
+              b"<item><title>u</title><link>http://a/2</link></item></channel></rss>"
+        self.assertEqual([e["source"] for e in parse_feed(rss).items], ["Dragos", ""])
+        atom = b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>t</title><link href="http://a/1"/>' \
+               b"<source><title>Other feed</title></source></entry></feed>"
+        self.assertEqual([e["source"] for e in parse_feed(atom).items], [""])
+
     def test_malformed_atom_fallback_reads_href(self):
         body = b'<feed><entry><title>t</title><link rel="alternate" href="http://a/1?x=1&amp;y=2"/></entry><entry><title>x'
         r = parse_feed(body)

@@ -71,11 +71,16 @@ class ClassifyTest(unittest.TestCase):
 
     def test_cards_from_sources_outside_m1_are_m4_sources(self):
         # 分類跟著 `news_rss.SOURCES` 走:M4 第 08 張接上的 RSS 來源(cert_jpcert、research_unit42、ot_securityweek、news_csn…)
-        # 從此算「目前收集的來源」;還沒接的鏡像來源(第 09 張)仍屬這一類。nvd、psirt、euvd、cisa_ics 的歸類留給第 13 張更新。
-        for source in ("nvd", "psirt_msrc", "euvd", "cisa_ics", "cert_enisa", "research_dragos", "ot_darkreading", "news_reuters", None):
+        # 與第 09 張接上的鏡像來源(cert_enisa、research_dragos、ot_darkreading…)從此算「目前收集的來源」;
+        # 依裁示不收的 news_reuters 仍屬這一類。nvd、psirt、euvd、cisa_ics 的歸類留給第 13 張更新。
+        for source in ("nvd", "psirt_msrc", "euvd", "cisa_ics", "news_reuters", None):
             with self.subTest(source=source):
                 got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
                 self.assertEqual(got, legacy_replay.M4_SOURCE)
+        for source in ("cert_enisa", "research_dragos", "ot_darkreading", "research_team82"):
+            with self.subTest(source=source):
+                got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
+                self.assertEqual(got, legacy_replay.EXPLAIN)
 
     def test_cards_from_core_sources_need_explaining(self):
         core = ("cisa_kev", "twcert", "twcert_news", "ransomware_live", "ransomlook", "news_bleeping", "news_therecord",
@@ -122,7 +127,7 @@ class CommandLineTest(unittest.TestCase):
         tf.update(action="HUNT", owner="SOC L2(Detection Queue)", sla="本週")
         tf["assessment"] = {**tf["assessment"], "action": "僅記錄"}
         records["kev-edge"]["priority"] = "P3"                  # 核心來源 → 需說明
-        records["research"].update(priority="P1", sourceKey="research_dragos")   # 還沒接的來源(鏡像,第 09 張)→ 屬 M3/M4 來源
+        records["research"].update(priority="P1", sourceKey="news_reuters")      # 不收的來源(M4 第 09 張裁示)→ 屬 M3/M4 來源
         records["leak-verify"]["transitionStatus"] = "(舊系統的值)"   # 不比
         # 舊封存缺 sourceTags:cisa_ics 的 ot 只能照舊系統的表補回(內文沒有 OT 字樣),補了就不產生差異
         records["ot-advisory"].update(title="Vendor advisory 2026-001", summary="")
