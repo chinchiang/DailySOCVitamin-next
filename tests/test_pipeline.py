@@ -2260,7 +2260,7 @@ class FetchBudgetRoundTest(unittest.TestCase):
 
     def test_every_noncritical_source_hanging_skips_only_mirrors_and_leaves_room_for_the_enrichment(self):
         """非關鍵來源(TWCERT 新聞、CISA ICS、PSIRT、EUVD、十九個 RSS)全部不回應的最壞情形。M4 第 09 張,擁有者 2026-12-01 裁示:
-        只靠 Google News 鏡像的來源排最後,時間只剩保留給 EPSS 的 90 秒時**被略過的只會是它們**;有官方 feed 的來源一個都不略過,
+        只靠 Google News 鏡像的來源排最後,**關鍵來源正常時**時間只剩保留給 EPSS 的 90 秒,被略過的只會是它們;有官方 feed 的來源一個都不略過,
         EPSS 照常執行。再加非鏡像的非關鍵來源會把略過的線往前推到它們身上——這個測試會變紅。"""
         table = world()
         hanging = ({u for src in news_rss.SOURCES for u in src.urls} | {u for src in psirt.SOURCES for u in src.urls}

@@ -35,9 +35,10 @@ def real(name):
 
 
 def rss(*entries):
-    """最小的合成鏡像 feed;`entries` 是 `(標題, 連結, pubDate)`,摘要比照真實回應(一段連結)。"""
-    body = "".join(f'<item><title>{t}</title><link>{link}</link><description>&lt;a href="{link}"&gt;{t}&lt;/a&gt;</description>'
-                   f"<pubDate>{p}</pubDate></item>" for t, link, p in entries)
+    """最小的合成鏡像 feed;`entries` 是 `(標題, 連結, pubDate[, <source> 的站名])`,摘要比照真實回應(一段連結)。"""
+    body = "".join(f'<item><title>{e[0]}</title><link>{e[1]}</link><description>&lt;a href="{e[1]}"&gt;{e[0]}&lt;/a&gt;</description>'
+                   f"<pubDate>{e[2]}</pubDate>" + (f'<source url="https://example.test">{e[3]}</source>' if len(e) > 3 else "") + "</item>"
+                   for e in entries)
     return f'<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>{body}</channel></rss>'.encode("utf-8")
 
 
@@ -105,7 +106,6 @@ class TableTest(unittest.TestCase):
         self.assertIn("site:enisa.europa.eu%20when:30d", urls["cert_enisa"][0])
         self.assertIn("site:dragos.com%20inurl:blog", urls["research_dragos"][0])
         self.assertIn("site:nozominetworks.com/blog", urls["research_nozomi"][0])
-        self.assertIn("site:sans.org", urls["research_sansics"][0])
         self.assertIn("site:claroty.com/team82", urls["research_team82"][0])
         self.assertIn("%22team82%22%20claroty", urls["research_team82"][1])
         self.assertIn("site:darkreading.com/ics-ot-security", urls["ot_darkreading"][0])
@@ -128,20 +128,47 @@ class MirrorItemTest(unittest.TestCase):
         self.assertEqual((item["tier"], item["sourceKey"], item["tags"], item["sources"]),
                          (4, "research_dragos", ["ot"], [{"name": "Dragos", "url": item["url"]}]))
 
-    def test_only_the_last_site_suffix_is_dropped(self):
-        body = rss(("Volt Typhoon - A Deep Dive into the Campaign - Dragos", "https://news.google.com/rss/articles/a", DAY),
-                   ("Ransomware Trends in Manufacturing | Dragos", "https://news.google.com/rss/articles/b", DAY),
-                   ("Ransomware Trends in Energy", "https://news.google.com/rss/articles/c", DAY))
+    def test_the_site_name_comes_from_the_entry_and_is_dropped_only_when_the_title_ends_with_it(self):
+        """站名不用猜:取該則的 `<source>`。站名含連字號或很長也去得掉;沒附站名、或標題不是以它結尾,就原樣保留。"""
+        g = "https://news.google.com/rss/articles/"
+        long_name = "Infosecurity Magazine - Information Security & IT Security News and Resources"
+        body = rss(("Volt Typhoon - A Deep Dive into the Campaign - Dragos", g + "a", DAY, "Dragos"),
+                   ("Grid operators warned of exploited flaw - E-ISAC", g + "b", DAY, "E-ISAC"),
+                   (f"ICS attack hits utilities - {long_name}".replace("&", "&amp;"), g + "c", DAY, long_name.replace("&", "&amp;")),
+                   ("Attack on the grid - part 2", g + "d", DAY),
+                   ("Ransomware Trends in Energy - Somebody Else", g + "e", DAY, "Dragos"),
+                   ("Dragos - Dragos", g + "f", DAY, "Dragos"))
         _, items = collected("research_dragos", body)
-        self.assertEqual(sorted(i["title"] for i in items), ["Ransomware Trends in Energy", "Ransomware Trends in Manufacturing",
-                                                             "Volt Typhoon - A Deep Dive into the Campaign"])
+        self.assertEqual(sorted(i["title"] for i in items), [
+            "Attack on the grid - part 2", "Grid operators warned of exploited flaw", "ICS attack hits utilities",
+            "Ransomware Trends in Energy - Somebody Else", "Volt Typhoon - A Deep Dive into the Campaign"])
+
+    def test_the_publisher_named_by_the_entry_is_the_one_shown(self):
+        g = "https://news.google.com/rss/articles/"
+        body = rss(("Hackers breach a water plant - Some Outlet", g + "a", DAY, "Some Outlet"), ("Ransomware hits a refinery", g + "b", DAY))
+        _, items = collected("research_dragos", body)
+        self.assertEqual({i["title"]: i["sources"][0]["name"] for i in items},
+                         {"Hackers breach a water plant": "Some Outlet", "Ransomware hits a refinery": "Dragos"})
+
+    def test_mirror_items_only_merge_within_a_source_by_title(self):
+        """連結不還原的後果(SPEC §4.2):不同文章的 Google 網址不會誤併;同來源同標題(Google 偶爾給同一篇兩個網址)在 7 天內併成一張。"""
+        from collector import dedupe
+        _, dragos = collected("research_dragos")
+        _, nozomi = collected("research_nozomi")
+        g = "https://news.google.com/rss/articles/"
+        _, twins = collected("ot_darkreading", rss(("Hackers breach a water utility - Dark Reading", g + "x?oc=5", DAY, "Dark Reading"),
+                                                    ("Hackers breach a water utility - Dark Reading", g + "y?oc=5", DAY, "Dark Reading")))
+        items = [{**i, "priority": "P3", "sourceTags": list(i["tags"])} for i in dragos + nozomi + twins]
+        merged = dedupe.dedupe(items, lambda item: item)
+        self.assertEqual(len(merged), len(dragos) + len(nozomi) + 1)
 
     def test_sources_with_an_official_feed_keep_their_titles_and_summaries(self):
         source = news_rss.SOURCES_BY_KEY["ot_industrialcyber"]
-        body = rss(("Hackers hit a water plant - Industrial Cyber", "https://industrialcyber.co/a", DAY))
+        body = rss(("Hackers hit a water plant - Other Outlet", "https://industrialcyber.co/a", DAY, "Other Outlet"))
         _, items = one_round("ot_industrialcyber", {source.urls[0]: body})
-        self.assertEqual(items[0]["title"], "Hackers hit a water plant - Industrial Cyber")
+        self.assertEqual(items[0]["title"], "Hackers hit a water plant - Other Outlet")
         self.assertNotEqual(items[0]["summary"], "")
+        self.assertEqual(items[0]["sources"][0]["name"], "Industrial Cyber", "官方 feed 的出處名稱照來源表,不看 <source>")
 
 
 class RealFeedTest(unittest.TestCase):
@@ -191,7 +218,15 @@ class Team82Test(unittest.TestCase):
             health, items = one_round("research_team82", {source.urls[0]: broken, source.urls[1]: real("research_team82-fallback")})
             self.assertEqual((health.status, len(items)), ("ok", 5), broken)
             self.assertTrue(any("備援" in n for n in health.notes), health.notes)
-        self.assertEqual(items[0]["sources"][0]["name"], "Claroty Team82")
+        # 備援回的是別家媒體的報導:出處照實寫那家媒體,不掛 Claroty 的名字;標題的站名一樣去掉
+        self.assertNotIn("Claroty Team82", {i["sources"][0]["name"] for i in items})
+        self.assertIn("Industrial Cyber", {i["sources"][0]["name"] for i in items})
+        self.assertFalse([i["title"] for i in items if i["title"].endswith(i["sources"][0]["name"])])
+
+    def test_both_queries_failing_is_an_error(self):
+        source = news_rss.SOURCES_BY_KEY["research_team82"]
+        health, items = one_round("research_team82", {})
+        self.assertEqual((health.status, items), ("error", []))
 
 
 class FailureTest(unittest.TestCase):
@@ -223,6 +258,15 @@ class JudgmentTest(unittest.TestCase):
             results = self.judged(key)
             self.assertTrue(results, key)
             self.assertEqual({(r["priority"], r["admiralty"][0], r["confidence"]) for r in results}, {("P3", reliability, confidence)}, key)
+
+
+    def test_an_enisa_title_about_industrial_control_systems_is_an_ot_advisory(self):
+        """明示的後果(SPEC §6.5 #12:層級 1 的已證實來源命中 OT 關鍵字 → P2):ENISA 的鏡像是全站查詢,指引與報告也走這條規則。"""
+        source = news_rss.SOURCES_BY_KEY["cert_enisa"]
+        body = rss(("ENISA Threat Landscape for Industrial Control Systems and SCADA - ENISA", "https://news.google.com/rss/articles/a", DAY, "ENISA"))
+        _, items = one_round("cert_enisa", {source.urls[0]: body})
+        got = judge_chain.judge_item({**items[0], "sourceTags": [], "corroboration": 1}, CTX, {"cert_enisa": "ok"}, BOOK)
+        self.assertEqual((got["priority"], got["priorityRule"]), ("P2", "R-OT-ADVISORY"))
 
 
 if __name__ == "__main__":

@@ -16,7 +16,9 @@ M4 第 08 張加入八個有官方 feed 的來源。擁有者 2026-11-30 裁示:
   - `ot_securityweek` 的官方分類 feed 對一般的請求回 403,要靠 `http_fetch` 換瀏覽器標頭重試才取得到(線上的 `real_fetch` 有開)。
 
 M4 第 09 張加入六個**只靠 Google News 鏡像**的來源(官方沒有 feed;`NewsSource.mirror`,由網址推得)。鏡像的項目:
-  - 標題結尾的「 - 站名」去掉;摘要欄只是一段指回同一連結的 HTML,清空。
+  - 標題結尾的「 - 站名」去掉——站名取自該則的 `<source>`,標題確實以它結尾才去(不用猜的:站名本身可能含連字號,
+    真正的標題也可能以「 - part 2」結尾);摘要欄只是一段指回同一連結的 HTML,清空。
+  - 項目的出處名稱(`sources[].name`)用 `<source>` 的站名:Team82 的備援查詢回的是別家媒體的報導,不得掛 Claroty 的名字。
   - 連結是 `news.google.com/rss/articles/…` 的不透明網址,**不還原**(還原要逐則多一次請求):項目的網址與 id 都用它,
     所以跨來源的同一篇不會以網址併卡(同來源內照常)。
   - 一律套研究類的行銷頁過濾(查詢是 `site:` 全站,回的多半是產品頁、活動頁、資料庫頁)。
@@ -94,6 +96,10 @@ def is_marketing(title, research=False):
     return len(core.split()) <= SHORT_PAGE_WORDS and not _SHORT_PAGE_KEEP.search(core)
 
 
+MIRROR_PREFIX = "https://news.google.com/"
+MIRROR_CATEGORY = "mirror_research"
+
+
 @dataclass(frozen=True)
 class NewsSource:
     spec: sc.SourceSpec
@@ -110,17 +116,14 @@ class NewsSource:
     @property
     def mirror(self):
         """只靠 Google News 鏡像的來源(有官方 feed、鏡像只是備援的不算)。"""
-        return all(u.startswith(MIRROR_PREFIX) for u in self.urls)
+        return self.spec.category == MIRROR_CATEGORY
 
 
 def _source(key, tier, zh, en, label, urls, *, tags=(), relevance=True, research=False, skip=None, skip_label=""):
     """無資料天數的分類:只靠鏡像的是 `mirror_research`(14 天);過相關性濾網的新聞是 `filtered_news`(5 天);其餘用預設(30 天)。"""
     mirror = all(u.startswith(MIRROR_PREFIX) for u in urls)
-    spec = sc.SourceSpec(key, tier, zh, en, category="mirror_research" if mirror else "filtered_news" if relevance else None)
+    spec = sc.SourceSpec(key, tier, zh, en, category=MIRROR_CATEGORY if mirror else "filtered_news" if relevance else None)
     return NewsSource(spec, label, tuple(urls), CAPS[key], WINDOWS.get(key, NEWS_WINDOW_DAYS), tuple(tags), relevance, research, skip, skip_label)
-
-
-MIRROR_PREFIX = "https://news.google.com/"
 
 
 def _gnews(query):
@@ -226,6 +229,14 @@ def _key_of(e):
     return e["link"] or e["id"]
 
 
+def _mirror_title(e):
+    """鏡像的標題去掉結尾的「 - 站名」;站名取自該則的 `<source>`,對不上就原樣保留。"""
+    suffix = f" - {e['source']}"
+    title = e["title"]
+    # 沒附站名時 suffix 是「 - 」;標題已去頭尾空白,不會以它結尾
+    return title[:-len(suffix)].strip() if title.endswith(suffix) else title
+
+
 def _build_item(source, e, posted, now):
     link = e["link"]
     return {
@@ -233,11 +244,11 @@ def _build_item(source, e, posted, now):
         "date": dates.to_iso(posted or now),
         "dateInferred": posted is None,
         # 鏡像:標題結尾是「 - 站名」、摘要欄只是指回同一連結的 HTML
-        "title": _SITE_SUFFIX.sub("", e["title"]).strip() if source.mirror else e["title"],
+        "title": _mirror_title(e) if source.mirror else e["title"],
         "summary": "" if source.mirror else html_text.html_to_text(e["summary"])[:SUMMARY_MAX].strip(),
         "url": link,
         "tier": source.spec.tier,
         "sourceKey": source.spec.key,
-        "sources": [{"name": source.label, "url": link}],
+        "sources": [{"name": (e["source"] if source.mirror else "") or source.label, "url": link}],
         "tags": list(source.tags),
     }

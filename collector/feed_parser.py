@@ -109,6 +109,8 @@ def _entry(elem, kind):
         "summary": _text(summary),
         "published": _text(published),
         "id": ident,
+        # RSS 的 <source>:轉載時的原出處名稱(Google News 鏡像每則都有)。Atom 的 <source> 是一整個 feed 的中繼資料,不取
+        "source": "" if kind == "atom" else _text(_first(elem, "source")),
         "categories": [t for t in (_text(c) for c in elem if _local(c.tag) in ("category", "subject")) if t],
     }
 
