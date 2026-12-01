@@ -216,7 +216,7 @@ class SourceTableTest(unittest.TestCase):
             if path.name == "rules_table.py":                     # 可靠度 C 的成員清單(§6.4.1)不是收集程式
                 continue
             text = path.read_text(encoding="utf-8")
-            for key in ("news_reuters",):                         # `news_csn` 自 M4 第 08 張起收;Reuters 走 Google News 鏡像,屬第 09 張
+            for key in ("news_reuters",):                         # `news_csn` 自 M4 第 08 張起收;Reuters 依 M4 第 09 張的裁示不收(鏡像回的是一般新聞)
                 with self.subTest(file=path.name, key=key):
                     self.assertFalse(key in text, f"{path.name} 出現 {key}")
 

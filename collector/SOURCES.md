@@ -43,6 +43,16 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 16. **佔位的健康列**:來源原本列在 `pipeline.FIXED_UNCONFIGURED` 的話(threatfox、otx、greynoise),接上後要從那裡拿掉。
 17. **SPEC §4.2** 該來源的列改成實際的做法;§7.1 的收集順序若有變也要改。
 
+## 只靠 Google News 鏡像的 RSS 來源(M4 第 09 張)
+
+官方沒有 feed 的來源在 `collector/news_rss.py` 的 `SOURCES` 加一列,網址用 `_gnews(查詢)`;網址全是鏡像時 `NewsSource.mirror` 為真。
+
+- **排在表的最後**(`tests/test_rss_batch2.py` 鎖住):整輪時間不夠時先被略過的是鏡像。
+- 一律 `relevance=False, research=True`:`site:` 查詢回的多半是產品頁、活動頁、資料庫頁,靠研究類的行銷頁過濾擋。
+  加之前先用真實回應算一次留下幾則——留下 0 則的(例:`news_reuters`)不要加。
+- 項目的標題去站名、摘要清空、連結不還原(Google News 的不透明網址);無資料天數的分類是 `mirror_research`(14 天)。
+- 查詢語法會悄悄失效(回 0 則仍是 `ok`):備援查詢只在主查詢**失敗**時用,空結果不會觸發。
+
 ## 驗證
 
 18. 測試:解析真實回應、視窗與上限、各種失敗、欄位、id、判定結果(用 `judge_chain.judge_item` 走整串)、整輪。寫預期值前先跑

@@ -14,7 +14,16 @@ M4 第 08 張加入八個有官方 feed 的來源。擁有者 2026-11-30 裁示:
     還會佔滿上限、擠掉真正的警示(注意喚起)。健康表備註濾掉幾則。
   - **拿掉已經 404 的備援**:JPCERT 的英文版 feed、CERT-EU 的 `rss.xml`。
   - `ot_securityweek` 的官方分類 feed 對一般的請求回 403,要靠 `http_fetch` 換瀏覽器標頭重試才取得到(線上的 `real_fetch` 有開)。
-Google News 鏡像的來源(官方沒有 feed 的)屬 M4 第 09 張。
+
+M4 第 09 張加入六個**只靠 Google News 鏡像**的來源(官方沒有 feed;`NewsSource.mirror`,由網址推得)。鏡像的項目:
+  - 標題結尾的「 - 站名」去掉;摘要欄只是一段指回同一連結的 HTML,清空。
+  - 連結是 `news.google.com/rss/articles/…` 的不透明網址,**不還原**(還原要逐則多一次請求):項目的網址與 id 都用它,
+    所以跨來源的同一篇不會以網址併卡(同來源內照常)。
+  - 一律套研究類的行銷頁過濾(查詢是 `site:` 全站,回的多半是產品頁、活動頁、資料庫頁)。
+擁有者 2026-12-01 裁示:
+  - **鏡像排在表的最後**:收集照這張表的順序,整輪時間不夠時先被略過的是鏡像(`source_contract.ENRICH_RESERVE_SEC`)。
+  - **不收 Reuters**(SPEC §4.2 的鍵仍保留在可靠度表):鏡像查詢回的是 Reuters 的一般新聞,過相關性濾網後 0 則。
+  - **Team82 的第二種查詢(關鍵字)只在第一種失敗時用**;第一種回 0 則是正常的空結果。
 """
 import re
 from dataclasses import dataclass
@@ -98,11 +107,24 @@ class NewsSource:
     skip: re.Pattern = None   # 標題符合就不收(備註筆數);`skip_label` 是備註裡的名稱
     skip_label: str = ""
 
+    @property
+    def mirror(self):
+        """只靠 Google News 鏡像的來源(有官方 feed、鏡像只是備援的不算)。"""
+        return all(u.startswith(MIRROR_PREFIX) for u in self.urls)
+
 
 def _source(key, tier, zh, en, label, urls, *, tags=(), relevance=True, research=False, skip=None, skip_label=""):
-    """無資料天數的分類:過相關性濾網的新聞是 `filtered_news`(5 天);其餘用預設(30 天)。"""
-    spec = sc.SourceSpec(key, tier, zh, en, category="filtered_news" if relevance else None)
+    """無資料天數的分類:只靠鏡像的是 `mirror_research`(14 天);過相關性濾網的新聞是 `filtered_news`(5 天);其餘用預設(30 天)。"""
+    mirror = all(u.startswith(MIRROR_PREFIX) for u in urls)
+    spec = sc.SourceSpec(key, tier, zh, en, category="mirror_research" if mirror else "filtered_news" if relevance else None)
     return NewsSource(spec, label, tuple(urls), CAPS[key], WINDOWS.get(key, NEWS_WINDOW_DAYS), tuple(tags), relevance, research, skip, skip_label)
+
+
+MIRROR_PREFIX = "https://news.google.com/"
+
+
+def _gnews(query):
+    return f"{MIRROR_PREFIX}rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
 
 
 SOURCES = (
@@ -142,6 +164,22 @@ SOURCES = (
             # 首頁公告的正式 feed 是 /rss.xml;Google News 要用捷克語系,en-US 對同一查詢回 0 筆
             ["https://nukib.gov.cz/rss.xml", "https://news.google.com/rss/search?q=site:nukib.gov.cz%20when:30d&hl=cs&gl=CZ&ceid=CZ:cs"],
             relevance=False),
+    # M4 第 09 張:只靠 Google News 鏡像的六個來源。必須排在表的最後(見檔頭);全部不過相關性濾網、套研究類的行銷頁過濾。
+    _source("cert_enisa", 1, "ENISA(歐盟網路安全局)", "ENISA (EU Agency for Cybersecurity)", "ENISA",
+            [_gnews("site:enisa.europa.eu%20when:30d")], relevance=False, research=True),
+    _source("research_dragos", 4, "Dragos 工控威脅研究", "Dragos ICS threat research", "Dragos",
+            [_gnews("site:dragos.com%20inurl:blog%20when:30d")], tags=("ot",), relevance=False, research=True),
+    _source("research_nozomi", 4, "Nozomi Networks Labs 研究", "Nozomi Networks Labs research", "Nozomi Networks",
+            [_gnews("site:nozominetworks.com/blog%20when:30d")], tags=("ot",), relevance=False, research=True),
+    _source("research_sansics", 4, "SANS ICS 研究", "SANS ICS research", "SANS ICS",
+            [_gnews("site:sans.org%20(%22ics%22%20OR%20%22operational%20technology%22)%20when:30d")],
+            tags=("ot",), relevance=False, research=True),
+    _source("research_team82", 4, "Claroty Team82 研究", "Claroty Team82 research", "Claroty Team82",
+            # 第二種(關鍵字)回的多半是別家媒體對 Team82 的報導,只在第一種失敗時用
+            [_gnews("site:claroty.com/team82%20when:30d"), _gnews("%22team82%22%20claroty%20when:30d")],
+            tags=("ot",), relevance=False, research=True),
+    _source("ot_darkreading", 4, "Dark Reading ICS/OT 專區", "Dark Reading ICS/OT", "Dark Reading ICS/OT",
+            [_gnews("site:darkreading.com/ics-ot-security%20when:14d")], tags=("ot",), relevance=False, research=True),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
@@ -194,8 +232,9 @@ def _build_item(source, e, posted, now):
         "id": make_id("rss", source.spec.key, _key_of(e)),
         "date": dates.to_iso(posted or now),
         "dateInferred": posted is None,
-        "title": e["title"],
-        "summary": html_text.html_to_text(e["summary"])[:SUMMARY_MAX].strip(),
+        # 鏡像:標題結尾是「 - 站名」、摘要欄只是指回同一連結的 HTML
+        "title": _SITE_SUFFIX.sub("", e["title"]).strip() if source.mirror else e["title"],
+        "summary": "" if source.mirror else html_text.html_to_text(e["summary"])[:SUMMARY_MAX].strip(),
         "url": link,
         "tier": source.spec.tier,
         "sourceKey": source.spec.key,
