@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T19:29:15+08:00",
-  "sourcesOk": 24,
+  "generatedAt": "2026-12-01T09:03:38+08:00",
+  "sourcesOk": 23,
   "sourcesTotal": 28,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
-    "psirt_msrc: 11 則資訊性修訂不列出 ; 1 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
+    "psirt_msrc: 1 則資訊性修訂不列出 ; 1 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
     "cert_jpcert: 視窗內 22 則 Weekly Report 不收"
   ]
 }
