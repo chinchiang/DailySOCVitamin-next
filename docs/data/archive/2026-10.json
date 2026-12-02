@@ -62,7 +62,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -71,9 +71,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0083,
+      "epss": 0.0777,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -140,7 +140,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -149,9 +149,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0056,
+      "epss": 0.01,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -218,7 +218,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -227,9 +227,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.7431,
+      "epss": 0.7645,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -296,7 +296,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -305,9 +305,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0099,
+      "epss": 0.0898,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -374,7 +374,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -383,9 +383,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0047,
+      "epss": 0.009,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -452,7 +452,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -463,7 +463,7 @@
       },
       "epss": 0.2356,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -530,7 +530,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -539,9 +539,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0785,
+      "epss": 0.8162,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -608,7 +608,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -619,7 +619,7 @@
       },
       "epss": 0.9999,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -686,7 +686,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -695,9 +695,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.4508,
+      "epss": 1.0,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -764,7 +764,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -773,9 +773,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.2075,
+      "epss": 1.0,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -842,7 +842,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -851,9 +851,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0094,
+      "epss": 0.0901,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -920,7 +920,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -929,9 +929,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.3287,
+      "epss": 0.7683,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -998,7 +998,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1007,9 +1007,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0161,
+      "epss": 0.0253,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1076,7 +1076,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1085,9 +1085,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.1489,
+      "epss": 0.3047,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1154,7 +1154,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1163,9 +1163,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0545,
+      "epss": 0.158,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1232,7 +1232,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1241,9 +1241,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0573,
+      "epss": 0.1862,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1310,7 +1310,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1319,9 +1319,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0545,
+      "epss": 0.2063,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1389,7 +1389,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1398,9 +1398,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0035,
+      "epss": 0.0046,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1467,7 +1467,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1476,9 +1476,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0315,
+      "epss": 0.6066,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1545,7 +1545,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1554,9 +1554,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0083,
+      "epss": 0.0131,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1623,7 +1623,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1632,9 +1632,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0428,
+      "epss": 0.9095,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1701,7 +1701,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1710,9 +1710,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.5497,
+      "epss": 0.8744,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1779,7 +1779,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1788,9 +1788,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0272,
+      "epss": 0.0662,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1857,7 +1857,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1866,9 +1866,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0916,
+      "epss": 0.8448,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -1935,7 +1935,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -1944,9 +1944,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0197,
+      "epss": 0.0237,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2013,7 +2013,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2022,9 +2022,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.245,
+      "epss": 0.931,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2092,7 +2092,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2101,9 +2101,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0098,
+      "epss": 0.1309,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2170,7 +2170,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2181,7 +2181,7 @@
       },
       "epss": 0.9958,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2248,7 +2248,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2259,7 +2259,7 @@
       },
       "epss": 0.9692,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2326,7 +2326,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2335,9 +2335,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.0385,
+      "epss": 0.0375,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2404,7 +2404,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2415,7 +2415,7 @@
       },
       "epss": 0.886,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2482,7 +2482,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2493,7 +2493,7 @@
       },
       "epss": 0.995,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -2560,7 +2560,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-01T19:35:37+08:00",
+      "lastSeen": "2026-12-02T08:59:14+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -2569,9 +2569,9 @@
         "toConfidence": "confirmed",
         "changedAt": "2026-11-19T13:48:28+08:00"
       },
-      "epss": 0.012,
+      "epss": 0.1141,
       "epssMeta": {
-        "scoreDate": "2026-11-30",
+        "scoreDate": "2026-12-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
