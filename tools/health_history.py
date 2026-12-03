@@ -9,6 +9,9 @@
 `--json` 改印一個 JSON 物件:`columns`、`rounds`(每輪每個來源一筆:`commit`、`time`、`source`,
 以及 `fields`(各欄的值)或 `note`(列不出來時的說明))與 `summary`(`source`、`abnormal`、`rounds`、`okButEmpty`)。
 
+結束碼: 0 完成(有讀不懂的輪也照樣完成,該輪標明);2 用法錯誤或讀不了 git 歷史(不在 git 儲存庫裡);
+3 指定的來源在範圍內一輪都沒有列(來源鍵打錯,或範圍內沒有資料提交),stderr 寫出是哪些鍵。
+
 每一個動到 `docs/data/latest.json` 的提交算一輪,由舊到新;每輪每個來源一行,欄位以 tab 分隔:
 提交、時間(臺北)、來源鍵,接著是健康列的欄(預設 `DEFAULT_COLUMNS`)。值是 `None` 時印 `-`。
 欄名取自 `collector.source_contract.Health.to_dict()`(健康列的單一來源),不另寫一份;`--all-fields` 印它的全部欄。
@@ -18,6 +21,7 @@
 M 只算有這個來源那一列的輪;`ok` 與 `derived` 以外的狀態算不正常;「ok 但 0 筆」另計(對方沒發布,或全被濾掉)。
 """
 import argparse
+import contextlib
 import json
 import subprocess
 import sys
@@ -101,26 +105,38 @@ def parse_args(argv):
 
 
 def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
-    args = parse_args(sys.argv[1:] if argv is None else argv)
+    try:
+        with contextlib.redirect_stderr(stderr):                  # argparse 的用法訊息寫到 sys.stderr
+            args = parse_args(sys.argv[1:] if argv is None else argv)
+    except SystemExit as exc:
+        return 2 if exc.code else 0                               # --help 是 0
     cwd = Path(cwd or Path.cwd())
     available = health_columns()
     columns = available if args.all_fields else [c for c in DEFAULT_COLUMNS if c in available]
-    recs = [rec for commit, text in rounds(cwd, args.since, args.until)
-            for rec in records(commit, text, args.keys, columns)]
+    try:
+        history = rounds(cwd, args.since, args.until)
+    except (subprocess.CalledProcessError, OSError):
+        print(f"讀不了 git 歷史:{cwd}", file=stderr)
+        return 2
+    recs = [rec for commit, text in history for rec in records(commit, text, args.keys, columns)]
     totals = [summary(key, [r["health"] for r in recs if r["source"] == key and r["health"] is not None])
               for key in args.keys]
     if args.json:
         rounds_out = [{k: v for k, v in r.items() if k != "health"} for r in recs]
         json.dump({"columns": columns, "rounds": rounds_out, "summary": totals}, stdout, ensure_ascii=False, indent=1)
         stdout.write("\n")
-        return 0
-    print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
-    for rec in recs:
-        print(text_line(rec, columns), file=stdout)
-    print("", file=stdout)
-    print("彙總", file=stdout)
-    for s in totals:
-        print(summary_line(s), file=stdout)
+    else:
+        print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
+        for rec in recs:
+            print(text_line(rec, columns), file=stdout)
+        print("", file=stdout)
+        print("彙總", file=stdout)
+        for s in totals:
+            print(summary_line(s), file=stdout)
+    missing = [s["source"] for s in totals if s["rounds"] == 0]
+    if missing:
+        print(f"範圍內一輪都沒有這些來源的列(來源鍵打錯了?):{'、'.join(missing)}", file=stderr)
+        return 3
     return 0
 
 

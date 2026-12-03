@@ -223,5 +223,63 @@ class JsonOutputTest(unittest.TestCase):
         self.assertEqual(data["summary"], [{"source": "twcert_news", "abnormal": 1, "rounds": 3, "okButEmpty": 1}])
 
 
+class TimezoneTest(unittest.TestCase):
+    def test_a_utc_timestamp_is_shown_in_taipei_time(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        repo.commit(latest("2026-12-01T01:00:00Z", row("x", items=1)), "2026-12-01T01:00:00+00:00")
+        code, out, err = repo.run("x")
+        self.assertEqual(out.splitlines()[1].split("\t")[1], "2026-12-01 09:00")
+
+
+class ExitCodeTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        standard_history(self.repo)
+
+    def test_a_finished_run_is_0_even_with_unreadable_rounds(self):
+        code, out, err = self.repo.run("twcert_news")
+        self.assertIn("(讀不懂這一版的 latest.json)", out)                    # 前提:範圍內確實有讀不懂的輪
+        self.assertEqual((code, err), (0, ""))
+
+    def test_usage_errors_are_2(self):
+        for argv in ([], ["--since"], ["--bogus", "x"]):
+            with self.subTest(argv=argv):
+                code, out, err = self.repo.run(*argv)
+                self.assertEqual(code, 2, err)
+                self.assertIn("usage:", err)
+
+    def test_outside_a_git_repository_is_2(self):
+        with tempfile.TemporaryDirectory() as plain:
+            out, err = io.StringIO(), io.StringIO()
+            code = health_history.main(["x"], cwd=plain, stdout=out, stderr=err)
+        self.assertEqual(code, 2)
+        self.assertIn(f"讀不了 git 歷史:{plain}", err.getvalue())
+
+    def test_a_source_that_never_appears_is_3_and_named(self):
+        code, out, err = self.repo.run("twcert_news", "twcert_nwes")
+        self.assertEqual(code, 3, err)
+        self.assertEqual(err, "範圍內一輪都沒有這些來源的列(來源鍵打錯了?):twcert_nwes\n")
+        self.assertIn("twcert_news\t不正常 1/3 輪", out, "其他來源照樣列出")
+
+    def test_an_empty_range_is_3(self):
+        code, out, err = self.repo.run("--since", "2030-01-01", "twcert_news")
+        self.assertEqual(code, 3, err)
+        self.assertIn("twcert_news", err)
+
+
+class ReadOnlyTest(unittest.TestCase):
+    def test_the_working_tree_is_left_untouched(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        standard_history(repo)
+        self.assertEqual(repo.git("status", "--porcelain"), "")                  # 前提:跑之前是乾淨的
+        for argv in (["twcert_news"], ["--json", "--all-fields", "twcert_news", "nvd"]):
+            repo.run(*argv)
+        self.assertEqual(repo.git("status", "--porcelain"), "")
+        self.assertEqual(len(repo.git("log", "--format=%h").split()), 6)
+
+
 if __name__ == "__main__":
     unittest.main()
