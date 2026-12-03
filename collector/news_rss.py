@@ -96,7 +96,7 @@ def is_marketing(title, research=False):
     return len(core.split()) <= SHORT_PAGE_WORDS and not _SHORT_PAGE_KEEP.search(core)
 
 
-MIRROR_PREFIX = "https://news.google.com/"
+MIRROR_PREFIX = sc.MIRROR_PREFIX
 MIRROR_CATEGORY = "mirror_research"
 
 

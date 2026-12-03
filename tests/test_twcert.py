@@ -243,9 +243,22 @@ class NewsMirrorFallbackTest(unittest.TestCase):
         self.assertEqual([i["url"] for i in items], [MIRRORED["link"]])
 
     def test_both_failing_lists_both_reasons(self):                                              # 第 6 條
-        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE})       # 鏡像不在表裡:連線失敗
+        timeout = http_fetch.FetchError("timeout", "逾時")
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE, MIRROR_NEWS: timeout})
         self.assertEqual((health.status, items), ("error", []))
-        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、連線失敗")
+        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、連線逾時")
+
+    def test_a_backup_that_is_not_a_mirror_keeps_its_title_and_summary(self):                    # 審查:判斷看網址,不看序號
+        news = twcert.SOURCES_BY_KEY["twcert_news"]
+        other = twcert.TwcertSource(news.spec, news.label, (RSS_NEWS, "https://backup.example/rss.xml"), news.tags, False)
+        run = sc.Run()
+        entry = {**OFFICIAL, "title": f"{NEWS_TITLE} - 資安電子報"}
+        items = run.collect(other.spec, lambda ctx: twcert.collect(
+            other, ctx, serving({RSS_NEWS: HTML_PAGE, "https://backup.example/rss.xml": rss(entry)}), NOW))
+        self.assertEqual((items[0]["title"], items[0]["summary"]), (f"{NEWS_TITLE} - 資安電子報", "冒名短劇 APP 的手法"))
+
+    def test_the_mirror_window_follows_the_channel_window(self):
+        self.assertIn(f"%20when:{twcert.WINDOW_DAYS}d&", twcert.SOURCES_BY_KEY["twcert_news"].urls[1])
 
 
 class CollectTvnTest(unittest.TestCase):

@@ -16,6 +16,10 @@ from collector.ids import make_id
 
 WINDOW_DAYS = rt.PARAMS["twcertWindowDays"]               # 沿用舊系統(NEWS_WINDOW_DAYS + 3);§4.2 T1/T6
 CAP = rt.PARAMS["twcertChannelCap"]                      # 每個頻道的數量上限(過濾之後才套用,S-5)
+# 資安新聞的 Google News 鏡像(M4 第 16 張):原站 rss-104 對 Actions 的執行機時而回 200 的錯誤頁,主網址失敗才用。
+# 只收資安新聞的路徑 cp-104——整個 site:twcert.org.tw 會混進 TVN 公告,違反兩頻道分列。天數跟著頻道的視窗
+NEWS_MIRROR = (f"https://news.google.com/rss/search?q=site:twcert.org.tw/tw/cp-104%20when:{WINDOW_DAYS}d"
+               "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant")
 SUMMARY_MAX = 600
 FEED_SUMMARY_MAX = 400
 PAGE_TIMEOUT_SEC = 20         # 單篇公告頁逾時(仍受來源 120 秒預算收斂)
@@ -110,11 +114,7 @@ SOURCES = (
     TwcertSource(sc.SourceSpec("twcert", 1, "TWCERT/CC 漏洞公告(TVN)", "TWCERT/CC vulnerability advisories (TVN)"),
                  "TVN 漏洞公告", ("https://www.twcert.org.tw/tw/rss-132-1.xml",), ("taiwan", "vuln"), True),
     TwcertSource(sc.SourceSpec("twcert_news", 6, "TWCERT/CC 資安新聞(轉載)", "TWCERT/CC security news (syndicated)"),
-                 "資安新聞", ("https://www.twcert.org.tw/tw/rss-104-1.xml",
-                              # 原站對 Actions 的執行機時而回 200 的錯誤頁(M4 第 16 張);鏡像只收資安新聞的路徑 cp-104,
-                              # 不能用整個 site:twcert.org.tw(會混進 TVN 公告,違反兩頻道分列)
-                              "https://news.google.com/rss/search?q=site:twcert.org.tw/tw/cp-104%20when:7d"
-                              "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"), ("taiwan",), False),
+                 "資安新聞", ("https://www.twcert.org.tw/tw/rss-104-1.xml", NEWS_MIRROR), ("taiwan",), False),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
@@ -122,7 +122,7 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 def collect(source, ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     feed, used = sc.fetch_feed(source.urls, fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
-    mirrored = used > 0                                        # 備援只有 Google News 鏡像(twcert_news)
+    mirrored = sc.is_mirror(source.urls[used])                 # 看實際用到的網址,不看序號:備援不一定是鏡像
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=now - timedelta(days=WINDOW_DAYS), cap=CAP)
     items, tried, failed, extracted, skipped = [], 0, [], 0, 0
