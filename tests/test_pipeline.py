@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, epss, euvd, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, epss, euvd, greynoise, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -680,6 +680,24 @@ class RoundTest(unittest.TestCase):
         status = self.repo.read("docs/data/run-status.json")
         self.assertEqual((status["sourcesTotal"], status["sourcesUnconfigured"]), (len(rows), 3))
 
+
+    def test_greynoise_reads_the_round_environ_with_a_budget_and_masks_the_key(self):              # M4 第 11 張
+        key, seen = "gn-pipeline-key-456", {}
+        inner = serving(world())
+
+        def fetch(url, **kw):
+            if url == greynoise.CANARY_URL:
+                seen.update(kw)
+                raise RuntimeError(f"意外的失敗,帶著 {key}")
+            return inner(url, **kw)
+        pipeline.run_round(self.repo.root, fetch, NOW, write=self.repo.write, remove=self.repo.remove,
+                           remove_state=self.repo.remove_state, environ={"GREYNOISE_API_KEY": key})
+        row = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}["greynoise"]
+        self.assertEqual(seen["auth_headers"], {"key": key})                       # 金鑰取自這一輪的 environ
+        self.assertTrue(callable(seen["time_left"]))                              # 經 sc.budgeted 帶著時間預算
+        self.assertEqual(row["status"], "error")
+        self.assertNotIn(key, row["error"])                                       # secrets 交給 Run.collect 遮蔽
+        self.assertIn("***", row["error"])
 
     def test_collector_prefilter_and_judgment_share_one_watchlist(self):
         data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))

@@ -70,6 +70,7 @@ class CanaryTest(unittest.TestCase):
         [(url, kw)] = calls
         self.assertEqual(url, "https://api.greynoise.io/v3/cves/CVE-2024-3400")
         self.assertEqual(kw["auth_headers"], {"key": KEY})
+        self.assertEqual(kw["expect"], "json")              # 回 HTML 時抓取層才會算失敗、改用瀏覽器標頭重試
 
     def test_402_403_404_mean_a_community_plan_without_the_cve_endpoint(self):
         for status in (402, 403, 404):
@@ -97,6 +98,15 @@ class CanaryTest(unittest.TestCase):
                 health, items = one_round(fetch, {"GREYNOISE_API_KEY": KEY})
                 self.assertEqual((health.status, items), ("error", []))
                 self.assertIn(str(exc), health.error)
+
+
+    def test_the_key_is_masked_even_if_a_failure_message_carries_it(self):
+        def fetch(url, **kw):
+            raise RuntimeError(f"意外的失敗,帶著 {kw['auth_headers']['key']}")
+        health, _ = one_round(fetch, {"GREYNOISE_API_KEY": KEY})
+        self.assertEqual(health.status, "error")
+        self.assertNotIn(KEY, health.error)
+        self.assertIn("***", health.error)
 
 
 if __name__ == "__main__":
