@@ -525,6 +525,24 @@ class HtmlFingerprintCollectionTest(unittest.TestCase):
         self.assertEqual((run.health["t"].status, run.html_fingerprints), ("error", self.expected()))
 
 
+class MirrorTitleTest(unittest.TestCase):
+    """Google News 鏡像的標題去掉結尾的「 - 站名」(`news_rss` 與 `twcert_news` 共用;M4 第 09、16 張)。"""
+
+    def test_the_site_name_comes_from_the_entrys_source(self):
+        self.assertEqual(sc.mirror_title({"title": "ICS advisory roundup - Dragos", "source": "Dragos"}),
+                         "ICS advisory roundup")
+
+    def test_a_title_not_ending_with_its_source_is_kept(self):
+        self.assertEqual(sc.mirror_title({"title": "ICS advisory roundup - Dragos", "source": "Nozomi"}),
+                         "ICS advisory roundup - Dragos")
+
+    def test_extra_spaces_before_the_site_name_are_trimmed(self):
+        self.assertEqual(sc.mirror_title({"title": "冒名短劇APP  - 資安電子報", "source": "資安電子報"}), "冒名短劇APP")
+
+    def test_an_entry_without_a_source_keeps_its_title(self):
+        self.assertEqual(sc.mirror_title({"title": "標題 - 某站", "source": ""}), "標題 - 某站")
+
+
 class JsonShapeTest(unittest.TestCase):
     def test_json_failures_and_shape(self):
         self.assertEqual(sc.parse_json_body(b'{"vulnerabilities": []}', lambda d: "vulnerabilities" in d),
