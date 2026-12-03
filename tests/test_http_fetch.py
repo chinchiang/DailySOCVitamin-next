@@ -82,11 +82,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/html-huge-headers":  # 惡意伺服器塞很長的標頭與大量 cookie
             body = b"<html><title>x</title></html>"
             self.send_response(200)
-            for k, v in (("Content-Type", "text/html"), ("Content-Length", str(len(body))), ("Server", "S" * 5000),
+            for k, v in (("Content-Type", "text/html; x=" + "t" * 5000), ("Content-Length", str(len(body))), ("Server", "S" * 5000),
                          ("CF-Mitigated", "m" * 5000), *(("Set-Cookie", f"{'c' * 300}{n}=v") for n in range(40))):
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/html-echo-key":  # 挑戰頁把請求帶的金鑰回顯在標題裡
+            self.send(200, f"<html><title>key={self.headers.get('apiKey', '')}</title></html>".encode(), "text/html")
         elif path == "/html-long-title":
             self.send(200, b"<html><title>" + "長".encode() * 100 + b"</title></html>", "text/html")
         elif path == "/captcha":
@@ -279,8 +281,21 @@ class HtmlFingerprintTest(FetchTestBase):
             self.fetch("/html-huge-headers", expect="feed", browser_retry=False)
         mark = cm.exception.html_seen[0]
         self.assertEqual((mark["server"], mark["cfMitigated"]), ("S" * hf.HEADER_VALUE_MAX, "m" * hf.HEADER_VALUE_MAX))
+        self.assertEqual(mark["contentType"], ("text/html; x=" + "t" * 5000)[:hf.HEADER_VALUE_MAX])
         self.assertEqual(len(mark["cookieNames"]), hf.COOKIE_NAMES_MAX)
         self.assertEqual({len(name) for name in mark["cookieNames"]}, {hf.HEADER_VALUE_MAX})
+
+    def test_a_key_echoed_in_the_title_is_scrubbed_at_the_fetch_layer(self):
+        """直接呼叫 `fetch` 的(例如看門狗)不經 `sc.tracked`:抓取層自己就要清掉金鑰。"""
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-echo-key", expect="json", browser_retry=False, auth_headers={"apiKey": "k-SECRET-42"})
+        self.assertEqual(cm.exception.html_seen[0]["title"], "key=***")
+
+    def test_a_budget_stop_after_an_html_attempt_keeps_its_fingerprint(self):
+        left = iter([5.0, 0.0])
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="feed", time_left=lambda: next(left))
+        self.assertEqual((cm.exception.kind, [s["via"] for s in cm.exception.html_seen]), ("budget", ["default"]))
 
     def test_other_failures_carry_no_fingerprints(self):
         with self.assertRaises(hf.FetchError) as cm:
