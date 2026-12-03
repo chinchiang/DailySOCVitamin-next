@@ -234,7 +234,7 @@ def commit_violations(body):
 
 def spec_plain_secrets(text):
     """SPEC §4.3 表中「種類」欄恰為 `Secret` 的名稱(`Secret（repo）`、`Secret（私有庫）`、`Variable…` 不算)。"""
-    m = re.search(r"^### 4\.3 .*?\n(.*?)(?=^#{2,3} |^---)", text, re.M | re.S)
+    m = re.search(r"^### 4\.3 .*?\n(.*?)(?=^#{2,3} )", text, re.M | re.S)
     rows = re.findall(r"^\| `([A-Z0-9_]+)` \| ([^|]+?) \|", m.group(1), re.M) if m else []
     return {name for name, kind in rows if kind.strip() == "Secret"}
 
@@ -331,7 +331,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                 (missing, missing + "          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}\n"),   # 白名單外
                 ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets.OTX_API_KEY }}"),           # 不同名
                 ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets.NVD_API_KEY || 'x' }}"),     # 不是單純的綁定
-                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets['NVD_API_KEY'] }}")):
+                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets['NVD_API_KEY'] }}"),
+                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}",                                                       # 後面接別的機密
+                 "NVD_API_KEY: ${{ secrets.NVD_API_KEY }}${{ secrets.HEALTHCHECK_PING_URL }}"),
+                (missing, missing + "          X: ${{ github.token }}\n")):                                     # 變數名不像 token
             with self.subTest(new=new.strip()):
                 self.broken(old, new, "收集步驟只准以同名 secrets.<NAME> 綁定白名單內的來源金鑰")
 
