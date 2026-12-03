@@ -88,15 +88,15 @@ def _parse_listing(body):
 
 
 def collect(ctx, fetch, now):
-    """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
+    """來源函式(交給 `Run.collect`)。`fetch(url, expect=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     get = sc.tracked(fetch, ctx, expect="json")
 
     rows, _ = sc.fetch_with_fallback([RECENT_API_URL], get, _parse_listing)
     # 最新清單只涵蓋約 4~5 天:排程延遲或斷輪時,窗口內的臺灣受害者會整批漏收。以國別端點補收;
     # 失敗只記備註,不影響主清單(HTTP 狀態只記主清單的;抓取層的備援說明照樣進備註)。
     try:
-        tw_rows, _ = sc.fetch_with_fallback([TAIWAN_API_URL], sc.tracked(fetch, ctx, expect="json", record_http=False),
-                                          _parse_listing)
+        get_tw = sc.tracked(fetch, ctx, expect="json", record_http=False)
+        tw_rows, _ = sc.fetch_with_fallback([TAIWAN_API_URL], get_tw, _parse_listing)
     except Exception as exc:  # noqa: BLE001
         ctx.note(f"臺灣受害者補充查詢(countryvictims/TW)失敗,僅有最新清單:{exc}")
         tw_rows = []

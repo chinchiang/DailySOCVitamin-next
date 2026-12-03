@@ -348,7 +348,8 @@ def tracked(fetch, ctx, *, expect, record_http=True):
       改用瀏覽器標頭重試(S-4)。
     - `record_http` 為真時,`ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
       補充性的查詢(例如勒索聚合器的臺灣補收)給 `False`,健康表只記主清單的狀態碼。
-    - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)一律寫進健康表備註,附上去除查詢字串的網址(AC-S01)。
+    - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)一律寫進健康表備註,附上去除查詢字串的網址(AC-S01);
+      同一條只寫一次——分頁、分批的來源每次都換標頭時,重複的備註會把健康表只留的前幾百字(例如「覆蓋率偏低」)擠掉。
     """
     def get(url, **kwargs):
         try:
@@ -360,7 +361,9 @@ def tracked(fetch, ctx, *, expect, record_http=True):
         if record_http:
             ctx.http = getattr(response, "status", None)
         for text in getattr(response, "notes", ()):
-            ctx.note(f"{text}:{http_fetch.safe_url(url)}")
+            line = f"{text}:{http_fetch.safe_url(url)}"
+            if line not in ctx.notes:
+                ctx.note(line)
         return response
     return get
 

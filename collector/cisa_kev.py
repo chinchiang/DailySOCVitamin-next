@@ -157,7 +157,7 @@ def _apply_flips(ctx, flags, rows, items, now):
 
 
 def collect(ctx, fetch, now, *, flags=None):
-    """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件;`flags` 是本輪的 `KevFlagRound`
+    """來源函式(交給 `Run.collect`)。`fetch(url, expect=…)` 回傳有 `.body` 與 `.status` 的物件;`flags` 是本輪的 `KevFlagRound`
     (None 時不處理翻轉)。"""
     get = sc.tracked(fetch, ctx, expect="json")
 

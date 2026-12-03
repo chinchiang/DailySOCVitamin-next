@@ -78,13 +78,13 @@ def _score(value):
 
 
 def collect(ctx, fetch, now):
-    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
+    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, expect=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     cutoff = now - timedelta(days=WINDOW_DAYS)
 
-    fetch_json = sc.tracked(fetch, ctx, expect="json")
+    get_json = sc.tracked(fetch, ctx, expect="json")
 
     def get(url, shape):
-        response = fetch_json(url, timeout=ctx.budget.timeout(REQUEST_TIMEOUT_SEC))
+        response = get_json(url, timeout=ctx.budget.timeout(REQUEST_TIMEOUT_SEC))
         return sc.parse_json_body(bytes(response.body), shape)
 
     try:

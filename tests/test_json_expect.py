@@ -92,13 +92,41 @@ class JsonRequestsDeclareJsonTest(unittest.TestCase):
                           (cisa_ics.BASE_URL + "2026/icsa-26-330-01.json", "json")])
 
     def test_html_everywhere_still_reads_as_an_html_failure(self):
+        """訊息與改版前相同(逐字):有備援清單的來源寫原因標籤,直接抓的來源轉述抓取層的錯誤;狀態碼保留。"""
         label = sc.reason_label("html")
-        for name in ("cisa_kev", "ransomlook", "ransomware_live"):
+        for name in RUNS:
             with self.subTest(module=name):
-                health, _ = one_round(name)
-                self.assertEqual(health.status, "error")
-                self.assertIn(label, health.error)
-                self.assertEqual(health.http, 200, "回 HTML 而失敗時保留狀態碼")
+                health, calls = one_round(name, html_error)
+                first = calls[0][0]
+                expected = {
+                    "cisa_kev": f"AllUrlsFailed: 所有網址皆失敗:{label}、{label}",
+                    "ransomlook": f"AllUrlsFailed: 所有網址皆失敗:{label}",
+                    "ransomware_live": f"AllUrlsFailed: 所有網址皆失敗:{label}",
+                    "epss": f"SourceFailure: 1 批查詢全部失敗:FetchError: {html_error(first)}",
+                }.get(name, f"FetchError: {html_error(calls[-1][0])}")
+                self.assertEqual((health.status, health.error, health.http), ("error", expected, 200))
+
+
+class LaterPagesAndBatchesTest(unittest.TestCase):
+    """分頁(NVD)與分批(EPSS)的後段請求也帶 `expect="json"`:首頁或第一批成功、之後每次都回 HTML。"""
+
+    def test_nvd_pages_after_the_first_are_requested_as_json(self):
+        first = ('{"totalResults": %d, "vulnerabilities": [%s]}'
+                 % (nvd.PAGE_SIZE + 1, ",".join('{"cve": {"id": "CVE-2026-%04d"}}' % n for n in range(nvd.PAGE_SIZE))))
+
+        def reply(url):
+            return html_error(url) if "startIndex" in url else Resp(first.encode())
+        _, calls = one_round("nvd", reply)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("startIndex", calls[1][0])
+        self.assertEqual([kw.get("expect") for _, kw in calls], ["json", "json"])
+
+    def test_every_epss_batch_is_requested_as_json(self):
+        cves = [{"cve": f"CVE-2026-{n:04d}"} for n in range(epss.BATCH_SIZE + 1)]
+        calls, run = [], sc.Run()
+        run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, recording(calls), cves, now=NOW, sleep=lambda s: None))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual([kw.get("expect") for _, kw in calls], ["json", "json"])
 
 
 class TaiwanSupplementTest(unittest.TestCase):
@@ -126,12 +154,16 @@ class JsonModulesAreKnownTest(unittest.TestCase):
     def test_every_module_that_parses_json_is_checked(self):
         self.assertEqual(self.json_modules(), sorted(RUNS))
 
+    def test_no_collector_module_records_the_status_code_itself(self):
+        writers = sorted(p.stem for p in COLLECTOR.glob("*.py")
+                         if p.name != "source_contract.py" and "ctx.http =" in p.read_text(encoding="utf-8"))
+        self.assertEqual(writers, [], "狀態碼由 sc.tracked 記")
+
     def test_json_modules_fetch_through_the_shared_wrapper(self):
         for name in self.json_modules():
             with self.subTest(module=name):
                 text = (COLLECTOR / f"{name}.py").read_text(encoding="utf-8")
                 self.assertTrue('sc.tracked(fetch, ctx, expect="json"' in text, f"{name} 沒有經 sc.tracked 抓 JSON")
-                self.assertFalse("ctx.http =" in text, f"{name} 自己記狀態碼;應由 sc.tracked 記")
 
 
 if __name__ == "__main__":

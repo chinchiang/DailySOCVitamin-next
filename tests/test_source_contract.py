@@ -448,6 +448,12 @@ class TrackedFetchTest(unittest.TestCase):
         health, _, _ = self.run_with(lambda url: FeedResp(b"{}", notes=["改用瀏覽器標頭備援"]), expect="json")
         self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/x"])
 
+    def test_the_same_fallback_on_many_requests_is_noted_once(self):
+        """分頁、分批的來源每次都換標頭時只留一條:健康表只留備註的前幾百字,重複的會把「覆蓋率偏低」擠掉。"""
+        health, _, _ = self.run_with(lambda url: FeedResp(b"{}", notes=["改用瀏覽器標頭備援"]),
+                                     urls=("https://a/x?page=1", "https://a/x?page=2", "https://b/x"), expect="json")
+        self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/x", "改用瀏覽器標頭備援:https://b/x"])
+
     def test_without_recording_the_status_code_the_fallback_is_still_noted(self):
         health, _, _ = self.run_with(lambda url: FeedResp(b"{}", status=203, notes=["改用瀏覽器標頭備援"]),
                                      expect="json", record_http=False)

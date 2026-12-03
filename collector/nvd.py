@@ -87,7 +87,7 @@ def _description(cve):
 
 
 def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
-    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, auth_headers=…)` 回傳有 `.body` 與 `.status` 的物件。"""
+    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, auth_headers=…, expect=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     key = api_key(environ)
     interval = KEYED_INTERVAL_SEC if key else INTERVAL_SEC
     extra = {"auth_headers": {"apiKey": key}} if key else {}
