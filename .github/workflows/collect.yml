@@ -55,8 +55,16 @@ jobs:
           python -m compileall -q collector tests
       # 結束碼:0 通過;遮蔽丟棄只發 ::warning 並照樣守門;整輪中止或守門失敗 → 本步驟失敗,不上傳。
       # stderr 不得丟掉:確認清單警示只寫到 stderr(AC-R06)。
+      # 來源金鑰只綁在這一步(M4 第 20 張,擁有者 2026-12-04 裁示白名單;恰好是 SPEC §4.3「種類 = Secret」的四個,
+      # tests/test_collect_workflow.py 鎖住)。沒設的 Secret 展開為空字串,收集器照常記 unconfigured 或以無金鑰模式執行。
+      # 程式內保護(INV-47):錯誤訊息與備註遮掉金鑰、跨來源轉址不轉送認證標頭、curl 備援不繼承這些環境變數。
       - name: Collect and public gate
         id: collect
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          OTX_API_KEY: ${{ secrets.OTX_API_KEY }}
+          GREYNOISE_API_KEY: ${{ secrets.GREYNOISE_API_KEY }}
         run: python -m collector.collect_job
       # 守門通過才會走到這裡:內容恰為本來會被提交的那組檔案(暗網項目已在寫檔出口遮蔽)。
       # 來源帳的人工檔不隨產物走:它只由分析師經 PR 改;收集期間 main 上的版本若更新了,舊產物會把它蓋回去(M3 第 10 張)

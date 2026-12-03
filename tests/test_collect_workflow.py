@@ -3,7 +3,9 @@
   - 排程恰為 `23 0 * * *` 與 `23 11 * * *`(臺北 08:23、19:23),另可手動觸發;
   - 收集 job 逾時 40 分鐘;併發群組 `cancel-in-progress: false`(只保留一個等待中的執行);只在 main 上執行;
   - collect job 的權限恰為 contents: read(SPEC §10.2:寫入權限只在提交 job);
-  - 機密與 GITHUB_TOKEN / GH_TOKEN:執行收集器與測試的步驟本身不得取用(INV-53;收集步驟解析外部 feed)。
+  - 機密與 GITHUB_TOKEN / GH_TOKEN:執行測試的步驟不得取用任何一個(INV-53:測試只用固定資料);
+    收集步驟(`collector.collect_job`)只准以 `NAME: ${{ secrets.NAME }}`(同名)**恰好**綁定白名單 `SOURCE_KEYS`
+    (M4 第 20 張,擁有者 2026-12-04 裁示),白名單外的機密與 token 一律不得取用(收集步驟解析外部 feed)。
     job 層與工作流程層的 `env:` 綁定機密,由 test_workflow_hygiene 對所有工作流程擋下,本檔不重複;
   - 步驟順序:測試與編譯檢查 → 收集與公開守門(`collector.collect_job`)→ 上傳產物;
   - 上傳只在前面全部成功時執行(不得 always() / continue-on-error),內容為 docs/data/ 與 state/(排除來源帳的人工檔),保留 7 天;
@@ -32,9 +34,12 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from workflow_lint import strip_comments  # noqa: E402
 
-from collector import alert_state  # noqa: E402
+from collector import alert_state, http_fetch  # noqa: E402
 
 WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
+SPEC = ROOT / "SPEC.md"
+# 收集步驟准許綁定的來源金鑰(M4 第 20 張,擁有者 2026-12-04 裁示白名單);單一來源在收集器端(curl 子程序也據此剔除)
+SOURCE_KEYS = set(http_fetch.SOURCE_KEY_ENVS)
 
 CRONS = {"23 0 * * *", "23 11 * * *"}
 # 來源帳的人工檔只由分析師經 PR 改:不隨產物走(收集期間 main 上的人工檔若更新了,舊產物會把它蓋回去;M3 第 10 張)
@@ -63,6 +68,8 @@ JOB_OUTPUTS = {
 # 步驟代號 → 該步驟必須執行的東西(代號貼錯步驟時,告警單會說錯失敗的地方)
 STEP_IDS = {"collect": {"tests": "unittest discover", "collect": "collector.collect_job", "upload": "upload-artifact@"},
             "commit": {"gate": "collector.public_gate", "guard": "collector.commit_guard", "commit": "tools/commit_data.sh"}}
+SOURCE_KEY_BINDING = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*):\s*\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}\s*$")
+CODE_SECRET_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|github\.token")
 TOKEN_REF = re.compile(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|GIT_TOKEN|github\.token")
 
 
@@ -75,6 +82,22 @@ def _steps(block):
     """job 區塊 → 各步驟的文字(以「      - 」開頭切開)。"""
     parts = re.split(r"^      - ", block, flags=re.M)
     return parts[1:]
+
+
+def _source_key_violations(step):
+    """收集步驟:每個提到機密或 token 的行都必須是白名單內的同名綁定,且白名單恰好綁齊(M4 第 20 張)。"""
+    v, bound = [], set()
+    for line in step.splitlines():
+        if not CODE_SECRET_REF.search(line):
+            continue
+        m = SOURCE_KEY_BINDING.match(line)
+        if m and m.group(1) == m.group(2) and m.group(1) in SOURCE_KEYS:
+            bound.add(m.group(1))
+        else:
+            v.append(f"收集步驟只准以同名 secrets.<NAME> 綁定白名單內的來源金鑰,不得取用其他機密或 token:{line.strip()}")
+    if bound != SOURCE_KEYS:
+        v.append(f"收集步驟必須恰好綁定來源金鑰 {sorted(SOURCE_KEYS)},缺少 {sorted(SOURCE_KEYS - bound)}")
+    return v
 
 
 def violations(text):
@@ -103,8 +126,9 @@ def violations(text):
         v.append(f"collect 的權限必須恰為 contents: read(寫入權限只在 commit job,§10.2),實際 {sorted(entries)}")
     steps = _steps(block)
     for step in steps:
-        runs_code = "unittest" in step or "collector." in step
-        if runs_code and re.search(r"secrets\s*(\.|\[)|GITHUB_TOKEN|GH_TOKEN|github\.token", step):
+        if "collector.collect_job" in step:
+            v += _source_key_violations(step)
+        elif ("unittest" in step or "collector." in step) and CODE_SECRET_REF.search(step):
             v.append("執行測試或收集器的步驟不得取用機密或 GITHUB_TOKEN(INV-49、INV-53)")
         if "collector.collect_job" in step and re.search(r"/dev/null|2>(?!&1)|&>|continue-on-error", step):
             v.append("收集步驟不得丟掉 stderr,也不得 continue-on-error")
@@ -208,6 +232,21 @@ def commit_violations(body):
     return v
 
 
+def spec_plain_secrets(text):
+    """SPEC §4.3 表中「種類」欄恰為 `Secret` 的名稱(`Secret（repo）`、`Secret（私有庫）`、`Variable…` 不算)。"""
+    m = re.search(r"^### 4\.3 .*?\n(.*?)(?=^#{2,3} |^---)", text, re.M | re.S)
+    rows = re.findall(r"^\| `([A-Z0-9_]+)` \| ([^|]+?) \|", m.group(1), re.M) if m else []
+    return {name for name, kind in rows if kind.strip() == "Secret"}
+
+
+class SourceKeysMatchSpecTest(unittest.TestCase):
+    def test_the_whitelist_is_the_plain_secret_rows_of_spec_4_3(self):
+        names = spec_plain_secrets(SPEC.read_text(encoding="utf-8"))
+        self.assertIn("NVD_API_KEY", names)                                       # 前提:讀得到表
+        self.assertNotIn("HEALTHCHECK_PING_URL", names)                           # 「Secret（repo）」不算
+        self.assertEqual(SOURCE_KEYS, names)
+
+
 class RealWorkflowTest(unittest.TestCase):
     def test_the_collect_workflow_has_no_violations(self):
         self.assertTrue(WORKFLOW.exists(), "找不到 .github/workflows/collect.yml")
@@ -233,6 +272,13 @@ class HarmlessReformattingTest(unittest.TestCase):
 
     def test_double_quoted_ref(self):
         self.passes("    if: github.ref == 'refs/heads/main'", '    if: github.ref == "refs/heads/main"')
+
+    def test_source_keys_in_any_order_and_without_inner_spaces(self):                          # M4 第 20 張
+        nvd = "          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}\n"
+        greynoise = "          GREYNOISE_API_KEY: ${{ secrets.GREYNOISE_API_KEY }}\n"
+        self.assertIn(nvd, self.text)
+        self.assertEqual(violations(self.text.replace(nvd, "").replace(greynoise, greynoise + nvd, 1)), [])
+        self.passes("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{secrets.NVD_API_KEY}}")
 
     def test_merging_stderr_into_stdout_keeps_it(self):
         self.passes("run: python -m collector.collect_job", "run: python -m collector.collect_job 2>&1")
@@ -267,14 +313,27 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
                 self.broken("      contents: read\n", f"      contents: read\n      {extra}\n", "collect 的權限必須恰為")
 
     def test_secrets_and_tokens_in_code_running_steps(self):
+        """收集步驟的 env: 下多插一行白名單外的機密或 token;測試步驟連白名單內的金鑰也不得取用(INV-53)。"""
+        anchor = "        env:\n          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}\n"
         for env in ("GH_TOKEN: ${{ github.token }}", "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}", "X: ${{ secrets.ANY }}"):
             with self.subTest(env=env):
-                self.broken("        run: python -m collector.collect_job",
-                            f"        env:\n          {env}\n        run: python -m collector.collect_job",
+                self.broken(anchor, f"{anchor}          {env}\n", "收集步驟只准以同名 secrets.<NAME> 綁定白名單內的來源金鑰")
+        for key in ("K: ${{ secrets.K }}", "NVD_API_KEY: ${{ secrets.NVD_API_KEY }}"):
+            with self.subTest(tests_step=key):
+                self.broken("        run: |\n          python -m unittest discover -s tests",
+                            f"        env:\n          {key}\n        run: |\n          python -m unittest discover -s tests",
                             "不得取用機密或 GITHUB_TOKEN")
-        self.broken("        run: |\n          python -m unittest discover -s tests",
-                    "        env:\n          K: ${{ secrets.K }}\n        run: |\n          python -m unittest discover -s tests",
-                    "不得取用機密或 GITHUB_TOKEN")
+
+    def test_the_collect_step_binds_exactly_the_source_keys_by_the_same_name(self):           # M4 第 20 張
+        missing = "          GREYNOISE_API_KEY: ${{ secrets.GREYNOISE_API_KEY }}\n"
+        self.broken(missing, "", "缺少 ['GREYNOISE_API_KEY']")
+        for old, new in (
+                (missing, missing + "          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}\n"),   # 白名單外
+                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets.OTX_API_KEY }}"),           # 不同名
+                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets.NVD_API_KEY || 'x' }}"),     # 不是單純的綁定
+                ("NVD_API_KEY: ${{ secrets.NVD_API_KEY }}", "NVD_API_KEY: ${{ secrets['NVD_API_KEY'] }}")):
+            with self.subTest(new=new.strip()):
+                self.broken(old, new, "收集步驟只准以同名 secrets.<NAME> 綁定白名單內的來源金鑰")
 
     def test_stderr_is_kept(self):
         for tail in (" 2>/dev/null", " &>/dev/null", " >/dev/null 2>&1", " 2>err.log"):

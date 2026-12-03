@@ -24,6 +24,9 @@ MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 DEFAULT_TIMEOUT = 30
 MIN_TIMEOUT = 5          # 預算快用完時單次逾時的下限:再短只會製造假失敗(與 source_contract.Budget.timeout 相同)
 MAX_REDIRECTS = 5
+# 來源金鑰的環境變數名(SPEC §4.3「種類 = Secret」;M4 第 20 張)。`collect.yml` 收集步驟恰好綁定這幾個
+# (`tests/test_collect_workflow.py` 引用本常數核對)
+SOURCE_KEY_ENVS = ("NVD_API_KEY", "ABUSECH_AUTH_KEY", "OTX_API_KEY", "GREYNOISE_API_KEY")
 _CHUNK = 64 * 1024
 
 log = logging.getLogger("collector.http_fetch")
