@@ -4,9 +4,9 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:舊庫 `enrich_greynoise` 的判斷與訊息;決定保留哪些
-- [ ] 沒有金鑰 → `unconfigured`;401 → `error` 並有可行動的說明;兩者都不影響其他來源
-- [ ] SPEC §4.2 註明富化未實作與原因
-- [ ] 變異驗證
+- [x] 盤點:舊庫 `enrich_greynoise` 的判斷與訊息;決定保留哪些(保留無金鑰、金絲雀 `CVE-2024-3400`、401 → `error`、402/403/404 → `unconfigured`;金絲雀 200 也記 `unconfigured`;富化本體不保留。見 PR #219 摘要)
+- [x] 沒有金鑰 → `unconfigured`;401 → `error` 並有可行動的說明;兩者都不影響其他來源(`test_greynoise.NoKeyTest.test_missing_or_blank_key_is_unconfigured_with_the_reason_and_no_request`、`test_greynoise.CanaryTest.test_401_is_an_error_asking_to_renew_the_key`、`test_pipeline.RoundTest.test_greynoise_reads_the_round_environ_with_a_budget_and_masks_the_key`、`test_pipeline.RoundTest.test_health_table_has_the_m1_sources_and_the_fixed_rows_only`;PR #219)
+- [x] SPEC §4.2 註明富化未實作與原因(PR #219;§7.1 第 6～8 步一併改寫)
+- [x] 變異驗證(`greynoise.py` 18／18、`pipeline.py` 3／3;PR #219 證據段)
