@@ -157,14 +157,11 @@ def _apply_flips(ctx, flags, rows, items, now):
 
 
 def collect(ctx, fetch, now, *, flags=None):
-    """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件;`flags` 是本輪的 `KevFlagRound`
+    """來源函式(交給 `Run.collect`)。`fetch(url, expect=…)` 回傳有 `.body` 與 `.status` 的物件;`flags` 是本輪的 `KevFlagRound`
     (None 時不處理翻轉)。"""
-    def tracked_fetch(url):
-        response = fetch(url)
-        ctx.http = getattr(response, "status", None)
-        return response
+    get = sc.tracked(fetch, ctx, expect="json")
 
-    rows, _ = sc.fetch_with_fallback([KEV_URL, KEV_MIRROR_URL], tracked_fetch, parse_catalog, note=ctx.note)
+    rows, _ = sc.fetch_with_fallback([KEV_URL, KEV_MIRROR_URL], get, parse_catalog, note=ctx.note)
     entries = []
     for row in rows:
         added = dates.parse_date(row.get("dateAdded"), now=now)

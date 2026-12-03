@@ -178,13 +178,11 @@ def _item(adv, listed, now, effective=None):
 
 
 def collect(ctx, fetch, now):
-    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
-    def get(url):
-        response = fetch(url, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
-        ctx.http = getattr(response, "status", None)
-        return response
+    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, expect=…)` 回傳有 `.body` 與 `.status` 的物件。"""
+    get_json = sc.tracked(fetch, ctx, expect="json")
+    get_csv = sc.tracked(fetch, ctx, expect=None)             # changes.csv 是 CSV:不宣告格式(擁有者 2026-12-03 裁示)
 
-    body = bytes(get(BASE_URL + "changes.csv").body)
+    body = bytes(get_csv(BASE_URL + "changes.csv", timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC)).body)
     rows = parse_changes(body.decode("utf-8", errors="replace"))
     sc.require_parseable_dates(rows, lambda row: row[2], now=now)
     cutoff = now - timedelta(days=WINDOW_DAYS)
@@ -202,7 +200,8 @@ def collect(ctx, fetch, now):
             skipped += 1
             continue
         try:
-            adv = parse_advisory(sc.parse_json_body(bytes(get(BASE_URL + path).body)), code)
+            adv = parse_advisory(sc.parse_json_body(bytes(get_json(BASE_URL + path, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC)).body)),
+                                 code)
         except Exception as exc:  # noqa: BLE001 —— 個別通告失敗只影響那一則(INV-20)
             failed.append(f"{code} → {type(exc).__name__}: {exc}")
             continue

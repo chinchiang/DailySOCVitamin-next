@@ -31,7 +31,7 @@ def fetcher(table):
     """`table` 是 {網址: 回應內容};內容可為 bytes、例外,或 Resp。未列網址會丟 KeyError(測試漏設定)。"""
     calls = []
 
-    def fetch(url):
+    def fetch(url, **kw):
         calls.append(url)
         v = table[url]
         if isinstance(v, Exception):

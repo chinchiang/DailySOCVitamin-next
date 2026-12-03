@@ -77,7 +77,7 @@ def listing(*rows):
 def fetcher(body):
     calls = []
 
-    def fetch(url):
+    def fetch(url, **kw):
         calls.append(url)
         if isinstance(body, Exception):
             raise body

@@ -87,14 +87,15 @@ def _description(cve):
 
 
 def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
-    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, auth_headers=…)` 回傳有 `.body` 與 `.status` 的物件。"""
+    """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…, auth_headers=…, expect=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     key = api_key(environ)
     interval = KEYED_INTERVAL_SEC if key else INTERVAL_SEC
     extra = {"auth_headers": {"apiKey": key}} if key else {}
 
+    get = sc.tracked(fetch, ctx, expect="json")
+
     def page(start_index):
-        response = fetch(query_url(now, start_index), timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC), **extra)
-        ctx.http = getattr(response, "status", None)
+        response = get(query_url(now, start_index), timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC), **extra)
         return sc.parse_json_body(bytes(response.body), _is_page)
 
     first = page(0)
