@@ -2,7 +2,7 @@
 
 **What to build:** 需要金鑰(`ABUSECH_AUTH_KEY`、`OTX_API_KEY`;擁有者 2026-11-29 裁示申請)。每個來源每天產生**一張彙總卡**(標籤 `ioc`、`summary`,id 以日期固定),不逐筆列 IOC;資訊可信度固定 3。彙總卡帶 `iocStats{total, byType, c2HighConfidence}`:`c2HighConfidence` 只計 `botnet_cc` 且 `confidence_level ≥ 75`(`IOC_HIGH_CONFIDENCE`)。缺金鑰 → `unconfigured`。取代 `pipeline.FIXED_UNCONFIGURED` 裡這兩個佔位。規格依據:§4.2 T3、§4.3、AC-S06、AC-S15、決議 D-7。
 
-**Blocked by:** 03;擁有者設定兩個金鑰
+**Blocked by:** 03;20(收集步驟取用來源金鑰);擁有者設定兩個金鑰
 
 **Status:** ready-for-agent
 
