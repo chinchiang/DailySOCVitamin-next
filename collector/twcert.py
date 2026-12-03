@@ -16,6 +16,10 @@ from collector.ids import make_id
 
 WINDOW_DAYS = rt.PARAMS["twcertWindowDays"]               # 沿用舊系統(NEWS_WINDOW_DAYS + 3);§4.2 T1/T6
 CAP = rt.PARAMS["twcertChannelCap"]                      # 每個頻道的數量上限(過濾之後才套用,S-5)
+# 資安新聞的 Google News 鏡像(M4 第 16 張):原站 rss-104 對 Actions 的執行機時而回 200 的錯誤頁,主網址失敗才用。
+# 只收資安新聞的路徑 cp-104——整個 site:twcert.org.tw 會混進 TVN 公告,違反兩頻道分列。天數跟著頻道的視窗
+NEWS_MIRROR = (f"https://news.google.com/rss/search?q=site:twcert.org.tw/tw/cp-104%20when:{WINDOW_DAYS}d"
+               "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant")
 SUMMARY_MAX = 600
 FEED_SUMMARY_MAX = 400
 PAGE_TIMEOUT_SEC = 20         # 單篇公告頁逾時(仍受來源 120 秒預算收斂)
@@ -96,28 +100,34 @@ def parse_tvn_page(markup):
 class TwcertSource:
     spec: sc.SourceSpec
     label: str                # 項目 `sources[].name` 為「TWCERT/CC <label>」
-    url: str
+    urls: tuple               # 依序嘗試:原站 feed,其後是備援(M4 第 16 張:`twcert_news` 的 Google News 鏡像)
     tags: tuple               # 固定標籤(第 20 張改存 `sourceTags`;判定層不看來源的 `taiwan` 標籤)
     enrich: bool              # 是否逐篇抓公告頁
+
+    @property
+    def url(self):
+        """原站 feed(主網址)。"""
+        return self.urls[0]
 
 
 SOURCES = (
     TwcertSource(sc.SourceSpec("twcert", 1, "TWCERT/CC 漏洞公告(TVN)", "TWCERT/CC vulnerability advisories (TVN)"),
-                 "TVN 漏洞公告", "https://www.twcert.org.tw/tw/rss-132-1.xml", ("taiwan", "vuln"), True),
+                 "TVN 漏洞公告", ("https://www.twcert.org.tw/tw/rss-132-1.xml",), ("taiwan", "vuln"), True),
     TwcertSource(sc.SourceSpec("twcert_news", 6, "TWCERT/CC 資安新聞(轉載)", "TWCERT/CC security news (syndicated)"),
-                 "資安新聞", "https://www.twcert.org.tw/tw/rss-104-1.xml", ("taiwan",), False),
+                 "資安新聞", ("https://www.twcert.org.tw/tw/rss-104-1.xml", NEWS_MIRROR), ("taiwan",), False),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 
 def collect(source, ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
-    feed, _ = sc.fetch_feed([source.url], fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+    feed, used = sc.fetch_feed(source.urls, fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+    mirrored = sc.is_mirror(source.urls[used])                 # 看實際用到的網址,不看序號:備援不一定是鏡像
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=now - timedelta(days=WINDOW_DAYS), cap=CAP)
     items, tried, failed, extracted, skipped = [], 0, [], 0, 0
     for e, posted in ctx.apply(result):
-        item = _build_item(source, e, posted, now)
+        item = _build_item(source, e, posted, now, mirrored)
         if source.enrich and ctx.budget.exhausted():
             skipped += 1                   # 超過預算:不再抓公告頁,保留 feed 欄位
         elif source.enrich:
@@ -139,13 +149,16 @@ def collect(source, ctx, fetch, now):
     return items
 
 
-def _build_item(source, e, posted, now):
+def _build_item(source, e, posted, now, mirrored=False):
+    """`mirrored`:這一則來自 Google News 鏡像——標題結尾是「 - 站名」、摘要只是指回同一連結的 HTML,
+    連結是不透明的 news.google.com 網址(不還原;id 因此與原站那一則不同,跨輪可能重複,擁有者 2026-12-03 接受)。"""
+    title = sc.mirror_title(e) if mirrored else e["title"]
     return {
-        "id": make_id("twcert", e["link"], e["title"]),       # 兩個頻道共用命名空間(沿用舊系統,回放才對得上)
+        "id": make_id("twcert", e["link"], title),            # 兩個頻道共用命名空間(沿用舊系統,回放才對得上)
         "date": dates.to_iso(posted or now),
         "dateInferred": posted is None,
-        "title": e["title"],
-        "summary": html_text.html_to_text(e["summary"])[:FEED_SUMMARY_MAX],
+        "title": title,
+        "summary": "" if mirrored else html_text.html_to_text(e["summary"])[:FEED_SUMMARY_MAX],
         "url": e["link"],
         "tier": source.spec.tier,
         "sourceKey": source.spec.key,

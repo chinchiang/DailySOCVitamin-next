@@ -35,7 +35,7 @@ class Resp:
 
 
 def feed_urls(source):
-    return [source.url] if hasattr(source, "url") else list(source.urls)
+    return list(source.urls)
 
 
 MODULES = (
