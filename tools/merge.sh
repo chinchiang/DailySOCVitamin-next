@@ -45,7 +45,19 @@ fi
 echo "=== 等 $repo PR #$n 的必要檢查"
 gh pr view "$n" -R "$repo" --json state --jq .state >/dev/null
 gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
-checks="$(gh pr checks "$n" -R "$repo" --required --json name,bucket,link)"
+# 沒有必要檢查時 gh 以結束碼 1、stdout 空回報(與失敗同碼):剛推上去、檢查還沒排進去也是這樣,寬限期內重查
+grace_until=$((SECONDS + ${MERGE_NO_CHECKS_GRACE:-60}))
+reason="$(mktemp)"; trap 'rm -f "$reason"' EXIT
+while :; do
+  checks="$(gh pr checks "$n" -R "$repo" --required --json name,bucket,link 2>"$reason")" && break
+  [ -n "$checks" ] && break
+  if [ "$SECONDS" -ge "$grace_until" ]; then
+    echo "!! 這個 PR 沒有必要檢查,不合併:兩個庫都要求必要檢查,沒有就表示這個庫的規則集可能被改了。" >&2
+    echo "   gh 的回報:$(cat "$reason")" >&2
+    exit 5
+  fi
+  sleep "${MERGE_CHECKS_INTERVAL:-10}"
+done
 # 判斷只看 --json 的 bucket(pass/fail/pending/skipping/cancel):--watch 的結束碼分不出失敗與沒有必要檢查。
 # 第一行是結論(fail/pending/pass,失敗優先),其後是相關的檢查;讀不懂就不合併
 verdict="$(CHECKS_JSON="$checks" python3 -I - <<'PY'

@@ -293,9 +293,9 @@ class MergeScriptTest(ScriptCase):
             {"re": r"^pr checks 7 .*--watch", "code": watch_code},
             {"re": r"^pr checks 7 .*--json", **(checks or {"out": self.PASS})},
         ])
-        env = self.env(VERIFY_LOG=str(self.verify_log), VERIFY_CODE=str(verify_code),
-                       MERGE_POLL_SECONDS="0", MERGE_POLL_TRIES="3", MERGE_CHECKS_INTERVAL="0",
-                       MERGE_NO_CHECKS_GRACE="0", **env_extra)
+        env = self.env(**{"VERIFY_LOG": str(self.verify_log), "VERIFY_CODE": str(verify_code),
+                          "MERGE_POLL_SECONDS": "0", "MERGE_POLL_TRIES": "3", "MERGE_CHECKS_INTERVAL": "0",
+                          "MERGE_NO_CHECKS_GRACE": "0", **env_extra})
         r = subprocess.run(["bash", str(self.script), "7", *args], cwd=self.here, env=env, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
@@ -364,6 +364,26 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(code, 3, out)
         self.assertNotIn("merge", self.kinds())
         self.assertIn("讀不懂", out)
+
+    NO_REQUIRED = "no required checks reported on the 'feature' branch"
+
+    def json_calls(self):
+        return [k for k in self.kinds() if k == "json"]
+
+    def test_no_required_checks_after_the_grace_period_stops_with_5_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": "", "code": 1, "err": self.NO_REQUIRED})
+        self.assertEqual(code, 5, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("規則集", out)
+        self.assertIn(self.NO_REQUIRED, out, "轉述 gh 的原因")
+
+    def test_required_checks_that_appear_within_the_grace_period_are_awaited_then_merged(self):
+        code, out = self.run_merge("o/r", checks={"seq": ["", self.PASS], "codes": [1, 0]}, MERGE_NO_CHECKS_GRACE="30")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.json_calls(), ["json", "json"])
+        self.assertEqual(self.kinds()[-1], "merge")
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
 
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
         (self.sibling.parent / "a.b_c-d").mkdir()
