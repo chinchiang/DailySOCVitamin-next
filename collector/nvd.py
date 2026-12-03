@@ -92,9 +92,10 @@ def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
     interval = KEYED_INTERVAL_SEC if key else INTERVAL_SEC
     extra = {"auth_headers": {"apiKey": key}} if key else {}
 
+    get = sc.tracked(fetch, ctx, expect="json")
+
     def page(start_index):
-        response = fetch(query_url(now, start_index), timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC), **extra)
-        ctx.http = getattr(response, "status", None)
+        response = get(query_url(now, start_index), timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC), **extra)
         return sc.parse_json_body(bytes(response.body), _is_page)
 
     first = page(0)

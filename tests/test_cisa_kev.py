@@ -45,7 +45,7 @@ class Resp:
 def fetcher(table):
     calls = []
 
-    def fetch(url):
+    def fetch(url, **kw):
         calls.append(url)
         v = table[url]
         if isinstance(v, Exception):

@@ -179,12 +179,13 @@ def _item(adv, listed, now, effective=None):
 
 def collect(ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
-    def get(url):
-        response = fetch(url, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
-        ctx.http = getattr(response, "status", None)
-        return response
+    get_json = sc.tracked(fetch, ctx, expect="json")
+    get_csv = sc.tracked(fetch, ctx, expect=None)             # changes.csv 是 CSV:不宣告格式(擁有者 2026-12-03 裁示)
 
-    body = bytes(get(BASE_URL + "changes.csv").body)
+    def get(url, getter=get_json):
+        return getter(url, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+
+    body = bytes(get(BASE_URL + "changes.csv", get_csv).body)
     rows = parse_changes(body.decode("utf-8", errors="replace"))
     sc.require_parseable_dates(rows, lambda row: row[2], now=now)
     cutoff = now - timedelta(days=WINDOW_DAYS)

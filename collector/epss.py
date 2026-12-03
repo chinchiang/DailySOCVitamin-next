@@ -81,6 +81,7 @@ def enrich(ctx, fetch, items, *, now, sleep=time.sleep, previous=None):
     wanted = set(cves)
     batches = [cves[n:n + BATCH_SIZE] for n in range(0, len(cves), BATCH_SIZE)]
     got, unasked, failed, skipped, bad_rows, seen_rows = {}, set(), [], 0, 0, 0
+    get = sc.tracked(fetch, ctx, expect="json")
     for n, batch in enumerate(batches):
         if ctx.budget.exhausted():
             skipped += 1
@@ -89,8 +90,7 @@ def enrich(ctx, fetch, items, *, now, sleep=time.sleep, previous=None):
         if n:
             sleep(BATCH_INTERVAL_SEC)
         try:
-            response = fetch(f"{BASE_URL}?cve={','.join(batch)}", timeout=ctx.budget.timeout(REQUEST_TIMEOUT_SEC))
-            ctx.http = getattr(response, "status", None)
+            response = get(f"{BASE_URL}?cve={','.join(batch)}", timeout=ctx.budget.timeout(REQUEST_TIMEOUT_SEC))
             rows = sc.parse_json_body(bytes(response.body), _is_reply)["data"]
         except Exception as exc:  # noqa: BLE001 —— 單批失敗不讓其他批作廢
             failed.append(f"{type(exc).__name__}: {exc}")

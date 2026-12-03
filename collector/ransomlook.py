@@ -58,12 +58,9 @@ def _parse_listing(body):
 
 def collect(ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
-    def tracked_fetch(url):
-        response = fetch(url)
-        ctx.http = getattr(response, "status", None)
-        return response
+    get = sc.tracked(fetch, ctx, expect="json")
 
-    rows, _ = sc.fetch_with_fallback([RECENT_API_URL], tracked_fetch, _parse_listing)
+    rows, _ = sc.fetch_with_fallback([RECENT_API_URL], get, _parse_listing)
     entries, listed = [], []
     for rec in rows:
         posted = parse_discovered(rec.get("discovered"), now=now)
