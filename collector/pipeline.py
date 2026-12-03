@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, euvd, events, judge_chain, judgment, news_rss
+from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, euvd, events, greynoise, judge_chain, judgment, news_rss
 from collector import nvd, psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
 from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
 from collector import watchlist as watchlist_module
@@ -208,11 +208,10 @@ CONFIRMATIONS = "confirmations/confirmed_incidents.json"
 LEDGER_MANUAL = "state/source-ledger-manual.json"
 LEDGER_AUTO = "state/source-ledger-auto.json"
 
-# §7.1 第 7 步:其餘固定健康列。M1 沒有這三個收集程式(M4),誠實標示「尚未實作」,不寫「需金鑰」
+# §7.1 第 7 步:其餘固定健康列。這兩個收集程式還沒有(M4 第 10 張),誠實標示「尚未實作」,不寫「需金鑰」
 FIXED_UNCONFIGURED = (
     ("threatfox", 3, "abuse.ch ThreatFox IOC", "abuse.ch ThreatFox IOC feed"),
     ("otx", 3, "AlienVault OTX Pulse", "AlienVault OTX pulses"),
-    ("greynoise", 3, "GreyNoise 掃描噪音過濾", "GreyNoise noise filter"),
 )
 UNCONFIGURED_ERROR = "尚未實作介接(M4),本輪不收集"
 
@@ -385,6 +384,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     for src in psirt.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: psirt.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     items += run.collect(euvd.SPEC, lambda ctx: euvd.collect(ctx, sc.budgeted(fetch, ctx), now))
+    # GreyNoise 只回報組態狀態(富化未實作,M4 第 11 張)。排在新聞 RSS 之前:沒有金鑰時不發請求、不花時間,
+    # 非關鍵來源全部不回應的最壞情形下也不會和排在最後的鏡像來源一起被略過、誤記 `error`
+    run.collect(greynoise.SPEC, lambda ctx: greynoise.collect(ctx, sc.budgeted(fetch, ctx), environ=environ),
+                secrets=greynoise.secrets(environ))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
     # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留

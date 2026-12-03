@@ -663,17 +663,20 @@ class RoundTest(unittest.TestCase):
         self.assertIn("1 個項目因遮蔽失敗被丟棄", self.repo.read("docs/data/run-status.json")["warnings"])
 
     def test_health_table_has_the_m1_sources_and_the_fixed_rows_only(self):                   # §7.1 第 7 步
-        latest = (self.repo.run(), self.repo.read("docs/data/latest.json"))[1]
+        latest = (self.repo.run(environ={}), self.repo.read("docs/data/latest.json"))[1]     # 不受本機環境變數的金鑰影響
         rows = {h["key"]: h for h in latest["health"]}
         self.assertEqual(list(rows), [
             "cisa_kev", "twcert", "nvd", "ransomware_live", "ransomlook", "twcert_news",   # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
             "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
             "euvd",                                                                    # M4 第 07 張
-            *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "greynoise", "community"])
+            "greynoise",                                                               # M4 第 11 張:排在新聞 RSS 之前,最壞情形也不被略過
+            *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))
-        self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx", "greynoise")))
+        self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx")))
+        self.assertEqual(rows["greynoise"]["error"], "未設定 GREYNOISE_API_KEY;擁有者 2026-11-29 決定不訂付費方案"
+                                                     "(社群方案沒有 CVE 端點),富化未實作")
         status = self.repo.read("docs/data/run-status.json")
         self.assertEqual((status["sourcesTotal"], status["sourcesUnconfigured"]), (len(rows), 3))
 
