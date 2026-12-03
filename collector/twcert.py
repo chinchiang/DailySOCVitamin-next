@@ -96,23 +96,32 @@ def parse_tvn_page(markup):
 class TwcertSource:
     spec: sc.SourceSpec
     label: str                # 項目 `sources[].name` 為「TWCERT/CC <label>」
-    url: str
+    urls: tuple               # 依序嘗試:原站 feed,其後是備援(M4 第 16 張:`twcert_news` 的 Google News 鏡像)
     tags: tuple               # 固定標籤(第 20 張改存 `sourceTags`;判定層不看來源的 `taiwan` 標籤)
     enrich: bool              # 是否逐篇抓公告頁
+
+    @property
+    def url(self):
+        """原站 feed(主網址)。"""
+        return self.urls[0]
 
 
 SOURCES = (
     TwcertSource(sc.SourceSpec("twcert", 1, "TWCERT/CC 漏洞公告(TVN)", "TWCERT/CC vulnerability advisories (TVN)"),
-                 "TVN 漏洞公告", "https://www.twcert.org.tw/tw/rss-132-1.xml", ("taiwan", "vuln"), True),
+                 "TVN 漏洞公告", ("https://www.twcert.org.tw/tw/rss-132-1.xml",), ("taiwan", "vuln"), True),
     TwcertSource(sc.SourceSpec("twcert_news", 6, "TWCERT/CC 資安新聞(轉載)", "TWCERT/CC security news (syndicated)"),
-                 "資安新聞", "https://www.twcert.org.tw/tw/rss-104-1.xml", ("taiwan",), False),
+                 "資安新聞", ("https://www.twcert.org.tw/tw/rss-104-1.xml",
+                              # 原站對 Actions 的執行機時而回 200 的錯誤頁(M4 第 16 張);鏡像只收資安新聞的路徑 cp-104,
+                              # 不能用整個 site:twcert.org.tw(會混進 TVN 公告,違反兩頻道分列)
+                              "https://news.google.com/rss/search?q=site:twcert.org.tw/tw/cp-104%20when:7d"
+                              "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"), ("taiwan",), False),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 
 def collect(source, ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
-    feed, _ = sc.fetch_feed([source.url], fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+    feed, _ = sc.fetch_feed(source.urls, fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=now - timedelta(days=WINDOW_DAYS), cap=CAP)
     items, tried, failed, extracted, skipped = [], 0, [], 0, 0

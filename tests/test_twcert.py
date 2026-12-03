@@ -177,6 +177,20 @@ class Clock:
 FEED = {key: src.url for key, src in twcert.SOURCES_BY_KEY.items()}
 
 
+RSS_NEWS = "https://www.twcert.org.tw/tw/rss-104-1.xml"
+MIRROR_NEWS = ("https://news.google.com/rss/search?q=site:twcert.org.tw/tw/cp-104%20when:7d"
+               "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant")
+
+
+class NewsMirrorConfigTest(unittest.TestCase):
+    """M4 第 16 張(擁有者 2026-12-03 裁示):`twcert_news` 以 Google News 鏡像當備援;TVN 不加。"""
+
+    def test_news_has_the_official_feed_then_the_mirror_and_tvn_only_its_feed(self):
+        self.assertEqual(twcert.SOURCES_BY_KEY["twcert_news"].urls, (RSS_NEWS, MIRROR_NEWS))
+        self.assertEqual(twcert.SOURCES_BY_KEY["twcert"].urls, ("https://www.twcert.org.tw/tw/rss-132-1.xml",))
+        self.assertEqual(twcert.SOURCES_BY_KEY["twcert_news"].url, RSS_NEWS, "url 是原站網址(主網址)")
+
+
 class CollectTvnTest(unittest.TestCase):
     def test_feed_entry_is_enriched_from_its_advisory_page(self):
         e = tvn()
