@@ -467,6 +467,64 @@ class TrackedFetchTest(unittest.TestCase):
         self.assertEqual(calls, [("https://a/x?k=1", {"expect": None, "timeout": 5})])
 
 
+class HtmlFingerprintCollectionTest(unittest.TestCase):
+    """`tracked` 把抓取層的 HTML 指紋加上來源鍵收進本輪(M4 第 17 張)。"""
+
+    MARK = {"url": "https://a/x", "via": "default", "status": 200, "ms": 600, "bytes": 10, "server": "",
+            "contentType": "text/html", "cfRay": False, "cfMitigated": None, "cookieNames": [],
+            "title": f"blocked {FAKE_KEY}"}
+
+    def collect(self, reply, key="t", record_http=True, secrets=(FAKE_KEY,)):
+        run = sc.Run()
+
+        def fetch(url, **kw):
+            v = reply(url)
+            if isinstance(v, Exception):
+                raise v
+            return v
+
+        def source(ctx):
+            get = sc.tracked(fetch, ctx, expect="json", record_http=record_http)
+            try:
+                get("https://a/x")
+            except http_fetch.FetchError:
+                pass
+            return []
+        run.collect(spec(key), source, secrets=secrets)
+        return run
+
+    def expected(self, key="t"):
+        return [{**self.MARK, "source": key, "title": "blocked ***"}]
+
+    def test_fingerprints_on_a_failure_are_kept_with_the_source_key_and_scrubbed(self):
+        run = self.collect(lambda url: http_fetch.FetchError("html", "x", 200, html_seen=[self.MARK]))
+        self.assertEqual(run.html_fingerprints, self.expected())
+
+    def test_fingerprints_on_a_rescued_success_are_kept_too(self):
+        reply = FeedResp(b"{}")
+        reply.html_seen = [self.MARK]
+        run = self.collect(lambda url: reply, key="u")
+        self.assertEqual(run.html_fingerprints, self.expected("u"))
+
+    def test_a_supplementary_query_keeps_its_fingerprints(self):
+        run = self.collect(lambda url: http_fetch.FetchError("html", "x", 200, html_seen=[self.MARK]), record_http=False)
+        self.assertEqual(run.html_fingerprints, self.expected())
+
+    def test_responses_without_fingerprints_add_nothing(self):
+        self.assertEqual(self.collect(lambda url: FeedResp(b"{}")).html_fingerprints, [])
+        self.assertEqual(self.collect(lambda url: http_fetch.FetchError("http", "x", 404)).html_fingerprints, [])
+
+    def test_fingerprints_survive_a_source_that_fails_afterwards(self):
+        run = sc.Run()
+
+        def source(ctx):
+            get = sc.tracked(lambda url, **kw: (_ for _ in ()).throw(
+                http_fetch.FetchError("html", "x", 200, html_seen=[self.MARK])), ctx, expect="json")
+            get("https://a/x")
+        run.collect(spec("t"), source, secrets=[FAKE_KEY])
+        self.assertEqual((run.health["t"].status, run.html_fingerprints), ("error", self.expected()))
+
+
 class JsonShapeTest(unittest.TestCase):
     def test_json_failures_and_shape(self):
         self.assertEqual(sc.parse_json_body(b'{"vulnerabilities": []}', lambda d: "vulnerabilities" in d),

@@ -14,6 +14,7 @@
 import http.client
 import logging
 import os
+import re
 import subprocess
 import time
 import urllib.parse
@@ -42,10 +43,11 @@ BROWSER_HEADERS = {
 class FetchError(Exception):
     """抓取失敗。`kind` 為 timeout/network/http/too_large/html/redirect/config/budget 之一。訊息保證不含金鑰。"""
 
-    def __init__(self, kind, message, status=None):
+    def __init__(self, kind, message, status=None, html_seen=None):
         super().__init__(message)
         self.kind = kind
         self.status = status
+        self.html_seen = list(html_seen or [])    # 這次抓取中每個回 HTML 的嘗試的指紋(M4 第 17 張)
 
 
 class MissingSecret(FetchError):
@@ -65,6 +67,37 @@ class Response:
     via: str                 # default / browser / subprocess
     attempts: int = 1
     notes: list = field(default_factory=list)
+    html_seen: list = field(default_factory=list)   # 成功之前回 HTML 的嘗試的指紋(例如預設標頭拿到挑戰頁)
+
+
+class _Headers(dict):
+    """回應標頭(重複的只留最後一個,與 `dict(getheaders())` 相同);`_open_once` 另設 `cookie_names`(全部 `Set-Cookie` 的名稱)。"""
+
+
+TITLE_MAX = 80
+HEADER_VALUE_MAX = 120          # 指紋裡每個標頭值與 cookie 名稱的上限:對方可以送任意長的標頭
+COOKIE_NAMES_MAX = 20
+_TITLE = re.compile(rb"<title[^>]*>(.*?)</title>", re.S | re.I)
+
+
+def html_fingerprint(url, via, status, headers, body, ms):
+    """回 HTML 的那次嘗試的指紋(私有診斷,M4 第 17 張):不含內容本身與 cookie 值;`CF-Ray` 只記有無。
+
+    - 網址是請求的網址(去帳密與查詢字串),不是跟過重新導向之後的。
+    - `<title>` 以 UTF-8 解碼(看不懂的位元組換成替代字元;Big5 等其他編碼的頁面會是亂碼),空白壓成一個、取前 80 字。
+    - 外部子程序(curl)備援拿不到標頭:`server`、`contentType`、`cookieNames` 留空。
+    - `cfMitigated` 沒有這個標頭時是 `None`,與「有標頭但值是空字串」區分。
+    """
+    lowered = {str(k).lower(): v for k, v in headers.items()}
+    found = _TITLE.search(body[:65536])
+    title = " ".join(found.group(1).decode("utf-8", "replace").split())[:TITLE_MAX] if found else ""
+    mitigated = lowered.get("cf-mitigated")
+    return {"url": safe_url(url), "via": via, "status": status, "ms": ms, "bytes": len(body),
+            "server": lowered.get("server", "")[:HEADER_VALUE_MAX],
+            "contentType": lowered.get("content-type", "")[:HEADER_VALUE_MAX],
+            "cfRay": "cf-ray" in lowered, "cfMitigated": None if mitigated is None else mitigated[:HEADER_VALUE_MAX],
+            "cookieNames": [n[:HEADER_VALUE_MAX] for n in getattr(headers, "cookie_names", ())][:COOKIE_NAMES_MAX],
+            "title": title}
 
 
 def auth_from_env(header, env_var, *, prefix="", environ=None):
@@ -148,7 +181,9 @@ def _open_once(url, headers, timeout, max_bytes, strip_names):
                 if total > max_bytes:
                     raise FetchError("too_large", f"回應超過上限 {max_bytes} 位元組:{safe_url(current)}")
                 chunks.append(chunk)
-            return resp.status, dict(resp.getheaders()), b"".join(chunks), current
+            headers = _Headers(resp.getheaders())
+            headers.cookie_names = [c.split("=", 1)[0].strip() for c in (resp.msg.get_all("Set-Cookie") or [])]
+            return resp.status, headers, b"".join(chunks), current
         finally:
             conn.close()
     raise FetchError("redirect", f"重新導向超過 {MAX_REDIRECTS} 次:{safe_url(url)}")
@@ -213,7 +248,7 @@ def _translate(exc, url):
 
 def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retries=2, backoff=0.5,
           max_bytes=MAX_RESPONSE_BYTES, expect=None, browser_retry=True, subprocess_fallback=False,
-          sleep=time.sleep, subprocess_runner=subprocess.Popen, time_left=None):
+          sleep=time.sleep, subprocess_runner=subprocess.Popen, time_left=None, monotonic=time.monotonic):
     """抓取 `url`,成功回傳 `Response`,失敗拋 `FetchError`(`kind` 說明原因)。
 
     `time_left`(可選)是回傳剩餘秒數的函式(來源的時間預算;M3 第 03 張)。給了就在**每次嘗試前**檢查:
@@ -222,6 +257,8 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
     這是「嘗試之間」的檢查,不是牆上時鐘的硬上限:逾時是每次 socket 操作的逾時,慢慢滴資料或一連串重新導向的單次嘗試仍可超過。
 
     `expect` 為 "feed" 或 "json" 時,拿到 HTML 頁面視為失敗(kind="html")。
+    每次回 HTML 的嘗試留一份指紋(`html_fingerprint`;`monotonic` 計單次耗時),失敗時在 `FetchError.html_seen`、
+    換標頭成功時在 `Response.html_seen`(M4 第 17 張)。
     `auth_headers` 只會送給原始來源;跨來源重新導向時移除。
     """
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
@@ -240,19 +277,20 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
     if subprocess_fallback:
         strategies.append(("subprocess", {**base, **BROWSER_HEADERS}))
 
-    last, attempts, notes = None, 0, []
+    last, attempts, notes, seen = None, 0, [], []
     for via, hdrs in strategies:
         for n in range(retries + 1):
             if time_left is not None:
                 left = time_left()
                 if left <= 0:
                     raise FetchError("budget", f"這次抓取的時間額度用盡,停止抓取:{safe_url(url)}"
-                                     + (f"(最後一次失敗:{last})" if last else ""))
+                                     + (f"(最後一次失敗:{last})" if last else ""), html_seen=seen)
                 attempt_timeout = min(timeout, max(MIN_TIMEOUT, left))    # 呼叫端要的更短逾時照舊
             else:
                 attempt_timeout = timeout
             attempts += 1
             log.debug("fetch %s via=%s try=%d", safe_url(url), via, n + 1)
+            started = monotonic()
             try:
                 if via == "subprocess":
                     status, rh, body, final = _fetch_subprocess(url, hdrs, auth, attempt_timeout, max_bytes,
@@ -260,17 +298,19 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
                 else:
                     status, rh, body, final = _open_once(url, {**hdrs, **auth}, attempt_timeout, max_bytes, strip_names)
                 if expect in ("feed", "json") and looks_like_html(body, rh.get("Content-Type", "")):
+                    mark = html_fingerprint(url, via, status, rh, body, round((monotonic() - started) * 1000))
+                    seen.append({**mark, "title": _scrub(mark["title"], secrets)})
                     raise FetchError("html", f"預期 {expect} 卻收到 HTML 頁面:{safe_url(url)}", status)
                 if via != "default":
                     notes.append(f"改用{ '瀏覽器標頭' if via == 'browser' else '外部子程序' }備援")
-                return Response(safe_url(final), status, rh, body, via, attempts, notes)
+                return Response(safe_url(final), status, rh, body, via, attempts, notes, html_seen=list(seen))
             except FetchError as err:
                 last = err
             except (OSError, http.client.HTTPException) as exc:
                 last = _translate(exc, url)
             except ValueError:                      # 例外文字可能含金鑰,一律不轉述
                 last = FetchError("config", f"請求參數不合法:{safe_url(url)}")
-            last = FetchError(last.kind, _scrub(str(last), secrets), last.status)
+            last = FetchError(last.kind, _scrub(str(last), secrets), last.status, html_seen=seen)
             log.debug("fetch failed kind=%s: %s", last.kind, last)
             if last.kind in ("too_large", "config", "redirect"):
                 raise last

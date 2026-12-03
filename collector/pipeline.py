@@ -202,6 +202,8 @@ RUN_STATUS = "docs/data/run-status.json"
 FRESHNESS = "state/source-freshness.json"                 # M1 暫存的 S-10 新鮮度(lastKept、firstSeen);M2 起遷入歷史檔
 KEV_FLAGS = "state/kev-ransom-flags.json"                 # KEV 勒索旗標快照(私有,§6.5.1;M2 第 11 張)
 DIAGNOSTICS = "state/confirmation-diagnostics.json"       # 確認清單診斷(私有,§7.1 第 22 步)
+SOURCE_DIAGNOSTICS = "state/source-diagnostics.json"      # 來源回 HTML 的指紋(私有,§7.1 第 22 步;M4 第 17 張)
+SOURCE_DIAGNOSTICS_MAX = 50                               # 每輪最多幾筆指紋:正常一輪頂多十幾筆,只防大量來源同時失敗(擁有者 2026-12-03 裁示)
 CONFIRMATIONS = "confirmations/confirmed_incidents.json"
 LEDGER_MANUAL = "state/source-ledger-manual.json"
 LEDGER_AUTO = "state/source-ledger-auto.json"
@@ -451,10 +453,20 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
+    write(root / SOURCE_DIAGNOSTICS, source_diagnostics(run, latest["generatedAt"]))
     write(root / LEDGER_AUTO, next_ledger_auto)        # 與當輪資料同一次提交;人工檔只由分析師經 PR 改,這裡永不寫它
     run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
+
+
+def source_diagnostics(run, generated_at):
+    """本輪各來源回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
+    超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。"""
+    marks = run.html_fingerprints
+    return {"schemaVersion": 1, "generatedAt": generated_at,
+            "truncated": max(0, len(marks) - SOURCE_DIAGNOSTICS_MAX),
+            "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX]}
 
 
 # ── 命令列 ────────────────────────────────────────────────────────────────

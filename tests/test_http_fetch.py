@@ -70,6 +70,27 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, b"<rss></rss>", "application/rss+xml")
             else:
                 self.send(200, b"<!DOCTYPE html><html><title>One moment, please...</title></html>", "text/html")
+        elif path == "/html-gate-cookies":  # 兩組標頭都拿到挑戰頁,帶兩個 Set-Cookie 與 Cloudflare 標頭(M4 第 17 張)
+            body = b"<!DOCTYPE html><html><head><title>Just a\n  moment...</title></head></html>"
+            self.send_response(200)
+            for k, v in (("Content-Type", "text/html; charset=UTF-8"), ("Content-Length", str(len(body))),
+                         ("Server", "cloudflare"), ("CF-Ray", "8f0a-IAD"), ("CF-Mitigated", "challenge"),
+                         ("Set-Cookie", "__cf_bm=abc; path=/; HttpOnly"), ("Set-Cookie", "cf_chl_rc=1; path=/")):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+        elif path == "/html-huge-headers":  # 惡意伺服器塞很長的標頭與大量 cookie
+            body = b"<html><title>x</title></html>"
+            self.send_response(200)
+            for k, v in (("Content-Type", "text/html; x=" + "t" * 5000), ("Content-Length", str(len(body))), ("Server", "S" * 5000),
+                         ("CF-Mitigated", "m" * 5000), *(("Set-Cookie", f"{'c' * 300}{n}=v") for n in range(40))):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+        elif path == "/html-echo-key":  # 挑戰頁把請求帶的金鑰回顯在標題裡
+            self.send(200, f"<html><title>key={self.headers.get('apiKey', '')}</title></html>".encode(), "text/html")
+        elif path == "/html-long-title":
+            self.send(200, b"<html><title>" + "長".encode() * 100 + b"</title></html>", "text/html")
         elif path == "/captcha":
             self.send(200, b"<!DOCTYPE html><html><body>captcha</body></html>", "text/html")
         elif path == "/xhtml-captcha":
@@ -215,6 +236,71 @@ class BrowserHeaderTest(FetchTestBase):
     def test_browser_retry_can_be_disabled(self):
         with self.assertRaises(hf.FetchError):
             self.fetch("/ua-gate", retries=0, browser_retry=False)
+
+
+class HtmlFingerprintTest(FetchTestBase):
+    """回 HTML 時每次嘗試留一份指紋(M4 第 17 張;擁有者 2026-12-03 裁示)。"""
+
+    def test_both_header_sets_leave_a_fingerprint_on_the_error(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-gate-cookies?token=s3cret", expect="feed")
+        seen = cm.exception.html_seen
+        self.assertEqual([s["via"] for s in seen], ["default", "browser"])
+        first = dict(seen[0])
+        self.assertIsInstance(first.pop("ms"), int)
+        self.assertEqual(first, {
+            "url": self.a + "/html-gate-cookies", "via": "default", "status": 200,
+            "bytes": len(b"<!DOCTYPE html><html><head><title>Just a\n  moment...</title></head></html>"),
+            "server": "cloudflare", "contentType": "text/html; charset=UTF-8", "cfRay": True,
+            "cfMitigated": "challenge", "cookieNames": ["__cf_bm", "cf_chl_rc"], "title": "Just a moment..."})
+
+    def test_a_rescue_by_browser_headers_keeps_the_default_attempts_fingerprint(self):
+        r = self.fetch("/html-gate", expect="feed")
+        self.assertEqual([(s["via"], s["status"], s["title"], s["cfRay"], s["cfMitigated"]) for s in r.html_seen],
+                         [("default", 200, "One moment, please...", False, None)])
+
+    def test_a_plain_success_has_no_fingerprints(self):
+        self.assertEqual(self.fetch("/ok", expect="feed").html_seen, [])
+
+    def test_each_fingerprint_times_its_own_attempt(self):
+        ticks = iter([10.0, 10.25, 11.0, 11.75])
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="feed", monotonic=lambda: next(ticks))
+        self.assertEqual([s["ms"] for s in cm.exception.html_seen], [250, 750])
+
+    def test_the_title_is_cut_to_80_characters_and_a_missing_title_is_empty(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-long-title", expect="feed", browser_retry=False)
+        self.assertEqual(cm.exception.html_seen[0]["title"], "長" * 80)
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="feed", browser_retry=False)
+        self.assertEqual(cm.exception.html_seen[0]["title"], "")
+
+    def test_header_values_and_cookie_names_are_capped(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-huge-headers", expect="feed", browser_retry=False)
+        mark = cm.exception.html_seen[0]
+        self.assertEqual((mark["server"], mark["cfMitigated"]), ("S" * hf.HEADER_VALUE_MAX, "m" * hf.HEADER_VALUE_MAX))
+        self.assertEqual(mark["contentType"], ("text/html; x=" + "t" * 5000)[:hf.HEADER_VALUE_MAX])
+        self.assertEqual(len(mark["cookieNames"]), hf.COOKIE_NAMES_MAX)
+        self.assertEqual({len(name) for name in mark["cookieNames"]}, {hf.HEADER_VALUE_MAX})
+
+    def test_a_key_echoed_in_the_title_is_scrubbed_at_the_fetch_layer(self):
+        """直接呼叫 `fetch` 的(例如看門狗)不經 `sc.tracked`:抓取層自己就要清掉金鑰。"""
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-echo-key", expect="json", browser_retry=False, auth_headers={"apiKey": "k-SECRET-42"})
+        self.assertEqual(cm.exception.html_seen[0]["title"], "key=***")
+
+    def test_a_budget_stop_after_an_html_attempt_keeps_its_fingerprint(self):
+        left = iter([5.0, 0.0])
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="feed", time_left=lambda: next(left))
+        self.assertEqual((cm.exception.kind, [s["via"] for s in cm.exception.html_seen]), ("budget", ["default"]))
+
+    def test_other_failures_carry_no_fingerprints(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/notfound", retries=0, browser_retry=False)
+        self.assertEqual(cm.exception.html_seen, [])
 
 
 class SizeLimitTest(FetchTestBase):

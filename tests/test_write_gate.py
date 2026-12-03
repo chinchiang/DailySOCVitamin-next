@@ -380,6 +380,7 @@ class RemovePrivateStateTest(unittest.TestCase):
     """M1 暫存新鮮度檔的刪檔出口(M2 第 04 張;決議 H2):只刪 `state/source-freshness.json`,其他路徑一律拒絕。"""
 
     KEEP = ("state/source-ledger-manual.json", "state/source-ledger-auto.json", "state/confirmation-diagnostics.json",
+            "state/source-diagnostics.json",                                       # M4 第 17 張
             "confirmations/confirmed_incidents.json", "docs/data/latest.json")
 
     def setUp(self):
