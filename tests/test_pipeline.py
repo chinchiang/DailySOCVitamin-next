@@ -1153,9 +1153,15 @@ class MainTest(unittest.TestCase):
             self.assertEqual(pipeline.real_fetch("https://x.example/a", timeout=7), "resp")
             self.assertEqual(pipeline.real_fetch("https://x.example/b"), "resp")
         self.assertEqual(f.call_args_list, [
-            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True, time_left=None, auth_headers=None),
+            mock.call("https://x.example/a", timeout=7, retries=2, browser_retry=True, time_left=None, auth_headers=None,
+                      expect=None),
             mock.call("https://x.example/b", timeout=http_fetch.DEFAULT_TIMEOUT, retries=2, browser_retry=True,
-                      time_left=None, auth_headers=None)])
+                      time_left=None, auth_headers=None, expect=None)])
+
+    def test_the_real_fetch_hands_the_expected_format_to_the_fetcher(self):        # M4 第 16 張:回 HTML 才會換瀏覽器標頭
+        with mock.patch.object(http_fetch, "fetch", return_value="reply") as inner:
+            self.assertEqual(pipeline.real_fetch("https://z", expect="feed"), "reply")
+        self.assertEqual(inner.call_args.kwargs["expect"], "feed")
 
     def test_defaults_are_the_repo_root_the_real_fetch_and_the_clock(self):
         with mock.patch.object(pipeline, "run_round", return_value=pipeline.RoundResult({"items": []},
