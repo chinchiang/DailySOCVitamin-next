@@ -7,12 +7,29 @@
 #   repo 須符合 GitHub 命名(見 valid_repo),否則合併前就以結束碼 2 停下。
 #
 # 做的事:
-#   1. gh pr merge <N> -R <repo> --squash
-#   2. 每 MERGE_POLL_SECONDS 秒(預設 3)查一次 API,直到 merged=true;最多 MERGE_POLL_TRIES 次(預設 20)
-#   3. 在該庫的本機目錄執行 tools/verify_merge.sh <N>,結束碼原樣傳回
+#   1. 等必要檢查(M4 第 18 張):
+#      a. gh pr view:不是 OPEN(已合併、已關閉)就停,不查檢查
+#      b. timeout MERGE_CHECKS_TIMEOUT(預設 900 秒) gh pr checks --required --watch --fail-fast,
+#         每 MERGE_CHECKS_INTERVAL 秒(預設 10)看一次;結束碼只當提示
+#      c. 以 gh pr checks --required --json name,bucket,link 判斷:全部 pass/skipping 才合併,
+#         fail/cancel 或仍 pending 就停並印出那些檢查的名稱與連結
+#      gh 以結束碼 1、stdout 空回報「沒有必要檢查」(與失敗同碼,所以不看結束碼):剛推上去、檢查還沒排進去也是這樣,
+#      寬限期 MERGE_NO_CHECKS_GRACE(預設 60 秒)內重查;過了仍沒有就停——兩個庫都要求必要檢查,沒有表示規則集可能被改了
+#   2. gh pr merge <N> -R <repo> --squash
+#   3. 每 MERGE_POLL_SECONDS 秒(預設 3)查一次 API,直到 merged=true;最多 MERGE_POLL_TRIES 次(預設 20)
+#   4. 在該庫的本機目錄執行 tools/verify_merge.sh <N>,結束碼原樣傳回
 # 不刪任何分支:verify_merge.sh 會列出待清理的本機分支,等使用者說「確認刪除」才刪。
+# 不加 `gh pr merge --auto`、`--admin`:前者把合併的時機交給 GitHub(人不在場時才合併),後者以管理員權限繞過分支保護;
+# 合併與儲存庫設定由擁有者做(AGENTS.md),這裡只在必要檢查全綠時,照擁有者下的指令合併。
 #
-# 結束碼: 0 合併且核對通過;1 未在時限內看到合併,或核對失敗;2 用法錯誤或找不到本機目錄;其他 合併指令失敗
+# 結束碼:
+#   0 合併且核對通過
+#   1 未在時限內看到合併,或核對失敗(verify_merge.sh 的結束碼)
+#   2 用法錯誤、找不到本機目錄,或 PR 不是開著的
+#   3 必要檢查失敗或取消,或讀不懂檢查結果(沒有合併)
+#   4 等到上限,必要檢查仍在跑(沒有合併;稍後再執行一次)
+#   5 寬限期過了仍沒有必要檢查(沒有合併)
+#   其他 合併指令(gh pr merge)失敗,原樣傳回 gh 的結束碼——它也可能是 1～5,與上面重疊;看輸出的「合併指令失敗」分辨
 set -u
 
 # owner/repo 是否符合 GitHub 命名:owner 以英數字開頭、只含英數字與 -;庫名只含英數字與 . _ -,且不是 . 或 ..
