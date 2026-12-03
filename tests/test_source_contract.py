@@ -403,6 +403,64 @@ class FetchFeedTest(unittest.TestCase):
         self.assertEqual((health.status, seen), ("ok", [RSS]))
 
 
+class TrackedFetchTest(unittest.TestCase):
+    """共用的抓取包裝 `tracked`(M4 第 16 張:feed 與 JSON 來源都經它宣告預期格式)。"""
+
+    def run_with(self, reply, urls=("https://a/x?k=1",), **kw):
+        calls, run, got = [], sc.Run(), []
+
+        def fetch(url, **kwargs):
+            calls.append((url, kwargs))
+            v = reply(url)
+            if isinstance(v, Exception):
+                raise v
+            return v
+
+        def source(ctx):
+            get = sc.tracked(fetch, ctx, **kw)
+            for url in urls:
+                try:
+                    got.append(get(url, timeout=5))
+                except http_fetch.FetchError as err:
+                    got.append(err.kind)
+            return []
+        run.collect(spec("t"), source)
+        return run.health["t"], calls, got
+
+    def test_the_expected_format_and_the_callers_options_are_passed_on(self):
+        reply = FeedResp(b"{}")
+        _, calls, got = self.run_with(lambda url: reply, expect="json")
+        self.assertEqual(calls, [("https://a/x?k=1", {"expect": "json", "timeout": 5})])
+        self.assertEqual(got, [reply])
+
+    def test_the_last_status_code_is_recorded(self):
+        health, _, _ = self.run_with(lambda url: FeedResp(b"{}", status=203 if "b" in url else 200),
+                                     urls=("https://a/x", "https://b/x"), expect="json")
+        self.assertEqual(health.http, 203)
+
+    def test_an_html_failure_records_its_status_code_but_other_failures_do_not(self):
+        health, _, got = self.run_with(lambda url: http_fetch.FetchError("html", "x", 200), expect="json")
+        self.assertEqual((health.http, got), (200, ["html"]))
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("http", "x", 404), expect="json")
+        self.assertIsNone(health.http)
+
+    def test_fallbacks_inside_the_fetcher_are_noted_with_the_url_stripped_of_its_query(self):
+        health, _, _ = self.run_with(lambda url: FeedResp(b"{}", notes=["改用瀏覽器標頭備援"]), expect="json")
+        self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/x"])
+
+    def test_without_recording_the_status_code_the_fallback_is_still_noted(self):
+        health, _, _ = self.run_with(lambda url: FeedResp(b"{}", status=203, notes=["改用瀏覽器標頭備援"]),
+                                     expect="json", record_http=False)
+        self.assertEqual((health.http, health.notes), (None, ["改用瀏覽器標頭備援:https://a/x"]))
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("html", "x", 200), expect="json",
+                                     record_http=False)
+        self.assertIsNone(health.http)
+
+    def test_no_expectation_is_passed_as_none(self):
+        _, calls, _ = self.run_with(lambda url: FeedResp(b"a,b"), expect=None)
+        self.assertEqual(calls, [("https://a/x?k=1", {"expect": None, "timeout": 5})])
+
+
 class JsonShapeTest(unittest.TestCase):
     def test_json_failures_and_shape(self):
         self.assertEqual(sc.parse_json_body(b'{"vulnerabilities": []}', lambda d: "vulnerabilities" in d),

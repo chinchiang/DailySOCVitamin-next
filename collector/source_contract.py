@@ -341,29 +341,36 @@ def fetch_with_fallback(urls, fetch, parse, *, note=None):
     raise AllUrlsFailed([reason_label(r) for r in reasons])
 
 
-def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
-    """feed 來源的共用抓取(M4 第 16 張):依序試 `urls`,回傳 `(feed, 使用的網址序號)`;失敗丟 `AllUrlsFailed`。
+def tracked(fetch, ctx, *, expect, record_http=True):
+    """來源模組的抓取包裝(M4 第 16 張):回傳 `get(url, **kwargs)`,其餘參數(例如 `timeout`)照轉。
 
-    - 每次抓取帶 `expect="feed"`:回 HTML 時 `http_fetch` 才會算這次失敗、改用瀏覽器標頭重試(S-4)。
-      其餘參數(例如 `timeout`)照 `fetch_kw` 轉交。
-    - `ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
-    - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)寫進健康表備註,附上去除查詢字串的網址(AC-S01)。
-    - `parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給。
+    - 每次抓取帶 `expect`("feed"/"json";`None` 表示不檢查,例如 CSV):回 HTML 時 `http_fetch` 才會算這次失敗、
+      改用瀏覽器標頭重試(S-4)。
+    - `record_http` 為真時,`ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
+      補充性的查詢(例如勒索聚合器的臺灣補收)給 `False`,健康表只記主清單的狀態碼。
+    - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)一律寫進健康表備註,附上去除查詢字串的網址(AC-S01)。
     """
-    def tracked(url):
+    def get(url, **kwargs):
         try:
-            response = fetch(url, expect="feed", **fetch_kw)
+            response = fetch(url, expect=expect, **kwargs)
         except http_fetch.FetchError as err:
-            if err.kind == "html" and err.status is not None:
+            if record_http and err.kind == "html" and err.status is not None:
                 ctx.http = err.status
             raise
-        ctx.http = getattr(response, "status", None)
+        if record_http:
+            ctx.http = getattr(response, "status", None)
         for text in getattr(response, "notes", ()):
             ctx.note(f"{text}:{http_fetch.safe_url(url)}")
         return response
+    return get
 
+
+def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
+    """feed 來源的共用抓取:經 `tracked(expect="feed")` 依序試 `urls`,回傳 `(feed, 使用的網址序號)`;
+    失敗丟 `AllUrlsFailed`。`parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給。"""
+    get = tracked(fetch, ctx, expect="feed")
     parse = parse or (lambda body: parse_feed_body(body, note=ctx.note))
-    return fetch_with_fallback(list(urls), tracked, parse, note=ctx.note)
+    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note)
 
 
 def _reject_html(body):
