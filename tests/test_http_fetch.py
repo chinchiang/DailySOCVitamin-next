@@ -3,6 +3,7 @@ import ast
 import io
 import json
 import logging
+import os
 import socket
 import sys
 import threading
@@ -554,6 +555,20 @@ class SubprocessFallbackTest(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         self.assertTrue(all(l.startswith(("url = ", "header = ")) for l in lines))
         self.assertIn('a\\" output', lines[1])
+
+    def test_curl_does_not_inherit_the_source_keys(self):                                       # M4 第 20 張
+        """收集步驟綁了來源金鑰(collect.yml);curl 子程序拿到的環境去掉它們,其餘(例如 PATH)照留。"""
+        seen = {}
+
+        def runner(argv, **kw):
+            seen.update(kw)
+            return FakeProc()
+        keys = {name: f"value-of-{name}" for name in hf.SOURCE_KEY_ENVS}
+        with mock.patch.dict(os.environ, {**keys, "PATH": "/usr/bin:/bin"}):
+            hf._fetch_subprocess("http://h/x", {}, {}, 5, 100, runner)
+        self.assertIn("env", seen, "Popen 沒拿到 env=,會繼承全部環境變數")
+        self.assertEqual(set(seen["env"]) & set(hf.SOURCE_KEY_ENVS), set())
+        self.assertEqual(seen["env"]["PATH"], "/usr/bin:/bin")
 
     def test_follows_redirects_only_without_auth(self):
         _, argv = self.run_fetch(FakeProc())
