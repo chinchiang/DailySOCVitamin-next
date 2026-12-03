@@ -1,0 +1,57 @@
+name: Probe HTML sources
+
+# 一次性探測(M4 第 16 張):從 GitHub Actions 的執行機抓回 HTML 頁面的來源,判斷原因(擋 IP、挑戰頁、暫時性錯誤)。
+# 只讀:不寫檔、不提交、不開單、不用任何金鑰。日誌只印狀態碼、耗時、幾個標頭、Set-Cookie 的名稱、
+# <title> 與頁面開頭 200 字元;頁面內容不落地(執行機區域在 job 開頭的 Set up job 段)。抓取走收集器同一段 `http_fetch.fetch`,預設標頭與瀏覽器標頭各一次。
+# 只能手動觸發;第 16 張結案後刪除本檔。檢查器:tests/test_workflow_hygiene.py(所有工作流程)。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Probe
+        run: |
+          python3 -B - <<'PY'
+          import re, time
+          from collector import http_fetch as hf
+
+          URLS = ["https://www.twcert.org.tw/tw/rss-104-1.xml",
+                  "https://databreaches.net/feed/", "https://www.databreaches.net/feed/"]
+          SHOW = ("Server", "Content-Type", "Content-Length", "Cache-Control", "CF-Ray", "CF-Mitigated", "Location")
+          VARIANTS = (("default", hf.DEFAULT_HEADERS), ("browser", {**hf.DEFAULT_HEADERS, **hf.BROWSER_HEADERS}))
+          for url in URLS:
+              for via, headers in VARIANTS:
+                  started = time.monotonic()
+                  try:
+                      r = hf.fetch(url, headers=headers, retries=0, browser_retry=False, timeout=20)
+                  except hf.FetchError as err:
+                      print(f"{url} via={via} 失敗 kind={err.kind} status={err.status} {err}")
+                      continue
+                  ms = round((time.monotonic() - started) * 1000)
+                  body = r.body[:8192]
+                  title = re.search(rb"<title[^>]*>(.*?)</title>", body, re.S | re.I)
+                  print(f"{url} via={via} status={r.status} ms={ms} final={r.url} html={hf.looks_like_html(body)} bytes={len(r.body)}")
+                  lowered = {k.lower(): v for k, v in r.headers.items()}
+                  for name in SHOW:
+                      if name.lower() in lowered:
+                          print(f"    {name}: {lowered[name.lower()][:120]}")
+                  attrs = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly"}
+                  cookies = [n for n in re.findall(r"(?:^|[;,])\s*([!#$%&'*+.^_`|~0-9A-Za-z-]+)=", lowered.get("set-cookie", ""))
+                             if n.lower() not in attrs]
+                  print(f"    Set-Cookie 名稱: {cookies}")
+                  print(f"    title: {(title.group(1)[:120] if title else b'').decode('utf-8', 'replace')!r}")
+                  print(f"    開頭: {body.lstrip()[:200].decode('utf-8', 'replace')!r}")
+          PY
