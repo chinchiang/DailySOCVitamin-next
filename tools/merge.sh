@@ -42,6 +42,11 @@ else
 fi
 [ -d "$dir" ] || { echo "找不到 $repo 的本機目錄:$dir(合併前就停下,沒有合併)" >&2; exit 2; }
 
+echo "=== 等 $repo PR #$n 的必要檢查"
+gh pr view "$n" -R "$repo" --json state --jq .state >/dev/null
+gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
+gh pr checks "$n" -R "$repo" --required --json name,bucket,link >/dev/null
+
 echo "=== 合併 $repo PR #$n(squash)"
 gh pr merge "$n" -R "$repo" --squash || { code=$?; echo "!! 合併指令失敗(結束碼 $code),不核對" >&2; exit "$code"; }
 

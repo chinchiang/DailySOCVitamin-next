@@ -4,6 +4,7 @@
 真實裸庫上進行(含 `refs/pull/N/head`)。不碰 GitHub(INV-53:測試只用固定資料)。
 """
 import json
+import re
 import os
 import stat
 import subprocess
@@ -38,6 +39,8 @@ for i, rule in enumerate(rules):
             if "codes" in rule:
                 code = rule["codes"][min(n, len(rule["codes"]) - 1)]
         sys.stdout.write(out + ("\n" if out else ""))
+        if rule.get("err"):
+            sys.stderr.write(rule["err"] + "\n")
         sys.exit(code)
 sys.stderr.write("假 gh 沒有對應的固定資料:" + args + "\n")
 sys.exit(9)
@@ -277,14 +280,22 @@ class MergeScriptTest(ScriptCase):
         verify.write_text(FAKE_VERIFY, encoding="utf-8")
         self.verify_log = self.base / "verify.log"
 
-    def run_merge(self, *args, merged_seq=("true",), merge_code=0, verify_code=0):
+    PASS = '[{"name":"test","bucket":"pass","link":"https://x/1"}]'
+
+    def run_merge(self, *args, merged_seq=("true",), merge_code=0, verify_code=0, state="OPEN",
+                  watch_code=0, checks=None, **env_extra):
+        """`checks`:`pr checks --json` 的規則(`out`/`seq`/`code`/`codes`/`err`);預設必要檢查全綠。"""
         self.gh_rules([
             {"re": r"^pr merge", "code": merge_code},
             {"re": r"^repo view", "out": "o/next"},
             {"re": r"pulls/7 --jq \.merged", "seq": list(merged_seq)},
+            {"re": r"^pr view 7 .*--json state", "out": state},
+            {"re": r"^pr checks 7 .*--watch", "code": watch_code},
+            {"re": r"^pr checks 7 .*--json", **(checks or {"out": self.PASS})},
         ])
         env = self.env(VERIFY_LOG=str(self.verify_log), VERIFY_CODE=str(verify_code),
-                       MERGE_POLL_SECONDS="0", MERGE_POLL_TRIES="3")
+                       MERGE_POLL_SECONDS="0", MERGE_POLL_TRIES="3", MERGE_CHECKS_INTERVAL="0",
+                       MERGE_NO_CHECKS_GRACE="0", **env_extra)
         r = subprocess.run(["bash", str(self.script), "7", *args], cwd=self.here, env=env, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
@@ -295,6 +306,24 @@ class MergeScriptTest(ScriptCase):
         code, out = self.run_merge("o/r", merged_seq=("false", "false", "true"))
         self.assertEqual(code, 0, out)
         self.assertIn("gh pr merge 7 -R o/r --squash", self.gh_calls())
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def kinds(self):
+        """假 gh 的呼叫,只留合併流程相關的種類,依序。"""
+        out = []
+        for call in self.gh_calls():
+            for kind, pattern in (("view", r"^gh pr view 7 "), ("watch", r"^gh pr checks 7 .*--watch"),
+                                  ("json", r"^gh pr checks 7 .*--json"), ("merge", r"^gh pr merge 7 ")):
+                if re.search(pattern, call):
+                    out.append(kind)
+        return out
+
+    def test_green_required_checks_are_awaited_then_merged_and_verified(self):           # M4 第 18 張
+        code, out = self.run_merge("o/r")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+        self.assertIn("gh pr view 7 -R o/r --json state --jq .state", self.gh_calls())
+        self.assertIn("gh pr checks 7 -R o/r --required --json name,bucket,link", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
 
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
