@@ -4,11 +4,11 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:`gh pr checks <N> --required --watch` 在「沒有必要檢查」「檢查失敗」「檢查取消」「PR 已關閉」時的結束碼與輸出;舊庫(`tools/merge.sh <N> owner/repo`)的必要檢查是否相同;結果先給擁有者確認
-- [ ] 等待有上限(環境變數可調,預設值與理由寫在檔頭);逾時以非零結束碼停下,不合併
-- [ ] 檢查失敗或取消:不合併,印出失敗的檢查名稱與連結,結束碼與「合併指令失敗」區分
-- [ ] 不加 `--auto`、`--admin`;檔頭寫明理由(合併與儲存庫設定由擁有者做)
-- [ ] `tests/test_merge_tools.py`:以假的 `gh` 涵蓋全綠、失敗、逾時、沒有必要檢查四種情形
-- [ ] 變異驗證(新增的等待與判斷)
+- [x] 盤點:`gh pr checks <N> --required --watch` 在「沒有必要檢查」「檢查失敗」「檢查取消」「PR 已關閉」時的結束碼與輸出;舊庫(`tools/merge.sh <N> owner/repo`)的必要檢查是否相同;結果先給擁有者確認(`gh` 2.98.0 以歷史 PR 只讀實測,紀錄見 #207 說明內文:失敗 #60 與沒有必要檢查 #18 的結束碼都是 1、分不出來,沒有必要檢查時 stdout 空、stderr 寫「no required checks」;`--json name,bucket,link` 有必要檢查時結束碼 0、以 `bucket` 判斷;已關閉或已合併的 PR 照樣回歷史結果,所以先以 `gh pr view --json state` 擋下;舊庫 #224 同樣有必要的 `test`。**「取消」沒有實測到**:歷史上沒有最新一次是取消的 PR(#146、#125 等都是取消後重跑成功),做法是只看 `--json` 的 `bucket == "cancel"`,不依賴取消時的結束碼,`test_a_cancelled_required_check_stops_with_3_before_merging` 以假 `gh` 鎖住;擁有者 2026-12-03 確認五點裁示)
+- [x] 等待有上限(環境變數可調,預設值與理由寫在檔頭);逾時以非零結束碼停下,不合併(#207:`timeout MERGE_CHECKS_TIMEOUT`(預設 900 秒)包住 `gh pr checks --watch`,另有 `MERGE_CHECKS_INTERVAL`(10 秒)、`MERGE_NO_CHECKS_GRACE`(60 秒),預設值與理由寫在檔頭;等待結束時仍在跑以結束碼 4 停下;設定不合法(含 `timeout 0` 會不設上限的 0)在呼叫任何 `gh` 之前以 2 停下;`test_still_pending_after_the_wait_stops_with_4_before_merging`、`test_the_wait_is_bounded_by_timeout_with_the_configured_seconds`、`test_the_default_wait_is_900_seconds`、`test_bad_wait_settings_are_usage_errors_before_any_gh_call`、`test_the_wait_announces_its_cap`)
+- [x] 檢查失敗或取消:不合併,印出失敗的檢查名稱與連結,結束碼與「合併指令失敗」區分(#207:失敗、取消或不認得的 `bucket` 以結束碼 3 停下並逐行印出名稱與連結;判斷是每一筆都是 `pass` 或 `skipping` 才合併,失敗優先於仍在跑;`test_a_failed_required_check_stops_with_3_before_merging`、`test_a_cancelled_required_check_stops_with_3_before_merging`、`test_an_unknown_bucket_stops_with_3_before_merging`、`test_a_failure_outranks_checks_still_running`、`test_skipped_required_checks_count_as_satisfied`。與「合併指令失敗」的區分:新結束碼是 3(失敗或取消)、4(仍在跑)、5(沒有必要檢查)、2(PR 不是開著的);合併指令失敗照擁有者裁示原樣傳回 `gh` 的結束碼,可能與 1～5 重疊,以輸出的「合併指令失敗(結束碼 N)」分辨,檔頭寫明,`test_a_failed_merge_passes_gh_exit_code_through_and_says_so`)
+- [x] 不加 `--auto`、`--admin`;檔頭寫明理由(合併與儲存庫設定由擁有者做)(#207 檔頭:`--auto` 把合併時機交給 GitHub(人不在場時才合併)、`--admin` 以管理員權限繞過分支保護,合併與儲存庫設定由擁有者做;另以 `--match-head-commit` 釘住讀過檢查結果的提交,`test_the_merge_is_pinned_to_the_commit_whose_checks_were_read`)
+- [x] `tests/test_merge_tools.py`:以假的 `gh` 涵蓋全綠、失敗、逾時、沒有必要檢查四種情形(#207:全綠 `test_green_required_checks_are_awaited_then_merged_and_verified`、失敗 `test_a_failed_required_check_stops_with_3_before_merging`、逾時 `test_still_pending_after_the_wait_stops_with_4_before_merging`、沒有必要檢查 `test_no_required_checks_after_the_grace_period_stops_with_5_before_merging` 與 `test_an_empty_list_of_required_checks_counts_as_none`;另有寬限期內補上、PR 不是開著的、其他 `gh` 錯誤不歸咎規則集等;假 `gh` 加 `err` 欄位寫 stderr、假 `timeout` 記下秒數。線上:#212～#215 以新版 `merge.sh` 合併,先印「等…必要檢查(最多 900 秒)」再合併)
+- [x] 變異驗證(新增的等待與判斷)(#207:`tools/mutrun.py` 對 `tools/merge.sh` 最終 35 個全部殺死;前一批存活 4 個——兩個測試缺口(預設上限、失敗優先)補測試、兩個重複的停止條件刪掉多餘的;「寬限期永不到期」會讓測試無窮迴圈、執行器沒有逾時,不放進變異規格,對應的 `test_no_required_checks_after_the_grace_period_stops_with_5_before_merging` 在該變異下會卡住、不會通過)
