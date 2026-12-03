@@ -357,6 +357,7 @@
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
+| `state/source-diagnostics.json` | 否 | 來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆、超過記 `truncated`；供排查（M4 第 17 張） | 覆寫 |
 | `state/source-freshness.json` | 否 | 各來源上次保留項目與首次出現時間（S-10 的計算依據）；M1 暫存於此，M2 起併入 `history.json` 的來源新鮮度 | 覆寫 |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
@@ -757,7 +758,7 @@
 19. 寫 `latest.json`。
 20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
 21. 寫 `watchlist.json`、`history.json`、`state/kev-ransom-flags.json`。
-22. 確認清單診斷寫入 `state/confirmation-diagnostics.json`：`unmatched`（有效確認一輪下來未命中任何項目）、`auditIncomplete`（撤回缺 `retracted_reason` 或有效的 `retracted_at`，含無法指認對象的撤回列）、`legacyIds`（仍以舊 id 登錄，附現行 id）；不含 `note`、撤回理由與證據網址。由看門狗開 `confirmation-review` 單（§11）；**不得**寫入任何 `docs/` 檔案。接著寫來源帳自動欄位（`state/source-ledger-auto.json`，§5.9；內容在第 17 步寫檔之前就算好）。
+22. 確認清單診斷寫入 `state/confirmation-diagnostics.json`：`unmatched`（有效確認一輪下來未命中任何項目）、`auditIncomplete`（撤回缺 `retracted_reason` 或有效的 `retracted_at`，含無法指認對象的撤回列）、`legacyIds`（仍以舊 id 登錄，附現行 id）；不含 `note`、撤回理由與證據網址。由看門狗開 `confirmation-review` 單（§11）；**不得**寫入任何 `docs/` 檔案。接著寫來源回 HTML 的指紋（`state/source-diagnostics.json`：抓取層每次判定為 HTML 就留一份，含換標頭後成功的那次之前的嘗試；沒有時寫空清單；**不得**寫入任何 `docs/` 檔案，健康列不因此多任何欄位），再寫來源帳自動欄位（`state/source-ledger-auto.json`，§5.9；內容在第 17 步寫檔之前就算好）。
 23. **最後**寫 `run-status.json`（先制簡報等元件都跑完，警示才完整）。
 
 ### 7.2 封存

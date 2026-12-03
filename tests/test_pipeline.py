@@ -402,6 +402,7 @@ class RoundTest(unittest.TestCase):
                                             "docs/data/latest.json", "docs/data/history.json",
                                             "state/kev-ransom-flags.json",                     # 第 21 步(M2 第 11 張)
                                             "state/confirmation-diagnostics.json",
+                                            "state/source-diagnostics.json",                   # 第 22 步(M4 第 17 張)
                                             "state/source-ledger-auto.json",                   # 判定之後(M3 第 10 張)
                                             "docs/data/run-status.json"])
         latest, status = self.repo.read("docs/data/latest.json"), self.repo.read("docs/data/run-status.json")
@@ -1172,6 +1173,61 @@ class MainTest(unittest.TestCase):
         self.assertLess(abs((now - datetime.now(UTC)).total_seconds()), 60)
 
 
+class SourceDiagnosticsRoundTest(unittest.TestCase):
+    """回 HTML 的指紋寫進私有的 `state/source-diagnostics.json`(M4 第 17 張;§7.1 第 22 步)。"""
+
+    URL = twcert.SOURCES_BY_KEY["twcert_news"].url
+    TITLE = "Access denied 9f3c"
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def mark(self, n=0, via="default"):
+        return {"url": self.URL, "via": via, "status": 200, "ms": 600 + n, "bytes": 512, "server": "",
+                "contentType": "text/html", "cfRay": False, "cfMitigated": None, "cookieNames": ["sid"],
+                "title": self.TITLE}
+
+    def html(self, *marks):
+        return http_fetch.FetchError("html", f"預期 feed 卻收到 HTML 頁面:{self.URL}", 200, html_seen=list(marks))
+
+    def test_html_failures_are_written_with_the_rounds_timestamp(self):
+        result = self.repo.run(world(**{self.URL: self.html(self.mark(), self.mark(1, "browser"))}))
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual(diag, {"schemaVersion": 1, "generatedAt": result.latest["generatedAt"], "truncated": 0,
+                                "htmlResponses": [{**self.mark(), "source": "twcert_news"},
+                                                  {**self.mark(1, "browser"), "source": "twcert_news"}]})
+
+    def test_a_round_without_html_failures_writes_an_empty_list(self):
+        self.repo.run()
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual((diag["htmlResponses"], diag["truncated"]), ([], 0))
+
+    def test_the_file_is_written_right_after_the_confirmation_diagnostics(self):
+        self.repo.run()
+        at = self.repo.writes.index("state/confirmation-diagnostics.json")
+        self.assertEqual(self.repo.writes[at + 1], pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual(self.repo.writes[-1], "docs/data/run-status.json")
+
+    def test_more_than_50_fingerprints_are_cut_and_counted(self):
+        self.repo.run(world(**{self.URL: self.html(*(self.mark(n) for n in range(53)))}))
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual(pipeline.SOURCE_DIAGNOSTICS_MAX, 50)
+        self.assertEqual(([r["ms"] for r in diag["htmlResponses"]], diag["truncated"]),
+                         ([600 + n for n in range(50)], 3))
+
+    def test_nothing_of_the_fingerprints_reaches_the_public_files(self):
+        self.repo.run(world(**{self.URL: self.html(self.mark())}))
+        public = "\n".join(p.read_text(encoding="utf-8") for p in sorted((self.repo.root / "docs").rglob("*"))
+                           if p.is_file())
+        for marker in (self.TITLE, "htmlResponses", "cookieNames", "cfMitigated"):
+            self.assertNotIn(marker, public)
+        row = next(h for h in self.repo.read("docs/data/latest.json")["health"] if h["key"] == "twcert_news")
+        self.assertEqual(sorted(row), sorted(["key", "tier", "name_zh", "name_en", "status", "items", "raw", "truncated",
+                                              "ms", "http", "error", "degraded", "staleDays", "lastData"]))
+        self.assertEqual((row["status"], row["http"]), ("error", 200))
+
+
 class ArchiveRoundTest(unittest.TestCase):
     """一整輪的月封存(M2 第 03 張;§7.1 第 17 步、§7.2、INV-24)。"""
 
@@ -1463,7 +1519,8 @@ class HistoryRoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes, ["docs/data/archive/2026-11.json", "docs/data/archive/index.json",
                                             "docs/data/latest.json", "docs/data/history.json",
                                             "刪除 state/source-freshness.json", "state/kev-ransom-flags.json",
-                                            "state/confirmation-diagnostics.json", "state/source-ledger-auto.json",
+                                            "state/confirmation-diagnostics.json", "state/source-diagnostics.json",
+                                            "state/source-ledger-auto.json",
                                             "docs/data/run-status.json"])
         findings = public_gate.check_public_tree(self.repo.root / "docs",
                                                  [self.repo.root / "confirmations", self.repo.root / "state"])

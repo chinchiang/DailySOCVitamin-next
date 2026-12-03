@@ -186,6 +186,7 @@ class SourceContext:
         self.raw = None
         self.truncated = None
         self.http = None
+        self.html_fingerprints = []  # 本來源回 HTML 的嘗試的指紋(`tracked` 收;私有診斷,M4 第 17 張)
         self.derived = False
         self.coverage = None        # 本輪清單最舊一筆的時間(只有勒索聚合器設定;雙聚合器交叉用,§7.3)
 
@@ -223,6 +224,7 @@ class Run:
         self.degraded = False
         self.skipped = []
         self.coverage = {}          # {來源鍵: 本輪清單最舊時間或 None};只收成功的來源,不進健康列
+        self.html_fingerprints = []  # 各來源回 HTML 的嘗試的指紋,依執行順序;寫進私有診斷檔,不進健康列(M4 第 17 張)
 
     def exhausted(self):
         return self._mono() >= self.deadline
@@ -294,6 +296,8 @@ class Run:
         return items
 
     def _record(self, spec, status, items, ms, *, error="", notes=None, ctx=None):
+        if ctx is not None:
+            self.html_fingerprints.extend(ctx.html_fingerprints)
         return self.record_health(
             spec.key, spec.tier, spec.name_zh, spec.name_en, status, items=len(items), ms=ms, error=error,
             http=ctx.http if ctx else None, raw=ctx.raw if ctx else None,
@@ -348,16 +352,23 @@ def tracked(fetch, ctx, *, expect, record_http=True):
       改用瀏覽器標頭重試(S-4)。
     - `record_http` 為真時,`ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
       補充性的查詢(例如勒索聚合器的臺灣補收)給 `False`,健康表只記主清單的狀態碼。
+    - 抓取層回 HTML 的指紋(`html_seen`)加上來源鍵、`title` 清掉本輪金鑰後收進 `ctx.html_fingerprints`(私有診斷,M4 第 17 張)。
     - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)一律寫進健康表備註,附上去除查詢字串的網址(AC-S01);
       同一條只寫一次——分頁、分批的來源每次都換標頭時,重複的備註會把健康表只留的前幾百字(例如「覆蓋率偏低」)擠掉。
     """
+    def keep(seen):
+        ctx.html_fingerprints.extend({**mark, "source": ctx.spec.key, "title": scrub_text(mark["title"], ctx.secrets)}
+                                     for mark in seen)
+
     def get(url, **kwargs):
         try:
             response = fetch(url, expect=expect, **kwargs)
         except http_fetch.FetchError as err:
+            keep(err.html_seen)
             if record_http and err.kind == "html" and err.status is not None:
                 ctx.http = err.status
             raise
+        keep(getattr(response, "html_seen", ()))
         if record_http:
             ctx.http = getattr(response, "status", None)
         for text in getattr(response, "notes", ()):
