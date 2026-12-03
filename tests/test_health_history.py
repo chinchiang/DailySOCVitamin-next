@@ -140,5 +140,52 @@ class SpecialRoundsTest(unittest.TestCase):
         ])
 
 
+class SummaryTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        standard_history(self.repo)
+
+    def summary(self, out):
+        lines = out.splitlines()
+        return lines[lines.index("彙總") + 1:]
+
+    def test_abnormal_rounds_and_ok_with_nothing_are_counted_over_rounds_that_have_the_row(self):
+        code, out, err = self.repo.run("twcert_news")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines()[-3], "", "明細與彙總之間空一行")
+        self.assertEqual(self.summary(out), ["twcert_news\t不正常 1/3 輪\tok 但 0 筆 1 輪"])
+
+    def test_derived_rows_count_as_normal(self):
+        code, out, err = self.repo.run("community")
+        self.assertEqual(self.summary(out), ["community\t不正常 0/1 輪\tok 但 0 筆 0 輪"])
+
+    def test_statuses_other_than_ok_and_derived_are_abnormal(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        for n, status in enumerate(("unconfigured", "error", "ok", "derived", "skipped")):
+            repo.commit(latest(f"2026-12-0{n + 1}T09:00:00+08:00", row("x", status=status, items=1)),
+                        f"2026-12-0{n + 1}T01:00:00+00:00")
+        code, out, err = repo.run("x")
+        self.assertEqual(self.summary(out), ["x\t不正常 3/5 輪\tok 但 0 筆 0 輪"])
+
+
+class SeveralSourcesTest(unittest.TestCase):
+    def test_each_round_lists_every_requested_source_in_order_and_each_gets_a_summary(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        standard_history(repo)
+        code, out, err = repo.run("community", "twcert_news")
+        self.assertEqual(code, 0, err)
+        h = repo.hashes
+        body = out.splitlines()
+        self.assertEqual([tuple(line.split("\t")[:3]) for line in body[1:5]],
+                         [(h[0], "2026-11-30 09:00", "community"), (h[0], "2026-11-30 09:00", "twcert_news"),
+                          (h[1], "2026-11-30 19:30", "community"), (h[1], "2026-11-30 19:30", "twcert_news")])
+        self.assertEqual(len(body[1:body.index("")]), 2 * len(h))
+        self.assertEqual(body[body.index("彙總") + 1:], ["community\t不正常 0/1 輪\tok 但 0 筆 0 輪",
+                                                       "twcert_news\t不正常 1/3 輪\tok 但 0 筆 1 輪"])
+
+
 if __name__ == "__main__":
     unittest.main()
