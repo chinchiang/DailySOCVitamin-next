@@ -3,12 +3,14 @@
 寫線上證據(連續幾輪、失敗輪數、換標頭有沒有用)之前先跑它,不要每次臨時寫掃描腳本。
 
 用法(在本庫根目錄執行):
-    python3 -B tools/health_history.py <來源鍵>…
+    python3 -B tools/health_history.py [--all-fields] <來源鍵>…
 
 每一個動到 `docs/data/latest.json` 的提交算一輪,由舊到新;每輪每個來源一行,欄位以 tab 分隔:
 提交、時間(臺北)、來源鍵,接著是健康列的欄(預設 `DEFAULT_COLUMNS`)。值是 `None` 時印 `-`。
-欄名取自 `collector.source_contract.Health.to_dict()`(健康列的單一來源),不另寫一份。
+欄名取自 `collector.source_contract.Health.to_dict()`(健康列的單一來源),不另寫一份;`--all-fields` 印它的全部欄。
+不能照常列出的輪,第 4 欄起改印說明:`(沒有健康表)`、`(讀不懂這一版的 latest.json)`(時間印 `-`)、`(無此列)`。
 """
+import argparse
 import json
 import subprocess
 import sys
@@ -47,18 +49,36 @@ def cell(value):
     return "-" if value is None else str(value)
 
 
+def lines(commit, text, keys, columns):
+    """這一輪每個來源的一行(已用 tab 串好)。"""
+    try:
+        data = json.loads(text)
+        when = taipei(data["generatedAt"])
+    except (ValueError, KeyError, TypeError):
+        return [f"{commit}\t-\t{key}\t(讀不懂這一版的 latest.json)" for key in keys]
+    if not isinstance(data.get("health"), list):
+        return [f"{commit}\t{when}\t{key}\t(沒有健康表)" for key in keys]
+    rows = {r.get("key"): r for r in data["health"] if isinstance(r, dict)}
+    return [f"{commit}\t{when}\t{key}\t" + ("\t".join(cell(rows[key].get(c)) for c in columns) if key in rows else "(無此列)")
+            for key in keys]
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description="逐輪列出來源的健康列(只讀 git 歷史)")
+    parser.add_argument("keys", nargs="+", metavar="來源鍵")
+    parser.add_argument("--all-fields", action="store_true", help="印健康列的全部欄(預設只印常用的 7 欄)")
+    return parser.parse_args(argv)
+
+
 def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
-    keys = list(sys.argv[1:] if argv is None else argv)
+    args = parse_args(sys.argv[1:] if argv is None else argv)
     cwd = Path(cwd or Path.cwd())
-    columns = [c for c in DEFAULT_COLUMNS if c in health_columns()]
+    available = health_columns()
+    columns = available if args.all_fields else [c for c in DEFAULT_COLUMNS if c in available]
     print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
     for commit, text in rounds(cwd):
-        data = json.loads(text)
-        rows = {r.get("key"): r for r in data.get("health", [])}
-        for key in keys:
-            if key in rows:
-                print("\t".join([commit, taipei(data["generatedAt"]), key, *(cell(rows[key].get(c)) for c in columns)]),
-                      file=stdout)
+        for line in lines(commit, text, args.keys, columns):
+            print(line, file=stdout)
     return 0
 
 

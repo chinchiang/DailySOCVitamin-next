@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -94,6 +95,48 @@ class DefaultOutputTest(unittest.TestCase):
             "提交\t時間(臺北)\t來源\tstatus\thttp\tms\titems\traw\tdegraded\terror",
             f"{first}\t2026-11-30 19:30\ttwcert_news\tok\t200\t100\t3\t5\t\t",
             f"{second}\t2026-12-01 09:00\ttwcert_news\terror\t200\t612\t0\t-\t\tAllUrlsFailed: 回 HTML",
+        ])
+
+
+class ColumnsTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        self.repo.commit(latest("2026-11-30T19:30:00+08:00", row("twcert_news", items=3, staleDays=2, newField="x")),
+                         "2026-11-30T11:30:00+00:00")
+
+    def test_all_fields_follow_the_health_rows_to_dict(self):
+        real = health_history.sc.Health.to_dict
+        with mock.patch.object(health_history.sc.Health, "to_dict", lambda self: {**real(self), "newField": None}):
+            code, out, err = self.repo.run("--all-fields", "twcert_news")
+            default_code, default_out, _ = self.repo.run("twcert_news")
+        self.assertEqual((code, default_code), (0, 0), err)
+        columns = list(health_history.sc.Health(key="", tier="", name_zh="", name_en="", status="").to_dict())
+        header, line = out.splitlines()[:2]
+        self.assertEqual(header.split("\t"), ["提交", "時間(臺北)", "來源", *columns, "newField"])
+        self.assertEqual(line.split("\t")[-1], "x")
+        self.assertEqual(line.split("\t")[3 + columns.index("staleDays")], "2")
+        self.assertEqual(default_out.splitlines()[0],
+                         "提交\t時間(臺北)\t來源\tstatus\thttp\tms\titems\traw\tdegraded\terror")
+
+
+class SpecialRoundsTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        standard_history(self.repo)
+
+    def test_rounds_without_a_table_unreadable_or_without_the_row_are_marked_and_the_rest_still_listed(self):
+        code, out, err = self.repo.run("twcert_news")
+        self.assertEqual(code, 0, err)
+        h = self.repo.hashes
+        self.assertEqual(out.splitlines()[1:7], [
+            f"{h[0]}\t2026-11-30 09:00\ttwcert_news\t(沒有健康表)",
+            f"{h[1]}\t2026-11-30 19:30\ttwcert_news\tok\t200\t100\t3\t5\t\t",
+            f"{h[2]}\t2026-12-01 09:00\ttwcert_news\terror\t200\t612\t0\t-\t\tAllUrlsFailed: 回 HTML",
+            f"{h[3]}\t2026-12-01 19:30\ttwcert_news\tok\t200\t100\t0\t-\t改用瀏覽器標頭備援:https://x\t",
+            f"{h[4]}\t-\ttwcert_news\t(讀不懂這一版的 latest.json)",
+            f"{h[5]}\t2026-12-02 19:30\ttwcert_news\t(無此列)",
         ])
 
 
