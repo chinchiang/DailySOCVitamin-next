@@ -453,6 +453,37 @@ class TrackedFetchTest(unittest.TestCase):
                                        expect="feed")
         self.assertEqual((got, health.http), (["budget"], 200))
 
+    def test_the_last_html_attempts_status_is_recorded(self):                                  # 第 2 條
+        seen = [self.fingerprint(200), self.fingerprint(202)]
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("budget", "x", html_seen=seen), expect="feed")
+        self.assertEqual(health.http, 202)
+
+    def test_a_budget_stop_without_html_attempts_records_nothing(self):                       # 第 3 條
+        health, _, got = self.run_with(lambda url: http_fetch.FetchError("budget", "x"), expect="feed")
+        self.assertEqual((got, health.http), (["budget"], None))
+
+    def test_a_supplementary_query_records_no_status_even_with_html_attempts(self):          # 第 4 條
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("budget", "x", html_seen=[self.fingerprint()]),
+                                     expect="json", record_http=False)
+        self.assertIsNone(health.http)
+
+    def test_an_html_failure_still_records_its_own_status(self):                              # 第 5 條
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("html", "x", 203, html_seen=[self.fingerprint()]),
+                                     expect="feed")
+        self.assertEqual(health.http, 203)
+
+    def test_a_timeout_or_network_failure_after_an_html_attempt_records_that_attempts_status(self):   # 第 7 條
+        for kind in ("timeout", "network"):
+            with self.subTest(kind=kind):
+                health, _, got = self.run_with(lambda url: http_fetch.FetchError(kind, "x", html_seen=[self.fingerprint()]),
+                                               expect="feed")
+                self.assertEqual((got, health.http), ([kind], 200))
+
+    def test_the_errors_own_status_outranks_the_fingerprints(self):                           # 第 8 條
+        health, _, _ = self.run_with(lambda url: http_fetch.FetchError("http", "x", 503, html_seen=[self.fingerprint()]),
+                                     expect="feed")
+        self.assertEqual(health.http, 503)
+
     def test_fallbacks_inside_the_fetcher_are_noted_with_the_url_stripped_of_its_query(self):
         health, _, _ = self.run_with(lambda url: FeedResp(b"{}", notes=["改用瀏覽器標頭備援"]), expect="json")
         self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/x"])

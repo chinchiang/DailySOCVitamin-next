@@ -350,7 +350,8 @@ def tracked(fetch, ctx, *, expect, record_http=True):
 
     - 每次抓取帶 `expect`("feed"/"json";`None` 表示不檢查,例如 CSV):回 HTML 時 `http_fetch` 才會算這次失敗、
       改用瀏覽器標頭重試(S-4)。
-    - `record_http` 為真時,`ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
+    - `record_http` 為真時,`ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記。這次抓取回過 HTML、之後才以別的錯誤
+      失敗時(換標頭後逾時、時間額度用盡…),記錯誤本身的狀態碼,沒有就記最後一筆 HTML 指紋的;其他失敗照舊不記。
       補充性的查詢(例如勒索聚合器的臺灣補收)給 `False`,健康表只記主清單的狀態碼。
     - 抓取層回 HTML 的指紋(`html_seen`)加上來源鍵、`title` 清掉本輪金鑰後收進 `ctx.html_fingerprints`(私有診斷,M4 第 17 張)。
     - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)一律寫進健康表備註,附上去除查詢字串的網址(AC-S01);
@@ -367,8 +368,8 @@ def tracked(fetch, ctx, *, expect, record_http=True):
             keep(err.html_seen)
             if record_http and err.kind == "html" and err.status is not None:
                 ctx.http = err.status
-            elif record_http and err.html_seen:
-                ctx.http = err.html_seen[0]["status"]
+            elif record_http and err.html_seen:          # 這次抓取回過 HTML:錯誤本身的狀態碼優先,否則取最後一筆指紋的
+                ctx.http = err.status if err.status is not None else err.html_seen[-1]["status"]
             raise
         keep(getattr(response, "html_seen", ()))
         if record_http:
