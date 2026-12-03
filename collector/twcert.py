@@ -113,7 +113,7 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 def collect(source, ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
     def tracked_fetch(url):
-        response = fetch(url, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+        response = fetch(url, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC), expect="feed")   # 回 HTML 才會換瀏覽器標頭(M4 第 16 張)
         ctx.http = getattr(response, "status", None)
         return response
 
