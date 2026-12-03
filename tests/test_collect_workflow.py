@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from workflow_lint import strip_comments  # noqa: E402
 
-from collector import alert_state, http_fetch  # noqa: E402
+from collector import alert_state, greynoise, http_fetch, nvd  # noqa: E402
 
 WORKFLOW = ROOT / ".github" / "workflows" / "collect.yml"
 SPEC = ROOT / "SPEC.md"
@@ -245,6 +245,12 @@ class SourceKeysMatchSpecTest(unittest.TestCase):
         self.assertIn("NVD_API_KEY", names)                                       # 前提:讀得到表
         self.assertNotIn("HEALTHCHECK_PING_URL", names)                           # 「Secret（repo）」不算
         self.assertEqual(SOURCE_KEYS, names)
+
+    def test_the_modules_read_their_keys_under_whitelisted_names(self):                    # M4 第 20 張
+        """來源模組改了金鑰名稱、白名單沒跟著改時,收集步驟會綁錯名稱、模組讀不到金鑰。"""
+        for module in (nvd, greynoise):
+            with self.subTest(module=module.__name__):
+                self.assertIn(module.KEY_ENV, SOURCE_KEYS)
 
 
 class RealWorkflowTest(unittest.TestCase):

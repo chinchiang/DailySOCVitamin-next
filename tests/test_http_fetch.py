@@ -564,10 +564,11 @@ class SubprocessFallbackTest(unittest.TestCase):
             seen.update(kw)
             return FakeProc()
         keys = {name: f"value-of-{name}" for name in hf.SOURCE_KEY_ENVS}
-        with mock.patch.dict(os.environ, {**keys, "PATH": "/usr/bin:/bin"}):
+        with mock.patch.dict(os.environ, {**keys, "NVD_API_KEY": "nvd-value", "PATH": "/usr/bin:/bin"}):
             hf._fetch_subprocess("http://h/x", {}, {}, 5, 100, runner)
         self.assertIn("env", seen, "Popen 沒拿到 env=,會繼承全部環境變數")
         self.assertEqual(set(seen["env"]) & set(hf.SOURCE_KEY_ENVS), set())
+        self.assertNotIn("NVD_API_KEY", seen["env"])                              # 寫死名稱:常數被清空時也擋得到
         self.assertEqual(seen["env"]["PATH"], "/usr/bin:/bin")
 
     def test_follows_redirects_only_without_auth(self):
