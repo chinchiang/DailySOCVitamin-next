@@ -177,6 +177,21 @@ class Clock:
 FEED = {key: src.url for key, src in twcert.SOURCES_BY_KEY.items()}
 
 
+class HtmlThenBudgetTest(unittest.TestCase):
+    """第 6 條(M4 第 16 張,12-03 19:35 那輪):預設標頭回 200 的錯誤頁、換標頭後時間額度用盡。"""
+
+    def test_the_health_row_keeps_the_error_pages_status(self):
+        page = {"url": FEED["twcert_news"], "via": "default", "status": 200, "ms": 1382, "bytes": 730, "server": "",
+                "contentType": "text/html; charset=UTF-8", "cfRay": False, "cfMitigated": None, "cookieNames": [],
+                "title": "Error"}
+
+        def fetch(url, **kw):
+            raise http_fetch.FetchError("budget", "這次抓取的時間額度用盡,停止抓取", html_seen=[page])
+        health, items = collected("twcert_news", {}, fetch=fetch)
+        self.assertEqual((health.status, health.http, items), ("error", 200, []))
+        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:抓取的時間額度用盡")      # 與 12-03 19:35 線上的訊息相同
+
+
 class CollectTvnTest(unittest.TestCase):
     def test_feed_entry_is_enriched_from_its_advisory_page(self):
         e = tvn()
