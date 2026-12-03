@@ -13,6 +13,8 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 
 4. `SPEC = sc.SourceSpec(鍵, 層級, 中文名, 英文名[, category=…])`。層級與可靠度照 SPEC §4.2。
 5. `collect(ctx, fetch, now)` 回傳項目(dict)的清單;不寫檔、不讀環境。每次抓取用 `ctx.budget.timeout(…)`。
+   抓 RSS／Atom feed 一律經 `sc.fetch_feed(網址們, fetch, ctx[, parse=…, timeout=…])`:它帶 `expect="feed"`(回 HTML 才會換瀏覽器標頭重試)、
+   記 `ctx.http`、把抓取層的備援寫進備註;不要自己包 `fetch_with_fallback`(`tests/test_feed_expect.py` 會擋)。
 6. **失敗的界線**(INV-20、AC-S04):清單或主要回應抓不到、看不懂、或有資料卻一筆都認不出來 → 拋例外(來源記為 `error`);
    個別項目失敗 → 略過那一筆並 `ctx.note(…)`;全部失敗 → 來源失敗。「0 筆、ok」只留給真的沒有新資料的情形。
 7. 視窗與上限經 `sc.finalize_items`(先過濾、後截斷,S-5),結果交給 `ctx.apply`——健康表的原始筆數與截斷數由此而來。

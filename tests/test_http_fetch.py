@@ -279,7 +279,7 @@ class HtmlDetectionTest(FetchTestBase):
         Handler.seen_agents.clear()
         with self.assertRaises(hf.FetchError) as cm:
             self.fetch("/captcha", expect="feed")
-        self.assertEqual(cm.exception.kind, "html")
+        self.assertEqual((cm.exception.kind, cm.exception.status), ("html", 200))
         self.assertEqual(len(Handler.seen_agents), 2)
         self.assertIn("Mozilla", Handler.seen_agents[1])
 

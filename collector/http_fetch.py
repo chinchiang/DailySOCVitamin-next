@@ -260,7 +260,7 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
                 else:
                     status, rh, body, final = _open_once(url, {**hdrs, **auth}, attempt_timeout, max_bytes, strip_names)
                 if expect in ("feed", "json") and looks_like_html(body, rh.get("Content-Type", "")):
-                    raise FetchError("html", f"預期 {expect} 卻收到 HTML 頁面:{safe_url(url)}")
+                    raise FetchError("html", f"預期 {expect} 卻收到 HTML 頁面:{safe_url(url)}", status)
                 if via != "default":
                     notes.append(f"改用{ '瀏覽器標頭' if via == 'browser' else '外部子程序' }備援")
                 return Response(safe_url(final), status, rh, body, via, attempts, notes)
