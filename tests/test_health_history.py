@@ -250,6 +250,12 @@ class ExitCodeTest(unittest.TestCase):
                 self.assertEqual(code, 2, err)
                 self.assertIn("usage:", err)
 
+    def test_help_is_0_and_printed_to_the_given_stdout(self):
+        code, out, err = self.repo.run("--help")
+        self.assertEqual(code, 0, err)
+        self.assertIn("usage:", out)
+        self.assertIn("--fingerprints", out)
+
     def test_outside_a_git_repository_is_2(self):
         with tempfile.TemporaryDirectory() as plain:
             out, err = io.StringIO(), io.StringIO()

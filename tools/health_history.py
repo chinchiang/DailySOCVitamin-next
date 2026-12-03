@@ -140,7 +140,7 @@ def parse_args(argv):
 
 def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
     try:
-        with contextlib.redirect_stderr(stderr):                  # argparse 的用法訊息寫到 sys.stderr
+        with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):   # argparse 寫的是 sys.stderr/stdout
             args = parse_args(sys.argv[1:] if argv is None else argv)
     except SystemExit as exc:
         return 2 if exc.code else 0                               # --help 是 0
