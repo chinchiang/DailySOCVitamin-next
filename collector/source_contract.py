@@ -341,6 +341,31 @@ def fetch_with_fallback(urls, fetch, parse, *, note=None):
     raise AllUrlsFailed([reason_label(r) for r in reasons])
 
 
+def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
+    """feed 來源的共用抓取(M4 第 16 張):依序試 `urls`,回傳 `(feed, 使用的網址序號)`;失敗丟 `AllUrlsFailed`。
+
+    - 每次抓取帶 `expect="feed"`:回 HTML 時 `http_fetch` 才會算這次失敗、改用瀏覽器標頭重試(S-4)。
+      其餘參數(例如 `timeout`)照 `fetch_kw` 轉交。
+    - `ctx.http` 記最後一次回應的狀態碼;回 HTML 而失敗時也記(其他失敗照舊不記)。
+    - 抓取層的備援說明(例如「改用瀏覽器標頭備援」)寫進健康表備註,附上去除查詢字串的網址(AC-S01)。
+    - `parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給。
+    """
+    def tracked(url):
+        try:
+            response = fetch(url, expect="feed", **fetch_kw)
+        except http_fetch.FetchError as err:
+            if err.kind == "html" and err.status is not None:
+                ctx.http = err.status
+            raise
+        ctx.http = getattr(response, "status", None)
+        for text in getattr(response, "notes", ()):
+            ctx.note(f"{text}:{http_fetch.safe_url(url)}")
+        return response
+
+    parse = parse or (lambda body: parse_feed_body(body, note=ctx.note))
+    return fetch_with_fallback(list(urls), tracked, parse, note=ctx.note)
+
+
 def _reject_html(body):
     if isinstance(body, (bytes, bytearray)) and http_fetch.looks_like_html(bytes(body)):
         raise SourceFailure("html", "回應是 HTML 頁面")

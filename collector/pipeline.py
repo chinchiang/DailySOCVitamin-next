@@ -459,9 +459,13 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
 
-def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None, auth_headers=None):
-    """`time_left` 是該來源的時間預算(`sc.budgeted` 帶進來),由底層在每次嘗試前強制(M3 第 03 張)。"""
-    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True, time_left=time_left, auth_headers=auth_headers)
+def real_fetch(url, timeout=http_fetch.DEFAULT_TIMEOUT, time_left=None, auth_headers=None, expect=None):
+    """`time_left` 是該來源的時間預算(`sc.budgeted` 帶進來),由底層在每次嘗試前強制(M3 第 03 張)。
+
+    `expect`("feed"/"json")交給底層:回應是 HTML 時這次嘗試算失敗,才會改用瀏覽器標頭重試(M4 第 16 張)。
+    不給時 HTML 照常回傳(抓公告頁等本來就是 HTML 的呼叫端)。"""
+    return http_fetch.fetch(url, timeout=timeout, retries=2, browser_retry=True, time_left=time_left,
+                            auth_headers=auth_headers, expect=expect)
 
 
 def main(argv=None, *, root=ROOT, fetch=real_fetch, now=None, stdout=sys.stdout, stderr=sys.stderr):

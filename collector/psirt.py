@@ -103,17 +103,12 @@ class _Entry:
 
 def collect(source, ctx, fetch, now, watchlist):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
-    def tracked_fetch(url):
-        response = fetch(url)
-        ctx.http = getattr(response, "status", None)
-        return response
-
     def parse(body):
         feed = sc.parse_feed_body(body, note=ctx.note)
         sc.require_parseable_dates(feed.items, lambda e: e["published"], now=now)
         return feed
 
-    feed, _ = sc.fetch_with_fallback(list(source.urls), tracked_fetch, parse, note=ctx.note)
+    feed, _ = sc.fetch_feed(source.urls, fetch, ctx, parse=parse)
     cutoff = now - timedelta(days=WINDOW_DAYS)
     window, undated, other_vendor = [], 0, set()
     for e in feed.items:                                          # feed 是近 90 天的全部:原始筆數只算視窗內的

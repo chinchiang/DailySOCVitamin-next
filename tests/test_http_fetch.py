@@ -65,6 +65,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, b"<rss></rss>")
             else:
                 self.send(403, b"blocked")
+        elif path == "/html-gate":  # 預設標頭拿到 200 的挑戰頁,瀏覽器標頭才回 feed(M4 第 16 張)
+            if "Mozilla" in self.headers.get("User-Agent", ""):
+                self.send(200, b"<rss></rss>", "application/rss+xml")
+            else:
+                self.send(200, b"<!DOCTYPE html><html><title>One moment, please...</title></html>", "text/html")
         elif path == "/captcha":
             self.send(200, b"<!DOCTYPE html><html><body>captcha</body></html>", "text/html")
         elif path == "/xhtml-captcha":
@@ -263,6 +268,20 @@ class HtmlDetectionTest(FetchTestBase):
         with self.assertRaises(hf.FetchError) as cm:
             self.fetch("/captcha", expect="json", retries=0)
         self.assertEqual(cm.exception.kind, "html")
+
+    def test_html_from_the_default_headers_is_retried_with_browser_headers(self):     # M4 第 16 張
+        r = self.fetch("/html-gate", expect="feed")
+        self.assertEqual((r.body, r.via, r.attempts), (b"<rss></rss>", "browser", 2))
+        self.assertIn("改用瀏覽器標頭備援", r.notes[0])
+        self.assertEqual(self.sleeps, [], "HTML 不是暫時性錯誤:同一組標頭不重試、不等待")
+
+    def test_html_under_both_header_sets_fails_as_html_after_two_attempts(self):
+        Handler.seen_agents.clear()
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/captcha", expect="feed")
+        self.assertEqual((cm.exception.kind, cm.exception.status), ("html", 200))
+        self.assertEqual(len(Handler.seen_agents), 2)
+        self.assertIn("Mozilla", Handler.seen_agents[1])
 
     def test_html_accepted_when_nothing_expected(self):
         self.assertEqual(self.fetch("/captcha").status, 200)

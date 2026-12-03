@@ -31,7 +31,7 @@ class Resp:
 
 def serving(table):
     """`table`:{網址: bytes 或例外};未列的網址視為連不上。"""
-    def fetch(url):
+    def fetch(url, **kw):
         v = table.get(url, http_fetch.FetchError("network", "連線失敗"))
         if isinstance(v, Exception):
             raise v

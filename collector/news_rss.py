@@ -189,13 +189,7 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 def collect(source, ctx, fetch, now, watchlist):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
-    def tracked_fetch(url):
-        response = fetch(url)
-        ctx.http = getattr(response, "status", None)
-        return response
-
-    feed, _ = sc.fetch_with_fallback(list(source.urls), tracked_fetch,
-                                     lambda body: sc.parse_feed_body(body, note=ctx.note), note=ctx.note)
+    feed, _ = sc.fetch_feed(source.urls, fetch, ctx)
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     cutoff = now - timedelta(days=source.window_days)
     in_window = [e for e, posted in entries if posted is None or posted >= cutoff]

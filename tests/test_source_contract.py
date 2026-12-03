@@ -344,6 +344,65 @@ def feed_max():
     return feed_parser.MAX_RESPONSE_BYTES
 
 
+class FeedResp:
+    def __init__(self, body, status=200, notes=()):
+        self.body, self.status, self.notes = body, status, list(notes)
+
+
+class FetchFeedTest(unittest.TestCase):
+    """feed 來源的共用抓取 `fetch_feed`(M4 第 16 張;S-4、AC-S01)。"""
+
+    def collect(self, urls, reply, **kw):
+        calls, run = [], sc.Run()
+
+        def fetch(url, **kwargs):
+            calls.append((url, kwargs))
+            v = reply(url)
+            if isinstance(v, Exception):
+                raise v
+            return v
+
+        def source(ctx):
+            feed, index = sc.fetch_feed(urls, fetch, ctx, **kw)
+            ctx.note(f"用了網址 #{index}、{len(feed.items)} 筆")
+            return []
+        run.collect(spec("f"), source)
+        return run.health["f"], calls
+
+    def test_every_url_is_requested_as_a_feed_with_the_callers_options(self):
+        _, calls = self.collect(["https://a/feed", "https://b/feed"],
+                                lambda url: http_fetch.FetchError("html", "x", 200) if "a/" in url else FeedResp(RSS),
+                                timeout=7)
+        self.assertEqual(calls, [("https://a/feed", {"expect": "feed", "timeout": 7}),
+                                 ("https://b/feed", {"expect": "feed", "timeout": 7})])
+
+    def test_browser_header_fallback_is_noted_in_the_health_row(self):
+        health, _ = self.collect(["https://a/feed?k=1"], lambda url: FeedResp(RSS, notes=["改用瀏覽器標頭備援"]))
+        self.assertEqual((health.status, health.http), ("ok", 200))
+        self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/feed", "用了網址 #0、1 筆"])
+
+    def test_html_failure_keeps_the_status_code_in_the_health_row(self):
+        health, _ = self.collect(["https://a/feed"], lambda url: http_fetch.FetchError("html", "x", 200))
+        self.assertEqual((health.status, health.http), ("error", 200))
+        self.assertEqual(health.error, f"AllUrlsFailed: 所有網址皆失敗:{sc.reason_label('html')}")
+
+    def test_other_failures_leave_the_status_code_as_before(self):
+        health, _ = self.collect(["https://a/feed"], lambda url: http_fetch.FetchError("http", "x", 404))
+        self.assertEqual((health.status, health.http), ("error", None))
+
+    def test_backup_url_is_noted_and_html_body_from_the_fetcher_is_still_rejected(self):
+        health, _ = self.collect(["https://a/feed", "https://b/feed"],
+                                 lambda url: FeedResp(HTML) if "a/" in url else FeedResp(RSS, status=203))
+        self.assertEqual(health.http, 203)
+        self.assertEqual(health.notes[0], f"改用備援網址 #1:主網址失敗,原因:{sc.reason_label('html')}")
+
+    def test_a_custom_parser_replaces_the_default(self):
+        seen = []
+        health, _ = self.collect(["https://a/feed"], lambda url: FeedResp(RSS),
+                                 parse=lambda body: seen.append(body) or sc.parse_feed_body(body))
+        self.assertEqual((health.status, seen), ("ok", [RSS]))
+
+
 class JsonShapeTest(unittest.TestCase):
     def test_json_failures_and_shape(self):
         self.assertEqual(sc.parse_json_body(b'{"vulnerabilities": []}', lambda d: "vulnerabilities" in d),
