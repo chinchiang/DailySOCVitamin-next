@@ -45,7 +45,23 @@ fi
 echo "=== 等 $repo PR #$n 的必要檢查"
 gh pr view "$n" -R "$repo" --json state --jq .state >/dev/null
 gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
-gh pr checks "$n" -R "$repo" --required --json name,bucket,link >/dev/null
+checks="$(gh pr checks "$n" -R "$repo" --required --json name,bucket,link)"
+# 判斷只看 --json 的 bucket(pass/fail/pending/skipping/cancel):--watch 的結束碼分不出失敗與沒有必要檢查。
+# 第一行是結論(pass/fail),其後是失敗的檢查;讀不懂就不合併
+verdict="$(CHECKS_JSON="$checks" python3 -I - <<'PY'
+import json, os
+rows = json.loads(os.environ["CHECKS_JSON"])
+bad = [r for r in rows if r.get("bucket") in ("fail", "cancel")]
+print("fail" if bad else "pass")
+for r in bad:
+    print(f"  {r.get('name', '?')}({r.get('bucket')}):{r.get('link', '')}")
+PY
+)" || { echo "!! 讀不懂必要檢查的結果,不合併:$checks" >&2; exit 3; }
+if [ "${verdict%%$'\n'*}" = fail ]; then
+  echo "!! 必要檢查沒過,不合併:" >&2
+  printf '%s\n' "${verdict#*$'\n'}" >&2
+  exit 3
+fi
 
 echo "=== 合併 $repo PR #$n(squash)"
 gh pr merge "$n" -R "$repo" --squash || { code=$?; echo "!! 合併指令失敗(結束碼 $code),不核對" >&2; exit "$code"; }

@@ -326,6 +326,23 @@ class MergeScriptTest(ScriptCase):
         self.assertIn("gh pr checks 7 -R o/r --required --json name,bucket,link", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
 
+    def test_skipped_required_checks_count_as_satisfied(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"pass","link":"https://x/1"},'
+                                                         '{"name":"lint","bucket":"skipping","link":"https://x/2"}]'})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_a_failed_required_check_stops_with_3_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"fail","link":"https://x/run/9"},'
+                                                         '{"name":"lint","bucket":"pass","link":"https://x/2"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("test", out)
+        self.assertIn("https://x/run/9", out)
+        self.assertNotIn("https://x/2", out, "只列失敗的檢查")
+
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
         (self.sibling.parent / "a.b_c-d").mkdir()
         code, out = self.run_merge("my-org/a.b_c-d")
