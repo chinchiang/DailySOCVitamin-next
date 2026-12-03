@@ -1209,6 +1209,10 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
         self.assertEqual(self.repo.writes[at + 1], pipeline.SOURCE_DIAGNOSTICS)
         self.assertEqual(self.repo.writes[-1], "docs/data/run-status.json")
 
+    def test_the_file_is_private(self):
+        self.assertTrue(pipeline.SOURCE_DIAGNOSTICS.startswith("state/"))
+        self.assertFalse(pipeline.SOURCE_DIAGNOSTICS.startswith("docs/"))
+
     def test_more_than_50_fingerprints_are_cut_and_counted(self):
         self.repo.run(world(**{self.URL: self.html(*(self.mark(n) for n in range(53)))}))
         diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
@@ -1218,6 +1222,7 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
 
     def test_nothing_of_the_fingerprints_reaches_the_public_files(self):
         self.repo.run(world(**{self.URL: self.html(self.mark())}))
+        self.assertEqual(self.repo.read(pipeline.SOURCE_DIAGNOSTICS)["htmlResponses"][0]["title"], self.TITLE)  # 前提:確實收到
         public = "\n".join(p.read_text(encoding="utf-8") for p in sorted((self.repo.root / "docs").rglob("*"))
                            if p.is_file())
         for marker in (self.TITLE, "htmlResponses", "cookieNames", "cfMitigated"):

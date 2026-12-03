@@ -12,9 +12,9 @@
 本模組不寫檔(唯一寫檔出口是 `collector/write_gate.py`)。
 """
 import http.client
-import re
 import logging
 import os
+import re
 import subprocess
 import time
 import urllib.parse
@@ -71,23 +71,33 @@ class Response:
 
 
 class _Headers(dict):
-    """回應標頭(重複的只留最後一個,與 `dict(getheaders())` 相同),另帶全部 `Set-Cookie` 的名稱。"""
-    cookie_names = ()
+    """回應標頭(重複的只留最後一個,與 `dict(getheaders())` 相同);`_open_once` 另設 `cookie_names`(全部 `Set-Cookie` 的名稱)。"""
 
 
 TITLE_MAX = 80
+HEADER_VALUE_MAX = 120          # 指紋裡每個標頭值與 cookie 名稱的上限:對方可以送任意長的標頭
+COOKIE_NAMES_MAX = 20
 _TITLE = re.compile(rb"<title[^>]*>(.*?)</title>", re.S | re.I)
 
 
 def html_fingerprint(url, via, status, headers, body, ms):
-    """回 HTML 的那次嘗試的指紋(私有診斷,M4 第 17 張):不含內容本身與 cookie 值;`CF-Ray` 只記有無。"""
+    """回 HTML 的那次嘗試的指紋(私有診斷,M4 第 17 張):不含內容本身與 cookie 值;`CF-Ray` 只記有無。
+
+    - 網址是請求的網址(去帳密與查詢字串),不是跟過重新導向之後的。
+    - `<title>` 以 UTF-8 解碼(看不懂的位元組換成替代字元;Big5 等其他編碼的頁面會是亂碼),空白壓成一個、取前 80 字。
+    - 外部子程序(curl)備援拿不到標頭:`server`、`contentType`、`cookieNames` 留空。
+    - `cfMitigated` 沒有這個標頭時是 `None`,與「有標頭但值是空字串」區分。
+    """
     lowered = {str(k).lower(): v for k, v in headers.items()}
     found = _TITLE.search(body[:65536])
     title = " ".join(found.group(1).decode("utf-8", "replace").split())[:TITLE_MAX] if found else ""
+    mitigated = lowered.get("cf-mitigated")
     return {"url": safe_url(url), "via": via, "status": status, "ms": ms, "bytes": len(body),
-            "server": lowered.get("server", ""), "contentType": lowered.get("content-type", ""),
-            "cfRay": "cf-ray" in lowered, "cfMitigated": lowered.get("cf-mitigated"),
-            "cookieNames": list(getattr(headers, "cookie_names", ())), "title": title}
+            "server": lowered.get("server", "")[:HEADER_VALUE_MAX],
+            "contentType": lowered.get("content-type", "")[:HEADER_VALUE_MAX],
+            "cfRay": "cf-ray" in lowered, "cfMitigated": None if mitigated is None else mitigated[:HEADER_VALUE_MAX],
+            "cookieNames": [n[:HEADER_VALUE_MAX] for n in getattr(headers, "cookie_names", ())][:COOKIE_NAMES_MAX],
+            "title": title}
 
 
 def auth_from_env(header, env_var, *, prefix="", environ=None):

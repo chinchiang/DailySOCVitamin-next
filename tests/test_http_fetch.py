@@ -79,6 +79,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
+        elif path == "/html-huge-headers":  # 惡意伺服器塞很長的標頭與大量 cookie
+            body = b"<html><title>x</title></html>"
+            self.send_response(200)
+            for k, v in (("Content-Type", "text/html"), ("Content-Length", str(len(body))), ("Server", "S" * 5000),
+                         ("CF-Mitigated", "m" * 5000), *(("Set-Cookie", f"{'c' * 300}{n}=v") for n in range(40))):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/html-long-title":
             self.send(200, b"<html><title>" + "長".encode() * 100 + b"</title></html>", "text/html")
         elif path == "/captcha":
@@ -265,6 +273,14 @@ class HtmlFingerprintTest(FetchTestBase):
         with self.assertRaises(hf.FetchError) as cm:
             self.fetch("/captcha", expect="feed", browser_retry=False)
         self.assertEqual(cm.exception.html_seen[0]["title"], "")
+
+    def test_header_values_and_cookie_names_are_capped(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/html-huge-headers", expect="feed", browser_retry=False)
+        mark = cm.exception.html_seen[0]
+        self.assertEqual((mark["server"], mark["cfMitigated"]), ("S" * hf.HEADER_VALUE_MAX, "m" * hf.HEADER_VALUE_MAX))
+        self.assertEqual(len(mark["cookieNames"]), hf.COOKIE_NAMES_MAX)
+        self.assertEqual({len(name) for name in mark["cookieNames"]}, {hf.HEADER_VALUE_MAX})
 
     def test_other_failures_carry_no_fingerprints(self):
         with self.assertRaises(hf.FetchError) as cm:
