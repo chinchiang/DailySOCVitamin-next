@@ -343,6 +343,28 @@ class MergeScriptTest(ScriptCase):
         self.assertIn("https://x/run/9", out)
         self.assertNotIn("https://x/2", out, "只列失敗的檢查")
 
+    def test_a_cancelled_required_check_stops_with_3_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"cancel","link":"https://x/run/8"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertIn("test(cancel)", out)
+        self.assertIn("https://x/run/8", out)
+
+    def test_still_pending_after_the_wait_stops_with_4_before_merging(self):
+        code, out = self.run_merge("o/r", watch_code=124,
+                                   checks={"out": '[{"name":"test","bucket":"pending","link":"https://x/run/7"}]'})
+        self.assertEqual(code, 4, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("test", out)
+        self.assertIn("https://x/run/7", out)
+
+    def test_unreadable_check_results_stop_with_3_before_merging(self):                  # 第 13 條
+        code, out = self.run_merge("o/r", checks={"out": '[{"name": "test", "bucket"'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertIn("讀不懂", out)
+
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
         (self.sibling.parent / "a.b_c-d").mkdir()
         code, out = self.run_merge("my-org/a.b_c-d")
