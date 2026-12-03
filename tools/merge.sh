@@ -68,11 +68,12 @@ fi
 # 等檢查跑完,有上限;結束碼只當提示(失敗、沒有必要檢查、逾時都可能非 0),判斷看下面的 --json
 timeout "${MERGE_CHECKS_TIMEOUT:-900}" \
   gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
-# 沒有必要檢查時 gh 以結束碼 1、stdout 空回報(與失敗同碼):剛推上去、檢查還沒排進去也是這樣,寬限期內重查
+# 沒有必要檢查時 gh 以結束碼 1、stdout 空回報(與失敗同碼):剛推上去、檢查還沒排進去也是這樣,寬限期內重查。
+# 有必要檢查時 stdout 一定是 JSON(實測);所以只看 stdout 有沒有內容,不看結束碼
 grace_until=$((SECONDS + ${MERGE_NO_CHECKS_GRACE:-60}))
 reason="$(mktemp)"; trap 'rm -f "$reason"' EXIT
 while :; do
-  checks="$(gh pr checks "$n" -R "$repo" --required --json name,bucket,link 2>"$reason")" && break
+  checks="$(gh pr checks "$n" -R "$repo" --required --json name,bucket,link 2>"$reason")"
   [ -n "$checks" ] && break
   if [ "$SECONDS" -ge "$grace_until" ]; then
     echo "!! 這個 PR 沒有必要檢查,不合併:兩個庫都要求必要檢查,沒有就表示這個庫的規則集可能被改了。" >&2

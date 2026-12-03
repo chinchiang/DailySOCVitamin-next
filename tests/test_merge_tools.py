@@ -410,6 +410,21 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(log.read_text(encoding="utf-8").splitlines(),
                          ["7 gh pr checks 7 -R o/r --required --watch --fail-fast --interval 2"])
 
+    def test_the_default_wait_is_900_seconds(self):
+        log = self.base / "timeout.log"
+        fake = self.bin / "timeout"
+        fake.write_text(f'#!/usr/bin/env bash\necho "$1" >> "{log}"\nshift\nexec "$@"\n', encoding="utf-8")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        code, out = self.run_merge("o/r")
+        self.assertEqual((code, log.read_text(encoding="utf-8").splitlines()), (0, ["900"]), out)
+
+    def test_a_failure_outranks_checks_still_running(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"build","bucket":"pending","link":"https://x/p"},'
+                                                         '{"name":"test","bucket":"fail","link":"https://x/f"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertIn("https://x/f", out)
+        self.assertNotIn("https://x/p", out)
+
     def test_every_pr_call_names_the_repo(self):
         self.run_merge("o/r")
         pr_calls = [c for c in self.gh_calls() if c.startswith("gh pr ")]
