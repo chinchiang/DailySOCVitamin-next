@@ -2,7 +2,8 @@ name: Probe HTML sources
 
 # 一次性探測(M4 第 16 張):從 GitHub Actions 的執行機抓回 HTML 頁面的來源,判斷原因(擋 IP、挑戰頁、暫時性錯誤)。
 # 只讀:不寫檔、不提交、不開單、不用任何金鑰。日誌只印狀態碼、耗時、幾個標頭、Set-Cookie 的名稱、
-# <title> 與頁面開頭 200 字元;頁面內容不落地(執行機區域在 job 開頭的 Set up job 段)。抓取走收集器同一段 `http_fetch.fetch`,預設標頭與瀏覽器標頭各一次。
+# <title> 與頁面開頭 200 字元;頁面內容不落地(執行機區域在 job 開頭的 Set up job 段)。標頭沿用收集器的 `http_fetch.DEFAULT_HEADERS`/`BROWSER_HEADERS`,各抓一次;
+# 不走 `http_fetch.fetch`,因為它遇到 4xx/5xx 不讀標頭與內容,挑戰頁常是 403/503。重新導向逐跳印出。
 # 只能手動觸發;第 16 張結案後刪除本檔。檢查器:tests/test_workflow_hygiene.py(所有工作流程)。
 on:
   workflow_dispatch:
@@ -25,33 +26,53 @@ jobs:
       - name: Probe
         run: |
           python3 -B - <<'PY'
-          import re, time
+          import http.client, re, time, urllib.parse
           from collector import http_fetch as hf
 
-          URLS = ["https://www.twcert.org.tw/tw/rss-104-1.xml",
+          URLS = ["https://www.twcert.org.tw/tw/rss-104-1.xml", "https://www.twcert.org.tw/tw/rss-132-1.xml",  # 132 是同主機的對照(twcert,目前正常)
                   "https://databreaches.net/feed/", "https://www.databreaches.net/feed/"]
           SHOW = ("Server", "Content-Type", "Content-Length", "Cache-Control", "CF-Ray", "CF-Mitigated", "Location")
           VARIANTS = (("default", hf.DEFAULT_HEADERS), ("browser", {**hf.DEFAULT_HEADERS, **hf.BROWSER_HEADERS}))
+          MAX_HOPS, READ_BYTES = 5, 8192
+
+          def one_request(url, headers):
+              p = urllib.parse.urlsplit(url)
+              conn = http.client.HTTPSConnection(p.hostname, p.port, timeout=hf.DEFAULT_TIMEOUT)
+              try:
+                  conn.request("GET", (p.path or "/") + (f"?{p.query}" if p.query else ""), headers=headers)
+                  resp = conn.getresponse()
+                  return resp.status, resp.msg, resp.read(READ_BYTES)
+              finally:
+                  conn.close()
+
+          def show(status, msg, body):
+              for name in SHOW:
+                  if msg.get(name) is not None:
+                      value = hf.safe_url(msg.get(name)) if name == "Location" else msg.get(name)
+                      print(f"    {name}: {value[:120]}")
+              cookies = [c.split("=", 1)[0].strip() for c in (msg.get_all("Set-Cookie") or [])]
+              print(f"    Set-Cookie 名稱: {cookies}")
+              title = re.search(rb"<title[^>]*>(.*?)</title>", body, re.S | re.I)
+              print(f"    html={hf.looks_like_html(body)} title={(title.group(1)[:120] if title else b'').decode('utf-8', 'replace')!r}")
+              print(f"    開頭: {body.lstrip()[:200].decode('utf-8', 'replace')!r}")
+
           for url in URLS:
               for via, headers in VARIANTS:
-                  started = time.monotonic()
-                  try:
-                      r = hf.fetch(url, headers=headers, retries=0, browser_retry=False, timeout=20)
-                  except hf.FetchError as err:
-                      print(f"{url} via={via} 失敗 kind={err.kind} status={err.status} {err}")
-                      continue
-                  ms = round((time.monotonic() - started) * 1000)
-                  body = r.body[:8192]
-                  title = re.search(rb"<title[^>]*>(.*?)</title>", body, re.S | re.I)
-                  print(f"{url} via={via} status={r.status} ms={ms} final={r.url} html={hf.looks_like_html(body)} bytes={len(r.body)}")
-                  lowered = {k.lower(): v for k, v in r.headers.items()}
-                  for name in SHOW:
-                      if name.lower() in lowered:
-                          print(f"    {name}: {lowered[name.lower()][:120]}")
-                  attrs = {"path", "domain", "expires", "max-age", "samesite", "secure", "httponly"}
-                  cookies = [n for n in re.findall(r"(?:^|[;,])\s*([!#$%&'*+.^_`|~0-9A-Za-z-]+)=", lowered.get("set-cookie", ""))
-                             if n.lower() not in attrs]
-                  print(f"    Set-Cookie 名稱: {cookies}")
-                  print(f"    title: {(title.group(1)[:120] if title else b'').decode('utf-8', 'replace')!r}")
-                  print(f"    開頭: {body.lstrip()[:200].decode('utf-8', 'replace')!r}")
+                  current = url
+                  for hop in range(MAX_HOPS + 1):
+                      started = time.monotonic()
+                      try:
+                          status, msg, body = one_request(current, headers)
+                      except Exception as exc:  # 逾時、連線重設、TLS:印類別與耗時,換下一組
+                          ms = round((time.monotonic() - started) * 1000)
+                          print(f"{hf.safe_url(current)} via={via} hop={hop} 失敗 {type(exc).__name__} ms={ms}")
+                          break
+                      ms = round((time.monotonic() - started) * 1000)
+                      print(f"{hf.safe_url(current)} via={via} hop={hop} status={status} ms={ms}")
+                      show(status, msg, body)
+                      location = msg.get("Location")
+                      if status in (301, 302, 303, 307, 308) and location:
+                          current = urllib.parse.urljoin(current, location)
+                          continue
+                      break
           PY
