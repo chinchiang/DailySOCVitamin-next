@@ -3,11 +3,16 @@
 寫線上證據(連續幾輪、失敗輪數、換標頭有沒有用)之前先跑它,不要每次臨時寫掃描腳本。
 
 用法(在本庫根目錄執行):
-    python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--json] <來源鍵>…
+    python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--fingerprints] [--json] <來源鍵>…
 
 `--since`、`--until` 原樣交給 `git log`(以提交時間篩選;例如 `2026-12-01` 或 `2026-12-01T09:00+08:00`)。
 `--json` 改印一個 JSON 物件:`columns`、`rounds`(每輪每個來源一筆:`commit`、`time`、`source`,
 以及 `fields`(各欄的值)或 `note`(列不出來時的說明))與 `summary`(`source`、`abnormal`、`rounds`、`okButEmpty`)。
+
+`--fingerprints`(M4 第 17 張的 `state/source-diagnostics.json`,取同一個提交的版本):該來源那一行之後,每筆回 HTML 的
+指紋一行 `	指紋	via	status	title	cfMitigated	ms`;這個提交沒有指紋檔時印 `	(這輪沒有指紋檔)`,讀不懂印
+`	(讀不懂這輪的指紋檔)`;有指紋檔但該來源沒有指紋(這輪沒回 HTML)時不印。`--json` 時每筆多 `fingerprints`(清單;
+沒有或讀不懂指紋檔時是 null)與 `fingerprintNote`(上面兩種說明之一,或 null)。
 
 結束碼: 0 完成(有讀不懂的輪也照樣完成,該輪標明);2 用法錯誤或讀不了 git 歷史(不在 git 儲存庫裡);
 3 指定的來源在範圍內一輪都沒有列(來源鍵打錯,或範圍內沒有資料提交),stderr 寫出是哪些鍵。
@@ -34,6 +39,8 @@ sys.path.insert(0, str(ROOT))
 from collector import dates, source_contract as sc  # noqa: E402
 
 LATEST = "docs/data/latest.json"
+FINGERPRINTS = "state/source-diagnostics.json"
+FINGERPRINT_COLUMNS = ("via", "status", "title", "cfMitigated", "ms")
 DEFAULT_COLUMNS = ("status", "http", "ms", "items", "raw", "degraded", "error")
 NORMAL = ("ok", "derived")
 
@@ -52,6 +59,26 @@ def rounds(cwd, since=None, until=None):
     window = [*(["--since", since] if since else []), *(["--until", until] if until else [])]
     commits = git(cwd, "log", "--reverse", "--format=%h", "--abbrev=7", *window, "--", LATEST).split()
     return [(h, git(cwd, "show", f"{h}:{LATEST}")) for h in commits]
+
+
+def show_if_present(cwd, commit, path):
+    """該提交裡 `path` 的內容;那個提交沒有這個檔時是 None。"""
+    done = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=cwd, capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def fingerprints_by_source(text):
+    """指紋檔 → `({來源鍵: [指紋…]}, 說明)`;沒有檔或讀不懂時字典是 None,說明寫原因。"""
+    if text is None:
+        return None, "這輪沒有指紋檔"
+    try:
+        marks = json.loads(text)["htmlResponses"]
+        grouped = {}
+        for mark in marks:
+            grouped.setdefault(mark["source"], []).append(mark)
+        return grouped, None
+    except (ValueError, KeyError, TypeError):
+        return None, "讀不懂這輪的指紋檔"
 
 
 def taipei(text):
@@ -79,6 +106,12 @@ def records(commit, text, keys, columns):
             else record(key, when, note="無此列") for key in keys]
 
 
+def fingerprint_lines(rec):
+    if rec["fingerprintNote"]:
+        return [f"\t({rec['fingerprintNote']})"]
+    return ["\t指紋\t" + "\t".join(cell(mark.get(c)) for c in FINGERPRINT_COLUMNS) for mark in rec["fingerprints"]]
+
+
 def text_line(rec, columns):
     head = f"{rec['commit']}\t{rec['time'] or '-'}\t{rec['source']}\t"
     return head + ("\t".join(cell(rec["fields"][c]) for c in columns) if rec["fields"] is not None else f"({rec['note']})")
@@ -100,6 +133,7 @@ def parse_args(argv):
     parser.add_argument("--all-fields", action="store_true", help="印健康列的全部欄(預設只印常用的 7 欄)")
     parser.add_argument("--since", help="原樣交給 git log --since")
     parser.add_argument("--until", help="原樣交給 git log --until")
+    parser.add_argument("--fingerprints", action="store_true", help="一併列出同一個提交的 HTML 指紋(state/source-diagnostics.json)")
     parser.add_argument("--json", action="store_true", help="印 JSON(給程式讀)")
     return parser.parse_args(argv)
 
@@ -118,7 +152,15 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
     except (subprocess.CalledProcessError, OSError):
         print(f"讀不了 git 歷史:{cwd}", file=stderr)
         return 2
-    recs = [rec for commit, text in history for rec in records(commit, text, args.keys, columns)]
+    recs = []
+    for commit, text in history:
+        found = records(commit, text, args.keys, columns)
+        if args.fingerprints:
+            grouped, note = fingerprints_by_source(show_if_present(cwd, commit, FINGERPRINTS))
+            for rec in found:
+                rec["fingerprints"] = None if grouped is None else grouped.get(rec["source"], [])
+                rec["fingerprintNote"] = note
+        recs.extend(found)
     totals = [summary(key, [r["health"] for r in recs if r["source"] == key and r["health"] is not None])
               for key in args.keys]
     if args.json:
@@ -129,6 +171,8 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
         print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
         for rec in recs:
             print(text_line(rec, columns), file=stdout)
+            for line in fingerprint_lines(rec) if args.fingerprints else ():
+                print(line, file=stdout)
         print("", file=stdout)
         print("彙總", file=stdout)
         for s in totals:

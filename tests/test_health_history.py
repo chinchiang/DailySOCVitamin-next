@@ -281,5 +281,56 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertEqual(len(repo.git("log", "--format=%h").split()), 6)
 
 
+def mark(source, via, title, mitigated=None, ms=600, status=200):
+    return {"source": source, "url": "https://x/feed", "via": via, "status": status, "ms": ms, "bytes": 512, "server": "",
+            "contentType": "text/html", "cfRay": False, "cfMitigated": mitigated, "cookieNames": [], "title": title}
+
+
+class FingerprintsTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        self.repo.commit(latest("2026-12-03T09:00:00+08:00", row("twcert_news", status="error")), "2026-12-03T01:00:00+00:00")
+        diag = {"schemaVersion": 1, "generatedAt": "2026-12-03T19:30:00+08:00", "truncated": 0,
+                "htmlResponses": [mark("twcert_news", "default", "Access denied", "challenge", 612),
+                                  mark("news_databreaches", "default", "One moment, please..."),
+                                  mark("twcert_news", "browser", "Access denied", None, 700)]}
+        self.repo.commit(latest("2026-12-03T19:30:00+08:00", row("twcert_news", status="error"), row("nvd")),
+                         "2026-12-03T11:30:00+00:00", extra={"state/source-diagnostics.json": diag})
+
+    def test_each_sources_fingerprints_follow_its_line_and_rounds_without_the_file_say_so(self):
+        code, out, err = self.repo.run("--fingerprints", "twcert_news", "nvd")
+        self.assertEqual(code, 0, err)
+        h = self.repo.hashes
+        body = out.splitlines()
+        self.assertEqual(body[1:body.index("")], [
+            f"{h[0]}\t2026-12-03 09:00\ttwcert_news\terror\t200\t100\t0\t-\t\t",
+            "\t(這輪沒有指紋檔)",
+            f"{h[0]}\t2026-12-03 09:00\tnvd\t(無此列)",
+            "\t(這輪沒有指紋檔)",
+            f"{h[1]}\t2026-12-03 19:30\ttwcert_news\terror\t200\t100\t0\t-\t\t",
+            "\t指紋\tdefault\t200\tAccess denied\tchallenge\t612",
+            "\t指紋\tbrowser\t200\tAccess denied\t-\t700",
+            f"{h[1]}\t2026-12-03 19:30\tnvd\tok\t200\t100\t0\t-\t\t",
+        ])
+
+    def test_without_the_flag_no_fingerprint_lines_are_printed(self):
+        code, out, err = self.repo.run("twcert_news")
+        self.assertNotIn("指紋", out)
+
+    def test_json_carries_the_fingerprints_or_null_when_the_round_has_no_file(self):
+        code, out, err = self.repo.run("--json", "--fingerprints", "twcert_news")
+        rounds = json.loads(out)["rounds"]
+        self.assertIsNone(rounds[0]["fingerprints"])
+        self.assertEqual([(f["via"], f["ms"]) for f in rounds[1]["fingerprints"]], [("default", 612), ("browser", 700)])
+
+    def test_an_unreadable_fingerprint_file_is_marked(self):
+        (self.repo.root / "state/source-diagnostics.json").write_text("{", encoding="utf-8")     # 與 latest 同一個提交
+        self.repo.commit(latest("2026-12-04T09:00:00+08:00", row("twcert_news")), "2026-12-04T01:00:00+00:00")
+        code, out, err = self.repo.run("--fingerprints", "twcert_news")
+        self.assertEqual(code, 0, err)
+        self.assertIn("\t(讀不懂這輪的指紋檔)", out.splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()
