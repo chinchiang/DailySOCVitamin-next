@@ -189,7 +189,7 @@ class HtmlThenBudgetTest(unittest.TestCase):
             raise http_fetch.FetchError("budget", "這次抓取的時間額度用盡,停止抓取", html_seen=[page])
         health, items = collected("twcert_news", {}, fetch=fetch)
         self.assertEqual((health.status, health.http, items), ("error", 200, []))
-        self.assertEqual(health.error, f"AllUrlsFailed: 所有網址皆失敗:{sc.reason_label('budget')}")
+        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:抓取的時間額度用盡")      # 與 12-03 19:35 線上的訊息相同
 
 
 class CollectTvnTest(unittest.TestCase):
