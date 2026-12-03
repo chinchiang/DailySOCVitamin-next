@@ -10,9 +10,10 @@
 - 加一個來源:`collector/SOURCES.md` 列出要動的每個地方(模組、規則表、收集位置、測試、SPEC)。
 - 需要留存的草稿與報告放 `.scratch/`(未追蹤、關機不會消失);技能要求放暫存目錄的檔案也放這裡(交接檔放 `handoffs/`,要提交);`$improve-codebase-architecture` 的架構報告放 `.scratch/architecture/`。
 - 變異驗證:`tools/mutrun.py`(用法與使用坑見檔頭說明)。
-- 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支)。
+- 合併:使用者在提示列打 `! tools/merge.sh <拉取請求編號> [owner/repo]`(先等必要檢查全綠 → 合併 → 等 `merged: true` → 在該庫的本機目錄核對;不刪分支;沒合併的原因看檔頭的結束碼)。
 - 合併後核對:`tools/verify_merge.sh <拉取請求編號> [owner/repo]`(只讀取;部署是否觸發以合併提交與該庫 `deploy-pages.yml` 的觸發路徑判斷)。
 - 寫測試預期值前:`python3 -m collector.explain "<標題>" [--summary …] [--date …]` 印出關鍵字命中、監控名單公司、受害公司、`news_relevant`、日期換算。
+- 寫線上證據(連續幾輪、失敗輪數、換標頭有沒有用)前:`python3 -B tools/health_history.py <來源鍵>… [--since 日期] [--fingerprints]` 從資料提交逐輪列出健康列與彙總。
 
 ## 規則表
 
