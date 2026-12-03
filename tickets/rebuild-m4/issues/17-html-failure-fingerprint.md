@@ -4,13 +4,13 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 盤點:`http_fetch` 在 `FetchError("html")` 時手上有哪些資訊(狀態碼、標頭、內容開頭);要不要讓錯誤帶上指紋所需欄位;`state/confirmation-diagnostics.json` 的寫法(`write_gate`、拒絕 `docs/`)與 `collect.yml` 提交 `state/` 的方式能否沿用;結果與待決事項先給擁有者確認
-- [ ] 指紋欄位:來源鍵、去查詢字串的網址、抓取方式(預設/瀏覽器標頭)、狀態碼、`Server`、`Content-Type`、有無 `CF-Ray`/`CF-Mitigated`、`<title>` 前 80 字、內容位元組數、耗時;不存內容本身、不存 cookie 值(只存名稱)
-- [ ] 只在 `state/**`:經 `write_gate` 寫入、拒絕寫進 `docs/`;公開的健康列與 `run-status.json` 不多任何欄位
-- [ ] 每輪覆寫(只留本輪);沒有 HTML 失敗的輪次寫空清單,看得出「這輪沒有」與「沒寫」的差別
-- [ ] 預設標頭與瀏覽器標頭各自的回應都記(第 16 張要分辨換標頭有沒有用)
-- [ ] SPEC:§7.1 的寫檔步驟與私有檔清單加上這個檔
-- [ ] 線上:合併後第一輪資料 PR 帶上這個檔並自動合併;若該輪有 HTML 失敗,核對指紋內容
-- [ ] 變異驗證(`collector/source_contract.py`、`collector/http_fetch.py` 改到的部分);改到判定層清單內的檔案時說明內文附三節與兩行計數
+- [x] 盤點:`http_fetch` 在 `FetchError("html")` 時手上有哪些資訊(狀態碼、標頭、內容開頭);要不要讓錯誤帶上指紋所需欄位;`state/confirmation-diagnostics.json` 的寫法(`write_gate`、拒絕 `docs/`)與 `collect.yml` 提交 `state/` 的方式能否沿用;結果與待決事項先給擁有者確認(找到三個缺口:只留最後一個錯誤、換標頭成功時沒有頁面資訊、`Set-Cookie` 只留一個;寫檔沿用第 22 步的 `write`,`collect.yml` 與 `tools/commit_data.sh` 本來就整個 `state/` 一起提交、不用改工作流程;擁有者 2026-12-03 確認六點裁示)
+- [x] 指紋欄位:來源鍵、去查詢字串的網址、抓取方式(預設/瀏覽器標頭)、狀態碼、`Server`、`Content-Type`、有無 `CF-Ray`/`CF-Mitigated`、`<title>` 前 80 字、內容位元組數、耗時;不存內容本身、不存 cookie 值(只存名稱)(#206,`http_fetch.html_fingerprint`;`test_http_fetch.HtmlFingerprintTest.test_both_header_sets_leave_a_fingerprint_on_the_error` 逐欄比對、`test_each_fingerprint_times_its_own_attempt`(單次耗時,可注入的 `monotonic`)、`test_the_title_is_cut_to_80_characters_and_a_missing_title_is_empty`、`test_header_values_and_cookie_names_are_capped`(審查後加的上限:標頭值與 cookie 名稱各 120 字、cookie 名稱最多 20 個);`CF-Mitigated` 存值、`CF-Ray` 只存有無(擁有者裁示 5);網址記請求的網址,不記重新導向後的最終網址)
+- [x] 只在 `state/**`:經 `write_gate` 寫入、拒絕寫進 `docs/`;公開的健康列與 `run-status.json` 不多任何欄位(#206;寫檔經 `run_round` 的 `write`(預設 `write_gate.write_public_json`);「拒絕寫進 `docs/`」的做法是路徑常數 `pipeline.SOURCE_DIAGNOSTICS = "state/source-diagnostics.json"` 加測試鎖住(`test_pipeline.SourceDiagnosticsRoundTest.test_the_file_is_private`),沒有另寫拒絕函式——`confirmations.write_diagnostics` 那樣的拒絕檢查只在呼叫端傳入任意路徑時才需要,這裡路徑是常數;公開面:`test_nothing_of_the_fingerprints_reaches_the_public_files` 先確認指紋確實寫進私有檔,再確認 `docs/**` 找不到指紋欄位與標題、健康列欄位與改版前相同;刪檔出口拒絕刪它:`test_write_gate.RemovePrivateStateTest.KEEP`)
+- [x] 每輪覆寫(只留本輪);沒有 HTML 失敗的輪次寫空清單,看得出「這輪沒有」與「沒寫」的差別(#206,`test_pipeline.SourceDiagnosticsRoundTest.test_a_round_without_html_failures_writes_an_empty_list`、`test_html_failures_are_written_with_the_rounds_timestamp`(`generatedAt` 與 `latest.json` 相同);每輪最多 50 筆、`truncated` 記捨去筆數(沒有捨去時為 0),`test_more_than_50_fingerprints_are_cut_and_counted`)
+- [x] 預設標頭與瀏覽器標頭各自的回應都記(第 16 張要分辨換標頭有沒有用)(#206,`test_http_fetch.HtmlFingerprintTest.test_both_header_sets_leave_a_fingerprint_on_the_error`(兩筆,依序 default、browser)、`test_a_rescue_by_browser_headers_keeps_the_default_attempts_fingerprint`(換標頭成功時也留預設標頭那次)、`test_a_budget_stop_after_an_html_attempt_keeps_its_fingerprint`;收集與彙總:`test_source_contract.HtmlFingerprintCollectionTest`)
+- [x] SPEC:§7.1 的寫檔步驟與私有檔清單加上這個檔(#206,SPEC §5 檔案表 `state/source-diagnostics.json` 一列、§7.1 第 22 步)
+- [x] 線上:合併後第一輪資料 PR 帶上這個檔並自動合併;若該輪有 HTML 失敗,核對指紋內容(資料提交 3d920e4(2026-12-03 19:35)帶上 `state/source-diagnostics.json` 並自動合併;該輪 `twcert_news` 有 HTML 失敗,指紋一筆:`via` default、`status` 200、`ms` 1382、`bytes` 730、`server` 空、`contentType` `text/html; charset=UTF-8`、`cfRay` false、`cfMitigated` null、`cookieNames` 空、`title` `Error`、`source` `twcert_news`,與健康列(error、時間額度用盡)一致)
+- [x] 變異驗證(`collector/source_contract.py`、`collector/http_fetch.py` 改到的部分);改到判定層清單內的檔案時說明內文附三節與兩行計數(#206:`tools/mutrun.py` 共 31 個全部殺死(`http_fetch` 20、`source_contract` 5、`pipeline` 6),第一輪 `http_fetch` 存活 3 個皆為測試缺口、補測試後整批重跑全殺;改到的檔案都不在 `JUDGMENT_FILES`,不需附三節與計數)
