@@ -277,7 +277,7 @@
 | `epss` | FIRST EPSS API（`api.first.org/data/v1/epss`）；對**本輪收集到的所有帶 CVE 的項目**查詢（不僅 KEV；CVE 去重後每 100 個一批,批間等 1 秒） | B | 項目須帶 `epss`（0～1,四位小數）與 `epssMeta{scoreDate, modelVersion, source}`；FIRST API 回應不含模型版本,`modelVersion` 一律照實標示「未取得」（M4 第 06 張；原實作以組態常數維護,會過期）。只查格式正確的 CVE 編號（不合者不查並備註）。FIRST 有回應但沒有該 CVE 時 `epss` 留空（不是 0）、照常判定；**本輪沒查成的 CVE（整體失敗、該批失敗、該批沒輪到）沿用上一輪同一 CVE 的分數**（`scoreDate` 為舊日期）,判定才不會隨查詢成敗擺盪。覆蓋率低於 `params.epssMinCoverage`（0.5）視為降級（狀態仍為 ok,健康表與 run-status 備註）；單批失敗不作廢其他批,全部失敗或回應列全數無法解讀 → 來源失敗。須在判定前完成；健康表原始筆數＝查詢的 CVE 數、項目數＝取得分數的 CVE 數。§6.11 延續進來的舊項目沿用它們當時的分數,不重查 |
 | `threatfox` | abuse.ch ThreatFox，金鑰 `ABUSECH_AUTH_KEY`；每日產生**一張彙總卡**（標籤 `ioc`、`summary`，id 以日期固定），不逐筆列 IOC | B | 缺金鑰 → `unconfigured`；資訊可信度固定 3，僅供偵測比對。彙總卡須帶 `iocStats{total, byType, c2HighConfidence}`：`c2HighConfidence` ＝ `threat_type = botnet_cc` 且 `confidence_level ≥ 75`（`IOC_HIGH_CONFIDENCE = 75`）的 IOC 筆數。（`cc_skimming` 等其他類型不計）。欄位已對照 ThreatFox 官方 API 文件（2026-11-01）：`confidence_level` 為 0–100 整數、文件未定義各等級意義，門檻 75 為本專案決議；`get_iocs` 的 `days` 上限為 7，收集器使用 1；每次請求需 `Auth-Key` 標頭 |
 | `otx` | AlienVault OTX pulses，金鑰 `OTX_API_KEY` | B | 同上 |
-| `greynoise` | CVE 端點，金鑰 `GREYNOISE_API_KEY` | — | 社群方案不可用 CVE 端點，須視為 `unconfigured`；401 記 `error` |
+| `greynoise` | CVE 端點，金鑰 `GREYNOISE_API_KEY` | — | **富化未實作**（M4 第 11 張）：擁有者 2026-11-29 決定不訂付費方案，社群方案沒有 CVE 端點；留到有付費方案時另開票。本來源只回報組態狀態、不產生項目：沒有金鑰 → `unconfigured` 並說明原因，不發請求；有金鑰時只打一次金絲雀查詢 `CVE-2024-3400`（GreyNoise 一定有紀錄，404 代表方案不含 CVE 端點）——401 記 `error` 並提示更新金鑰；402／403／404（社群方案）與 200（富化未實作）記 `unconfigured`；其他失敗記 `error` |
 
 #### T4 OT／ICS
 
@@ -742,9 +742,9 @@
 3. 讀上一輪項目；清理其個資；讀歷史（損毀 → 中止整輪）；清理歷史個資。「損毀」含讀不到內容的情況（非 UTF-8 位元組、讀取錯誤、巢狀過深）：上一輪 `latest.json` 視為沒有上一輪並警示；歷史檔中止整輪；KEV 旗標快照視同首次執行（§6.5.1）；某月封存標為讀不了、本輪不改寫。任何一種都不得以未處理的例外使整輪崩潰。
 4. 建立 id 別名表；遷移上一輪的宣稱 id（集團名正規化）。
 5. 讀封存（`archive_before`，120 天）。
-6. 收集：**關鍵來源先抓**（M4 第 01 張；來源一個接一個抓,整輪預算不夠時被略過的是排在後面的,必須是非關鍵來源）。關鍵來源：KEV → KEV 勒索旗標翻轉 → `twcert` → NVD → Ransomware.live → RansomLook → **雙聚合器交叉**（EPSS 富化在判定之前另行執行）；其後是非關鍵來源：`twcert_news` → `cisa_ics` → PSIRT → EUVD → RSS 群（只靠 Google News 鏡像的六個排最後）→ ThreatFox／OTX（有金鑰時）。來源健康表照收集順序列出。原順序（`twcert_news`、`cisa_ics`、PSIRT 排在聚合器之前）沿自現行系統,M4 第 01 張改。
-7. 其餘固定健康列：`threatfox`、`otx`、`greynoise` 缺組態時記 `unconfigured`；`community` 記 `derived`。範圍外的來源（§0）不列入健康表。
-8. **EPSS 富化**（所有帶 CVE 的項目，須在判定前）；GreyNoise 富化（有金鑰時，僅 KEV）。EPSS 是關鍵來源,但要先知道本輪有哪些 CVE,只能排在所有來源之後——所以**替它保留預算**（M4 第 06 張,擁有者裁示）：整輪剩餘時間不超過 EPSS 的預算（90 秒,`ENRICH_RESERVE_SEC`）時,後面的**非關鍵**來源直接略過（健康表記「整輪時間預算只剩保留給富化的部分」）,非關鍵來源自己的抓取也不得用到這段時間；關鍵來源不受限。`fetch-slow` 警示在富化之後才結算。
+6. 收集：**關鍵來源先抓**（M4 第 01 張；來源一個接一個抓,整輪預算不夠時被略過的是排在後面的,必須是非關鍵來源）。關鍵來源：KEV → KEV 勒索旗標翻轉 → `twcert` → NVD → Ransomware.live → RansomLook → **雙聚合器交叉**（EPSS 富化在判定之前另行執行）；其後是非關鍵來源：`twcert_news` → `cisa_ics` → PSIRT → EUVD → `greynoise`（只回報組態狀態，M4 第 11 張；排在 RSS 群之前：沒有金鑰時不發請求，非關鍵來源全部不回應時也不會和鏡像來源一起被略過。有金鑰而 GreyNoise 不回應時，金絲雀查詢最多用掉它的 60 秒預算，略過線可能前推到非鏡像來源）→ RSS 群（只靠 Google News 鏡像的六個排最後）→ ThreatFox／OTX（有金鑰時）。來源健康表照收集順序列出。原順序（`twcert_news`、`cisa_ics`、PSIRT 排在聚合器之前）沿自現行系統,M4 第 01 張改。
+7. 其餘固定健康列：`threatfox`、`otx` 缺組態時記 `unconfigured`（`greynoise` 已改在第 6 步回報，M4 第 11 張）；`community` 記 `derived`。範圍外的來源（§0）不列入健康表。
+8. **EPSS 富化**（所有帶 CVE 的項目，須在判定前）。GreyNoise 富化未實作（§4.2）。EPSS 是關鍵來源,但要先知道本輪有哪些 CVE,只能排在所有來源之後——所以**替它保留預算**（M4 第 06 張,擁有者裁示）：整輪剩餘時間不超過 EPSS 的預算（90 秒,`ENRICH_RESERVE_SEC`）時,後面的**非關鍵**來源直接略過（健康表記「整輪時間預算只剩保留給富化的部分」）,非關鍵來源自己的抓取也不得用到這段時間；關鍵來源不受限。`fetch-slow` 警示在富化之後才結算。
 9. 記錄 `sourceTags`；以網址穩定 id；暗網項目延續佐證證據。
 10. 以先前已知日期回填無日期項目。
 11. 建立判定脈絡（確認清單與來源帳於此併入）。

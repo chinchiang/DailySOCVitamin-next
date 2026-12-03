@@ -16,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from collector import claims, cisa_ics, cisa_kev, epss, euvd, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
+from collector import claims, cisa_ics, cisa_kev, epss, euvd, greynoise, http_fetch, news_rss, nvd, pipeline, psirt, public_gate, ransomlook  # noqa: E402
 from collector import ransomware_live as rlive, rules_table, source_contract as sc, twcert, write_gate  # noqa: E402
 from collector import confirmations, judge_chain, judgment, source_ledger  # noqa: E402
 from collector.ids import make_id  # noqa: E402
@@ -663,20 +663,44 @@ class RoundTest(unittest.TestCase):
         self.assertIn("1 個項目因遮蔽失敗被丟棄", self.repo.read("docs/data/run-status.json")["warnings"])
 
     def test_health_table_has_the_m1_sources_and_the_fixed_rows_only(self):                   # §7.1 第 7 步
-        latest = (self.repo.run(), self.repo.read("docs/data/latest.json"))[1]
+        latest = (self.repo.run(environ={}), self.repo.read("docs/data/latest.json"))[1]     # 不受本機環境變數的金鑰影響
         rows = {h["key"]: h for h in latest["health"]}
         self.assertEqual(list(rows), [
             "cisa_kev", "twcert", "nvd", "ransomware_live", "ransomlook", "twcert_news",   # 關鍵來源先抓(M4 第 01 張);健康表照收集順序
             "cisa_ics",                                                                # M4 第 03 張
             "psirt_msrc", "psirt_fortinet",                                            # M4 第 04 張
             "euvd",                                                                    # M4 第 07 張
-            *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "greynoise", "community"])
+            "greynoise",                                                               # M4 第 11 張:排在新聞 RSS 之前,最壞情形也不被略過
+            *[s.spec.key for s in news_rss.SOURCES], "epss", "threatfox", "otx", "community"])
         self.assertEqual([rows[k]["status"] for k in ("threatfox", "otx", "greynoise")], ["unconfigured"] * 3)
         self.assertEqual((rows["community"]["status"], rows["community"]["tier"]), ("derived", 7))
-        self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx", "greynoise")))
+        self.assertTrue(all("尚未實作" in rows[k]["error"] for k in ("threatfox", "otx")))
+        self.assertEqual(rows["greynoise"]["error"], "未設定 GREYNOISE_API_KEY;擁有者 2026-11-29 決定不訂付費方案"
+                                                     "(社群方案沒有 CVE 端點),富化未實作")
         status = self.repo.read("docs/data/run-status.json")
         self.assertEqual((status["sourcesTotal"], status["sourcesUnconfigured"]), (len(rows), 3))
 
+
+    def test_greynoise_reads_the_round_environ_with_a_budget_and_masks_the_key(self):              # M4 第 11 張
+        key, seen = "gn-pipeline-key-456", {}
+        inner = serving(world())
+
+        def fetch(url, **kw):
+            if url == greynoise.CANARY_URL:
+                seen.update(kw)
+                raise RuntimeError(f"意外的失敗,帶著 {key}")
+            return inner(url, **kw)
+        pipeline.run_round(self.repo.root, fetch, NOW, write=self.repo.write, remove=self.repo.remove,
+                           remove_state=self.repo.remove_state, environ={"GREYNOISE_API_KEY": key})
+        row = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}["greynoise"]
+        self.assertEqual(seen["auth_headers"], {"key": key})                       # 金鑰取自這一輪的 environ
+        self.assertTrue(callable(seen["time_left"]))                              # 經 sc.budgeted 帶著時間預算
+        self.assertEqual(row["status"], "error")
+        self.assertNotIn(key, row["error"])                                       # secrets 交給 Run.collect 遮蔽
+        self.assertIn("***", row["error"])
+        rows = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
+        neighbours = ("euvd", news_rss.SOURCES[0].spec.key)                       # 票面:不影響其他來源
+        self.assertEqual([rows[k]["status"] for k in neighbours], ["ok", "ok"])
 
     def test_collector_prefilter_and_judgment_share_one_watchlist(self):
         data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
