@@ -158,6 +158,7 @@ class SummaryTest(unittest.TestCase):
 
     def test_derived_rows_count_as_normal(self):
         code, out, err = self.repo.run("community")
+        self.assertEqual(code, 0, err)
         self.assertEqual(self.summary(out), ["community\t不正常 0/1 輪\tok 但 0 筆 0 輪"])
 
     def test_statuses_other_than_ok_and_derived_are_abnormal(self):
@@ -167,6 +168,7 @@ class SummaryTest(unittest.TestCase):
             repo.commit(latest(f"2026-12-0{n + 1}T09:00:00+08:00", row("x", status=status, items=1)),
                         f"2026-12-0{n + 1}T01:00:00+00:00")
         code, out, err = repo.run("x")
+        self.assertEqual(code, 0, err)
         self.assertEqual(self.summary(out), ["x\t不正常 3/5 輪\tok 但 0 筆 0 輪"])
 
 
@@ -229,6 +231,7 @@ class TimezoneTest(unittest.TestCase):
         self.addCleanup(repo.close)
         repo.commit(latest("2026-12-01T01:00:00Z", row("x", items=1)), "2026-12-01T01:00:00+00:00")
         code, out, err = repo.run("x")
+        self.assertEqual(code, 0, err)
         self.assertEqual(out.splitlines()[1].split("\t")[1], "2026-12-01 09:00")
 
 
@@ -248,13 +251,11 @@ class ExitCodeTest(unittest.TestCase):
             with self.subTest(argv=argv):
                 code, out, err = self.repo.run(*argv)
                 self.assertEqual(code, 2, err)
-                self.assertIn("usage:", err)
 
     def test_help_is_0_and_printed_to_the_given_stdout(self):
         code, out, err = self.repo.run("--help")
         self.assertEqual(code, 0, err)
-        self.assertIn("usage:", out)
-        self.assertIn("--fingerprints", out)
+        self.assertIn("--fingerprints", out)                                # 只斷言旗標名稱(argparse 的用詞隨版本變)
 
     def test_outside_a_git_repository_is_2(self):
         with tempfile.TemporaryDirectory() as plain:
@@ -267,12 +268,12 @@ class ExitCodeTest(unittest.TestCase):
         code, out, err = self.repo.run("twcert_news", "twcert_nwes")
         self.assertEqual(code, 3, err)
         self.assertEqual(err, "範圍內一輪都沒有這些來源的列(來源鍵打錯了?):twcert_nwes\n")
-        self.assertIn("twcert_news\t不正常 1/3 輪", out, "其他來源照樣列出")
+        self.assertIn("twcert_news\t不正常 1/3 輪\tok 但 0 筆 1 輪", out.splitlines(), "其他來源照樣列出")
 
     def test_an_empty_range_is_3(self):
         code, out, err = self.repo.run("--since", "2030-01-01", "twcert_news")
         self.assertEqual(code, 3, err)
-        self.assertIn("twcert_news", err)
+        self.assertEqual(err, "範圍內一輪都沒有這些來源的列(來源鍵打錯了?):twcert_news\n")
 
 
 class ReadOnlyTest(unittest.TestCase):
@@ -281,8 +282,9 @@ class ReadOnlyTest(unittest.TestCase):
         self.addCleanup(repo.close)
         standard_history(repo)
         self.assertEqual(repo.git("status", "--porcelain"), "")                  # 前提:跑之前是乾淨的
-        for argv in (["twcert_news"], ["--json", "--all-fields", "twcert_news", "nvd"]):
-            repo.run(*argv)
+        for argv in (["twcert_news"], ["--json", "--all-fields", "--fingerprints", "twcert_news", "nvd"]):
+            code, out, err = repo.run(*argv)
+            self.assertEqual(code, 0, err)                                      # 前提:確實跑完,不是一開始就失敗
         self.assertEqual(repo.git("status", "--porcelain"), "")
         self.assertEqual(len(repo.git("log", "--format=%h").split()), 6)
 
@@ -321,11 +323,15 @@ class FingerprintsTest(unittest.TestCase):
         ])
 
     def test_without_the_flag_no_fingerprint_lines_are_printed(self):
+        _, with_flag, _ = self.repo.run("--fingerprints", "twcert_news")
+        self.assertIn("\t指紋\tdefault\t200\tAccess denied\tchallenge\t612", with_flag.splitlines())  # 前提:同一份歷史有指紋
         code, out, err = self.repo.run("twcert_news")
+        self.assertEqual(code, 0, err)
         self.assertNotIn("指紋", out)
 
     def test_json_carries_the_fingerprints_or_null_when_the_round_has_no_file(self):
         code, out, err = self.repo.run("--json", "--fingerprints", "twcert_news")
+        self.assertEqual(code, 0, err)
         rounds = json.loads(out)["rounds"]
         self.assertIsNone(rounds[0]["fingerprints"])
         self.assertEqual([(f["via"], f["ms"]) for f in rounds[1]["fingerprints"]], [("default", 612), ("browser", 700)])
@@ -336,6 +342,38 @@ class FingerprintsTest(unittest.TestCase):
         code, out, err = self.repo.run("--fingerprints", "twcert_news")
         self.assertEqual(code, 0, err)
         self.assertIn("\t(讀不懂這輪的指紋檔)", out.splitlines())
+
+
+class RobustnessTest(unittest.TestCase):
+    """審查補的邊界:刪掉 latest.json 的提交、預設欄改名、缺 source 的指紋。"""
+
+    def test_a_commit_that_deletes_latest_is_marked_and_the_rest_still_listed(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        repo.commit(latest("2026-12-01T09:00:00+08:00", row("x", items=1)), "2026-12-01T01:00:00+00:00")
+        repo.git("rm", "-q", "docs/data/latest.json")
+        repo.git("commit", "-q", "-m", "刪掉", when="2026-12-01T02:00:00+00:00")
+        deleted = repo.git("rev-parse", "--short=7", "HEAD")
+        repo.commit(latest("2026-12-01T19:30:00+08:00", row("x", items=2)), "2026-12-01T11:30:00+00:00")
+        code, out, err = repo.run("x")
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"{deleted}\t-\tx\t(這一版沒有 latest.json)", out.splitlines())
+        self.assertEqual(out.splitlines()[-1], "x\t不正常 0/2 輪\tok 但 0 筆 0 輪")
+
+    def test_every_default_column_is_a_key_of_the_health_row(self):
+        self.assertTrue(set(health_history.DEFAULT_COLUMNS) <= set(health_history.health_columns()),
+                        "預設欄在 to_dict 改名時要跟著改,不能默默少一欄")
+
+    def test_a_fingerprint_without_a_source_is_skipped_not_the_whole_file(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        diag = {"htmlResponses": [{"via": "default", "title": "orphan"}, mark("x", "default", "Blocked")]}
+        repo.commit(latest("2026-12-01T09:00:00+08:00", row("x", status="error")), "2026-12-01T01:00:00+00:00",
+                    extra={"state/source-diagnostics.json": diag})
+        code, out, err = repo.run("--fingerprints", "x")
+        self.assertEqual(code, 0, err)
+        self.assertIn("\t指紋\tdefault\t200\tBlocked\t-\t600", out.splitlines())
+        self.assertNotIn("orphan", out)
 
 
 if __name__ == "__main__":

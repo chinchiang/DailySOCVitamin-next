@@ -20,7 +20,8 @@
 每一個動到 `docs/data/latest.json` 的提交算一輪,由舊到新;每輪每個來源一行,欄位以 tab 分隔:
 提交、時間(臺北)、來源鍵,接著是健康列的欄(預設 `DEFAULT_COLUMNS`)。值是 `None` 時印 `-`。
 欄名取自 `collector.source_contract.Health.to_dict()`(健康列的單一來源),不另寫一份;`--all-fields` 印它的全部欄。
-不能照常列出的輪,第 4 欄起改印說明:`(沒有健康表)`、`(讀不懂這一版的 latest.json)`(時間印 `-`)、`(無此列)`。
+不能照常列出的輪,第 4 欄起改印說明:`(沒有健康表)`、`(讀不懂這一版的 latest.json)`、`(這一版沒有 latest.json)`
+(後兩者時間印 `-`;沒有時區的 `generatedAt` 也算讀不懂)、`(無此列)`。
 
 明細之後空一行、印「彙總」,每個來源一行:`<來源鍵>	不正常 N/M 輪	ok 但 0 筆 K 輪`。
 M 只算有這個來源那一列的輪;`ok` 與 `derived` 以外的狀態算不正常;「ok 但 0 筆」另計(對方沒發布,或全被濾掉)。
@@ -55,10 +56,11 @@ def git(cwd, *args):
 
 
 def rounds(cwd, since=None, until=None):
-    """`[(短提交, latest.json 的內容)]`,由舊到新;`since`/`until` 原樣交給 `git log`。"""
-    window = [*(["--since", since] if since else []), *(["--until", until] if until else [])]
+    """`[(短提交, latest.json 的內容)]`,由舊到新;`since`/`until` 原樣交給 `git log`。
+    刪掉 latest.json 的提交也在 `git log -- 路徑` 裡:內容是 None。"""
+    window = [*([f"--since={since}"] if since else []), *([f"--until={until}"] if until else [])]  # 值以 - 開頭也不會被當成選項
     commits = git(cwd, "log", "--reverse", "--format=%h", "--abbrev=7", *window, "--", LATEST).split()
-    return [(h, git(cwd, "show", f"{h}:{LATEST}")) for h in commits]
+    return [(h, show_if_present(cwd, h, LATEST)) for h in commits]
 
 
 def show_if_present(cwd, commit, path):
@@ -75,7 +77,8 @@ def fingerprints_by_source(text):
         marks = json.loads(text)["htmlResponses"]
         grouped = {}
         for mark in marks:
-            grouped.setdefault(mark["source"], []).append(mark)
+            if isinstance(mark, dict) and mark.get("source"):               # 缺來源鍵的那一筆略過,不拖累同一輪的其他筆
+                grouped.setdefault(mark["source"], []).append(mark)
         return grouped, None
     except (ValueError, KeyError, TypeError):
         return None, "讀不懂這輪的指紋檔"
@@ -94,6 +97,8 @@ def records(commit, text, keys, columns):
     `health` 是該來源的健康列(彙總用,不輸出)。"""
     def record(key, when, fields=None, note=None, health=None):
         return {"commit": commit, "time": when, "source": key, "fields": fields, "note": note, "health": health}
+    if text is None:
+        return [record(key, None, note="這一版沒有 latest.json") for key in keys]
     try:
         data = json.loads(text)
         when = taipei(data["generatedAt"])
@@ -146,7 +151,7 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
         return 2 if exc.code else 0                               # --help 是 0
     cwd = Path(cwd or Path.cwd())
     available = health_columns()
-    columns = available if args.all_fields else [c for c in DEFAULT_COLUMNS if c in available]
+    columns = available if args.all_fields else list(DEFAULT_COLUMNS)       # 都是 to_dict 的鍵(測試鎖住,改名會紅)
     try:
         history = rounds(cwd, args.since, args.until)
     except (subprocess.CalledProcessError, OSError):
@@ -186,4 +191,8 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except BrokenPipeError:                                       # 接到 `| head` 等提早關閉的管線:安靜結束
+        sys.stderr.close()
+        sys.exit(0)
