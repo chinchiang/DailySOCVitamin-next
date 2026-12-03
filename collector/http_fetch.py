@@ -24,6 +24,9 @@ MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 DEFAULT_TIMEOUT = 30
 MIN_TIMEOUT = 5          # 預算快用完時單次逾時的下限:再短只會製造假失敗(與 source_contract.Budget.timeout 相同)
 MAX_REDIRECTS = 5
+# 來源金鑰的環境變數名(SPEC §4.3「種類 = Secret」;M4 第 20 張)。`collect.yml` 收集步驟恰好綁定這幾個
+# (`tests/test_collect_workflow.py` 引用本常數核對)
+SOURCE_KEY_ENVS = ("NVD_API_KEY", "ABUSECH_AUTH_KEY", "OTX_API_KEY", "GREYNOISE_API_KEY")
 _CHUNK = 64 * 1024
 
 log = logging.getLogger("collector.http_fetch")
@@ -201,7 +204,9 @@ def _fetch_subprocess(url, headers, auth, timeout, max_bytes, runner=subprocess.
     if not auth:                       # curl 會把自訂標頭帶到別的來源,所以帶認證時不追蹤重新導向
         argv += ["--location", "--max-redirs", str(MAX_REDIRECTS), "--proto-redir", "=http,https"]
     try:
-        proc = runner(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        # 不繼承來源金鑰(M4 第 20 張):收集步驟的環境裡有它們,curl 用不到;本次要送的認證已經在上面的標準輸入設定檔裡
+        env = {k: v for k, v in os.environ.items() if k not in SOURCE_KEY_ENVS}
+        proc = runner(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
     except OSError:
         raise FetchError("network", "外部子程序備援不可用") from None
     try:
