@@ -187,5 +187,41 @@ class SeveralSourcesTest(unittest.TestCase):
                                                        "twcert_news\t不正常 1/3 輪\tok 但 0 筆 1 輪"])
 
 
+class RangeTest(unittest.TestCase):
+    def test_since_and_until_are_handed_to_git_log(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        standard_history(repo)
+        code, out, err = repo.run("--since", "2026-12-01T00:00:00+00:00", "--until", "2026-12-01T23:59:00+00:00",
+                                  "twcert_news")
+        self.assertEqual(code, 0, err)
+        body = out.splitlines()
+        self.assertEqual([line.split("\t")[0] for line in body[1:body.index("")]], repo.hashes[2:4])
+        self.assertEqual(body[-1], "twcert_news\t不正常 1/2 輪\tok 但 0 筆 1 輪")
+
+
+class JsonOutputTest(unittest.TestCase):
+    def test_json_carries_the_same_rounds_and_summary(self):
+        repo = HistoryRepo()
+        self.addCleanup(repo.close)
+        standard_history(repo)
+        code, out, err = repo.run("--json", "twcert_news")
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        h = repo.hashes
+        self.assertEqual(data["columns"], ["status", "http", "ms", "items", "raw", "degraded", "error"])
+        self.assertEqual(data["rounds"][0], {"commit": h[0], "time": "2026-11-30 09:00", "source": "twcert_news",
+                                             "fields": None, "note": "沒有健康表"})
+        self.assertEqual(data["rounds"][2], {"commit": h[2], "time": "2026-12-01 09:00", "source": "twcert_news",
+                                             "fields": {"status": "error", "http": 200, "ms": 612, "items": 0, "raw": None,
+                                                        "degraded": "", "error": "AllUrlsFailed: 回 HTML"},
+                                             "note": None})
+        self.assertEqual(data["rounds"][4], {"commit": h[4], "time": None, "source": "twcert_news",
+                                             "fields": None, "note": "讀不懂這一版的 latest.json"})
+        self.assertEqual(data["rounds"][5]["note"], "無此列")
+        self.assertEqual(len(data["rounds"]), 6)
+        self.assertEqual(data["summary"], [{"source": "twcert_news", "abnormal": 1, "rounds": 3, "okButEmpty": 1}])
+
+
 if __name__ == "__main__":
     unittest.main()

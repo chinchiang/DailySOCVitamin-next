@@ -3,7 +3,11 @@
 寫線上證據(連續幾輪、失敗輪數、換標頭有沒有用)之前先跑它,不要每次臨時寫掃描腳本。
 
 用法(在本庫根目錄執行):
-    python3 -B tools/health_history.py [--all-fields] <來源鍵>…
+    python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--json] <來源鍵>…
+
+`--since`、`--until` 原樣交給 `git log`(以提交時間篩選;例如 `2026-12-01` 或 `2026-12-01T09:00+08:00`)。
+`--json` 改印一個 JSON 物件:`columns`、`rounds`(每輪每個來源一筆:`commit`、`time`、`source`,
+以及 `fields`(各欄的值)或 `note`(列不出來時的說明))與 `summary`(`source`、`abnormal`、`rounds`、`okButEmpty`)。
 
 每一個動到 `docs/data/latest.json` 的提交算一輪,由舊到新;每輪每個來源一行,欄位以 tab 分隔:
 提交、時間(臺北)、來源鍵,接著是健康列的欄(預設 `DEFAULT_COLUMNS`)。值是 `None` 時印 `-`。
@@ -39,9 +43,10 @@ def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
 
 
-def rounds(cwd):
-    """`[(短提交, latest.json 的內容)]`,由舊到新。"""
-    commits = git(cwd, "log", "--reverse", "--format=%h", "--abbrev=7", "--", LATEST).split()
+def rounds(cwd, since=None, until=None):
+    """`[(短提交, latest.json 的內容)]`,由舊到新;`since`/`until` 原樣交給 `git log`。"""
+    window = [*(["--since", since] if since else []), *(["--until", until] if until else [])]
+    commits = git(cwd, "log", "--reverse", "--format=%h", "--abbrev=7", *window, "--", LATEST).split()
     return [(h, git(cwd, "show", f"{h}:{LATEST}")) for h in commits]
 
 
@@ -53,32 +58,45 @@ def cell(value):
     return "-" if value is None else str(value)
 
 
-def lines(commit, text, keys, columns):
-    """這一輪每個來源的 `(該來源的健康列或 None, 已用 tab 串好的一行)`;列不出來的輪,健康列是 None。"""
+def records(commit, text, keys, columns):
+    """這一輪每個來源一筆 `{commit, time, source, fields, note, health}`;列不出來時 `fields` 是 None、`note` 寫原因。
+    `health` 是該來源的健康列(彙總用,不輸出)。"""
+    def record(key, when, fields=None, note=None, health=None):
+        return {"commit": commit, "time": when, "source": key, "fields": fields, "note": note, "health": health}
     try:
         data = json.loads(text)
         when = taipei(data["generatedAt"])
     except (ValueError, KeyError, TypeError):
-        return [(None, f"{commit}\t-\t{key}\t(讀不懂這一版的 latest.json)") for key in keys]
+        return [record(key, None, note="讀不懂這一版的 latest.json") for key in keys]
     if not isinstance(data.get("health"), list):
-        return [(None, f"{commit}\t{when}\t{key}\t(沒有健康表)") for key in keys]
+        return [record(key, when, note="沒有健康表") for key in keys]
     rows = {r.get("key"): r for r in data["health"] if isinstance(r, dict)}
-    return [(rows.get(key), f"{commit}\t{when}\t{key}\t"
-             + ("\t".join(cell(rows[key].get(c)) for c in columns) if key in rows else "(無此列)"))
-            for key in keys]
+    return [record(key, when, fields={c: rows[key].get(c) for c in columns}, health=rows[key]) if key in rows
+            else record(key, when, note="無此列") for key in keys]
+
+
+def text_line(rec, columns):
+    head = f"{rec['commit']}\t{rec['time'] or '-'}\t{rec['source']}\t"
+    return head + ("\t".join(cell(rec["fields"][c]) for c in columns) if rec["fields"] is not None else f"({rec['note']})")
 
 
 def summary(key, seen):
     """`seen`:這個來源有列的那幾輪的健康列。"""
-    abnormal = sum(r.get("status") not in NORMAL for r in seen)
-    empty = sum(r.get("status") == "ok" and r.get("items") == 0 for r in seen)
-    return f"{key}\t不正常 {abnormal}/{len(seen)} 輪\tok 但 0 筆 {empty} 輪"
+    return {"source": key, "abnormal": sum(r.get("status") not in NORMAL for r in seen), "rounds": len(seen),
+            "okButEmpty": sum(r.get("status") == "ok" and r.get("items") == 0 for r in seen)}
+
+
+def summary_line(s):
+    return f"{s['source']}\t不正常 {s['abnormal']}/{s['rounds']} 輪\tok 但 0 筆 {s['okButEmpty']} 輪"
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="逐輪列出來源的健康列(只讀 git 歷史)")
     parser.add_argument("keys", nargs="+", metavar="來源鍵")
     parser.add_argument("--all-fields", action="store_true", help="印健康列的全部欄(預設只印常用的 7 欄)")
+    parser.add_argument("--since", help="原樣交給 git log --since")
+    parser.add_argument("--until", help="原樣交給 git log --until")
+    parser.add_argument("--json", action="store_true", help="印 JSON(給程式讀)")
     return parser.parse_args(argv)
 
 
@@ -87,17 +105,22 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
     cwd = Path(cwd or Path.cwd())
     available = health_columns()
     columns = available if args.all_fields else [c for c in DEFAULT_COLUMNS if c in available]
+    recs = [rec for commit, text in rounds(cwd, args.since, args.until)
+            for rec in records(commit, text, args.keys, columns)]
+    totals = [summary(key, [r["health"] for r in recs if r["source"] == key and r["health"] is not None])
+              for key in args.keys]
+    if args.json:
+        rounds_out = [{k: v for k, v in r.items() if k != "health"} for r in recs]
+        json.dump({"columns": columns, "rounds": rounds_out, "summary": totals}, stdout, ensure_ascii=False, indent=1)
+        stdout.write("\n")
+        return 0
     print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
-    seen = {key: [] for key in args.keys}
-    for commit, text in rounds(cwd):
-        for key, (health, line) in zip(args.keys, lines(commit, text, args.keys, columns)):
-            print(line, file=stdout)
-            if health is not None:
-                seen[key].append(health)
+    for rec in recs:
+        print(text_line(rec, columns), file=stdout)
     print("", file=stdout)
     print("彙總", file=stdout)
-    for key in args.keys:
-        print(summary(key, seen[key]), file=stdout)
+    for s in totals:
+        print(summary_line(s), file=stdout)
     return 0
 
 
