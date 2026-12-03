@@ -5,6 +5,7 @@
 """
 import json
 import os
+import re
 import stat
 import subprocess
 import tempfile
@@ -38,6 +39,8 @@ for i, rule in enumerate(rules):
             if "codes" in rule:
                 code = rule["codes"][min(n, len(rule["codes"]) - 1)]
         sys.stdout.write(out + ("\n" if out else ""))
+        if rule.get("err"):
+            sys.stderr.write(rule["err"] + "\n")
         sys.exit(code)
 sys.stderr.write("假 gh 沒有對應的固定資料:" + args + "\n")
 sys.exit(9)
@@ -277,14 +280,25 @@ class MergeScriptTest(ScriptCase):
         verify.write_text(FAKE_VERIFY, encoding="utf-8")
         self.verify_log = self.base / "verify.log"
 
-    def run_merge(self, *args, merged_seq=("true",), merge_code=0, verify_code=0):
+    PASS = '[{"name":"test","bucket":"pass","link":"https://x/1"}]'
+
+    HEAD = "0123abcd"
+
+    def run_merge(self, *args, merged_seq=("true",), merge_code=0, verify_code=0, state="OPEN",
+                  view_code=0, watch_code=0, checks=None, **env_extra):
+        """`checks`:`pr checks --json` 的規則(`out`/`seq`/`code`/`codes`/`err`);預設必要檢查全綠。"""
         self.gh_rules([
             {"re": r"^pr merge", "code": merge_code},
             {"re": r"^repo view", "out": "o/next"},
             {"re": r"pulls/7 --jq \.merged", "seq": list(merged_seq)},
+            {"re": r"^pr view 7 .*--json state,headRefOid", "out": f"{state} {self.HEAD}" if state else "",
+             "code": view_code, "err": "HTTP 401: Bad credentials" if view_code else ""},
+            {"re": r"^pr checks 7 .*--watch", "code": watch_code},
+            {"re": r"^pr checks 7 .*--json", **(checks or {"out": self.PASS})},
         ])
-        env = self.env(VERIFY_LOG=str(self.verify_log), VERIFY_CODE=str(verify_code),
-                       MERGE_POLL_SECONDS="0", MERGE_POLL_TRIES="3")
+        env = self.env(**{"VERIFY_LOG": str(self.verify_log), "VERIFY_CODE": str(verify_code),
+                          "MERGE_POLL_SECONDS": "0", "MERGE_POLL_TRIES": "3", "MERGE_CHECKS_INTERVAL": "0",
+                          "MERGE_NO_CHECKS_GRACE": "0", **env_extra})
         r = subprocess.run(["bash", str(self.script), "7", *args], cwd=self.here, env=env, capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 
@@ -294,25 +308,198 @@ class MergeScriptTest(ScriptCase):
     def test_merges_waits_and_verifies_in_the_named_repos_directory(self):
         code, out = self.run_merge("o/r", merged_seq=("false", "false", "true"))
         self.assertEqual(code, 0, out)
-        self.assertIn("gh pr merge 7 -R o/r --squash", self.gh_calls())
+        self.assertIn("gh pr merge 7 -R o/r --squash --match-head-commit 0123abcd", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def kinds(self):
+        """假 gh 的呼叫,只留合併流程相關的種類,依序。"""
+        out = []
+        for call in self.gh_calls():
+            for kind, pattern in (("view", r"^gh pr view 7 "), ("watch", r"^gh pr checks 7 .*--watch"),
+                                  ("json", r"^gh pr checks 7 .*--json"), ("merge", r"^gh pr merge 7 ")):
+                if re.search(pattern, call):
+                    out.append(kind)
+        return out
+
+    def test_green_required_checks_are_awaited_then_merged_and_verified(self):           # M4 第 18 張
+        code, out = self.run_merge("o/r")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+        self.assertIn('gh pr view 7 -R o/r --json state,headRefOid --jq .state + " " + .headRefOid', self.gh_calls())
+        self.assertIn("gh pr checks 7 -R o/r --required --json name,bucket,link", self.gh_calls())
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_skipped_required_checks_count_as_satisfied(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"pass","link":"https://x/1"},'
+                                                         '{"name":"lint","bucket":"skipping","link":"https://x/2"}]'})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_a_failed_required_check_stops_with_3_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"fail","link":"https://x/run/9"},'
+                                                         '{"name":"lint","bucket":"pass","link":"https://x/2"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("  test(fail):https://x/run/9\n", out)
+        self.assertNotIn("https://x/2", out, "只列失敗的檢查")
+
+    def test_a_cancelled_required_check_stops_with_3_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"cancel","link":"https://x/run/8"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertIn("  test(cancel):https://x/run/8\n", out)
+
+    def test_still_pending_after_the_wait_stops_with_4_before_merging(self):
+        code, out = self.run_merge("o/r", watch_code=124,
+                                   checks={"out": '[{"name":"test","bucket":"pending","link":"https://x/run/7"}]'})
+        self.assertEqual(code, 4, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("  test(pending):https://x/run/7\n", out)
+
+    def test_unreadable_check_results_stop_with_3_before_merging(self):                  # 第 13 條
+        code, out = self.run_merge("o/r", checks={"out": '[{"name": "test", "bucket"'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertIn('!! 讀不懂必要檢查的結果,不合併:[{"name": "test", "bucket"\n', out)
+
+    NO_REQUIRED = "no required checks reported on the 'feature' branch"
+
+    def json_calls(self):
+        return [k for k in self.kinds() if k == "json"]
+
+    def test_no_required_checks_after_the_grace_period_stops_with_5_before_merging(self):
+        code, out = self.run_merge("o/r", checks={"out": "", "code": 1, "err": self.NO_REQUIRED})
+        self.assertEqual(self.json_calls(), ["json"], "前提:確實查過必要檢查")
+        self.assertEqual(code, 5, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertEqual(self.verify_calls(), [])
+        self.assertIn("!! 這個 PR 沒有必要檢查,不合併:兩個庫都要求必要檢查,沒有就表示這個庫的規則集可能被改了。\n", out)
+        self.assertIn(f"   gh 的回報:{self.NO_REQUIRED}\n", out)
+
+    def test_required_checks_that_appear_within_the_grace_period_are_awaited_then_merged(self):
+        code, out = self.run_merge("o/r", checks={"seq": ["", self.PASS], "codes": [1, 0]}, MERGE_NO_CHECKS_GRACE="30")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.json_calls(), ["json", "json"])
+        self.assertEqual(self.kinds()[-1], "merge")
+        self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
+
+    def test_a_pr_that_is_not_open_stops_with_2_before_checking(self):
+        for state in ("MERGED", "CLOSED"):
+            with self.subTest(state=state):
+                self.log.unlink(missing_ok=True)
+                code, out = self.run_merge("o/r", state=state)
+                self.assertEqual(code, 2, out)
+                self.assertEqual(self.kinds(), ["view"])
+                self.assertIn(f"!! PR #7 不是開著的(state={state}),不合併\n", out)
+                self.assertEqual(self.verify_calls(), [])
+
+    def test_the_watch_exit_code_is_only_a_hint(self):
+        code, out = self.run_merge("o/r", watch_code=1)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+
+    def fake_timeout(self):
+        """PATH 上放一個假的 `timeout`:記下收到的參數,再照常執行後面的指令。回傳記錄檔。"""
+        log = self.base / "timeout.log"
+        fake = self.bin / "timeout"
+        fake.write_text(f'#!/usr/bin/env bash\necho "$*" >> "{log}"\nshift\nexec "$@"\n', encoding="utf-8")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        return log
+
+    def test_the_wait_is_bounded_by_timeout_with_the_configured_seconds(self):
+        log = self.fake_timeout()
+        code, out = self.run_merge("o/r", MERGE_CHECKS_TIMEOUT="7", MERGE_CHECKS_INTERVAL="2")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(log.read_text(encoding="utf-8").splitlines(),
+                         ["7 gh pr checks 7 -R o/r --required --watch --fail-fast --interval 2"])
+
+    def test_the_default_wait_is_900_seconds(self):
+        log = self.fake_timeout()
+        code, out = self.run_merge("o/r")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([line.split()[0] for line in log.read_text(encoding="utf-8").splitlines()], ["900"])
+
+    def test_a_failure_outranks_checks_still_running(self):
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"build","bucket":"pending","link":"https://x/p"},'
+                                                         '{"name":"test","bucket":"fail","link":"https://x/f"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertIn("https://x/f", out)
+        self.assertNotIn("https://x/p", out)
+
+    def test_every_pr_call_names_the_repo(self):
+        self.run_merge("o/r")
+        pr_calls = [c for c in self.gh_calls() if c.startswith("gh pr ")]
+        self.assertEqual(len(pr_calls), 4)
+        self.assertTrue(all(" -R o/r " in f"{c} " for c in pr_calls), pr_calls)
+
+    def test_an_unknown_bucket_stops_with_3_before_merging(self):                         # 審查:判斷不得放行
+        code, out = self.run_merge("o/r", checks={"out": '[{"name":"test","bucket":"pass","link":"https://x/1"},'
+                                                         '{"name":"new","bucket":"weird","link":"https://x/w"}]'})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertIn("  new(weird):https://x/w\n", out)
+
+    def test_an_empty_list_of_required_checks_counts_as_none(self):
+        code, out = self.run_merge("o/r", checks={"out": "[]"})
+        self.assertEqual(code, 5, out)
+        self.assertNotIn("merge", self.kinds())
+
+    def test_other_gh_errors_while_querying_checks_stop_with_3_not_blaming_the_ruleset(self):
+        code, out = self.run_merge("o/r", checks={"out": "", "code": 1, "err": "HTTP 502: Bad Gateway"})
+        self.assertEqual(code, 3, out)
+        self.assertNotIn("merge", self.kinds())
+        self.assertNotIn("規則集", out)
+        self.assertIn("!! 查不到必要檢查的結果,不合併:HTTP 502: Bad Gateway\n", out)
+
+    def test_a_failing_pr_view_is_reported_as_such(self):
+        code, out = self.run_merge("o/r", state="", view_code=1)
+        self.assertEqual(code, 2, out)
+        self.assertEqual(self.kinds(), ["view"])
+        self.assertIn("!! 查不到 PR #7 的狀態,不合併\n", out)
+        self.assertNotIn("不是開著的", out)
+
+    def test_the_merge_is_pinned_to_the_commit_whose_checks_were_read(self):
+        self.run_merge("o/r")
+        self.assertIn("gh pr merge 7 -R o/r --squash --match-head-commit 0123abcd", self.gh_calls())
+
+    def test_bad_wait_settings_are_usage_errors_before_any_gh_call(self):
+        for name, value in (("MERGE_CHECKS_TIMEOUT", "0"), ("MERGE_CHECKS_TIMEOUT", "abc"),
+                            ("MERGE_CHECKS_INTERVAL", "-1"), ("MERGE_NO_CHECKS_GRACE", "1.5")):
+            with self.subTest(name=name, value=value):
+                self.log.unlink(missing_ok=True)
+                code, out = self.run_merge("o/r", **{name: value})
+                self.assertEqual(code, 2, out)
+                self.assertEqual(self.gh_calls(), [])
+                self.assertIn(f"{name} 須為", out)
+
+    def test_the_wait_announces_its_cap(self):
+        code, out = self.run_merge("o/r", MERGE_CHECKS_TIMEOUT="7")
+        self.assertIn("=== 等 o/r PR #7 的必要檢查(最多 7 秒)\n", out)
 
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
         (self.sibling.parent / "a.b_c-d").mkdir()
         code, out = self.run_merge("my-org/a.b_c-d")
         self.assertEqual(code, 0, out)
-        self.assertIn("gh pr merge 7 -R my-org/a.b_c-d --squash", self.gh_calls())
+        self.assertIn("gh pr merge 7 -R my-org/a.b_c-d --squash --match-head-commit 0123abcd", self.gh_calls())
 
     def test_without_a_repo_it_uses_the_current_one(self):
         code, out = self.run_merge()
         self.assertEqual(code, 0, out)
-        self.assertIn("gh pr merge 7 -R o/next --squash", self.gh_calls())
+        self.assertIn("gh pr merge 7 -R o/next --squash --match-head-commit 0123abcd", self.gh_calls())
         self.assertEqual(self.verify_calls(), [f"{self.here} 7"])
 
     def test_a_failed_merge_stops_before_verifying(self):
         code, out = self.run_merge("o/r", merge_code=1)
         self.assertNotEqual(code, 0, out)
         self.assertEqual(self.verify_calls(), [])
+
+    def test_a_failed_merge_passes_gh_exit_code_through_and_says_so(self):
+        code, out = self.run_merge("o/r", merge_code=7)
+        self.assertEqual(code, 7, out)
+        self.assertIn("!! 合併指令失敗(結束碼 7),不核對\n", out)
 
     def test_not_merged_in_time_exits_1_without_verifying(self):
         code, out = self.run_merge("o/r", merged_seq=("false",))
