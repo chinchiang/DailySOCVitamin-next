@@ -444,6 +444,15 @@ class TrackedFetchTest(unittest.TestCase):
         health, _, _ = self.run_with(lambda url: http_fetch.FetchError("http", "x", 404), expect="json")
         self.assertIsNone(health.http)
 
+    def fingerprint(self, status=200):
+        return {"url": "https://a/x", "via": "default", "status": status, "ms": 600, "bytes": 730, "server": "",
+                "contentType": "text/html", "cfRay": False, "cfMitigated": None, "cookieNames": [], "title": "Error"}
+
+    def test_a_budget_stop_after_an_html_attempt_records_that_attempts_status(self):   # M4 第 16 張:twcert_news 12-03 19:35
+        health, _, got = self.run_with(lambda url: http_fetch.FetchError("budget", "x", html_seen=[self.fingerprint()]),
+                                       expect="feed")
+        self.assertEqual((got, health.http), (["budget"], 200))
+
     def test_fallbacks_inside_the_fetcher_are_noted_with_the_url_stripped_of_its_query(self):
         health, _, _ = self.run_with(lambda url: FeedResp(b"{}", notes=["改用瀏覽器標頭備援"]), expect="json")
         self.assertEqual(health.notes, ["改用瀏覽器標頭備援:https://a/x"])

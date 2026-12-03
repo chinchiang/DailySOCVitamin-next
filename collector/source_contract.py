@@ -367,6 +367,8 @@ def tracked(fetch, ctx, *, expect, record_http=True):
             keep(err.html_seen)
             if record_http and err.kind == "html" and err.status is not None:
                 ctx.http = err.status
+            elif record_http and err.html_seen:
+                ctx.http = err.html_seen[0]["status"]
             raise
         keep(getattr(response, "html_seen", ()))
         if record_http:
