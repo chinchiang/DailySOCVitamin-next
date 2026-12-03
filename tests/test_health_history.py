@@ -247,10 +247,11 @@ class ExitCodeTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
 
     def test_usage_errors_are_2(self):
-        for argv in ([], ["--since"], ["--bogus", "x"]):
+        for argv, named in (([], "來源鍵"), (["--since"], "--since"), (["--bogus", "x"], "--bogus")):
             with self.subTest(argv=argv):
                 code, out, err = self.repo.run(*argv)
                 self.assertEqual(code, 2, err)
+                self.assertIn(named, err, "訊息寫到 main 的 stderr;只斷言我們自己的參數名(argparse 的用詞隨版本變)")
 
     def test_help_is_0_and_printed_to_the_given_stdout(self):
         code, out, err = self.repo.run("--help")
