@@ -165,8 +165,9 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
               for key in args.keys]
     if args.json:
         rounds_out = [{k: v for k, v in r.items() if k != "health"} for r in recs]
-        json.dump({"columns": columns, "rounds": rounds_out, "summary": totals}, stdout, ensure_ascii=False, indent=1)
-        stdout.write("\n")
+        # 印到 stdout;用 dumps 而非 dump:寫檔只經 write_gate(tests/test_write_gate.py 的單一出口檢查會擋 .dump())
+        print(json.dumps({"columns": columns, "rounds": rounds_out, "summary": totals}, ensure_ascii=False, indent=1),
+              file=stdout)
     else:
         print("\t".join(["提交", "時間(臺北)", "來源", *columns]), file=stdout)
         for rec in recs:
