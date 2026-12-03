@@ -191,6 +191,63 @@ class NewsMirrorConfigTest(unittest.TestCase):
         self.assertEqual(twcert.SOURCES_BY_KEY["twcert_news"].url, RSS_NEWS, "url 是原站網址(主網址)")
 
 
+def mirror_rss(*entries):
+    """Google News 鏡像的 feed:標題結尾是「 - 站名」、帶 `<source>`、description 只是指回同一連結的 HTML。"""
+    rows = []
+    for e in entries:
+        rows.append(f"<item><title>{escape(e['title'])} - 資安電子報</title><link>{escape(e['link'])}</link>"
+                    f"<pubDate>{e['date'].strftime('%a, %d %b %Y %H:%M:%S GMT')}</pubDate>"
+                    f"<description>{escape('<a href=' + chr(34) + e['link'] + chr(34) + '>' + e['title'] + '</a>')}</description>"
+                    f"<source url=\"https://www.twcert.org.tw\">資安電子報</source></item>")
+    return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>t</title>'
+            + "".join(rows) + "</channel></rss>").encode()
+
+
+NEWS_TITLE = "冒名短劇APP誘導開啟無障礙權限,籲Android使用者僅從官方商店下載"
+OFFICIAL = {"title": NEWS_TITLE, "link": "https://www.twcert.org.tw/tw/cp-104-11426-ea310-1.html",
+            "date": NOW - timedelta(days=1), "summary": "冒名短劇 APP 的手法"}
+MIRRORED = {"title": NEWS_TITLE, "link": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1sQmJB",
+            "date": NOW - timedelta(days=1)}
+HTML_PAGE = http_fetch.FetchError("html", "預期 feed 卻收到 HTML 頁面", 200)
+
+
+class NewsMirrorFallbackTest(unittest.TestCase):
+    def test_a_working_official_feed_never_touches_the_mirror_and_items_are_unchanged(self):     # 第 2 條
+        log = []
+        health, items = collected("twcert_news", {RSS_NEWS: rss(OFFICIAL), MIRROR_NEWS: mirror_rss(MIRRORED)}, log)
+        self.assertEqual(log, [RSS_NEWS])
+        self.assertEqual((health.status, health.notes), ("ok", []))
+        self.assertEqual([(i["id"], i["title"], i["url"], i["summary"]) for i in items],
+                         [(make_id("twcert", OFFICIAL["link"], NEWS_TITLE), NEWS_TITLE, OFFICIAL["link"], "冒名短劇 APP 的手法")])
+
+    def test_an_html_official_feed_falls_back_to_the_mirror_and_says_so(self):                   # 第 3 條
+        log = []
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE, MIRROR_NEWS: mirror_rss(MIRRORED)}, log)
+        self.assertEqual(log, [RSS_NEWS, MIRROR_NEWS])
+        self.assertEqual((health.status, health.items), ("ok", 1))
+        self.assertEqual(health.notes, ["改用備援網址 #1:主網址失敗,原因:回應是 HTML 頁面而非預期格式"])
+
+    def test_mirror_items_drop_the_site_suffix_and_the_link_only_summary(self):                  # 第 4 條
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE, MIRROR_NEWS: mirror_rss(MIRRORED)})
+        self.assertEqual(items[0]["title"], NEWS_TITLE)
+        self.assertEqual(items[0]["summary"], "")
+        self.assertEqual((items[0]["url"], items[0]["sources"]),
+                         (MIRRORED["link"], [{"name": "TWCERT/CC 資安新聞", "url": MIRRORED["link"]}]))
+        self.assertEqual((items[0]["sourceKey"], items[0]["id"]),
+                         ("twcert_news", make_id("twcert", MIRRORED["link"], NEWS_TITLE)))
+
+    def test_the_window_applies_to_mirror_items_too(self):                                       # 第 5 條
+        old = {**MIRRORED, "link": "https://news.google.com/rss/articles/OLD", "title": "舊的一則",
+               "date": NOW - timedelta(days=twcert.WINDOW_DAYS + 1)}
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE, MIRROR_NEWS: mirror_rss(MIRRORED, old)})
+        self.assertEqual([i["url"] for i in items], [MIRRORED["link"]])
+
+    def test_both_failing_lists_both_reasons(self):                                              # 第 6 條
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE})       # 鏡像不在表裡:連線失敗
+        self.assertEqual((health.status, items), ("error", []))
+        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、連線失敗")
+
+
 class CollectTvnTest(unittest.TestCase):
     def test_feed_entry_is_enriched_from_its_advisory_page(self):
         e = tvn()

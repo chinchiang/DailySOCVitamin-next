@@ -121,12 +121,13 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 def collect(source, ctx, fetch, now):
     """來源函式(交給 `Run.collect`)。`fetch(url, timeout=…)` 回傳有 `.body` 與 `.status` 的物件。"""
-    feed, _ = sc.fetch_feed(source.urls, fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+    feed, used = sc.fetch_feed(source.urls, fetch, ctx, timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC))
+    mirrored = used > 0                                        # 備援只有 Google News 鏡像(twcert_news)
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=now - timedelta(days=WINDOW_DAYS), cap=CAP)
     items, tried, failed, extracted, skipped = [], 0, [], 0, 0
     for e, posted in ctx.apply(result):
-        item = _build_item(source, e, posted, now)
+        item = _build_item(source, e, posted, now, mirrored)
         if source.enrich and ctx.budget.exhausted():
             skipped += 1                   # 超過預算:不再抓公告頁,保留 feed 欄位
         elif source.enrich:
@@ -148,13 +149,16 @@ def collect(source, ctx, fetch, now):
     return items
 
 
-def _build_item(source, e, posted, now):
+def _build_item(source, e, posted, now, mirrored=False):
+    """`mirrored`:這一則來自 Google News 鏡像——標題結尾是「 - 站名」、摘要只是指回同一連結的 HTML,
+    連結是不透明的 news.google.com 網址(不還原;id 因此與原站那一則不同,跨輪可能重複,擁有者 2026-12-03 接受)。"""
+    title = sc.mirror_title(e) if mirrored else e["title"]
     return {
-        "id": make_id("twcert", e["link"], e["title"]),       # 兩個頻道共用命名空間(沿用舊系統,回放才對得上)
+        "id": make_id("twcert", e["link"], title),            # 兩個頻道共用命名空間(沿用舊系統,回放才對得上)
         "date": dates.to_iso(posted or now),
         "dateInferred": posted is None,
-        "title": e["title"],
-        "summary": html_text.html_to_text(e["summary"])[:FEED_SUMMARY_MAX],
+        "title": title,
+        "summary": "" if mirrored else html_text.html_to_text(e["summary"])[:FEED_SUMMARY_MAX],
         "url": e["link"],
         "tier": source.spec.tier,
         "sourceKey": source.spec.key,

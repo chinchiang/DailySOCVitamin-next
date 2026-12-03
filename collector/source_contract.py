@@ -392,6 +392,15 @@ def _reject_html(body):
         raise SourceFailure("html", "回應是 HTML 頁面")
 
 
+def mirror_title(entry):
+    """Google News 鏡像的標題去掉結尾的「 - 站名」;站名取自該則的 `<source>`,對不上就原樣保留。
+    `news_rss` 只靠鏡像的來源與 `twcert_news` 的備援共用(M4 第 09、16 張)。"""
+    suffix = f" - {entry['source']}"
+    title = entry["title"]
+    # 沒附站名時 suffix 是「 - 」;標題已去頭尾空白,不會以它結尾
+    return title[:-len(suffix)].strip() if title.endswith(suffix) else title
+
+
 def parse_feed_body(body, *, note=None):
     _reject_html(body)                     # CAPTCHA 頁的 <!DOCTYPE html> 不是 DTD,原因要寫對
     result = feed_parser.parse_feed(body)

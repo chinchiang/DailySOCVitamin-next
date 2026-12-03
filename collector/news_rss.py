@@ -223,14 +223,6 @@ def _key_of(e):
     return e["link"] or e["id"]
 
 
-def _mirror_title(e):
-    """鏡像的標題去掉結尾的「 - 站名」;站名取自該則的 `<source>`,對不上就原樣保留。"""
-    suffix = f" - {e['source']}"
-    title = e["title"]
-    # 沒附站名時 suffix 是「 - 」;標題已去頭尾空白,不會以它結尾
-    return title[:-len(suffix)].strip() if title.endswith(suffix) else title
-
-
 def _build_item(source, e, posted, now):
     link = e["link"]
     return {
@@ -238,7 +230,7 @@ def _build_item(source, e, posted, now):
         "date": dates.to_iso(posted or now),
         "dateInferred": posted is None,
         # 鏡像:標題結尾是「 - 站名」、摘要欄只是指回同一連結的 HTML
-        "title": _mirror_title(e) if source.mirror else e["title"],
+        "title": sc.mirror_title(e) if source.mirror else e["title"],
         "summary": "" if source.mirror else html_text.html_to_text(e["summary"])[:SUMMARY_MAX].strip(),
         "url": link,
         "tier": source.spec.tier,
