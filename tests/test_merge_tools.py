@@ -385,6 +385,37 @@ class MergeScriptTest(ScriptCase):
         self.assertEqual(self.kinds()[-1], "merge")
         self.assertEqual(self.verify_calls(), [f"{self.sibling} 7"])
 
+    def test_a_pr_that_is_not_open_stops_with_2_before_checking(self):
+        for state in ("MERGED", "CLOSED"):
+            with self.subTest(state=state):
+                self.log.unlink(missing_ok=True)
+                code, out = self.run_merge("o/r", state=state)
+                self.assertEqual(code, 2, out)
+                self.assertEqual(self.kinds(), ["view"])
+                self.assertIn(state, out)
+                self.assertEqual(self.verify_calls(), [])
+
+    def test_the_watch_exit_code_is_only_a_hint(self):
+        code, out = self.run_merge("o/r", watch_code=1)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.kinds(), ["view", "watch", "json", "merge"])
+
+    def test_the_wait_is_bounded_by_timeout_with_the_configured_seconds(self):
+        log = self.base / "timeout.log"
+        fake = self.bin / "timeout"
+        fake.write_text(f'#!/usr/bin/env bash\necho "$*" >> "{log}"\nshift\nexec "$@"\n', encoding="utf-8")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        code, out = self.run_merge("o/r", MERGE_CHECKS_TIMEOUT="7", MERGE_CHECKS_INTERVAL="2")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(log.read_text(encoding="utf-8").splitlines(),
+                         ["7 gh pr checks 7 -R o/r --required --watch --fail-fast --interval 2"])
+
+    def test_every_pr_call_names_the_repo(self):
+        self.run_merge("o/r")
+        pr_calls = [c for c in self.gh_calls() if c.startswith("gh pr ")]
+        self.assertEqual(len(pr_calls), 4)
+        self.assertTrue(all(" -R o/r " in f"{c} " for c in pr_calls), pr_calls)
+
     def test_a_repo_name_with_dots_underscores_and_dashes_is_accepted(self):
         (self.sibling.parent / "a.b_c-d").mkdir()
         code, out = self.run_merge("my-org/a.b_c-d")

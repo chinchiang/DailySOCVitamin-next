@@ -43,8 +43,14 @@ fi
 [ -d "$dir" ] || { echo "找不到 $repo 的本機目錄:$dir(合併前就停下,沒有合併)" >&2; exit 2; }
 
 echo "=== 等 $repo PR #$n 的必要檢查"
-gh pr view "$n" -R "$repo" --json state --jq .state >/dev/null
-gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
+state="$(gh pr view "$n" -R "$repo" --json state --jq .state)"
+if [ "$state" != OPEN ]; then
+  echo "!! PR #$n 不是開著的(state=${state:-?}),不合併" >&2
+  exit 2
+fi
+# 等檢查跑完,有上限;結束碼只當提示(失敗、沒有必要檢查、逾時都可能非 0),判斷看下面的 --json
+timeout "${MERGE_CHECKS_TIMEOUT:-900}" \
+  gh pr checks "$n" -R "$repo" --required --watch --fail-fast --interval "${MERGE_CHECKS_INTERVAL:-10}" >/dev/null 2>&1
 # 沒有必要檢查時 gh 以結束碼 1、stdout 空回報(與失敗同碼):剛推上去、檢查還沒排進去也是這樣,寬限期內重查
 grace_until=$((SECONDS + ${MERGE_NO_CHECKS_GRACE:-60}))
 reason="$(mktemp)"; trap 'rm -f "$reason"' EXIT
