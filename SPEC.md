@@ -256,7 +256,7 @@
 |---|---|---|---|---|
 | `cisa_kev` | CISA 官方 JSON；備援為 GitHub 鏡像 `cisagov/kev-data` | 近 60 天收錄（`KEV_WINDOW_DAYS`） | A | 欄位含 `cveID`、`vendorProject`、`product`、`dateAdded`、`dueDate`、`knownRansomwareCampaignUse`、`requiredAction`；`Unknown` ≠「未被勒索使用」 |
 | `twcert` | TWCERT/CC 漏洞公告（TVN）RSS＋逐頁解析 | 7 天、上限 20 筆；預算 120 秒 | A | 解析 `TVN ID`、`CVE ID`、`CVSS`（含向量）、影響產品、解決方法、公開日期；**依定義涉臺**。`cve` 取第一個、`cvss` 取最高分、`assets` 為影響產品，其餘寫入摘要（TVN ID｜CVE｜CVSS 與向量｜問題描述｜解決方法）；feed 無日期時以公開日期（臺北時間）為項目日期；單篇公告頁失敗或超過預算時沿用 feed 欄位並記降級備註 |
-| `nvd` | NVD REST API（`services.nvd.nist.gov/rest/json/cves/2.0`,查近 **3 天**發布者,`params.nvdWindowDays`；時間用 UTC；沒有第二個端點）,依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁（由新到舊）；無金鑰間隔 6 秒、有金鑰 0.6 秒；單頁逾時 60 秒 | A | 只看 CVSS ≥ `params.cvssCritical`（v4.0／v3.1／v3.0 各評分的最高值,不分 NVD 或通報單位自評；被駁回者不計）。**個別列出**命中邊界設備／OT 關鍵字或監控名單公司者,由新到舊最多 10 筆（`params.nvdCap`）；另出**每日一張彙總卡**（標籤 `vuln`、`summary`,id 含臺北日期）交代重大漏洞總數（M4 第 05 張,擁有者裁示兩項都照舊系統）。缺頁（頁數上限、時間預算、單頁失敗；或首頁已滿卻讀不到總筆數）保住已取得者並備註「覆蓋率偏低」（結論寫在備註最前面,不被逐頁的錯誤訊息擠掉）；首頁失敗、結構不符、回報有資料而首頁是空的、無 CVE 編號或無可讀日期 → 來源失敗。個別列出與判定用同一段文字（說明的前 400 字）。金鑰放 `apiKey` 標頭,不進網址、日誌與輸出。**目前線上以無金鑰執行**：收集步驟不得取用機密（INV-53）,金鑰如何進收集步驟留待 M4 第 10 張決定 |
+| `nvd` | NVD REST API（`services.nvd.nist.gov/rest/json/cves/2.0`,查近 **3 天**發布者,`params.nvdWindowDays`；時間用 UTC；沒有第二個端點）,依 `totalResults` 分頁 | 單頁 2000，首頁外最多再 4 頁（由新到舊）；無金鑰間隔 6 秒、有金鑰 0.6 秒；單頁逾時 60 秒 | A | 只看 CVSS ≥ `params.cvssCritical`（v4.0／v3.1／v3.0 各評分的最高值,不分 NVD 或通報單位自評；被駁回者不計）。**個別列出**命中邊界設備／OT 關鍵字或監控名單公司者,由新到舊最多 10 筆（`params.nvdCap`）；另出**每日一張彙總卡**（標籤 `vuln`、`summary`,id 含臺北日期）交代重大漏洞總數（M4 第 05 張,擁有者裁示兩項都照舊系統）。缺頁（頁數上限、時間預算、單頁失敗；或首頁已滿卻讀不到總筆數）保住已取得者並備註「覆蓋率偏低」（結論寫在備註最前面,不被逐頁的錯誤訊息擠掉）；首頁失敗、結構不符、回報有資料而首頁是空的、無 CVE 編號或無可讀日期 → 來源失敗。個別列出與判定用同一段文字（說明的前 400 字）。金鑰放 `apiKey` 標頭,不進網址、日誌與輸出。金鑰經收集步驟的白名單取得（§4.3,M4 第 20 張）；擁有者未設 `NVD_API_KEY` 時以無金鑰模式執行 |
 | `euvd` | ENISA 歐盟漏洞資料庫 search 端點（`…/api/search?exploited=true`,**不帶日期參數**；備援：舊端點 `…/api/exploitedvulnerabilities`,只回最新數筆,使用時標降級） | **21 天,看「遭利用日期」**（`exploitedSince`；`params.euvdWindowDays`；M4 第 07 張,擁有者裁示——原規格與舊系統看發布日,會漏掉早就發布、最近才被確認遭利用的漏洞）；每頁 100、固定讀最新更新的 3 頁（端點依更新日由新到舊排；「列為遭利用」不一定會動到更新日,所以不提早停。已知限制：排在第 300 筆之後、更新日沒動卻新近被列為遭利用者看不到）；預算 120 秒 | A | 「已遭利用」標籤 → `exploited`（判定為 P1 `R-EXPLOITED-AUTH`）。遭利用日期沒給的紀錄以發布日判斷；有給但讀不懂或在未來者略過並備註；項目日期為遭利用日期。帶 `cve`（別名中的第一個）、`cvss`、`assets`（廠商與產品,最多 3 個）；id 沿用舊系統。缺頁（第二頁以後失敗、時間預算）或讀滿 3 頁仍未涵蓋整個視窗 → 保住已取得者並備註「覆蓋率偏低」；search 與備援都失敗、或備援回空清單 → 來源失敗；有資料卻無任何可讀日期 → 來源失敗；個別紀錄日期讀不到或編號不是 `EUVD-年-數字` → 略過並備註。不逐筆查單筆端點（search 已帶產品） |
 | `cert_jpcert` | RSS（`jpcert.rdf`；英文版 feed 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | **不收「Weekly Report: …」**（M4 第 08 張,擁有者裁示：一週十幾則在同一頁的不同錨點,去重的網址鍵忽略錨點會併成一張,並佔滿上限、擠掉警示）；健康表備註濾掉幾則。不過相關性濾網 |
 | `cert_certeu` | RSS（`publications/security-advisories-rss`；原列的第二個網址 `rss.xml` 已 404,M4 第 08 張拿掉） | 8 筆／14 天 | A | 不過相關性濾網 |
@@ -330,6 +330,8 @@
 | `HEALTHCHECK_PING_URL` | Secret（repo） | healthchecks.io 的 ping 網址；發布 job 部署完成後回報（決議 D-5） | 略過並警示，不影響收集；§15.2 記為風險 |
 | `RULESET_READ_TOKEN` | Secret（私有庫） | 規則漂移比對旁路名單與模式 | 不比旁路並留警示 |
 | `ALERT_ASSIGNEE` | Variable（私有庫） | 告警單指派對象 | 指派給 repo 擁有者 |
+
+**來源金鑰只綁在收集步驟（白名單,M4 第 20 張,擁有者 2026-12-04 裁示）**：「種類」恰為 `Secret` 的四個（`NVD_API_KEY`、`ABUSECH_AUTH_KEY`、`OTX_API_KEY`、`GREYNOISE_API_KEY`）以步驟層級 `env:`、同名 `${{ secrets.<NAME> }}` 綁在 `collect.yml` 的收集步驟（`collector.collect_job`）,恰好這四個、不多不少；其他機密（含 `HEALTHCHECK_PING_URL`）與 token 不得進收集步驟,測試步驟仍不得取用任何機密（INV-53）。名單的單一來源是 `collector/http_fetch.py` 的 `SOURCE_KEY_ENVS`,`tests/test_collect_workflow.py` 核對它與本表、並鎖住工作流程。沒設的 Secret 展開為空字串,視同缺少（上表「缺少時」）。程式內的保護（INV-47）：錯誤訊息與備註遮掉金鑰、跨來源轉址不轉送認證標頭；curl 備援子程序**不繼承**這些環境變數（本次要送的認證走標準輸入設定檔）。
 
 ---
 
