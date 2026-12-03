@@ -386,6 +386,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     items += run.collect(euvd.SPEC, lambda ctx: euvd.collect(ctx, sc.budgeted(fetch, ctx), now))
     # GreyNoise 只回報組態狀態(富化未實作,M4 第 11 張)。排在新聞 RSS 之前:沒有金鑰時不發請求、不花時間,
     # 非關鍵來源全部不回應的最壞情形下也不會和排在最後的鏡像來源一起被略過、誤記 `error`
+    # 不產生項目,所以不接回傳值;日後實作富化時要改成 `items += …`
     run.collect(greynoise.SPEC, lambda ctx: greynoise.collect(ctx, sc.budgeted(fetch, ctx), environ=environ),
                 secrets=greynoise.secrets(environ))
     for src in news_rss.SOURCES:

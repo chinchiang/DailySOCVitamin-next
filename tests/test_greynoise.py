@@ -29,7 +29,7 @@ def no_fetch(calls):
     return fetch
 
 
-def answering(status, calls):
+def fetch_failing_with(status, calls):
     """假的 fetch:記下 `(網址, 參數)`;`status` 是 HTTP 錯誤碼時照 `http_fetch` 的樣子丟 `FetchError`。"""
     def fetch(url, **kw):
         calls.append((url, kw))
@@ -42,7 +42,7 @@ class Resp:
         self.body, self.status = body, status
 
 
-def ok(calls):
+def fetch_ok(calls):
     def fetch(url, **kw):
         calls.append((url, kw))
         return Resp(b'{"cve_id": "CVE-2024-3400"}')
@@ -63,29 +63,29 @@ class NoKeyTest(unittest.TestCase):
 class CanaryTest(unittest.TestCase):
     def test_401_is_an_error_asking_to_renew_the_key(self):
         calls = []
-        health, items = one_round(answering(401, calls), {"GREYNOISE_API_KEY": f" {KEY} "})
+        health, items = one_round(fetch_failing_with(401, calls), {"GREYNOISE_API_KEY": f" {KEY} "})
         self.assertEqual((health.status, items), ("error", []))
-        self.assertIn("金鑰無效或已過期,請更新 GREYNOISE_API_KEY(金絲雀查詢 HTTP 401)", health.error)
+        self.assertEqual(health.error, "KeyRejected: 金鑰無效或已過期,請更新 GREYNOISE_API_KEY(金絲雀查詢 HTTP 401)")
         self.assertNotIn(KEY, health.error)
         [(url, kw)] = calls
         self.assertEqual(url, "https://api.greynoise.io/v3/cves/CVE-2024-3400")
         self.assertEqual(kw["auth_headers"], {"key": KEY})
+        self.assertEqual(kw["timeout"], greynoise.REQUEST_TIMEOUT_SEC)     # 經 ctx.budget.timeout,剩餘預算足夠時就是上限
         self.assertEqual(kw["expect"], "json")              # 回 HTML 時抓取層才會算失敗、改用瀏覽器標頭重試
 
     def test_402_403_404_mean_a_community_plan_without_the_cve_endpoint(self):
         for status in (402, 403, 404):
             with self.subTest(status=status):
-                health, items = one_round(answering(status, []), {"GREYNOISE_API_KEY": KEY})
+                health, items = one_round(fetch_failing_with(status, []), {"GREYNOISE_API_KEY": KEY})
                 self.assertEqual((health.status, items), ("unconfigured", []))
                 self.assertEqual(health.error, "金鑰有效但為社群方案,沒有 CVE 端點;富化需付費方案"
                                                f"(擁有者 2026-11-29 決定不訂),未實作(金絲雀查詢 HTTP {status})")
 
     def test_200_means_the_plan_has_the_cve_endpoint_but_enrichment_is_not_built(self):
         calls = []
-        health, items = one_round(ok(calls), {"GREYNOISE_API_KEY": KEY})
+        health, items = one_round(fetch_ok(calls), {"GREYNOISE_API_KEY": KEY})
         self.assertEqual((health.status, items, len(calls)), ("unconfigured", [], 1))
         self.assertEqual(health.error, "金鑰可用 CVE 端點,但富化未實作")
-
 
     def test_other_failures_are_errors(self):
         """鎖住現有行為:401 與社群方案以外的抓取失敗照原樣往上丟,由 `Run.collect` 記 `error`。"""
@@ -97,8 +97,7 @@ class CanaryTest(unittest.TestCase):
                     raise exc
                 health, items = one_round(fetch, {"GREYNOISE_API_KEY": KEY})
                 self.assertEqual((health.status, items), ("error", []))
-                self.assertIn(str(exc), health.error)
-
+                self.assertEqual(health.error, f"FetchError: {exc}")
 
     def test_the_key_is_masked_even_if_a_failure_message_carries_it(self):
         def fetch(url, **kw):

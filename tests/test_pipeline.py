@@ -698,6 +698,9 @@ class RoundTest(unittest.TestCase):
         self.assertEqual(row["status"], "error")
         self.assertNotIn(key, row["error"])                                       # secrets 交給 Run.collect 遮蔽
         self.assertIn("***", row["error"])
+        rows = {h["key"]: h for h in self.repo.read("docs/data/latest.json")["health"]}
+        neighbours = ("euvd", news_rss.SOURCES[0].spec.key)                       # 票面:不影響其他來源
+        self.assertEqual([rows[k]["status"] for k in neighbours], ["ok", "ok"])
 
     def test_collector_prefilter_and_judgment_share_one_watchlist(self):
         data = json.loads((ROOT / "collector" / "watchlist.json").read_text(encoding="utf-8"))
