@@ -391,15 +391,26 @@ test('renderCard:有 CVE、CVSS、EPSS 時多一行弱點資料,EPSS 附評分�
   assert.equal(vulnLine(card()), undefined, '都沒有時整行不出現');
 });
 
-test('renderCard:沒取到 EPSS 時不顯示 EPSS 段,不寫成 0;EPSS 0 照樣顯示 0.0%(D6)', () => {
+test('renderCard:沒取到 EPSS 時不顯示 EPSS 段,不寫成 0;EPSS 0 照樣顯示 0.00%(D6、D12)', () => {
   const { epss, ...noEpss } = VULN;
   assert.equal(vulnLine(card(noEpss)), 'CVE-2024-10441 · CVSS 9.8');
   for (const bad of [null, '', '0.03', NaN, Infinity, -0.01, 1.01, [0.03], { v: 0.03 }]) {
     assert.equal(vulnLine(card({ ...VULN, epss: bad })), 'CVE-2024-10441 · CVSS 9.8', String(bad));
   }
-  assert.equal(vulnLine(card({ ...VULN, epss: 0 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 0.0%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(card({ ...VULN, epss: 0 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 0.00%(評分日期 2026-12-02 · 模型 未取得)');
   assert.equal(vulnLine(card({ ...VULN, epss: 1 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 100.0%(評分日期 2026-12-02 · 模型 未取得)');
-  assert.equal(vulnLine(card({ epss: 0.00049, epssMeta: VULN.epssMeta })), 'EPSS 0.0%(評分日期 2026-12-02 · 模型 未取得)', '只有 EPSS');
+  assert.equal(vulnLine(card({ epss: 0.00049, epssMeta: VULN.epssMeta })), 'EPSS 0.05%(評分日期 2026-12-02 · 模型 未取得)', '只有 EPSS');
+});
+
+test('renderCard:EPSS 百分比 ≥1% 一位小數、<1% 兩位小數、>0 而 <0.01% 顯示 <0.01%、0 顯示 0.00%(D12)', () => {
+  const shown = (epss) => textContent(vulnLine(card({ epss, epssMeta: VULN.epssMeta }))).split('%')[0] + '%';
+  for (const [epss, want] of [[0.0309, 'EPSS 3.1%'], [0.01, 'EPSS 1.0%'], [1, 'EPSS 100.0%'], [0.0099, 'EPSS 0.99%'], [0.0025, 'EPSS 0.25%'],
+    [0.0001, 'EPSS 0.01%'], [0.00009, 'EPSS <0.01%'], [0.000001, 'EPSS <0.01%'], [0, 'EPSS 0.00%']]) {
+    assert.equal(shown(epss), want, String(epss));
+  }
+  const tiny = app.renderCard(cardItem({ epss: 0.00004, epssMeta: VULN.epssMeta }), 'en');
+  assert.equal(vulnLine(tiny), 'EPSS &lt;0.01% (score date 2026-12-02 · model unavailable)', '小於號已跳脫');
+  assertSafeHtml(tiny, CARD_OPTS);
 });
 
 test('renderCard:有 EPSS 沒有評分資訊時標「未取得評分資訊」;評分資訊缺欄位時顯示 —(D6)', () => {

@@ -1074,6 +1074,14 @@
       var s = STR[lang];
 
       // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
+      // EPSS 百分比(D12):低值不能被四捨五入成看起來像 0 的「0.0%」
+      function epssPercent(p) {
+        var pct = p * 100;
+        if (pct >= 1) return pct.toFixed(1) + '%';
+        if (pct > 0 && pct < 0.01) return '&lt;0.01%';                // 會插進 HTML,小於號先跳脫
+        return pct.toFixed(2) + '%';
+      }
+
       // 弱點行(M4 第 12 張 D6、D7;F-7):CVE · CVSS · EPSS(評分日期 · 模型)
       function vulnMeta(it) {
         var parts = [];
@@ -1085,7 +1093,7 @@
             var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : orDash(meta.modelVersion);   // i18n:資料值
             tail = fmt(s.epssMeta, { date: orDash(meta.scoreDate), model: model });
           }
-          parts.push('EPSS ' + (it.epss * 100).toFixed(1) + '%' + tail);
+          parts.push('EPSS ' + epssPercent(it.epss) + tail);
         }
         return parts.length ? '<p class="meta vuln">' + parts.join(' · ') + '</p>' : '';
       }
