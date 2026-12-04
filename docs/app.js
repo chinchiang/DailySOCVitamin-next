@@ -197,7 +197,7 @@
   function tagView(kit, data, tag) {
     var rows = sortItems(data.items).filter(function (it) { return hasTag(it, tag); }), s = kit.s, ot = tag === 'ot';
     var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
-    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + (ot ? otRefs(kit, data) : '') +
+    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + (ot ? otRefs(kit, data) : '<section class="msft-note"><h2>' + s.msftNoteTitle + '</h2><p>' + s.msftNoteBody + '</p></section>') +
       '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
       (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') :
         '<p class="empty">' + (ot ? s.emptyOt : s.emptyMsft) + '</p>') + '</section>';
@@ -741,6 +741,8 @@
       otRefsNote: '✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考',
       otAuto: '✓ 自動收集',
       emptyMsft: '目前沒有微軟相關情資',
+      msftNoteTitle: '微軟專區範圍',
+      msftNoteBody: '收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。',
       darkScopeLabel: '暗網範圍',
       darkScopeRelated: '臺灣或監控名單相關({n})',
       darkScopeAll: '全部({n})',
@@ -894,6 +896,8 @@
       otRefsNote: '✓ = ingested automatically by this site (per this round’s source health table); the rest are manual references or frameworks',
       otAuto: '✓ auto-ingested',
       emptyMsft: 'No Microsoft-related intel right now',
+      msftNoteTitle: 'Microsoft zone scope',
+      msftNoteBody: 'Intel tagged msft: items from the Microsoft Security Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.',
       darkScopeLabel: 'Dark-web scope',
       darkScopeRelated: 'Taiwan / watchlist ({n})',
       darkScopeAll: 'All ({n})',

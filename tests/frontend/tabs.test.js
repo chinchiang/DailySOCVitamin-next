@@ -1024,6 +1024,20 @@ test('renderView ot:研究資源的「自動收集」標示跟著本輪健康表
   assert.ok(textContent(view('ot')).includes('✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考'));
 });
 
+test('renderView msft:清單上方有範圍說明,照後端的 msft 標籤定義;中英文皆然;OT 分頁沒有(M4 第 12 張 D2)', () => {
+  const zh = view('msft', { items: TAGGED });
+  assert.ok(zh.includes('<section class="msft-note"><h2>微軟專區範圍</h2><p>收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),' +
+    '或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。' +
+    'CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。</p></section>'));
+  assert.ok(zh.indexOf('class="msft-note"') < zh.indexOf('class="msft-list"'), '說明在清單上方');
+  const en = app.renderView('msft', { items: TAGGED }, DUTY, 'en');
+  assert.ok(en.includes('<section class="msft-note"><h2>Microsoft zone scope</h2><p>Intel tagged msft: items from the Microsoft Security ' +
+    'Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, ' +
+    'Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.</p></section>'));
+  assert.ok(view('msft', {}).includes('class="msft-note"'), '沒有資料時也顯示');
+  assert.ok(!view('ot').includes('class="msft-note"'));
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
