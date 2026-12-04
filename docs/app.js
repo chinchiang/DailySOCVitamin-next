@@ -1076,7 +1076,7 @@
         var parts = [];
         if (it.cve) parts.push(e(it.cve));
         if (typeof it.cvss === 'number') parts.push('CVSS ' + it.cvss.toFixed(1));
-        if (typeof it.epss === 'number') {
+        if (typeof it.epss === 'number' && it.epss >= 0 && it.epss <= 1) {        // NaN 比較都是 false;沒查到就沒有這個欄位,不當成 0
           var meta = obj(it.epssMeta);
           var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : e(meta.modelVersion);   // i18n:資料值
           parts.push('EPSS ' + (it.epss * 100).toFixed(1) + '%' + fmt(s.epssMeta, { date: e(meta.scoreDate), model: model }));

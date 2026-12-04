@@ -391,6 +391,17 @@ test('renderCard:有 CVE、CVSS、EPSS 時多一行弱點資料,EPSS 附評分�
   assert.equal(vulnLine(card()), undefined, '都沒有時整行不出現');
 });
 
+test('renderCard:沒取到 EPSS 時不顯示 EPSS 段,不寫成 0;EPSS 0 照樣顯示 0.0%(D6)', () => {
+  const { epss, ...noEpss } = VULN;
+  assert.equal(vulnLine(card(noEpss)), 'CVE-2024-10441 · CVSS 9.8');
+  for (const bad of [null, '', '0.03', NaN, Infinity, -0.01, 1.01, [0.03], { v: 0.03 }]) {
+    assert.equal(vulnLine(card({ ...VULN, epss: bad })), 'CVE-2024-10441 · CVSS 9.8', String(bad));
+  }
+  assert.equal(vulnLine(card({ ...VULN, epss: 0 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 0.0%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(card({ ...VULN, epss: 1 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 100.0%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(card({ epss: 0.00049, epssMeta: VULN.epssMeta })), 'EPSS 0.0%(評分日期 2026-12-02 · 模型 未取得)', '只有 EPSS');
+});
+
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
