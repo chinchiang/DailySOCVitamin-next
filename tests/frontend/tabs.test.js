@@ -12,7 +12,9 @@ test('route:已知分頁原樣回傳,其他一律回總覽', () => {
   assert.equal(app.route('#tw'), 'tw');
   assert.equal(app.route('#dark'), 'dark');
   assert.equal(app.route('#dark-all'), 'dark-all');
-  for (const h of ['', '#', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
+  assert.equal(app.route('#ot'), 'ot');                                       // M4 第 12 張
+  assert.equal(app.route('#msft'), 'msft');
+  for (const h of ['', '#', '#OT', '#ot ', '#MSFT', '#ms', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
     assert.equal(app.route(h), 'overview', JSON.stringify(h));
   }
 });
@@ -634,8 +636,8 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
   const html = shell('p1');
   assertSafeHtml(html, VIEW_OPTS);
   const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
-  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['sector', false], ['dark', false], ['archive', false],
-    ['sources', false]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['ot', false], ['dark', false], ['msft', false], ['sector', false],
+    ['archive', false], ['sources', false]]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /href="#p1" aria-current="page"/);
 });
@@ -834,7 +836,8 @@ test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
     assert.equal(typeof v.render, 'function', v.id);
     assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
   }
-  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'sector', 'dark', 'archive', 'sources']);
+  // 導覽順序照 SPEC §9.1(M4 第 12 張 D4:sector 在 msft 之後)
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'ot', 'dark', 'msft', 'sector', 'archive', 'sources']);
   assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
 });
 
@@ -1207,9 +1210,11 @@ test('renderShell:導覽列每項都有完整可及名稱(含筆數)與短名稱
   const navOf = (html) => [...html.matchAll(/<a class="nav-item[^"]*" href="#([a-z0-9-]+)"[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<span class="nav-short" aria-hidden="true">([^<]+)<\/span>/g)]
     .map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(navOf(shell('overview')), [['overview', '總覽', '總覽'], ['p1', 'P0/P1 情資,7 筆', 'P0/P1'],
-    ['tw', '臺灣專區', '臺灣'], ['sector', '監控群組', '群組'], ['dark', '暗網', '暗網'], ['archive', '封存', '封存'], ['sources', '來源健康', '來源']]);
+    ['tw', '臺灣專區', '臺灣'], ['ot', 'OT/ICS 專區', 'OT'], ['dark', '暗網', '暗網'], ['msft', '微軟專區', '微軟'], ['sector', '監控群組', '群組'],
+    ['archive', '封存', '封存'], ['sources', '來源健康', '來源']]);
   assert.deepEqual(navOf(app.renderShell('overview', FIX, DUTY, 'en')), [['overview', 'Overview', 'Overview'],
-    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['sector', 'Watch groups', 'Groups'], ['dark', 'Dark web', 'Dark web'], ['archive', 'Archive', 'Archive'],
+    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['ot', 'OT/ICS', 'OT'], ['dark', 'Dark web', 'Dark web'], ['msft', 'Microsoft', 'MSFT'],
+    ['sector', 'Watch groups', 'Groups'], ['archive', 'Archive', 'Archive'],
     ['sources', 'Source health', 'Sources']]);
   assert.match(shell('overview', { items: [] }), /href="#p1" aria-label="P0\/P1 情資"/, '0 筆時名稱不帶筆數');
 });

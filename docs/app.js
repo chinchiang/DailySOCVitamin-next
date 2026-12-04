@@ -47,9 +47,11 @@
     { id: 'overview', icon: '⌂', labelKey: 'viewOverview', shortKey: 'shortOverview', render: overviewView },
     { id: 'p1', icon: '!', labelKey: 'viewP1', short: 'P0/P1', badge: true, render: p1View },
     { id: 'tw', iconKey: 'iconTw', labelKey: 'viewTw', shortKey: 'shortTw', render: twView },
-    { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
+    { id: 'ot', icon: 'OT', labelKey: 'viewOt', short: 'OT', render: function (kit, data) { return tagView(kit, data, 'ot'); } },
     { id: 'dark', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', render: function (kit, data) { return darkView(kit, data, false); } },
     { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
+    { id: 'msft', icon: 'MS', labelKey: 'viewMsft', shortKey: 'shortMsft', render: function (kit, data) { return tagView(kit, data, 'msft'); } },
+    { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
     { id: 'archive', icon: '▤', labelKey: 'viewArchive', shortKey: 'shortArchive', render: archiveView },
     { id: 'sources', icon: '◎', labelKey: 'viewSources', shortKey: 'shortSources', render: sourcesView }
   ];
@@ -142,6 +144,13 @@
 
   function twItems(items) {
     return sortItems(items).filter(isTaiwan);
+  }
+
+  // OT/ICS 與微軟專區(M4 第 12 張 D3)
+  function tagView(kit, data, tag) {
+    var rows = sortItems(data.items);
+    return '<section class="' + tag + '-list"><h2>' + kit.s[tag === 'ot' ? 'viewOt' : 'viewMsft'] + '(' + rows.length + ')</h2>' +
+      rows.map(function (it) { return kit.renderCard(it); }).join('') + '</section>';
   }
 
   function twView(kit, data) {
@@ -598,6 +607,8 @@
       viewOverview: '總覽',
       viewP1: 'P0/P1 情資',
       viewTw: '臺灣專區',
+      viewOt: 'OT/ICS 專區',
+      viewMsft: '微軟專區',
       viewSector: '監控群組',
       viewDark: '暗網',
       viewSources: '來源健康',
@@ -626,6 +637,7 @@
       navNameCount: '{label},{n} 筆',
       shortOverview: '總覽',
       shortTw: '臺灣',
+      shortMsft: '微軟',
       shortSector: '群組',
       shortDark: '暗網',
       shortSources: '來源',
@@ -741,6 +753,8 @@
       viewOverview: 'Overview',
       viewP1: 'P0/P1 intel',
       viewTw: 'Taiwan',
+      viewOt: 'OT/ICS',
+      viewMsft: 'Microsoft',
       viewSector: 'Watch groups',
       viewDark: 'Dark web',
       viewSources: 'Source health',
@@ -769,6 +783,7 @@
       navNameCount: '{label}, {n} items',
       shortOverview: 'Overview',
       shortTw: 'Taiwan',
+      shortMsft: 'MSFT',
       shortSector: 'Groups',
       shortDark: 'Dark web',
       shortSources: 'Sources',

@@ -80,7 +80,7 @@ function everyStringField(value) {
 }
 
 test('VIEWS:整頁安全測試涵蓋所有分頁(前提)', () => {
-  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'sector', 'dark', 'dark-all', 'archive', 'sources']);
+  assert.deepEqual(VIEWS, ['overview', 'p1', 'tw', 'ot', 'dark', 'dark-all', 'msft', 'sector', 'archive', 'sources']);
 });
 
 test('跳脫:每個惡意字串放進每個資料欄位,每個分頁的輸出都安全', () => {
