@@ -749,6 +749,7 @@
       emptyMsft: '目前沒有微軟相關情資',
       epssMeta: '(評分日期 {date} · 模型 {model})',
       epssModelUnavailable: '未取得',
+      epssMetaMissing: '(未取得評分資訊)',
       msftNoteTitle: '微軟專區範圍',
       msftNoteBody: '收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。',
       darkScopeLabel: '暗網範圍',
@@ -906,6 +907,7 @@
       emptyMsft: 'No Microsoft-related intel right now',
       epssMeta: ' (score date {date} · model {model})',
       epssModelUnavailable: 'unavailable',
+      epssMetaMissing: ' (scoring details unavailable)',
       msftNoteTitle: 'Microsoft zone scope',
       msftNoteBody: 'Intel tagged msft: items from the Microsoft Security Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.',
       darkScopeLabel: 'Dark-web scope',
@@ -1077,9 +1079,12 @@
         if (it.cve) parts.push(e(it.cve));
         if (typeof it.cvss === 'number') parts.push('CVSS ' + it.cvss.toFixed(1));
         if (typeof it.epss === 'number' && it.epss >= 0 && it.epss <= 1) {        // NaN 比較都是 false;沒查到就沒有這個欄位,不當成 0
-          var meta = obj(it.epssMeta);
-          var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : e(meta.modelVersion);   // i18n:資料值
-          parts.push('EPSS ' + (it.epss * 100).toFixed(1) + '%' + fmt(s.epssMeta, { date: e(meta.scoreDate), model: model }));
+          var meta = it.epssMeta, tail = s.epssMetaMissing;
+          if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+            var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : orDash(meta.modelVersion);   // i18n:資料值
+            tail = fmt(s.epssMeta, { date: orDash(meta.scoreDate), model: model });
+          }
+          parts.push('EPSS ' + (it.epss * 100).toFixed(1) + '%' + tail);
         }
         return parts.length ? '<p class="meta vuln">' + parts.join(' · ') + '</p>' : '';
       }

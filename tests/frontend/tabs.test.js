@@ -402,6 +402,15 @@ test('renderCard:沒取到 EPSS 時不顯示 EPSS 段,不寫成 0;EPSS 0 照樣�
   assert.equal(vulnLine(card({ epss: 0.00049, epssMeta: VULN.epssMeta })), 'EPSS 0.0%(評分日期 2026-12-02 · 模型 未取得)', '只有 EPSS');
 });
 
+test('renderCard:有 EPSS 沒有評分資訊時標「未取得評分資訊」;評分資訊缺欄位時顯示 —(D6)', () => {
+  for (const meta of [undefined, null, 'x', ['2026-12-02']]) {
+    assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: meta })), 'EPSS 3.1%(未取得評分資訊)', String(meta));
+    assert.equal(vulnLine(app.renderCard(cardItem({ epss: 0.0309, epssMeta: meta }), 'en')), 'EPSS 3.1% (scoring details unavailable)');
+  }
+  assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: {} })), 'EPSS 3.1%(評分日期 — · 模型 —)');
+  assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: { scoreDate: '', modelVersion: 7 } })), 'EPSS 3.1%(評分日期 — · 模型 7)');
+});
+
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
