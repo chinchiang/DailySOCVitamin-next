@@ -189,7 +189,7 @@
     var healthKeys = kit.list(data.health).map(function (h) { return h && h.status === 'ok' && typeof h.key === 'string' ? h.key : null; });
     return '<section class="ot-refs"><h2>' + kit.s.otRefsTitle + '</h2><p class="note">' + kit.s.otRefsNote + '</p>' + OT_REFS.map(function (g) {
       return '<h3>' + kit.e(en ? g.en : g.zh) + '</h3><ul class="refs">' + g.links.map(function (l) {
-        var auto = l.source && healthKeys.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
+        var auto = healthKeys.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
         return '<li><a href="' + kit.u(l.url) + '" target="_blank" rel="noopener noreferrer">' + kit.e(en ? l.en : l.zh) + '</a>' + auto +
           '<span class="ref-desc">' + kit.e(en ? l.descEn : l.descZh) + '</span></li>';
       }).join('') + '</ul>';

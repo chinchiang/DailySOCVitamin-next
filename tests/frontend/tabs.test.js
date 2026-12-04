@@ -1072,6 +1072,8 @@ test('renderView ot:健康表的來源狀態是 ok(含降級)才標「自動收�
     { key: 'research_nozomi', status: 'derived' },
     { key: 'research_sansics', status: 'OK' },
     { key: 'ot_securityweek' },
+    { status: 'ok' },                                                 // 沒有 key:不能讓沒有對應來源的三個連結被標
+    { key: ['research_nozomi'], status: 'ok' },
   ];
   assert.deepEqual(autoMarked(view('ot', { ...FIX, health })).map((m) => m[0]), ['CISA ICS Advisories', 'CISA KEV(ICS 交叉比對)']);
 });
