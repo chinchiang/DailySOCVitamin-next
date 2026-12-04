@@ -132,8 +132,10 @@
     var s = kit.s;
     return '<section class="zones"><h2>' + s.zonesTitle + '</h2><ul class="tiles zone-tiles">' +
       zone('#tw', s.viewTw, twItems(data.items).length) +
-      zone('#sector', s.viewSector, anyGroupItems(kit, data).length) +
+      zone('#ot', s.viewOt, tagItems(data.items, 'ot').length) +
       zone('#dark', s.viewDark, fmt(s.zoneDarkValue, { rel: darkItems(data.items, false).length, all: darkItems(data.items, true).length })) +
+      zone('#msft', s.viewMsft, tagItems(data.items, 'msft').length) +
+      zone('#sector', s.viewSector, anyGroupItems(kit, data).length) +
       '</ul></section>';
   }
 
@@ -194,8 +196,12 @@
   }
 
   // OT/ICS 與微軟專區(M4 第 12 張 D3):以後端的衍生標籤 ot/msft 過濾(hasTag 只認陣列裡的字串)
+  function tagItems(items, tag) {
+    return sortItems(items).filter(function (it) { return hasTag(it, tag); });
+  }
+
   function tagView(kit, data, tag) {
-    var rows = sortItems(data.items).filter(function (it) { return hasTag(it, tag); }), s = kit.s, ot = tag === 'ot';
+    var rows = tagItems(data.items, tag), s = kit.s, ot = tag === 'ot';
     var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
     return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + (ot ? otRefs(kit, data) : '<section class="msft-note"><h2>' + s.msftNoteTitle + '</h2><p>' + s.msftNoteBody + '</p></section>') +
       '<section class="' + tag + '-list"><h2>' + title + '</h2>' +

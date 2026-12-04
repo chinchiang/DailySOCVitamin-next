@@ -1078,15 +1078,19 @@ test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#da
   assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
 });
 
-test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 26 張 T9)', () => {
+test('renderView overview:分區磚依導覽順序連到臺灣、OT/ICS、暗網、微軟、群組並帶筆數(第 26 張 T9、M4 第 12 張 D5)', () => {
   const html = view('overview');
   assert.ok(html.includes('<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
     '<li class="tile zone"><a href="#tw"><span>臺灣專區</span> <strong>4</strong></a></li>' +
-    '<li class="tile zone"><a href="#sector"><span>監控群組</span> <strong>3</strong></a></li>' +
-    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
+    '<li class="tile zone"><a href="#ot"><span>OT/ICS 專區</span> <strong>2</strong></a></li>' +            // M4 第 12 張 D5
+    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li>' +
+    '<li class="tile zone"><a href="#msft"><span>微軟專區</span> <strong>1</strong></a></li>' +
+    '<li class="tile zone"><a href="#sector"><span>監控群組</span> <strong>3</strong></a></li></ul></section>'));
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
+  assert.ok(textContent(view('overview', {})).includes('OT/ICS 專區 0'));
+  assert.ok(textContent(view('overview', {})).includes('微軟專區 0'));
 });
 
 test('start:#tw → #ot → #msft 切換只重繪、不重抓資料;導覽標示目前分頁(M4 第 12 張)', async () => {
