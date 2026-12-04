@@ -1076,8 +1076,8 @@
       // 弱點行(M4 第 12 張 D6、D7;F-7):CVE · CVSS · EPSS(評分日期 · 模型)
       function vulnMeta(it) {
         var parts = [];
-        if (it.cve) parts.push(e(it.cve));
-        if (typeof it.cvss === 'number') parts.push('CVSS ' + it.cvss.toFixed(1));
+        if (typeof it.cve === 'string' && it.cve) parts.push(e(it.cve));
+        if (typeof it.cvss === 'number' && it.cvss >= 0 && it.cvss <= 10) parts.push('CVSS ' + it.cvss.toFixed(1));
         if (typeof it.epss === 'number' && it.epss >= 0 && it.epss <= 1) {        // NaN 比較都是 false;沒查到就沒有這個欄位,不當成 0
           var meta = it.epssMeta, tail = s.epssMetaMissing;
           if (meta && typeof meta === 'object' && !Array.isArray(meta)) {

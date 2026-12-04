@@ -411,6 +411,14 @@ test('renderCard:有 EPSS 沒有評分資訊時標「未取得評分資訊」;�
   assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: { scoreDate: '', modelVersion: 7 } })), 'EPSS 3.1%(評分日期 — · 模型 7)');
 });
 
+test('renderCard:CVSS 只認 0～10 的數字、顯示一位小數;CVE 只認非空字串(D6)', () => {
+  assert.equal(vulnLine(card({ cve: 'CVE-2024-3400' })), 'CVE-2024-3400');
+  assert.equal(vulnLine(card({ cvss: 10 })), 'CVSS 10.0');
+  assert.equal(vulnLine(card({ cvss: 0 })), 'CVSS 0.0');
+  for (const bad of [null, '', '9.8', NaN, -0.1, 10.1, Infinity, [9.8]]) assert.equal(vulnLine(card({ cve: 'CVE-1', cvss: bad })), 'CVE-1', String(bad));
+  for (const bad of [null, '', ['CVE-2024-3400'], 7, { id: 'CVE-1' }]) assert.equal(vulnLine(card({ cve: bad, cvss: 9.8 })), 'CVSS 9.8', JSON.stringify(bad));
+});
+
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
