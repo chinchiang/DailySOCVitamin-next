@@ -419,7 +419,8 @@ test('renderCard:CVSS 只認 0～10 的數字、顯示一位小數;CVE 只認非
   for (const bad of [null, '', ['CVE-2024-3400'], 7, { id: 'CVE-1' }]) assert.equal(vulnLine(card({ cve: bad, cvss: 9.8 })), 'CVSS 9.8', JSON.stringify(bad));
 });
 
-const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
+const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction',
+  'cve'];                                                                                    // cve:M4 第 12 張弱點行
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
   for (const h of hostile) {
@@ -430,6 +431,7 @@ test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', 
     for (const html of [
       card({ sources: [{ name: h.value, url: h.value }] }),
       card({ admiraltyBasis: { rel: h.value, relZh: h.value, cred: h.value, credZh: h.value } }),
+      card({ epss: 0.5, epssMeta: { scoreDate: h.value, modelVersion: h.value } }),                 // M4 第 12 張弱點行
       card({ confirmationRetractions: [{ retractedAt: h.value }] }),
       ...['type', 'confirmedAt', 'confirmedBy'].map((k) => card({ confirmationSources: [{ ...CONFIRMED, [k]: h.value }] })),
       card({ confirmationSources: [{ ...CONFIRMED, urls: [h.value] }] }),
