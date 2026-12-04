@@ -988,11 +988,11 @@ test('renderView ot/msft:只列標籤含 ot/msft 的項目,依優先序與日期
   const ot = view('ot', { items: TAGGED });
   assertSafeHtml(ot, VIEW_OPTS);
   assert.deepEqual(cardIds(ot), ['otNew', 'otOld', 'both', 'otP3']);
-  assert.ok(textContent(ot).includes('OT/ICS 專區(4)'));
+  assert.ok(ot.includes('<section class="ot-list"><h2>OT/ICS 專區(4)</h2>'));
   const ms = view('msft', { items: TAGGED });
   assert.deepEqual(cardIds(ms), ['ms', 'both']);
-  assert.ok(textContent(ms).includes('微軟專區(2)'));
-  assert.ok(textContent(app.renderView('msft', { items: TAGGED }, DUTY, 'en')).includes('Microsoft (2)'));
+  assert.ok(ms.includes('<section class="msft-list"><h2>微軟專區(2)</h2>'));
+  assert.ok(app.renderView('msft', { items: TAGGED }, DUTY, 'en').includes('<section class="msft-list"><h2>Microsoft (2)</h2>'));
   // 前提:共用固定資料在兩個分頁都畫出卡片,整頁安全測試(AC-F01、AC-F02)才涵蓋得到這兩頁的卡片欄位
   assert.deepEqual(cardIds(view('ot')), ['twHigh', 'grpVuln']);
   assert.deepEqual(cardIds(view('msft')), ['p1new']);
@@ -1158,8 +1158,9 @@ test('renderView overview:分區磚依導覽順序連到臺灣、OT/ICS、暗網
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
-  assert.ok(textContent(view('overview', {})).includes('OT/ICS 專區 0'));
-  assert.ok(textContent(view('overview', {})).includes('微軟專區 0'));
+  for (const [href, label] of [['#ot', 'OT/ICS 專區'], ['#msft', '微軟專區']]) {
+    assert.ok(view('overview', {}).includes(`<li class="tile zone"><a href="${href}"><span>${label}</span> <strong>0</strong></a></li>`), href);
+  }
 });
 
 test('start:#tw → #ot → #msft 切換只重繪、不重抓資料;導覽標示目前分頁(M4 第 12 張)', async () => {
@@ -1636,8 +1637,11 @@ test('CSS:列印時為深色背景設計的淺色文字改成深色,印在白紙
 
 test('CSS:OT 研究資源與微軟說明列印時改深色;連結只印名稱,不印網址(M4 第 12 張 D9)', () => {
   const b = cssBlock(CSS, '@media print');
-  const darkRule = (b.match(/([^{}]+)\{[^}]*color:\s*#000\s*!important[^}]*\}/g) || []).join(' ');
-  for (const sel of ['.ref-desc', '.refs .auto', '.ot-refs .note', '.msft-note p', '.refs a']) assert.ok(darkRule.includes(sel), `列印要把 ${sel} 改深色`);
+  // 逐條規則:選擇器清單裡要有這個選擇器本身(不是子字串),且同一條規則把文字改成 #000(審查 S2)
+  const darkSelectors = new Set([...b.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /color:\s*#000\s*!important/.test(m[2]))
+    .flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/\s+/g, ' '))));
+  for (const sel of ['.ref-desc', '.refs .auto', '.ot-refs .note', '.msft-note p', '.refs a']) assert.ok(darkSelectors.has(sel), `列印要把 ${sel} 改深色`);
+  assert.ok(!darkSelectors.has('.refs'), '前提:比對的是完整選擇器,不是子字串');
   assert.doesNotMatch(CSS, /attr\(\s*href\s*\)/, '不以 attr(href) 印出網址');
   for (const sel of ['.ot-refs', '.msft-note', '.refs', '.ref-desc', '.meta.vuln']) assert.ok(ruleOf(CSS, sel), `${sel} 有樣式`);
 });
