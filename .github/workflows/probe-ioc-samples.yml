@@ -1,0 +1,67 @@
+name: Probe IOC samples
+
+# 一次性探測(M4 第 10 張,決議 D1 改走做法 B):以兩個 Secret 抓 ThreatFox `get_iocs`(days=1)與 OTX 兩個 pulses 端點的回應,
+# 上傳成保留 1 天的 artifact,當固定資料的原料(由本機裁剪後才進 tests/fixtures/)。
+# - 不 checkout、不執行 repo 裡的程式;不寫檔到 repo、不提交、不開單。
+# - 金鑰只綁在「Fetch」這一步;只以 printf 經標準輸入交給 curl(`-K -`)與 grep(`-f -`),不上命令列、不印出(tests/workflow_lint.py)。
+# - 回應標頭拿掉 Set-Cookie;上傳前確認輸出不含金鑰,含就刪掉全部輸出並讓這一步失敗。
+# - 日誌只印狀態碼與位元組數,不印內容。
+# 只能手動觸發;第 10 張的固定資料提交後刪除本檔。檢查器:tests/test_workflow_hygiene.py(所有工作流程)。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fetch
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          OTX_API_KEY: ${{ secrets.OTX_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p out
+          UA='Mozilla/5.0 (compatible; fixture-probe)'
+          if [ -z "$ABUSECH_AUTH_KEY" ]; then
+            echo "未設定 ABUSECH_AUTH_KEY,略過 ThreatFox"
+          else
+            printf 'header = "Auth-Key: %s"\n' "$ABUSECH_AUTH_KEY" | curl -sS -m 60 -K - -X POST -H "User-Agent: $UA" -H 'Content-Type: application/json' --data '{"query":"get_iocs","days":1}' -o out/threatfox-get_iocs.json -D out/threatfox-get_iocs.headers -w '%{http_code}\n' https://threatfox-api.abuse.ch/api/v1/ > out/threatfox-get_iocs.status
+          fi
+          if [ -z "$OTX_API_KEY" ]; then
+            echo "未設定 OTX_API_KEY,略過 OTX"
+          else
+            printf 'header = "X-OTX-API-KEY: %s"\n' "$OTX_API_KEY" | curl -sS -m 60 -K - -H "User-Agent: $UA" -o out/otx-pulses-activity.json -D out/otx-pulses-activity.headers -w '%{http_code}\n' 'https://otx.alienvault.com/api/v1/pulses/activity?limit=50' > out/otx-pulses-activity.status
+            printf 'header = "X-OTX-API-KEY: %s"\n' "$OTX_API_KEY" | curl -sS -m 60 -K - -H "User-Agent: $UA" -o out/otx-pulses-subscribed.json -D out/otx-pulses-subscribed.headers -w '%{http_code}\n' 'https://otx.alienvault.com/api/v1/pulses/subscribed?limit=20' > out/otx-pulses-subscribed.status
+          fi
+          if ls out/*.headers >/dev/null 2>&1; then
+            sed -i '/^[Ss]et-[Cc]ookie:/d' out/*.headers
+          fi
+          # 輸出不得含金鑰(金鑰經標準輸入當成 grep 的樣式;空的金鑰不比對,否則空樣式會比中所有檔案)
+          leak=0
+          if [ -n "$ABUSECH_AUTH_KEY" ]; then
+            if printf '%s\n' "$ABUSECH_AUTH_KEY" | grep -rqF -f - out; then leak=1; fi
+          fi
+          if [ -n "$OTX_API_KEY" ]; then
+            if printf '%s\n' "$OTX_API_KEY" | grep -rqF -f - out; then leak=1; fi
+          fi
+          if [ "$leak" -ne 0 ]; then
+            echo "::error::輸出含金鑰字串,已刪除全部輸出,不上傳"
+            rm -rf out
+            exit 3
+          fi
+          for f in out/*.status; do
+            [ -e "$f" ] || continue
+            echo "$(basename "$f" .status): HTTP $(cat "$f"), $(wc -c < "${f%.status}.json") bytes"
+          done
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ioc-samples
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
