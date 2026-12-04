@@ -1153,6 +1153,38 @@ test('start:#tw → #ot → #msft 切換只重繪、不重抓資料;導覽標示
   assert.equal(win.fetches, 1);
 });
 
+// M4 第 12 張 D10:底部導覽放不下時,把目前分頁的導覽項目捲到導覽列中間;只動導覽列的 scrollLeft,不動整頁捲動(F-1)
+function navWin(hash, nav, cur) {
+  const win = fakeWin(ok(FIX), { hash, storage: memStorage() });
+  const base = win.el.querySelector;
+  win.el.querySelector = (sel) => (sel === '.side-nav' ? nav : sel === '.nav-item[aria-current="page"]' ? cur : base(sel));
+  return win;
+}
+
+test('start:底部導覽放不下時,目前分頁的導覽項目捲到導覽列中間;放得下時不動;不動整頁捲動(M4 第 12 張 D10)', async () => {
+  const nav = { scrollWidth: 640, clientWidth: 390, scrollLeft: 0 };
+  const win = navWin('#sources', nav, { offsetLeft: 520, offsetWidth: 64 });
+  app.start(win);
+  await tick();
+  assert.equal(nav.scrollLeft, 357, '520 - (390 - 64) / 2');
+  assert.equal(win.scrolled, 0, '整頁不捲動');
+  const wide = { scrollWidth: 800, clientWidth: 800, scrollLeft: 0 };
+  const w2 = navWin('#sources', wide, { offsetLeft: 700, offsetWidth: 64 });
+  app.start(w2);
+  await tick();
+  assert.equal(wide.scrollLeft, 0, '桌面或放得下時不動');
+});
+
+test('start:找不到導覽列或目前分頁的項目時照常繪製、不丟例外', async () => {
+  for (const [nav, cur] of [[null, { offsetLeft: 1, offsetWidth: 1 }], [{ scrollWidth: 640, clientWidth: 390, scrollLeft: 0 }, null]]) {
+    const win = navWin('#ot', nav, cur);
+    app.start(win);
+    await tick();
+    assert.match(win.el.innerHTML, /href="#ot" aria-current="page"/);
+    if (nav) assert.equal(nav.scrollLeft, 0);
+  }
+});
+
 test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班(第 26 張 T10)', async () => {
   const win = fakeWin(ok(FIX), { hash: '#dark', storage: memStorage() });
   app.start(win);
@@ -1556,6 +1588,7 @@ test('CSS:≤900px 導覽固定在底部、顯示短名稱、內容預留 safe-a
 test('CSS:≤900px 底部導覽可橫向捲動,每項有固定最小寬度,10 個分頁時短名稱也不會被擠掉(M4 第 12 張 D8)', () => {
   const b = cssBlock(CSS, '@media (max-width: 900px)');
   assert.match(ruleOf(b, '.side-nav'), /overflow-x:\s*auto/);
+  assert.match(ruleOf(b, '.side-nav'), /position:\s*relative/, 'app.js 以導覽列為基準算目前分頁的位置(D10)');
   const item = ruleOf(b, '.nav-item');
   assert.match(item, /flex:\s*1 0 auto/, '放得下時撐滿、放不下時不縮小(可縮小時 10 項在 360px 寬只剩 36px)');
   assert.match(item, /min-width:\s*(\d+)px/);

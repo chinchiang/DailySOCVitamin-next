@@ -293,7 +293,7 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
     background: rgba(7, 11, 18, .97); backdrop-filter: blur(12px);
   }
   .side-bust, .side-name { display: none; }
-  .side-nav { flex-direction: row; gap: 2px; overflow-x: auto; scrollbar-width: thin; }
+  .side-nav { position: relative; flex-direction: row; gap: 2px; overflow-x: auto; scrollbar-width: thin; }   /* relative:項目的 offsetLeft 以導覽列為準 */
   .nav-item {
     position: relative; flex: 1 0 auto; min-width: 64px; flex-direction: column; justify-content: center; gap: 2px;
     padding: 5px 2px; border-radius: 10px; font-size: 11px; text-align: center;

@@ -1470,6 +1470,7 @@
       target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
         renderer.renderShell(view, data, duty, lang, arch, live);
       hideBrokenImages(target);
+      centerCurrentNav();
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
       onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
       onEachClick('.arch-prio', function (d) {                         // 多選;全部取消時回到全選(不會變成空清單)
@@ -1486,6 +1487,14 @@
       bindArchSearch(caret);
       on('.lang-toggle', toggleLang);
       on('.skip', skipToMain);
+    }
+
+    // 手機底部導覽放不下時(M4 第 12 張 D8、D10),把目前分頁捲到導覽列中間。
+    // 只改導覽列自己的 scrollLeft:scrollIntoView 會連整頁一起捲,破壞重繪保留捲動位置(F-1)
+    function centerCurrentNav() {
+      var nav = target.querySelector('.side-nav'), cur = target.querySelector('.nav-item[aria-current="page"]');
+      if (!nav || !cur || !(nav.scrollWidth > nav.clientWidth)) return;
+      nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
     }
 
     function bindArchMore() { onEachClick('.arch-more', function () { arch.limit += ARCH_PAGE; render(); }); }
