@@ -1553,6 +1553,16 @@ test('CSS:≤900px 導覽固定在底部、顯示短名稱、內容預留 safe-a
   assert.match(ruleOf(CSS, '.nav-short'), /display:\s*none/, '桌面不顯示短名稱');
 });
 
+test('CSS:≤900px 底部導覽可橫向捲動,每項有固定最小寬度,10 個分頁時短名稱也不會被擠掉(M4 第 12 張 D8)', () => {
+  const b = cssBlock(CSS, '@media (max-width: 900px)');
+  assert.match(ruleOf(b, '.side-nav'), /overflow-x:\s*auto/);
+  const item = ruleOf(b, '.nav-item');
+  assert.match(item, /flex:\s*1 0 auto/, '放得下時撐滿、放不下時不縮小(可縮小時 10 項在 360px 寬只剩 36px)');
+  assert.match(item, /min-width:\s*(\d+)px/);
+  assert.ok(Number(item.match(/min-width:\s*(\d+)px/)[1]) >= 56, '至少 56px,放得下四個字的短名稱');
+  assert.doesNotMatch(item, /min-width:\s*0[;\s]/);
+});
+
 test('CSS:連結、summary、按鈕都有 :focus-visible 外框;跳到主內容平時隱藏、聚焦時出現', () => {
   for (const sel of ['a:focus-visible', 'summary:focus-visible', 'button:focus-visible']) assert.ok(CSS.includes(sel), sel);
   assert.match(ruleOf(CSS, '.skip'), /position:\s*absolute/);
