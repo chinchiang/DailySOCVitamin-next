@@ -1,15 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T19:35:57+08:00",
-  "sourcesOk": 30,
+  "generatedAt": "2026-12-04T09:15:55+08:00",
+  "sourcesOk": 31,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
+    "twcert_news: 改用備援網址 #1:主網址失敗,原因:回應是 HTML 頁面而非預期格式",
     "psirt_msrc: 1 則資訊性修訂不列出 ; 4 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
     "cert_jpcert: 視窗內 15 則 Weekly Report 不收",
-    "cert_enisa: 視窗內 38 則被行銷頁過濾濾掉",
-    "research_sansics: 視窗內 12 則被行銷頁過濾濾掉"
+    "cert_enisa: 視窗內 92 則被行銷頁過濾濾掉",
+    "research_dragos: 視窗內 1 則被行銷頁過濾濾掉",
+    "research_sansics: 視窗內 13 則被行銷頁過濾濾掉"
   ]
 }
