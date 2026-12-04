@@ -146,11 +146,56 @@
     return sortItems(items).filter(isTaiwan);
   }
 
+  // OT/ICS 官方預警與研究資源(M4 第 12 張 D1;沿用舊庫 OT_REFS 的連結與說明,英文版名稱另譯)
+  var OT_REFS = [
+    { zh: '官方與政府級預警', en: 'Official / government advisories', links: [
+      { zh: 'CISA ICS Advisories', en: 'CISA ICS Advisories', url: 'https://www.cisa.gov/news-events/ics-advisories',
+        descZh: '最權威的 ICS/OT 漏洞預警(PLC/SCADA/HMI),幾乎每日更新', descEn: 'Most authoritative ICS/OT advisories, near-daily' },
+      { zh: 'CISA KEV(ICS 交叉比對)', en: 'CISA KEV (ICS cross-check)', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+        descZh: '已確認遭利用漏洞;與 ICS Advisories 交叉比對定修補優先序', descEn: 'Known-exploited list; cross-check with ICS advisories' },
+      { zh: 'CISA ICS 專區', en: 'CISA ICS topic', url: 'https://www.cisa.gov/topics/industrial-control-systems',
+        descZh: 'ICS 指導文件、醫療設備建議與最佳實務', descEn: 'ICS guidance, medical-device advisories, best practices' },
+      { zh: 'ICS Advisory Project', en: 'ICS Advisory Project', url: 'https://www.icsadvisoryproject.com/',
+        descZh: '開源 Dashboard+CSV,含 KEV 關聯分析,適合建立資產漏洞對應', descEn: 'Open dashboard + CSV with KEV correlation' }] },
+    { zh: '專業 OT/ICS 威脅研究機構', en: 'OT/ICS threat research', links: [
+      { zh: 'Dragos Blog', en: 'Dragos Blog', url: 'https://www.dragos.com/blog',
+        descZh: '工業威脅組織(PIPEDREAM/KAMACITE 等)與勒索對工業影響,常結合 ATT&CK for ICS', descEn: 'Industrial threat groups & ransomware impact analyses' },
+      { zh: 'Claroty Team82', en: 'Claroty Team82', url: 'https://claroty.com/team82',
+        descZh: '漏洞研究與 CPS 攻擊鏈分析,遠端存取協議濫用/HMI 暴露', descEn: 'Vuln research & CPS attack-chain analysis' },
+      { zh: 'Nozomi Networks Labs', en: 'Nozomi Networks Labs', url: 'https://www.nozominetworks.com/blog',
+        descZh: 'OT/IoT Security Report:協議漏洞、攻擊趨勢與實例', descEn: 'OT/IoT security reports: protocol vulns & trends' },
+      { zh: 'SANS ICS(+@SANSICS)', en: 'SANS ICS (+@SANSICS)', url: 'https://www.sans.org/industrial-control-systems-security/',
+        descZh: 'State of ICS/OT Security 年度調查、5 Critical Controls 實務指引', descEn: 'Annual ICS/OT survey & 5 Critical Controls' }] },
+    { zh: '產業新聞與專題媒體', en: 'Industry news & features', links: [
+      { zh: 'SecurityWeek ICS/OT', en: 'SecurityWeek ICS/OT', url: 'https://www.securityweek.com/category/ics-ot/',
+        descZh: '長期追蹤 ICS 漏洞、事件與 ICS Cybersecurity Conference', descEn: 'Long-running ICS vuln & incident coverage' },
+      { zh: 'Industrial Cyber', en: 'Industrial Cyber', url: 'https://industrialcyber.co/',
+        descZh: 'OT/ICS/SCADA 新聞與報告,更新頻率高', descEn: 'High-frequency OT/ICS/SCADA news' },
+      { zh: 'Dark Reading ICS/OT', en: 'Dark Reading ICS/OT', url: 'https://www.darkreading.com/ics-ot-security',
+        descZh: '實際攻擊案例、國家級威脅與技術分析', descEn: 'Attack cases, nation-state threats, analysis' },
+      { zh: 'THN ICS Security 標籤', en: 'THN ICS Security label', url: 'https://thehackernews.com/search/label/ICS%20Security',
+        descZh: '重大漏洞與事件快訊(經 THN 主 feed 相關性過濾)', descEn: 'Fast ICS coverage (via THN main feed filter)' }] },
+    { zh: '框架與知識庫', en: 'Frameworks & knowledge bases', links: [
+      { zh: 'MITRE ATT&CK for ICS', en: 'MITRE ATT&CK for ICS', url: 'https://attack.mitre.org/matrices/ics/',
+        descZh: 'ICS 專屬戰術/技術矩陣(含 Inhibit Response Function),偵測工程與威脅建模基準', descEn: 'ICS-specific tactics/techniques matrix for detection engineering' }] }
+  ];
+
+  function otRefs(kit) {
+    var en = kit.lang === 'en';
+    return '<section class="ot-refs"><h2>' + kit.s.otRefsTitle + '</h2>' + OT_REFS.map(function (g) {
+      return '<h3>' + kit.e(en ? g.en : g.zh) + '</h3><ul class="refs">' + g.links.map(function (l) {
+        return '<li><a href="' + kit.u(l.url) + '" target="_blank" rel="noopener noreferrer">' + kit.e(en ? l.en : l.zh) + '</a>' +
+          '<span class="ref-desc">' + kit.e(en ? l.descEn : l.descZh) + '</span></li>';
+      }).join('') + '</ul>';
+    }).join('') + '</section>';
+  }
+
   // OT/ICS 與微軟專區(M4 第 12 張 D3):以後端的衍生標籤 ot/msft 過濾(hasTag 只認陣列裡的字串)
   function tagView(kit, data, tag) {
     var rows = sortItems(data.items).filter(function (it) { return hasTag(it, tag); }), s = kit.s, ot = tag === 'ot';
     var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
-    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
+    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + (ot ? otRefs(kit) : '') +
+      '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
       (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') :
         '<p class="empty">' + (ot ? s.emptyOt : s.emptyMsft) + '</p>') + '</section>';
   }
@@ -689,6 +734,7 @@
       msftTitle: '微軟專區({n})',
       emptyTw: '目前沒有臺灣相關情資',
       emptyOt: '目前沒有 OT/ICS 情資',
+      otRefsTitle: 'OT/ICS 官方預警與研究資源',
       emptyMsft: '目前沒有微軟相關情資',
       darkScopeLabel: '暗網範圍',
       darkScopeRelated: '臺灣或監控名單相關({n})',
@@ -839,6 +885,7 @@
       msftTitle: 'Microsoft ({n})',
       emptyTw: 'No Taiwan-related intel right now',
       emptyOt: 'No OT/ICS intel right now',
+      otRefsTitle: 'OT/ICS Official Advisories and Research Resources',
       emptyMsft: 'No Microsoft-related intel right now',
       darkScopeLabel: 'Dark-web scope',
       darkScopeRelated: 'Taiwan / watchlist ({n})',

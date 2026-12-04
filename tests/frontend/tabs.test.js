@@ -962,6 +962,48 @@ test('renderView ot/msft:列表含暗網卡時上方顯示 leak site 提示,沒�
   }
 });
 
+// M4 第 12 張縫 3:OT/ICS 官方預警與研究資源(D1)。預期值取自舊庫 docs/app.js 的 OT_REFS(c15039e),寫死在這裡,不從被測常數讀
+const OT_REF_GROUPS = [
+  ['官方與政府級預警', 'Official / government advisories', [
+    ['CISA ICS Advisories', 'CISA ICS Advisories', 'https://www.cisa.gov/news-events/ics-advisories', '最權威的 ICS/OT 漏洞預警(PLC/SCADA/HMI),幾乎每日更新', 'Most authoritative ICS/OT advisories, near-daily'],
+    ['CISA KEV(ICS 交叉比對)', 'CISA KEV (ICS cross-check)', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', '已確認遭利用漏洞;與 ICS Advisories 交叉比對定修補優先序', 'Known-exploited list; cross-check with ICS advisories'],
+    ['CISA ICS 專區', 'CISA ICS topic', 'https://www.cisa.gov/topics/industrial-control-systems', 'ICS 指導文件、醫療設備建議與最佳實務', 'ICS guidance, medical-device advisories, best practices'],
+    ['ICS Advisory Project', 'ICS Advisory Project', 'https://www.icsadvisoryproject.com/', '開源 Dashboard+CSV,含 KEV 關聯分析,適合建立資產漏洞對應', 'Open dashboard + CSV with KEV correlation']]],
+  ['專業 OT/ICS 威脅研究機構', 'OT/ICS threat research', [
+    ['Dragos Blog', 'Dragos Blog', 'https://www.dragos.com/blog', '工業威脅組織(PIPEDREAM/KAMACITE 等)與勒索對工業影響,常結合 ATT&CK for ICS', 'Industrial threat groups & ransomware impact analyses'],
+    ['Claroty Team82', 'Claroty Team82', 'https://claroty.com/team82', '漏洞研究與 CPS 攻擊鏈分析,遠端存取協議濫用/HMI 暴露', 'Vuln research & CPS attack-chain analysis'],
+    ['Nozomi Networks Labs', 'Nozomi Networks Labs', 'https://www.nozominetworks.com/blog', 'OT/IoT Security Report:協議漏洞、攻擊趨勢與實例', 'OT/IoT security reports: protocol vulns & trends'],
+    ['SANS ICS(+@SANSICS)', 'SANS ICS (+@SANSICS)', 'https://www.sans.org/industrial-control-systems-security/', 'State of ICS/OT Security 年度調查、5 Critical Controls 實務指引', 'Annual ICS/OT survey & 5 Critical Controls']]],
+  ['產業新聞與專題媒體', 'Industry news & features', [
+    ['SecurityWeek ICS/OT', 'SecurityWeek ICS/OT', 'https://www.securityweek.com/category/ics-ot/', '長期追蹤 ICS 漏洞、事件與 ICS Cybersecurity Conference', 'Long-running ICS vuln & incident coverage'],
+    ['Industrial Cyber', 'Industrial Cyber', 'https://industrialcyber.co/', 'OT/ICS/SCADA 新聞與報告,更新頻率高', 'High-frequency OT/ICS/SCADA news'],
+    ['Dark Reading ICS/OT', 'Dark Reading ICS/OT', 'https://www.darkreading.com/ics-ot-security', '實際攻擊案例、國家級威脅與技術分析', 'Attack cases, nation-state threats, analysis'],
+    ['THN ICS Security 標籤', 'THN ICS Security label', 'https://thehackernews.com/search/label/ICS%20Security', '重大漏洞與事件快訊(經 THN 主 feed 相關性過濾)', 'Fast ICS coverage (via THN main feed filter)']]],
+  ['框架與知識庫', 'Frameworks & knowledge bases', [
+    ['MITRE ATT&CK for ICS', 'MITRE ATT&CK for ICS', 'https://attack.mitre.org/matrices/ics/', 'ICS 專屬戰術/技術矩陣(含 Inhibit Response Function),偵測工程與威脅建模基準', 'ICS-specific tactics/techniques matrix for detection engineering']]],
+];
+const decodeText = (s) => textContent(s).trim();
+const otRefsOf = (html) => {
+  const sec = html.match(/<section class="ot-refs">[\s\S]*?<\/section>/);
+  if (!sec) return null;
+  return [...sec[0].matchAll(/<h3>([\s\S]*?)<\/h3><ul class="refs">([\s\S]*?)<\/ul>/g)].map((g) => [decodeText(g[1]),
+    [...g[2].matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener noreferrer">([\s\S]*?)<\/a>(?:<span class="auto">[^<]*<\/span>)?<span class="ref-desc">([\s\S]*?)<\/span><\/li>/g)]
+      .map((m) => [decodeText(m[2]), m[1].replace(/&amp;/g, '&'), decodeText(m[3])])]);
+};
+
+test('renderView ot:清單上方有 4 組 13 個研究資源連結,名稱、網址、說明照舊庫;中英文皆然(M4 第 12 張 D1)', () => {
+  for (const [lang, k] of [['zh', 0], ['en', 1]]) {
+    const html = app.renderView('ot', FIX, DUTY, lang);
+    assertSafeHtml(html, VIEW_OPTS);
+    const want = OT_REF_GROUPS.map((g) => [g[k], g[2].map((l) => [l[k], l[2], l[3 + k]])]);
+    assert.deepEqual(otRefsOf(html), want, lang);
+    assert.ok(html.indexOf('class="ot-refs"') < html.indexOf('class="ot-list"'), '研究資源在清單上方');
+  }
+  assert.ok(textContent(view('ot')).includes('OT/ICS 官方預警與研究資源'));
+  assert.ok(textContent(app.renderView('ot', FIX, DUTY, 'en')).includes('OT/ICS Official Advisories and Research Resources'));
+  assert.ok(!view('msft').includes('class="ot-refs"'), '微軟專區沒有這段');
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
@@ -1088,13 +1130,14 @@ test('STR:中英字串表的鍵完全相同、值都是非空字串', () => {
 
 // 扣掉 STR、SOP 兩個表與註解後,字串字面值裡不得有中文(資料值例外須在行尾標 `// i18n:資料值`)
 function uiLiteralsWithCjk(src) {
-  const cut = (s, startMark) => {
+  const cut = (s, startMark, endMark = '\n  };\n') => {
     const i = s.indexOf(startMark);
     if (i < 0) return s;
-    const j = s.indexOf('\n  };\n', i);
-    return s.slice(0, i) + s.slice(j + 5);
+    const j = s.indexOf(endMark, i);
+    return s.slice(0, i) + s.slice(j + endMark.length - 1);
   };
-  let s = cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {');
+  // 中英對照的內容表:字串表、SOP 處置說明、OT/ICS 研究資源(M4 第 12 張 D1;每筆同時帶 zh 與 en)
+  let s = cut(cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {'), '  var OT_REFS = [', '\n  ];\n');
   s = s.replace(/\/\*[\s\S]*?\*\//g, '');
   return s.split('\n').filter((l) => !/\/\/ i18n:資料值/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
     .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [])   // 由左到右取最先出現的字面值
@@ -1103,9 +1146,10 @@ function uiLiteralsWithCjk(src) {
 
 test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串表)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
-  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {'), '前提:找得到兩個表');
+  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {') && src.includes('  var OT_REFS = ['), '前提:找得到三個表');
   assert.deepEqual(uiLiteralsWithCjk(src), []);
   assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到單引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk("  var OT_REFS = [\n    { zh: '表內' }\n  ];\n  x('表外');\n"), ["'表外'"], '前提:只略過 OT_REFS 本身');
   assert.deepEqual(uiLiteralsWithCjk('  x("中文");\n'), ['"中文"'], '前提:雙引號字面值');
   assert.deepEqual(uiLiteralsWithCjk('  x(`中文`);\n'), ['`中文`'], '前提:樣板字面值');
   assert.deepEqual(uiLiteralsWithCjk("  x('<a class=\"b\">');\n"), [], '前提:單引號字面值裡的雙引號不被誤判');
