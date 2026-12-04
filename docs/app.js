@@ -146,11 +146,17 @@
     return sortItems(items).filter(isTaiwan);
   }
 
-  // OT/ICS 與微軟專區(M4 第 12 張 D3)
+  // OT/ICS 與微軟專區(M4 第 12 張 D3):標籤只認陣列裡的字串,與後端的衍生標籤同名
+  function hasTag(item, tag) {
+    return Array.isArray(item.tags) && item.tags.indexOf(tag) >= 0;
+  }
+
   function tagView(kit, data, tag) {
-    var rows = sortItems(data.items);
-    return '<section class="' + tag + '-list"><h2>' + kit.s[tag === 'ot' ? 'viewOt' : 'viewMsft'] + '(' + rows.length + ')</h2>' +
-      rows.map(function (it) { return kit.renderCard(it); }).join('') + '</section>';
+    var rows = sortItems(data.items).filter(function (it) { return hasTag(it, tag); }), s = kit.s, ot = tag === 'ot';
+    var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
+    return '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
+      (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') :
+        '<p class="empty">' + (ot ? s.emptyOt : s.emptyMsft) + '</p>') + '</section>';
   }
 
   function twView(kit, data) {
@@ -683,7 +689,11 @@
       zonesTitle: '分區',
       zoneDarkValue: '相關 {rel}/全部 {all}',
       twTitle: '臺灣相關({n})',
+      otTitle: 'OT/ICS 專區({n})',
+      msftTitle: '微軟專區({n})',
       emptyTw: '目前沒有臺灣相關情資',
+      emptyOt: '目前沒有 OT/ICS 情資',
+      emptyMsft: '目前沒有微軟相關情資',
       darkScopeLabel: '暗網範圍',
       darkScopeRelated: '臺灣或監控名單相關({n})',
       darkScopeAll: '全部({n})',
@@ -829,7 +839,11 @@
       zonesTitle: 'Zones',
       zoneDarkValue: 'Relevant {rel} / All {all}',
       twTitle: 'Taiwan-related ({n})',
+      otTitle: 'OT/ICS ({n})',
+      msftTitle: 'Microsoft ({n})',
       emptyTw: 'No Taiwan-related intel right now',
+      emptyOt: 'No OT/ICS intel right now',
+      emptyMsft: 'No Microsoft-related intel right now',
       darkScopeLabel: 'Dark-web scope',
       darkScopeRelated: 'Taiwan / watchlist ({n})',
       darkScopeAll: 'All ({n})',

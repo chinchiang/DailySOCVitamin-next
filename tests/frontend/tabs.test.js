@@ -915,6 +915,42 @@ test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛
   assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
 });
 
+// M4 第 12 張縫 2:OT/ICS 與微軟專區的清單(D3)
+const TAGGED = [
+  { id: 'otOld', priority: 'P1', date: '2026-11-10T00:00:00Z', tags: ['ot', 'vuln'], title: 'OT 舊', url: 'https://a.example/1' },
+  { id: 'otNew', priority: 'P1', date: '2026-11-12T00:00:00Z', tags: ['ot'], title: 'OT 新', url: 'https://a.example/2' },
+  { id: 'otP3', priority: 'P3', date: '2026-11-15T00:00:00Z', tags: ['vuln', 'ot'], title: 'OT P3', url: 'https://a.example/3' },
+  { id: 'both', priority: 'P2', date: '2026-11-11T00:00:00Z', tags: ['msft', 'ot'], title: '兩者', url: 'https://a.example/4' },
+  { id: 'ms', priority: 'P0', date: '2026-11-01T00:00:00Z', tags: ['kev', 'msft'], title: '微軟', url: 'https://a.example/5' },
+  { id: 'plain', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: ['vuln'], title: '其他', url: 'https://a.example/6' },
+  { id: 'strTag', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: 'ot msft', title: '字串標籤', url: 'https://a.example/7' },
+  { id: 'upper', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: ['OT', 'MSFT'], title: '大寫', url: 'https://a.example/8' },
+  { id: 'nested', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: [['ot'], ['msft']], title: '巢狀', url: 'https://a.example/9' },
+];
+
+test('renderView ot/msft:只列標籤含 ot/msft 的項目,依優先序與日期排序;標題帶筆數(M4 第 12 張 D3)', () => {
+  const ot = view('ot', { items: TAGGED });
+  assertSafeHtml(ot, VIEW_OPTS);
+  assert.deepEqual(cardIds(ot), ['otNew', 'otOld', 'both', 'otP3']);
+  assert.ok(textContent(ot).includes('OT/ICS 專區(4)'));
+  const ms = view('msft', { items: TAGGED });
+  assert.deepEqual(cardIds(ms), ['ms', 'both']);
+  assert.ok(textContent(ms).includes('微軟專區(2)'));
+  assert.ok(textContent(app.renderView('msft', { items: TAGGED }, DUTY, 'en')).includes('Microsoft (2)'));
+  // 前提:共用固定資料在兩個分頁都畫出卡片,整頁安全測試(AC-F01、AC-F02)才涵蓋得到這兩頁的卡片欄位
+  assert.deepEqual(cardIds(view('ot')), ['twHigh', 'grpVuln']);
+  assert.deepEqual(cardIds(view('msft')), ['p1new']);
+});
+
+test('renderView ot/msft:沒有項目時顯示空狀態(中英)', () => {
+  for (const d of [{ items: TAGGED.filter((i) => i.id === 'plain') }, { items: [] }, {}]) {
+    assert.ok(view('ot', d).includes('<p class="empty">目前沒有 OT/ICS 情資</p>'));
+    assert.ok(view('msft', d).includes('<p class="empty">目前沒有微軟相關情資</p>'));
+    assert.ok(app.renderView('ot', d, DUTY, 'en').includes('<p class="empty">No OT/ICS intel right now</p>'));
+    assert.ok(app.renderView('msft', d, DUTY, 'en').includes('<p class="empty">No Microsoft-related intel right now</p>'));
+  }
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
