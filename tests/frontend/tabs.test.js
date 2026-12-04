@@ -12,7 +12,9 @@ test('route:已知分頁原樣回傳,其他一律回總覽', () => {
   assert.equal(app.route('#tw'), 'tw');
   assert.equal(app.route('#dark'), 'dark');
   assert.equal(app.route('#dark-all'), 'dark-all');
-  for (const h of ['', '#', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
+  assert.equal(app.route('#ot'), 'ot');                                       // M4 第 12 張
+  assert.equal(app.route('#msft'), 'msft');
+  for (const h of ['', '#', '#OT', '#ot ', '#MSFT', '#ms', '#TW', '#DARK', '#dark-all ', '#dark/all', '#darkall', '#P1', '#p1 ', '#<script>', 'p1', '#constructor', '#__proto__', 'xp1', '/sources', '?#p1', undefined, null, 7]) {
     assert.equal(app.route(h), 'overview', JSON.stringify(h));
   }
 });
@@ -374,7 +376,62 @@ test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使�
   assert.ok(textContent(card({ tags: ['kev'], assets: '', kevRequiredAction: '' })).includes('資產 —'), '空字串也算缺值');
 });
 
-const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
+// M4 第 12 張縫 6:卡片的弱點行(D6、D7;F-7 的 EPSS probability + score_date + 模型版本)
+const vulnLine = (html) => (html.match(/<p class="meta vuln">([\s\S]*?)<\/p>/) || [])[1];
+const VULN = { cve: 'CVE-2024-10441', cvss: 9.8, epss: 0.0309, epssMeta: { scoreDate: '2026-12-02', modelVersion: '未取得', source: 'FIRST EPSS API' } };
+
+test('renderCard:有 CVE、CVSS、EPSS 時多一行弱點資料,EPSS 附評分日期與模型版本;英文的「未取得」顯示 unavailable', () => {
+  assert.equal(vulnLine(card(VULN)), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(app.renderCard(cardItem(VULN), 'en')), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1% (score date 2026-12-02 · model unavailable)');
+  const v3 = { ...VULN, epssMeta: { ...VULN.epssMeta, modelVersion: 'v2025.03.14' } };
+  assert.equal(vulnLine(app.renderCard(cardItem(v3), 'en')), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1% (score date 2026-12-02 · model v2025.03.14)');
+  assert.equal(vulnLine(card(v3)), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1%(評分日期 2026-12-02 · 模型 v2025.03.14)');
+  const html = card(VULN);
+  assert.ok(html.indexOf('class="summary"') < html.indexOf('class="meta vuln"'), '在摘要之後');
+  assert.equal(vulnLine(card()), undefined, '都沒有時整行不出現');
+});
+
+test('renderCard:沒取到 EPSS 時不顯示 EPSS 段,不寫成 0;EPSS 0 照樣顯示 0.00%(D6、D12)', () => {
+  const { epss, ...noEpss } = VULN;
+  assert.equal(vulnLine(card(noEpss)), 'CVE-2024-10441 · CVSS 9.8');
+  for (const bad of [null, '', '0.03', NaN, Infinity, -0.01, 1.01, [0.03], { v: 0.03 }]) {
+    assert.equal(vulnLine(card({ ...VULN, epss: bad })), 'CVE-2024-10441 · CVSS 9.8', String(bad));
+  }
+  assert.equal(vulnLine(card({ ...VULN, epss: 0 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 0.00%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(card({ ...VULN, epss: 1 })), 'CVE-2024-10441 · CVSS 9.8 · EPSS 100.0%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(card({ epss: 0.00049, epssMeta: VULN.epssMeta })), 'EPSS 0.05%(評分日期 2026-12-02 · 模型 未取得)', '只有 EPSS');
+});
+
+test('renderCard:EPSS 百分比 ≥1% 一位小數、<1% 兩位小數、>0 而 <0.01% 顯示 <0.01%、0 顯示 0.00%(D12)', () => {
+  const shown = (epss) => textContent(vulnLine(card({ epss, epssMeta: VULN.epssMeta }))).split('%')[0] + '%';
+  for (const [epss, want] of [[0.0309, 'EPSS 3.1%'], [0.01, 'EPSS 1.0%'], [1, 'EPSS 100.0%'], [0.0099, 'EPSS 0.99%'], [0.0025, 'EPSS 0.25%'],
+    [0.0001, 'EPSS 0.01%'], [0.00009, 'EPSS <0.01%'], [0.000001, 'EPSS <0.01%'], [0, 'EPSS 0.00%']]) {
+    assert.equal(shown(epss), want, String(epss));
+  }
+  const tiny = app.renderCard(cardItem({ epss: 0.00004, epssMeta: VULN.epssMeta }), 'en');
+  assert.equal(vulnLine(tiny), 'EPSS &lt;0.01% (score date 2026-12-02 · model unavailable)', '小於號已跳脫');
+  assertSafeHtml(tiny, CARD_OPTS);
+});
+
+test('renderCard:有 EPSS 沒有評分資訊時標「未取得評分資訊」;評分資訊缺欄位時顯示 —(D6)', () => {
+  for (const meta of [undefined, null, 'x', ['2026-12-02']]) {
+    assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: meta })), 'EPSS 3.1%(未取得評分資訊)', String(meta));
+    assert.equal(vulnLine(app.renderCard(cardItem({ epss: 0.0309, epssMeta: meta }), 'en')), 'EPSS 3.1% (scoring details unavailable)');
+  }
+  assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: {} })), 'EPSS 3.1%(評分日期 — · 模型 —)');
+  assert.equal(vulnLine(card({ epss: 0.0309, epssMeta: { scoreDate: '', modelVersion: 7 } })), 'EPSS 3.1%(評分日期 — · 模型 7)');
+});
+
+test('renderCard:CVSS 只認 0～10 的數字、顯示一位小數;CVE 只認非空字串(D6)', () => {
+  assert.equal(vulnLine(card({ cve: 'CVE-2024-3400' })), 'CVE-2024-3400');
+  assert.equal(vulnLine(card({ cvss: 10 })), 'CVSS 10.0');
+  assert.equal(vulnLine(card({ cvss: 0 })), 'CVSS 0.0');
+  for (const bad of [null, '', '9.8', NaN, -0.1, 10.1, Infinity, [9.8]]) assert.equal(vulnLine(card({ cve: 'CVE-1', cvss: bad })), 'CVE-1', String(bad));
+  for (const bad of [null, '', ['CVE-2024-3400'], 7, { id: 'CVE-1' }]) assert.equal(vulnLine(card({ cve: bad, cvss: 9.8 })), 'CVSS 9.8', JSON.stringify(bad));
+});
+
+const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction',
+  'cve'];                                                                                    // cve:M4 第 12 張弱點行
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
   for (const h of hostile) {
@@ -385,6 +442,7 @@ test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', 
     for (const html of [
       card({ sources: [{ name: h.value, url: h.value }] }),
       card({ admiraltyBasis: { rel: h.value, relZh: h.value, cred: h.value, credZh: h.value } }),
+      card({ epss: 0.5, epssMeta: { scoreDate: h.value, modelVersion: h.value } }),                 // M4 第 12 張弱點行
       card({ confirmationRetractions: [{ retractedAt: h.value }] }),
       ...['type', 'confirmedAt', 'confirmedBy'].map((k) => card({ confirmationSources: [{ ...CONFIRMED, [k]: h.value }] })),
       card({ confirmationSources: [{ ...CONFIRMED, urls: [h.value] }] }),
@@ -634,8 +692,8 @@ test('renderShell:安全;側欄三個分頁連結,目前分頁有 aria-current',
   const html = shell('p1');
   assertSafeHtml(html, VIEW_OPTS);
   const links = [...html.matchAll(/<a class="nav-item( active)?" href="#([a-z0-9]+)"/g)].map((m) => [m[2], !!m[1]]);
-  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['sector', false], ['dark', false], ['archive', false],
-    ['sources', false]]);
+  assert.deepEqual(links, [['overview', false], ['p1', true], ['tw', false], ['ot', false], ['dark', false], ['msft', false], ['sector', false],
+    ['archive', false], ['sources', false]]);
   assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
   assert.match(html, /href="#p1" aria-current="page"/);
 });
@@ -834,7 +892,8 @@ test('VIEWS:每個分頁自帶 render,renderView 交給它處理', () => {
     assert.equal(typeof v.render, 'function', v.id);
     assert.equal(app.renderView(v.id, FIX, DUTY), v.render(app.kit, FIX, DUTY), v.id);
   }
-  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'sector', 'dark', 'archive', 'sources']);
+  // 導覽順序照 SPEC §9.1(M4 第 12 張 D4:sector 在 msft 之後)
+  assert.deepEqual(app.VIEWS.filter((v) => !v.navAs).map((v) => v.id), ['overview', 'p1', 'tw', 'ot', 'dark', 'msft', 'sector', 'archive', 'sources']);
   assert.equal(app.renderView('nope', FIX, DUTY), app.VIEWS[0].render(app.kit, FIX, DUTY), '未知分頁交給第一個(總覽)');
 });
 
@@ -912,6 +971,144 @@ test('renderView tw:只列 twLevel 高/中,依優先序與日期排序;國別矛
   assert.ok(textContent(view('tw', {})).includes('目前沒有臺灣相關情資'));
 });
 
+// M4 第 12 張縫 2:OT/ICS 與微軟專區的清單(D3)
+const TAGGED = [
+  { id: 'otOld', priority: 'P1', date: '2026-11-10T00:00:00Z', tags: ['ot', 'vuln'], title: 'OT 舊', url: 'https://a.example/1' },
+  { id: 'otNew', priority: 'P1', date: '2026-11-12T00:00:00Z', tags: ['ot'], title: 'OT 新', url: 'https://a.example/2' },
+  { id: 'otP3', priority: 'P3', date: '2026-11-15T00:00:00Z', tags: ['vuln', 'ot'], title: 'OT P3', url: 'https://a.example/3' },
+  { id: 'both', priority: 'P2', date: '2026-11-11T00:00:00Z', tags: ['msft', 'ot'], title: '兩者', url: 'https://a.example/4' },
+  { id: 'ms', priority: 'P0', date: '2026-11-01T00:00:00Z', tags: ['kev', 'msft'], title: '微軟', url: 'https://a.example/5' },
+  { id: 'plain', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: ['vuln'], title: '其他', url: 'https://a.example/6' },
+  { id: 'strTag', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: 'ot msft', title: '字串標籤', url: 'https://a.example/7' },
+  { id: 'upper', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: ['OT', 'MSFT'], title: '大寫', url: 'https://a.example/8' },
+  { id: 'nested', priority: 'P0', date: '2026-11-20T00:00:00Z', tags: [['ot'], ['msft']], title: '巢狀', url: 'https://a.example/9' },
+];
+
+test('renderView ot/msft:只列標籤含 ot/msft 的項目,依優先序與日期排序;標題帶筆數(M4 第 12 張 D3)', () => {
+  const ot = view('ot', { items: TAGGED });
+  assertSafeHtml(ot, VIEW_OPTS);
+  assert.deepEqual(cardIds(ot), ['otNew', 'otOld', 'both', 'otP3']);
+  assert.ok(ot.includes('<section class="ot-list"><h2>OT/ICS 專區(4)</h2>'));
+  const ms = view('msft', { items: TAGGED });
+  assert.deepEqual(cardIds(ms), ['ms', 'both']);
+  assert.ok(ms.includes('<section class="msft-list"><h2>微軟專區(2)</h2>'));
+  assert.ok(app.renderView('msft', { items: TAGGED }, DUTY, 'en').includes('<section class="msft-list"><h2>Microsoft (2)</h2>'));
+  // 前提:共用固定資料在兩個分頁都畫出卡片,整頁安全測試(AC-F01、AC-F02)才涵蓋得到這兩頁的卡片欄位
+  assert.deepEqual(cardIds(view('ot')), ['twHigh', 'grpVuln']);
+  assert.deepEqual(cardIds(view('msft')), ['p1new']);
+});
+
+test('renderView ot/msft:沒有項目時顯示空狀態(中英)', () => {
+  for (const d of [{ items: TAGGED.filter((i) => i.id === 'plain') }, { items: [] }, {}]) {
+    assert.ok(view('ot', d).includes('<p class="empty">目前沒有 OT/ICS 情資</p>'));
+    assert.ok(view('msft', d).includes('<p class="empty">目前沒有微軟相關情資</p>'));
+    assert.ok(app.renderView('ot', d, DUTY, 'en').includes('<p class="empty">No OT/ICS intel right now</p>'));
+    assert.ok(app.renderView('msft', d, DUTY, 'en').includes('<p class="empty">No Microsoft-related intel right now</p>'));
+  }
+});
+
+test('renderView ot/msft:列表含暗網卡時上方顯示 leak site 提示,沒有就不顯示(比照 tw)', () => {
+  const dark = { id: 'dw', priority: 'P3', date: '2026-11-11T00:00:00Z', tags: ['darkweb', 'ransom', 'ot', 'msft'], title: '暗網', url: 'https://a.example/d' };
+  for (const v of ['ot', 'msft']) {
+    const withDark = view(v, { items: [...TAGGED, dark] });
+    assert.ok(withDark.startsWith('<p class="notice">'), v);
+    assert.ok(textContent(withDark).includes('leak site 宣稱不代表事實'), v);
+    assert.ok(!view(v, { items: TAGGED }).includes('class="notice"'), v);
+    assert.ok(!view(v, { items: [] }).includes('class="notice"'), v);
+  }
+});
+
+// M4 第 12 張縫 3:OT/ICS 官方預警與研究資源(D1)。預期值取自舊庫 docs/app.js 的 OT_REFS(c15039e),寫死在這裡,不從被測常數讀
+const OT_REF_GROUPS = [
+  ['官方與政府級預警', 'Official / government advisories', [
+    ['CISA ICS Advisories', 'CISA ICS Advisories', 'https://www.cisa.gov/news-events/ics-advisories', '最權威的 ICS/OT 漏洞預警(PLC/SCADA/HMI),幾乎每日更新', 'Most authoritative ICS/OT advisories, near-daily'],
+    ['CISA KEV(ICS 交叉比對)', 'CISA KEV (ICS cross-check)', 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', '已確認遭利用漏洞;與 ICS Advisories 交叉比對定修補優先序', 'Known-exploited list; cross-check with ICS advisories'],
+    ['CISA ICS 專區', 'CISA ICS topic', 'https://www.cisa.gov/topics/industrial-control-systems', 'ICS 指導文件、醫療設備建議與最佳實務', 'ICS guidance, medical-device advisories, best practices'],
+    ['ICS Advisory Project', 'ICS Advisory Project', 'https://www.icsadvisoryproject.com/', '開源 Dashboard+CSV,含 KEV 關聯分析,適合建立資產漏洞對應', 'Open dashboard + CSV with KEV correlation']]],
+  ['專業 OT/ICS 威脅研究機構', 'OT/ICS threat research', [
+    ['Dragos Blog', 'Dragos Blog', 'https://www.dragos.com/blog', '工業威脅組織(PIPEDREAM/KAMACITE 等)與勒索對工業影響,常結合 ATT&CK for ICS', 'Industrial threat groups & ransomware impact analyses'],
+    ['Claroty Team82', 'Claroty Team82', 'https://claroty.com/team82', '漏洞研究與 CPS 攻擊鏈分析,遠端存取協議濫用/HMI 暴露', 'Vuln research & CPS attack-chain analysis'],
+    ['Nozomi Networks Labs', 'Nozomi Networks Labs', 'https://www.nozominetworks.com/blog', 'OT/IoT Security Report:協議漏洞、攻擊趨勢與實例', 'OT/IoT security reports: protocol vulns & trends'],
+    ['SANS ICS(+@SANSICS)', 'SANS ICS (+@SANSICS)', 'https://www.sans.org/industrial-control-systems-security/', 'State of ICS/OT Security 年度調查、5 Critical Controls 實務指引', 'Annual ICS/OT survey & 5 Critical Controls']]],
+  ['產業新聞與專題媒體', 'Industry news & features', [
+    ['SecurityWeek ICS/OT', 'SecurityWeek ICS/OT', 'https://www.securityweek.com/category/ics-ot/', '長期追蹤 ICS 漏洞、事件與 ICS Cybersecurity Conference', 'Long-running ICS vuln & incident coverage'],
+    ['Industrial Cyber', 'Industrial Cyber', 'https://industrialcyber.co/', 'OT/ICS/SCADA 新聞與報告,更新頻率高', 'High-frequency OT/ICS/SCADA news'],
+    ['Dark Reading ICS/OT', 'Dark Reading ICS/OT', 'https://www.darkreading.com/ics-ot-security', '實際攻擊案例、國家級威脅與技術分析', 'Attack cases, nation-state threats, analysis'],
+    ['THN ICS Security 標籤', 'THN ICS Security label', 'https://thehackernews.com/search/label/ICS%20Security', '重大漏洞與事件快訊(經 THN 主 feed 相關性過濾)', 'Fast ICS coverage (via THN main feed filter)']]],
+  ['框架與知識庫', 'Frameworks & knowledge bases', [
+    ['MITRE ATT&CK for ICS', 'MITRE ATT&CK for ICS', 'https://attack.mitre.org/matrices/ics/', 'ICS 專屬戰術/技術矩陣(含 Inhibit Response Function),偵測工程與威脅建模基準', 'ICS-specific tactics/techniques matrix for detection engineering']]],
+];
+const decodeText = (s) => textContent(s).trim();
+const otRefsOf = (html) => {
+  const sec = html.match(/<section class="ot-refs">[\s\S]*?<\/section>/);
+  if (!sec) return null;
+  return [...sec[0].matchAll(/<h3>([\s\S]*?)<\/h3><ul class="refs">([\s\S]*?)<\/ul>/g)].map((g) => [decodeText(g[1]),
+    [...g[2].matchAll(/<li><a href="([^"]*)" target="_blank" rel="noopener noreferrer">([\s\S]*?)<\/a>(?:<span class="auto">[^<]*<\/span>)?<span class="ref-desc">([\s\S]*?)<\/span><\/li>/g)]
+      .map((m) => [decodeText(m[2]), m[1].replace(/&amp;/g, '&'), decodeText(m[3])])]);
+};
+
+test('renderView ot:清單上方有 4 組 13 個研究資源連結,名稱、網址、說明照舊庫;中英文皆然(M4 第 12 張 D1)', () => {
+  for (const [lang, k] of [['zh', 0], ['en', 1]]) {
+    const html = app.renderView('ot', FIX, DUTY, lang);
+    assertSafeHtml(html, VIEW_OPTS);
+    const want = OT_REF_GROUPS.map((g) => [g[k], g[2].map((l) => [l[k], l[2], l[3 + k]])]);
+    assert.deepEqual(otRefsOf(html), want, lang);
+    assert.ok(html.indexOf('class="ot-refs"') < html.indexOf('class="ot-list"'), '研究資源在清單上方');
+  }
+  assert.ok(textContent(view('ot')).includes('OT/ICS 官方預警與研究資源'));
+  assert.ok(textContent(app.renderView('ot', FIX, DUTY, 'en')).includes('OT/ICS Official Advisories and Research Resources'));
+  assert.ok(!view('msft').includes('class="ot-refs"'), '微軟專區沒有這段');
+});
+
+const autoMarked = (html) => [...(html.match(/<section class="ot-refs">[\s\S]*?<\/section>/) || [''])[0]
+  .matchAll(/<a [^>]*>([^<]*)<\/a><span class="auto">([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]);
+
+test('renderView ot:健康表的來源狀態是 ok(含降級)才標「自動收集」;error、unconfigured 等不標(M4 第 12 張 D11)', () => {
+  const health = [
+    { key: 'cisa_ics', status: 'ok' },
+    { key: 'cisa_kev', status: 'ok', degraded: '改用備援網址 #1' },
+    { key: 'research_dragos', status: 'error', error: 'HTTP 403' },
+    { key: 'research_team82', status: 'unconfigured' },
+    { key: 'research_nozomi', status: 'derived' },
+    { key: 'research_sansics', status: 'OK' },
+    { key: 'ot_securityweek' },
+    { status: 'ok' },                                                 // 沒有 key:不能讓沒有對應來源的三個連結被標
+    { key: ['research_nozomi'], status: 'ok' },
+  ];
+  assert.deepEqual(autoMarked(view('ot', { ...FIX, health })).map((m) => m[0]), ['CISA ICS Advisories', 'CISA KEV(ICS 交叉比對)']);
+});
+
+test('renderView ot:研究資源的「自動收集」標示跟著本輪健康表;沒有對應來源的三個永遠不標(M4 第 12 張 D1)', () => {
+  const withKeys = (...keys) => ({ ...FIX, health: keys.map((key) => ({ key, status: 'ok' })) });
+  assert.deepEqual(autoMarked(view('ot', withKeys('cisa_ics', 'research_dragos'))),
+    [['CISA ICS Advisories', '✓ 自動收集'], ['Dragos Blog', '✓ 自動收集']]);
+  const all = withKeys('cisa_ics', 'cisa_kev', 'research_dragos', 'research_team82', 'research_nozomi', 'research_sansics',
+    'ot_securityweek', 'ot_industrialcyber', 'ot_darkreading', 'news_hackernews', 'nvd', 'twcert');
+  assert.deepEqual(autoMarked(view('ot', all)).map((m) => m[0]), ['CISA ICS Advisories', 'CISA KEV(ICS 交叉比對)', 'Dragos Blog',
+    'Claroty Team82', 'Nozomi Networks Labs', 'SANS ICS(+@SANSICS)', 'SecurityWeek ICS/OT', 'Industrial Cyber', 'Dark Reading ICS/OT',
+    'THN ICS Security 標籤']);
+  assert.deepEqual(autoMarked(app.renderView('ot', withKeys('cisa_kev'), DUTY, 'en')), [['CISA KEV (ICS cross-check)', '✓ auto-ingested']]);
+  assert.deepEqual(autoMarked(view('ot', withKeys('error_src', 'CISA_ICS', 'cisa_ics '))), [], '鍵要完全相同');
+  for (const health of [undefined, null, 'cisa_ics', { cisa_ics: 1 }, [null, 'cisa_ics', 7, ['cisa_ics'], { key: ['cisa_ics'] }]]) {
+    assert.deepEqual(autoMarked(view('ot', { ...FIX, health })), [], JSON.stringify(health));
+  }
+  assert.ok(textContent(view('ot')).includes('✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考'));
+});
+
+test('renderView msft:清單上方有範圍說明,照後端的 msft 標籤定義;中英文皆然;OT 分頁沒有(M4 第 12 張 D2)', () => {
+  const zh = view('msft', { items: TAGGED });
+  assert.ok(zh.includes('<section class="msft-note"><h2>微軟專區範圍</h2><p>收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),' +
+    '或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。' +
+    'CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。</p></section>'));
+  assert.ok(zh.indexOf('class="msft-note"') < zh.indexOf('class="msft-list"'), '說明在清單上方');
+  const en = app.renderView('msft', { items: TAGGED }, DUTY, 'en');
+  assert.ok(en.includes('<section class="msft-note"><h2>Microsoft zone scope</h2><p>Intel tagged msft: items from the Microsoft Security ' +
+    'Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, ' +
+    'Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.</p></section>'));
+  assert.ok(view('msft', {}).includes('class="msft-note"'), '沒有資料時也顯示');
+  assert.ok(!view('ot').includes('class="msft-note"'));
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
@@ -952,15 +1149,67 @@ test('renderShell:#dark-all 時導覽列與手機頁首都標示「暗網」;#da
   assert.match(shell('tw'), /<span class="mpt-name">臺灣專區<\/span>/);
 });
 
-test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 26 張 T9)', () => {
+test('renderView overview:分區磚依導覽順序連到臺灣、OT/ICS、暗網、微軟、群組並帶筆數(第 26 張 T9、M4 第 12 張 D5)', () => {
   const html = view('overview');
   assert.ok(html.includes('<section class="zones"><h2>分區</h2><ul class="tiles zone-tiles">' +
     '<li class="tile zone"><a href="#tw"><span>臺灣專區</span> <strong>4</strong></a></li>' +
-    '<li class="tile zone"><a href="#sector"><span>監控群組</span> <strong>3</strong></a></li>' +
-    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li></ul></section>'));
+    '<li class="tile zone"><a href="#ot"><span>OT/ICS 專區</span> <strong>2</strong></a></li>' +            // M4 第 12 張 D5
+    '<li class="tile zone"><a href="#dark"><span>暗網</span> <strong>相關 2/全部 5</strong></a></li>' +
+    '<li class="tile zone"><a href="#msft"><span>微軟專區</span> <strong>1</strong></a></li>' +
+    '<li class="tile zone"><a href="#sector"><span>監控群組</span> <strong>3</strong></a></li></ul></section>'));
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
+  for (const [href, label] of [['#ot', 'OT/ICS 專區'], ['#msft', '微軟專區']]) {
+    assert.ok(view('overview', {}).includes(`<li class="tile zone"><a href="${href}"><span>${label}</span> <strong>0</strong></a></li>`), href);
+  }
+});
+
+test('start:#tw → #ot → #msft 切換只重繪、不重抓資料;導覽標示目前分頁(M4 第 12 張)', async () => {
+  const win = fakeWin(ok(FIX), { hash: '#tw', storage: memStorage() });
+  app.start(win);
+  await tick();
+  win.location.hash = '#ot';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['twHigh', 'grpVuln']);
+  assert.match(win.el.innerHTML, /href="#ot" aria-current="page"/);
+  win.location.hash = '#msft';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['p1new']);
+  assert.match(win.el.innerHTML, /href="#msft" aria-current="page"/);
+  assert.equal(win.fetches, 1);
+});
+
+// M4 第 12 張 D10:底部導覽放不下時,把目前分頁的導覽項目捲到導覽列中間;只動導覽列的 scrollLeft,不動整頁捲動(F-1)
+function navWin(hash, nav, cur) {
+  const win = fakeWin(ok(FIX), { hash, storage: memStorage() });
+  const base = win.el.querySelector;
+  win.el.querySelector = (sel) => (sel === '.side-nav' ? nav : sel === '.nav-item[aria-current="page"]' ? cur : base(sel));
+  return win;
+}
+
+test('start:底部導覽放不下時,目前分頁的導覽項目捲到導覽列中間;放得下時不動;不動整頁捲動(M4 第 12 張 D10)', async () => {
+  const nav = { scrollWidth: 640, clientWidth: 390, scrollLeft: 0 };
+  const win = navWin('#sources', nav, { offsetLeft: 520, offsetWidth: 64 });
+  app.start(win);
+  await tick();
+  assert.equal(nav.scrollLeft, 357, '520 - (390 - 64) / 2');
+  assert.equal(win.scrolled, 0, '整頁不捲動');
+  const wide = { scrollWidth: 800, clientWidth: 800, scrollLeft: 0 };
+  const w2 = navWin('#sources', wide, { offsetLeft: 700, offsetWidth: 64 });
+  app.start(w2);
+  await tick();
+  assert.equal(wide.scrollLeft, 0, '桌面或放得下時不動');
+});
+
+test('start:找不到導覽列或目前分頁的項目時照常繪製、不丟例外', async () => {
+  for (const [nav, cur] of [[null, { offsetLeft: 1, offsetWidth: 1 }], [{ scrollWidth: 640, clientWidth: 390, scrollLeft: 0 }, null]]) {
+    const win = navWin('#ot', nav, cur);
+    app.start(win);
+    await tick();
+    assert.match(win.el.innerHTML, /href="#ot" aria-current="page"/);
+    if (nav) assert.equal(nav.scrollLeft, 0);
+  }
 });
 
 test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班(第 26 張 T10)', async () => {
@@ -1023,13 +1272,14 @@ test('STR:中英字串表的鍵完全相同、值都是非空字串', () => {
 
 // 扣掉 STR、SOP 兩個表與註解後,字串字面值裡不得有中文(資料值例外須在行尾標 `// i18n:資料值`)
 function uiLiteralsWithCjk(src) {
-  const cut = (s, startMark) => {
+  const cut = (s, startMark, endMark = '\n  };\n') => {
     const i = s.indexOf(startMark);
     if (i < 0) return s;
-    const j = s.indexOf('\n  };\n', i);
-    return s.slice(0, i) + s.slice(j + 5);
+    const j = s.indexOf(endMark, i);
+    return s.slice(0, i) + s.slice(j + endMark.length - 1);
   };
-  let s = cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {');
+  // 中英對照的內容表:字串表、SOP 處置說明、OT/ICS 研究資源(M4 第 12 張 D1;每筆同時帶 zh 與 en)
+  let s = cut(cut(cut(cut(src, '  var STR = {'), '  var SOP_TEXT = {'), '  var SOP_TEXT_EN = {'), '  var OT_REFS = [', '\n  ];\n');
   s = s.replace(/\/\*[\s\S]*?\*\//g, '');
   return s.split('\n').filter((l) => !/\/\/ i18n:資料值/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
     .flatMap((l) => l.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [])   // 由左到右取最先出現的字面值
@@ -1038,9 +1288,10 @@ function uiLiteralsWithCjk(src) {
 
 test('app.js:STR 與 SOP 表以外的字串字面值沒有中文(全部經字串表)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'docs', 'app.js'), 'utf8');
-  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {'), '前提:找得到兩個表');
+  assert.ok(src.includes('  var STR = {') && src.includes('  var SOP_TEXT = {') && src.includes('  var OT_REFS = ['), '前提:找得到三個表');
   assert.deepEqual(uiLiteralsWithCjk(src), []);
   assert.deepEqual(uiLiteralsWithCjk("  x('中文');\n"), ["'中文'"], '前提:掃描器抓得到單引號字面值');
+  assert.deepEqual(uiLiteralsWithCjk("  var OT_REFS = [\n    { zh: '表內' }\n  ];\n  x('表外');\n"), ["'表外'"], '前提:只略過 OT_REFS 本身');
   assert.deepEqual(uiLiteralsWithCjk('  x("中文");\n'), ['"中文"'], '前提:雙引號字面值');
   assert.deepEqual(uiLiteralsWithCjk('  x(`中文`);\n'), ['`中文`'], '前提:樣板字面值');
   assert.deepEqual(uiLiteralsWithCjk("  x('<a class=\"b\">');\n"), [], '前提:單引號字面值裡的雙引號不被誤判');
@@ -1207,9 +1458,11 @@ test('renderShell:導覽列每項都有完整可及名稱(含筆數)與短名稱
   const navOf = (html) => [...html.matchAll(/<a class="nav-item[^"]*" href="#([a-z0-9-]+)"[^>]*aria-label="([^"]+)"[^>]*>[\s\S]*?<span class="nav-short" aria-hidden="true">([^<]+)<\/span>/g)]
     .map((m) => [m[1], m[2], m[3]]);
   assert.deepEqual(navOf(shell('overview')), [['overview', '總覽', '總覽'], ['p1', 'P0/P1 情資,7 筆', 'P0/P1'],
-    ['tw', '臺灣專區', '臺灣'], ['sector', '監控群組', '群組'], ['dark', '暗網', '暗網'], ['archive', '封存', '封存'], ['sources', '來源健康', '來源']]);
+    ['tw', '臺灣專區', '臺灣'], ['ot', 'OT/ICS 專區', 'OT'], ['dark', '暗網', '暗網'], ['msft', '微軟專區', '微軟'], ['sector', '監控群組', '群組'],
+    ['archive', '封存', '封存'], ['sources', '來源健康', '來源']]);
   assert.deepEqual(navOf(app.renderShell('overview', FIX, DUTY, 'en')), [['overview', 'Overview', 'Overview'],
-    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['sector', 'Watch groups', 'Groups'], ['dark', 'Dark web', 'Dark web'], ['archive', 'Archive', 'Archive'],
+    ['p1', 'P0/P1 intel, 7 items', 'P0/P1'], ['tw', 'Taiwan', 'Taiwan'], ['ot', 'OT/ICS', 'OT'], ['dark', 'Dark web', 'Dark web'], ['msft', 'Microsoft', 'MSFT'],
+    ['sector', 'Watch groups', 'Groups'], ['archive', 'Archive', 'Archive'],
     ['sources', 'Source health', 'Sources']]);
   assert.match(shell('overview', { items: [] }), /href="#p1" aria-label="P0\/P1 情資"/, '0 筆時名稱不帶筆數');
 });
@@ -1359,6 +1612,17 @@ test('CSS:≤900px 導覽固定在底部、顯示短名稱、內容預留 safe-a
   assert.match(ruleOf(CSS, '.nav-short'), /display:\s*none/, '桌面不顯示短名稱');
 });
 
+test('CSS:≤900px 底部導覽可橫向捲動,每項有固定最小寬度,10 個分頁時短名稱也不會被擠掉(M4 第 12 張 D8)', () => {
+  const b = cssBlock(CSS, '@media (max-width: 900px)');
+  assert.match(ruleOf(b, '.side-nav'), /overflow-x:\s*auto/);
+  assert.match(ruleOf(b, '.side-nav'), /position:\s*relative/, 'app.js 以導覽列為基準算目前分頁的位置(D10)');
+  const item = ruleOf(b, '.nav-item');
+  assert.match(item, /flex:\s*1 0 auto/, '放得下時撐滿、放不下時不縮小(可縮小時 10 項在 360px 寬只剩 36px)');
+  assert.match(item, /min-width:\s*(\d+)px/);
+  assert.ok(Number(item.match(/min-width:\s*(\d+)px/)[1]) >= 56, '至少 56px,放得下四個字的短名稱');
+  assert.doesNotMatch(item, /min-width:\s*0[;\s]/);
+});
+
 test('CSS:連結、summary、按鈕都有 :focus-visible 外框;跳到主內容平時隱藏、聚焦時出現', () => {
   for (const sel of ['a:focus-visible', 'summary:focus-visible', 'button:focus-visible']) assert.ok(CSS.includes(sel), sel);
   assert.match(ruleOf(CSS, '.skip'), /position:\s*absolute/);
@@ -1371,6 +1635,17 @@ test('CSS:列印時為深色背景設計的淺色文字改成深色,印在白紙
   for (const sel of ['.notice', '.adm summary', 'span.adm', '.watch', '.retracted', '.kicker', '.pending', '.rule', '.generated', '.meta']) {
     assert.ok(darkRule.includes(sel), `列印要把 ${sel} 改深色`);
   }
+});
+
+test('CSS:OT 研究資源與微軟說明列印時改深色;連結只印名稱,不印網址(M4 第 12 張 D9)', () => {
+  const b = cssBlock(CSS, '@media print');
+  // 逐條規則:選擇器清單裡要有這個選擇器本身(不是子字串),且同一條規則把文字改成 #000(審查 S2)
+  const darkSelectors = new Set([...b.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /color:\s*#000\s*!important/.test(m[2]))
+    .flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/\s+/g, ' '))));
+  for (const sel of ['.ref-desc', '.refs .auto', '.ot-refs .note', '.msft-note p', '.refs a']) assert.ok(darkSelectors.has(sel), `列印要把 ${sel} 改深色`);
+  assert.ok(!darkSelectors.has('.refs'), '前提:比對的是完整選擇器,不是子字串');
+  assert.doesNotMatch(CSS, /attr\(\s*href\s*\)/, '不以 attr(href) 印出網址');
+  for (const sel of ['.ot-refs', '.msft-note', '.refs', '.ref-desc', '.meta.vuln']) assert.ok(ruleOf(CSS, sel), `${sel} 有樣式`);
 });
 
 test('CSS:列印時健康表不捲動(不印出捲軸)、衍生狀態用深色', () => {

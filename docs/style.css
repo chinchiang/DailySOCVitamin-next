@@ -217,6 +217,17 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 .confirmed { font-size: 13px; margin: 4px 0; color: var(--ok); }   /* 列印時 --ok 改為深綠,白紙上看得見 */
 .retracted { font-size: 13px; margin: 4px 0; color: #ffb8d4; }
 .watch { font-size: 13px; margin: 4px 0; color: #67e8f9; font-weight: 700; }
+.meta.vuln { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); }   /* 弱點行:CVE · CVSS · EPSS(M4 第 12 張) */
+
+/* ── OT/ICS 研究資源、微軟專區說明(M4 第 12 張)── */
+.ot-refs, .msft-note { margin-bottom: 18px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.ot-refs h3 { margin: 12px 0 6px; font-size: 14px; }
+.ot-refs .note, .msft-note p { margin: 4px 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.refs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+.refs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.refs a { font-weight: 700; }
+.refs .auto { font-size: 11.5px; color: var(--ok); }
+.ref-desc { flex-basis: 100%; font-size: 12.5px; color: var(--ink-3); }
 
 /* ── 來源健康表 ── */
 .health table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -283,7 +294,8 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
 
 /* ── ≤900px:黏性頁首 + 橫向分頁列(底部導覽留給第 27 張)── */
 @media (max-width: 900px) {
-  /* 側欄 → 固定在底部的導覽列(AC-F12):7 個分頁並排不用捲動,目前分頁不會被擠出畫面;顯示短名稱,完整名稱在 aria-label */
+  /* 側欄 → 固定在底部的導覽列(AC-F12):顯示短名稱,完整名稱在 aria-label。
+     分頁多到放不下時橫向捲動(M4 第 12 張 D8:9～10 個分頁),目前分頁由 app.js 捲進可見範圍 */
   .layout { display: block; padding-top: 52px; }
   .content { width: 100%; padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .side {
@@ -292,9 +304,9 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
     background: rgba(7, 11, 18, .97); backdrop-filter: blur(12px);
   }
   .side-bust, .side-name { display: none; }
-  .side-nav { flex-direction: row; gap: 2px; }
+  .side-nav { position: relative; flex-direction: row; gap: 2px; overflow-x: auto; scrollbar-width: thin; }   /* relative:項目的 offsetLeft 以導覽列為準 */
   .nav-item {
-    position: relative; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px;
+    position: relative; flex: 1 0 auto; min-width: 64px; flex-direction: column; justify-content: center; gap: 2px;
     padding: 5px 2px; border-radius: 10px; font-size: 11px; text-align: center;
   }
   .nav-icon { flex: 0 0 auto; width: 26px; height: 26px; font-size: 11px; }
@@ -349,8 +361,11 @@ details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); backgro
   .card { break-inside: avoid; page-break-inside: avoid; }
   /* 這些文字的顏色是為深色背景設計的,白紙上幾乎看不見 */
   .notice, .adm summary, span.adm, .watch, .retracted, .kicker, .pending, .rule, .trend, .new-badge, .generated, .meta, .summary, .sources,
-  .action, .disclaimer, .empty, .tile span, .scope-box p, .group > h3, .ransom-panel > h3 { color: #000 !important; -webkit-text-fill-color: #000; }
+  .action, .disclaimer, .empty, .tile span, .scope-box p, .group > h3, .ransom-panel > h3,
+  .ref-desc, .refs .auto, .ot-refs .note, .msft-note p, .refs a { color: #000 !important; -webkit-text-fill-color: #000; }
   .scope-box { background: #fff !important; break-inside: avoid; page-break-inside: avoid; }
+  .ot-refs, .msft-note { background: #fff !important; }   /* 研究資源有十幾列,不整段避免斷頁,免得前一頁留大片空白 */
+  .refs li { break-inside: avoid; page-break-inside: avoid; }
   .notice, .adm summary, span.adm, .pending, .rule, .trend, .new-badge { border-color: #666 !important; background: #fff !important; }
   .health { overflow: visible; }
   .health table { min-width: 0; font-size: 11px; }

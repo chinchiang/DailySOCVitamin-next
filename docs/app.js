@@ -47,9 +47,11 @@
     { id: 'overview', icon: '⌂', labelKey: 'viewOverview', shortKey: 'shortOverview', render: overviewView },
     { id: 'p1', icon: '!', labelKey: 'viewP1', short: 'P0/P1', badge: true, render: p1View },
     { id: 'tw', iconKey: 'iconTw', labelKey: 'viewTw', shortKey: 'shortTw', render: twView },
-    { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
+    { id: 'ot', icon: 'OT', labelKey: 'viewOt', short: 'OT', render: function (kit, data) { return tagView(kit, data, 'ot'); } },
     { id: 'dark', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', render: function (kit, data) { return darkView(kit, data, false); } },
     { id: 'dark-all', icon: 'DW', labelKey: 'viewDark', shortKey: 'shortDark', navAs: 'dark', render: function (kit, data) { return darkView(kit, data, true); } },
+    { id: 'msft', icon: 'MS', labelKey: 'viewMsft', shortKey: 'shortMsft', render: function (kit, data) { return tagView(kit, data, 'msft'); } },
+    { id: 'sector', icon: '▦', labelKey: 'viewSector', shortKey: 'shortSector', render: sectorView },
     { id: 'archive', icon: '▤', labelKey: 'viewArchive', shortKey: 'shortArchive', render: archiveView },
     { id: 'sources', icon: '◎', labelKey: 'viewSources', shortKey: 'shortSources', render: sourcesView }
   ];
@@ -130,8 +132,10 @@
     var s = kit.s;
     return '<section class="zones"><h2>' + s.zonesTitle + '</h2><ul class="tiles zone-tiles">' +
       zone('#tw', s.viewTw, twItems(data.items).length) +
-      zone('#sector', s.viewSector, anyGroupItems(kit, data).length) +
+      zone('#ot', s.viewOt, tagItems(data.items, 'ot').length) +
       zone('#dark', s.viewDark, fmt(s.zoneDarkValue, { rel: darkItems(data.items, false).length, all: darkItems(data.items, true).length })) +
+      zone('#msft', s.viewMsft, tagItems(data.items, 'msft').length) +
+      zone('#sector', s.viewSector, anyGroupItems(kit, data).length) +
       '</ul></section>';
   }
 
@@ -142,6 +146,68 @@
 
   function twItems(items) {
     return sortItems(items).filter(isTaiwan);
+  }
+
+  // OT/ICS 官方預警與研究資源(M4 第 12 張 D1;沿用舊庫 OT_REFS 的連結與說明,英文版名稱另譯)。
+  // source 是對應的來源代號:本輪健康表裡它的狀態是 ok 才標「自動收集」(舊庫寫死旗標,來源停收時會說謊)
+  var OT_REFS = [
+    { zh: '官方與政府級預警', en: 'Official / government advisories', links: [
+      { zh: 'CISA ICS Advisories', source: 'cisa_ics', en: 'CISA ICS Advisories', url: 'https://www.cisa.gov/news-events/ics-advisories',
+        descZh: '最權威的 ICS/OT 漏洞預警(PLC/SCADA/HMI),幾乎每日更新', descEn: 'Most authoritative ICS/OT advisories, near-daily' },
+      { zh: 'CISA KEV(ICS 交叉比對)', source: 'cisa_kev', en: 'CISA KEV (ICS cross-check)', url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+        descZh: '已確認遭利用漏洞;與 ICS Advisories 交叉比對定修補優先序', descEn: 'Known-exploited list; cross-check with ICS advisories' },
+      { zh: 'CISA ICS 專區', en: 'CISA ICS topic', url: 'https://www.cisa.gov/topics/industrial-control-systems',
+        descZh: 'ICS 指導文件、醫療設備建議與最佳實務', descEn: 'ICS guidance, medical-device advisories, best practices' },
+      { zh: 'ICS Advisory Project', en: 'ICS Advisory Project', url: 'https://www.icsadvisoryproject.com/',
+        descZh: '開源 Dashboard+CSV,含 KEV 關聯分析,適合建立資產漏洞對應', descEn: 'Open dashboard + CSV with KEV correlation' }] },
+    { zh: '專業 OT/ICS 威脅研究機構', en: 'OT/ICS threat research', links: [
+      { zh: 'Dragos Blog', source: 'research_dragos', en: 'Dragos Blog', url: 'https://www.dragos.com/blog',
+        descZh: '工業威脅組織(PIPEDREAM/KAMACITE 等)與勒索對工業影響,常結合 ATT&CK for ICS', descEn: 'Industrial threat groups & ransomware impact analyses' },
+      { zh: 'Claroty Team82', source: 'research_team82', en: 'Claroty Team82', url: 'https://claroty.com/team82',
+        descZh: '漏洞研究與 CPS 攻擊鏈分析,遠端存取協議濫用/HMI 暴露', descEn: 'Vuln research & CPS attack-chain analysis' },
+      { zh: 'Nozomi Networks Labs', source: 'research_nozomi', en: 'Nozomi Networks Labs', url: 'https://www.nozominetworks.com/blog',
+        descZh: 'OT/IoT Security Report:協議漏洞、攻擊趨勢與實例', descEn: 'OT/IoT security reports: protocol vulns & trends' },
+      { zh: 'SANS ICS(+@SANSICS)', source: 'research_sansics', en: 'SANS ICS (+@SANSICS)', url: 'https://www.sans.org/industrial-control-systems-security/',
+        descZh: 'State of ICS/OT Security 年度調查、5 Critical Controls 實務指引', descEn: 'Annual ICS/OT survey & 5 Critical Controls' }] },
+    { zh: '產業新聞與專題媒體', en: 'Industry news & features', links: [
+      { zh: 'SecurityWeek ICS/OT', source: 'ot_securityweek', en: 'SecurityWeek ICS/OT', url: 'https://www.securityweek.com/category/ics-ot/',
+        descZh: '長期追蹤 ICS 漏洞、事件與 ICS Cybersecurity Conference', descEn: 'Long-running ICS vuln & incident coverage' },
+      { zh: 'Industrial Cyber', source: 'ot_industrialcyber', en: 'Industrial Cyber', url: 'https://industrialcyber.co/',
+        descZh: 'OT/ICS/SCADA 新聞與報告,更新頻率高', descEn: 'High-frequency OT/ICS/SCADA news' },
+      { zh: 'Dark Reading ICS/OT', source: 'ot_darkreading', en: 'Dark Reading ICS/OT', url: 'https://www.darkreading.com/ics-ot-security',
+        descZh: '實際攻擊案例、國家級威脅與技術分析', descEn: 'Attack cases, nation-state threats, analysis' },
+      { zh: 'THN ICS Security 標籤', source: 'news_hackernews', en: 'THN ICS Security label', url: 'https://thehackernews.com/search/label/ICS%20Security',
+        descZh: '重大漏洞與事件快訊(經 THN 主 feed 相關性過濾)', descEn: 'Fast ICS coverage (via THN main feed filter)' }] },
+    { zh: '框架與知識庫', en: 'Frameworks & knowledge bases', links: [
+      { zh: 'MITRE ATT&CK for ICS', en: 'MITRE ATT&CK for ICS', url: 'https://attack.mitre.org/matrices/ics/',
+        descZh: 'ICS 專屬戰術/技術矩陣(含 Inhibit Response Function),偵測工程與威脅建模基準', descEn: 'ICS-specific tactics/techniques matrix for detection engineering' }] }
+  ];
+
+  function otRefs(kit, data) {
+    var en = kit.lang === 'en';
+    // 本輪收集成功(ok;降級也是 ok)的來源鍵。error、unconfigured 不算:來源停收時不該還標「自動收集」(D11)
+    var healthKeys = kit.list(data.health).map(function (h) { return h && h.status === 'ok' && typeof h.key === 'string' ? h.key : null; });
+    return '<section class="ot-refs"><h2>' + kit.s.otRefsTitle + '</h2><p class="note">' + kit.s.otRefsNote + '</p>' + OT_REFS.map(function (g) {
+      return '<h3>' + kit.e(en ? g.en : g.zh) + '</h3><ul class="refs">' + g.links.map(function (l) {
+        var auto = healthKeys.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
+        return '<li><a href="' + kit.u(l.url) + '" target="_blank" rel="noopener noreferrer">' + kit.e(en ? l.en : l.zh) + '</a>' + auto +
+          '<span class="ref-desc">' + kit.e(en ? l.descEn : l.descZh) + '</span></li>';
+      }).join('') + '</ul>';
+    }).join('') + '</section>';
+  }
+
+  // OT/ICS 與微軟專區(M4 第 12 張 D3):以後端的衍生標籤 ot/msft 過濾(hasTag 只認陣列裡的字串)
+  function tagItems(items, tag) {
+    return sortItems(items).filter(function (it) { return hasTag(it, tag); });
+  }
+
+  function tagView(kit, data, tag) {
+    var rows = tagItems(data.items, tag), s = kit.s, ot = tag === 'ot';
+    var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
+    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + (ot ? otRefs(kit, data) : '<section class="msft-note"><h2>' + s.msftNoteTitle + '</h2><p>' + s.msftNoteBody + '</p></section>') +
+      '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
+      (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') :
+        '<p class="empty">' + (ot ? s.emptyOt : s.emptyMsft) + '</p>') + '</section>';
   }
 
   function twView(kit, data) {
@@ -598,6 +664,8 @@
       viewOverview: '總覽',
       viewP1: 'P0/P1 情資',
       viewTw: '臺灣專區',
+      viewOt: 'OT/ICS 專區',
+      viewMsft: '微軟專區',
       viewSector: '監控群組',
       viewDark: '暗網',
       viewSources: '來源健康',
@@ -626,6 +694,7 @@
       navNameCount: '{label},{n} 筆',
       shortOverview: '總覽',
       shortTw: '臺灣',
+      shortMsft: '微軟',
       shortSector: '群組',
       shortDark: '暗網',
       shortSources: '來源',
@@ -671,7 +740,19 @@
       zonesTitle: '分區',
       zoneDarkValue: '相關 {rel}/全部 {all}',
       twTitle: '臺灣相關({n})',
+      otTitle: 'OT/ICS 專區({n})',
+      msftTitle: '微軟專區({n})',
       emptyTw: '目前沒有臺灣相關情資',
+      emptyOt: '目前沒有 OT/ICS 情資',
+      otRefsTitle: 'OT/ICS 官方預警與研究資源',
+      otRefsNote: '✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考',
+      otAuto: '✓ 自動收集',
+      emptyMsft: '目前沒有微軟相關情資',
+      epssMeta: '(評分日期 {date} · 模型 {model})',
+      epssModelUnavailable: '未取得',
+      epssMetaMissing: '(未取得評分資訊)',
+      msftNoteTitle: '微軟專區範圍',
+      msftNoteBody: '收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。',
       darkScopeLabel: '暗網範圍',
       darkScopeRelated: '臺灣或監控名單相關({n})',
       darkScopeAll: '全部({n})',
@@ -741,6 +822,8 @@
       viewOverview: 'Overview',
       viewP1: 'P0/P1 intel',
       viewTw: 'Taiwan',
+      viewOt: 'OT/ICS',
+      viewMsft: 'Microsoft',
       viewSector: 'Watch groups',
       viewDark: 'Dark web',
       viewSources: 'Source health',
@@ -769,6 +852,7 @@
       navNameCount: '{label}, {n} items',
       shortOverview: 'Overview',
       shortTw: 'Taiwan',
+      shortMsft: 'MSFT',
       shortSector: 'Groups',
       shortDark: 'Dark web',
       shortSources: 'Sources',
@@ -814,7 +898,19 @@
       zonesTitle: 'Zones',
       zoneDarkValue: 'Relevant {rel} / All {all}',
       twTitle: 'Taiwan-related ({n})',
+      otTitle: 'OT/ICS ({n})',
+      msftTitle: 'Microsoft ({n})',
       emptyTw: 'No Taiwan-related intel right now',
+      emptyOt: 'No OT/ICS intel right now',
+      otRefsTitle: 'OT/ICS Official Advisories and Research Resources',
+      otRefsNote: '✓ = ingested automatically by this site (per this round’s source health table); the rest are manual references or frameworks',
+      otAuto: '✓ auto-ingested',
+      emptyMsft: 'No Microsoft-related intel right now',
+      epssMeta: ' (score date {date} · model {model})',
+      epssModelUnavailable: 'unavailable',
+      epssMetaMissing: ' (scoring details unavailable)',
+      msftNoteTitle: 'Microsoft zone scope',
+      msftNoteBody: 'Intel tagged msft: items from the Microsoft Security Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.',
       darkScopeLabel: 'Dark-web scope',
       darkScopeRelated: 'Taiwan / watchlist ({n})',
       darkScopeAll: 'All ({n})',
@@ -978,6 +1074,30 @@
       var s = STR[lang];
 
       // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
+      // EPSS 百分比(D12):低值不能被四捨五入成看起來像 0 的「0.0%」
+      function epssPercent(p) {
+        var pct = p * 100;
+        if (pct >= 1) return pct.toFixed(1) + '%';
+        if (pct > 0 && pct < 0.01) return '&lt;0.01%';                // 會插進 HTML,小於號先跳脫
+        return pct.toFixed(2) + '%';
+      }
+
+      // 弱點行(M4 第 12 張 D6、D7;F-7):CVE · CVSS · EPSS(評分日期 · 模型)
+      function vulnMeta(it) {
+        var parts = [];
+        if (typeof it.cve === 'string' && it.cve) parts.push(e(it.cve));
+        if (typeof it.cvss === 'number' && it.cvss >= 0 && it.cvss <= 10) parts.push('CVSS ' + it.cvss.toFixed(1));
+        if (typeof it.epss === 'number' && it.epss >= 0 && it.epss <= 1) {        // NaN 比較都是 false;沒查到就沒有這個欄位,不當成 0
+          var meta = it.epssMeta, tail = s.epssMetaMissing;
+          if (meta && typeof meta === 'object' && !Array.isArray(meta)) {
+            var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : orDash(meta.modelVersion);   // i18n:資料值
+            tail = fmt(s.epssMeta, { date: orDash(meta.scoreDate), model: model });
+          }
+          parts.push('EPSS ' + epssPercent(it.epss) + tail);
+        }
+        return parts.length ? '<p class="meta vuln">' + parts.join(' · ') + '</p>' : '';
+      }
+
       function kevMeta(it) {
         if (list(it.tags).indexOf('kev') < 0) return '';
         var ransom = it.kevRansom === true ? s.kevRansomKnown : s.unknown;   // Unknown 不等於「未被勒索使用」(AC-R02)
@@ -1082,7 +1202,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
+          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + vulnMeta(it) + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 
@@ -1359,6 +1479,7 @@
       target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
         renderer.renderShell(view, data, duty, lang, arch, live);
       hideBrokenImages(target);
+      centerCurrentNav();
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
       onEachClick('.arch-retry', function () { forgetArchiveFailures(); render(); });
       onEachClick('.arch-prio', function (d) {                         // 多選;全部取消時回到全選(不會變成空清單)
@@ -1375,6 +1496,14 @@
       bindArchSearch(caret);
       on('.lang-toggle', toggleLang);
       on('.skip', skipToMain);
+    }
+
+    // 手機底部導覽放不下時(M4 第 12 張 D8、D10),把目前分頁捲到導覽列中間。
+    // 只改導覽列自己的 scrollLeft:scrollIntoView 會連整頁一起捲,破壞重繪保留捲動位置(F-1)
+    function centerCurrentNav() {
+      var nav = target.querySelector('.side-nav'), cur = target.querySelector('.nav-item[aria-current="page"]');
+      if (!nav || !cur || !(nav.scrollWidth > nav.clientWidth)) return;
+      nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
     }
 
     function bindArchMore() { onEachClick('.arch-more', function () { arch.limit += ARCH_PAGE; render(); }); }

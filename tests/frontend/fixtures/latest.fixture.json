@@ -227,7 +227,8 @@
    "sla": "24h",
    "tags": [
     "kev",
-    "vuln"
+    "vuln",
+    "msft"
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
@@ -392,7 +393,8 @@
    "owner": "CSIRT",
    "sla": "24h",
    "tags": [
-    "leak"
+    "leak",
+    "ot"
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
@@ -716,7 +718,8 @@
    "owner": "CSIRT",
    "sla": "24h",
    "tags": [
-    "vuln"
+    "vuln",
+    "ot"
    ],
    "independentConfirmation": false,
    "unverifiedClaim": false,
