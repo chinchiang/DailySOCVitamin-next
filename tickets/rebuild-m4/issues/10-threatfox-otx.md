@@ -14,4 +14,4 @@
 - [ ] `JUDGMENT_FILES`:新模組若被回放載入,加進清單或寫明豁免理由;改到清單內的檔案時說明內文附三節與兩行計數
 - [ ] 變異驗證
 
-**盤點時要先決定(M4 第 05 張發現,擁有者 2026-11-29 裁示留到這張):** 收集工作流程規定「執行收集器的步驟不得取用任何機密」(INV-53;`tests/test_collect_workflow.py` 鎖住),所以 `ABUSECH_AUTH_KEY`、`OTX_API_KEY`、`NVD_API_KEY` 即使設了,收集器也拿不到。要提出方案給擁有者:收集步驟只准取用列名的來源金鑰(白名單)、或把需要金鑰的來源放到獨立的 job。`collector/nvd.py` 已支援金鑰(`run_round(environ=…)`),只差工作流程。
+**金鑰如何進收集步驟:已由第 20 張處理**(擁有者 2026-12-04 裁示白名單;PR #223)。收集步驟以步驟層級 `env:` 同名綁定 `ABUSECH_AUTH_KEY`、`OTX_API_KEY`(連同 `NVD_API_KEY`、`GREYNOISE_API_KEY`);名單的單一來源是 `collector/http_fetch.py` 的 `SOURCE_KEY_ENVS`,規則見 SPEC §4.3。新模組照 `nvd`、`greynoise` 以 `KEY_ENV` 常數讀取金鑰,並加進 `tests/test_collect_workflow.py` 的 `SourceKeysMatchSpecTest.test_the_modules_read_their_keys_under_whitelisted_names` 模組清單。
