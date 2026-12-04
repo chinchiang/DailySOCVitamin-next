@@ -149,7 +149,7 @@
   }
 
   // OT/ICS 官方預警與研究資源(M4 第 12 張 D1;沿用舊庫 OT_REFS 的連結與說明,英文版名稱另譯)。
-  // source 是對應的來源代號:本輪健康表有它才標「自動收集」(舊庫寫死旗標,來源停收時會說謊)
+  // source 是對應的來源代號:本輪健康表裡它的狀態是 ok 才標「自動收集」(舊庫寫死旗標,來源停收時會說謊)
   var OT_REFS = [
     { zh: '官方與政府級預警', en: 'Official / government advisories', links: [
       { zh: 'CISA ICS Advisories', source: 'cisa_ics', en: 'CISA ICS Advisories', url: 'https://www.cisa.gov/news-events/ics-advisories',
@@ -185,10 +185,11 @@
 
   function otRefs(kit, data) {
     var en = kit.lang === 'en';
-    var collected = kit.list(data.health).map(function (h) { return h && typeof h.key === 'string' ? h.key : null; });
+    // 本輪收集成功(ok;降級也是 ok)的來源鍵。error、unconfigured 不算:來源停收時不該還標「自動收集」(D11)
+    var healthKeys = kit.list(data.health).map(function (h) { return h && h.status === 'ok' && typeof h.key === 'string' ? h.key : null; });
     return '<section class="ot-refs"><h2>' + kit.s.otRefsTitle + '</h2><p class="note">' + kit.s.otRefsNote + '</p>' + OT_REFS.map(function (g) {
       return '<h3>' + kit.e(en ? g.en : g.zh) + '</h3><ul class="refs">' + g.links.map(function (l) {
-        var auto = l.source && collected.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
+        var auto = l.source && healthKeys.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
         return '<li><a href="' + kit.u(l.url) + '" target="_blank" rel="noopener noreferrer">' + kit.e(en ? l.en : l.zh) + '</a>' + auto +
           '<span class="ref-desc">' + kit.e(en ? l.descEn : l.descZh) + '</span></li>';
       }).join('') + '</ul>';

@@ -1052,6 +1052,19 @@ test('renderView ot:清單上方有 4 組 13 個研究資源連結,名稱、網�
 const autoMarked = (html) => [...(html.match(/<section class="ot-refs">[\s\S]*?<\/section>/) || [''])[0]
   .matchAll(/<a [^>]*>([^<]*)<\/a><span class="auto">([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]);
 
+test('renderView ot:健康表的來源狀態是 ok(含降級)才標「自動收集」;error、unconfigured 等不標(M4 第 12 張 D11)', () => {
+  const health = [
+    { key: 'cisa_ics', status: 'ok' },
+    { key: 'cisa_kev', status: 'ok', degraded: '改用備援網址 #1' },
+    { key: 'research_dragos', status: 'error', error: 'HTTP 403' },
+    { key: 'research_team82', status: 'unconfigured' },
+    { key: 'research_nozomi', status: 'derived' },
+    { key: 'research_sansics', status: 'OK' },
+    { key: 'ot_securityweek' },
+  ];
+  assert.deepEqual(autoMarked(view('ot', { ...FIX, health })).map((m) => m[0]), ['CISA ICS Advisories', 'CISA KEV(ICS 交叉比對)']);
+});
+
 test('renderView ot:研究資源的「自動收集」標示跟著本輪健康表;沒有對應來源的三個永遠不標(M4 第 12 張 D1)', () => {
   const withKeys = (...keys) => ({ ...FIX, health: keys.map((key) => ({ key, status: 'ok' })) });
   assert.deepEqual(autoMarked(view('ot', withKeys('cisa_ics', 'research_dragos'))),
