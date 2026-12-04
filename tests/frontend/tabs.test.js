@@ -951,6 +951,17 @@ test('renderView ot/msft:沒有項目時顯示空狀態(中英)', () => {
   }
 });
 
+test('renderView ot/msft:列表含暗網卡時上方顯示 leak site 提示,沒有就不顯示(比照 tw)', () => {
+  const dark = { id: 'dw', priority: 'P3', date: '2026-11-11T00:00:00Z', tags: ['darkweb', 'ransom', 'ot', 'msft'], title: '暗網', url: 'https://a.example/d' };
+  for (const v of ['ot', 'msft']) {
+    const withDark = view(v, { items: [...TAGGED, dark] });
+    assert.ok(withDark.startsWith('<p class="notice">'), v);
+    assert.ok(textContent(withDark).includes('leak site 宣稱不代表事實'), v);
+    assert.ok(!view(v, { items: TAGGED }).includes('class="notice"'), v);
+    assert.ok(!view(v, { items: [] }).includes('class="notice"'), v);
+  }
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
@@ -1000,6 +1011,21 @@ test('renderView overview:分區磚連到臺灣與暗網分頁並帶筆數(第 2
   const order = ['class="ops"', 'class="zones"', 'class="latest"'].map((s) => html.indexOf(s));
   assert.deepEqual([...order].sort((a, b) => a - b), order, '營運概況 → 分區 → 最新高風險');
   assert.ok(textContent(view('overview', {})).includes('臺灣專區 0'));
+});
+
+test('start:#tw → #ot → #msft 切換只重繪、不重抓資料;導覽標示目前分頁(M4 第 12 張)', async () => {
+  const win = fakeWin(ok(FIX), { hash: '#tw', storage: memStorage() });
+  app.start(win);
+  await tick();
+  win.location.hash = '#ot';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['twHigh', 'grpVuln']);
+  assert.match(win.el.innerHTML, /href="#ot" aria-current="page"/);
+  win.location.hash = '#msft';
+  win.winLs.hashchange();
+  assert.deepEqual(cardIds(win.el.innerHTML), ['p1new']);
+  assert.match(win.el.innerHTML, /href="#msft" aria-current="page"/);
+  assert.equal(win.fetches, 1);
 });
 
 test('start:#dark ↔ #dark-all 切換只重繪、不重抓資料、不換值班(第 26 張 T10)', async () => {

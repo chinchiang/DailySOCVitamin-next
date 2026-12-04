@@ -146,15 +146,11 @@
     return sortItems(items).filter(isTaiwan);
   }
 
-  // OT/ICS 與微軟專區(M4 第 12 張 D3):標籤只認陣列裡的字串,與後端的衍生標籤同名
-  function hasTag(item, tag) {
-    return Array.isArray(item.tags) && item.tags.indexOf(tag) >= 0;
-  }
-
+  // OT/ICS 與微軟專區(M4 第 12 張 D3):以後端的衍生標籤 ot/msft 過濾(hasTag 只認陣列裡的字串)
   function tagView(kit, data, tag) {
     var rows = sortItems(data.items).filter(function (it) { return hasTag(it, tag); }), s = kit.s, ot = tag === 'ot';
     var title = ot ? fmt(s.otTitle, { n: rows.length }) : fmt(s.msftTitle, { n: rows.length });
-    return '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
+    return (rows.some(isDarkweb) ? '<p class="notice">' + s.claimNotice + '</p>' : '') + '<section class="' + tag + '-list"><h2>' + title + '</h2>' +
       (rows.length ? rows.map(function (it) { return kit.renderCard(it); }).join('') :
         '<p class="empty">' + (ot ? s.emptyOt : s.emptyMsft) + '</p>') + '</section>';
   }
