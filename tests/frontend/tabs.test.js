@@ -1610,6 +1610,14 @@ test('CSS:列印時為深色背景設計的淺色文字改成深色,印在白紙
   }
 });
 
+test('CSS:OT 研究資源與微軟說明列印時改深色;連結只印名稱,不印網址(M4 第 12 張 D9)', () => {
+  const b = cssBlock(CSS, '@media print');
+  const darkRule = (b.match(/([^{}]+)\{[^}]*color:\s*#000\s*!important[^}]*\}/g) || []).join(' ');
+  for (const sel of ['.ref-desc', '.refs .auto', '.ot-refs .note', '.msft-note p', '.refs a']) assert.ok(darkRule.includes(sel), `列印要把 ${sel} 改深色`);
+  assert.doesNotMatch(CSS, /attr\(\s*href\s*\)/, '不以 attr(href) 印出網址');
+  for (const sel of ['.ot-refs', '.msft-note', '.refs', '.ref-desc', '.meta.vuln']) assert.ok(ruleOf(CSS, sel), `${sel} 有樣式`);
+});
+
 test('CSS:列印時健康表不捲動(不印出捲軸)、衍生狀態用深色', () => {
   const b = cssBlock(CSS, '@media print');
   assert.match(ruleOf(b, '.health'), /overflow:\s*visible/);
