@@ -747,6 +747,8 @@
       otRefsNote: '✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考',
       otAuto: '✓ 自動收集',
       emptyMsft: '目前沒有微軟相關情資',
+      epssMeta: '(評分日期 {date} · 模型 {model})',
+      epssModelUnavailable: '未取得',
       msftNoteTitle: '微軟專區範圍',
       msftNoteBody: '收錄帶 msft 標籤的情資:來源是微軟安全更新指南(MSRC),或標題、摘要命中微軟產品關鍵字(如 Windows、Exchange Server、Azure、Microsoft 365、Active Directory)。CISA ICS 通告的受影響產品含微軟產品時也會帶這個標籤。',
       darkScopeLabel: '暗網範圍',
@@ -902,6 +904,8 @@
       otRefsNote: '✓ = ingested automatically by this site (per this round’s source health table); the rest are manual references or frameworks',
       otAuto: '✓ auto-ingested',
       emptyMsft: 'No Microsoft-related intel right now',
+      epssMeta: ' (score date {date} · model {model})',
+      epssModelUnavailable: 'unavailable',
       msftNoteTitle: 'Microsoft zone scope',
       msftNoteBody: 'Intel tagged msft: items from the Microsoft Security Update Guide (MSRC), or whose title or summary mentions a Microsoft product keyword (e.g. Windows, Exchange Server, Azure, Microsoft 365, Active Directory). CISA ICS advisories whose affected products include Microsoft products carry the tag too.',
       darkScopeLabel: 'Dark-web scope',
@@ -1067,6 +1071,19 @@
       var s = STR[lang];
 
       // ── 卡片(第 25 張 S5;F-7、F-8、§5.6)──
+      // 弱點行(M4 第 12 張 D6、D7;F-7):CVE · CVSS · EPSS(評分日期 · 模型)
+      function vulnMeta(it) {
+        var parts = [];
+        if (it.cve) parts.push(e(it.cve));
+        if (typeof it.cvss === 'number') parts.push('CVSS ' + it.cvss.toFixed(1));
+        if (typeof it.epss === 'number') {
+          var meta = obj(it.epssMeta);
+          var model = meta.modelVersion === '未取得' ? s.epssModelUnavailable : e(meta.modelVersion);   // i18n:資料值
+          parts.push('EPSS ' + (it.epss * 100).toFixed(1) + '%' + fmt(s.epssMeta, { date: e(meta.scoreDate), model: model }));
+        }
+        return parts.length ? '<p class="meta vuln">' + parts.join(' · ') + '</p>' : '';
+      }
+
       function kevMeta(it) {
         if (list(it.tags).indexOf('kev') < 0) return '';
         var ransom = it.kevRansom === true ? s.kevRansomKnown : s.unknown;   // Unknown 不等於「未被勒索使用」(AC-R02)
@@ -1171,7 +1188,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
+          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + vulnMeta(it) + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 

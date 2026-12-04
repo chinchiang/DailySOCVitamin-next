@@ -376,6 +376,21 @@ test('renderCard:KEV 卡片保留資產、勒索使用(Unknown 不等於未使�
   assert.ok(textContent(card({ tags: ['kev'], assets: '', kevRequiredAction: '' })).includes('資產 —'), '空字串也算缺值');
 });
 
+// M4 第 12 張縫 6:卡片的弱點行(D6、D7;F-7 的 EPSS probability + score_date + 模型版本)
+const vulnLine = (html) => (html.match(/<p class="meta vuln">([\s\S]*?)<\/p>/) || [])[1];
+const VULN = { cve: 'CVE-2024-10441', cvss: 9.8, epss: 0.0309, epssMeta: { scoreDate: '2026-12-02', modelVersion: '未取得', source: 'FIRST EPSS API' } };
+
+test('renderCard:有 CVE、CVSS、EPSS 時多一行弱點資料,EPSS 附評分日期與模型版本;英文的「未取得」顯示 unavailable', () => {
+  assert.equal(vulnLine(card(VULN)), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1%(評分日期 2026-12-02 · 模型 未取得)');
+  assert.equal(vulnLine(app.renderCard(cardItem(VULN), 'en')), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1% (score date 2026-12-02 · model unavailable)');
+  const v3 = { ...VULN, epssMeta: { ...VULN.epssMeta, modelVersion: 'v2025.03.14' } };
+  assert.equal(vulnLine(app.renderCard(cardItem(v3), 'en')), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1% (score date 2026-12-02 · model v2025.03.14)');
+  assert.equal(vulnLine(card(v3)), 'CVE-2024-10441 · CVSS 9.8 · EPSS 3.1%(評分日期 2026-12-02 · 模型 v2025.03.14)');
+  const html = card(VULN);
+  assert.ok(html.indexOf('class="summary"') < html.indexOf('class="meta vuln"'), '在摘要之後');
+  assert.equal(vulnLine(card()), undefined, '都沒有時整行不出現');
+});
+
 const CARD_FIELDS = ['id', 'title', 'summary', 'url', 'priority', 'priorityRule', 'admiralty', 'action', 'owner', 'sla', 'assets', 'kevRequiredAction'];
 
 test('renderCard:每個惡意字串放進每個欄位,輸出都安全(AC-F01)', () => {
