@@ -1004,6 +1004,26 @@ test('renderView ot:清單上方有 4 組 13 個研究資源連結,名稱、網�
   assert.ok(!view('msft').includes('class="ot-refs"'), '微軟專區沒有這段');
 });
 
+const autoMarked = (html) => [...(html.match(/<section class="ot-refs">[\s\S]*?<\/section>/) || [''])[0]
+  .matchAll(/<a [^>]*>([^<]*)<\/a><span class="auto">([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]);
+
+test('renderView ot:研究資源的「自動收集」標示跟著本輪健康表;沒有對應來源的三個永遠不標(M4 第 12 張 D1)', () => {
+  const withKeys = (...keys) => ({ ...FIX, health: keys.map((key) => ({ key, status: 'ok' })) });
+  assert.deepEqual(autoMarked(view('ot', withKeys('cisa_ics', 'research_dragos'))),
+    [['CISA ICS Advisories', '✓ 自動收集'], ['Dragos Blog', '✓ 自動收集']]);
+  const all = withKeys('cisa_ics', 'cisa_kev', 'research_dragos', 'research_team82', 'research_nozomi', 'research_sansics',
+    'ot_securityweek', 'ot_industrialcyber', 'ot_darkreading', 'news_hackernews', 'nvd', 'twcert');
+  assert.deepEqual(autoMarked(view('ot', all)).map((m) => m[0]), ['CISA ICS Advisories', 'CISA KEV(ICS 交叉比對)', 'Dragos Blog',
+    'Claroty Team82', 'Nozomi Networks Labs', 'SANS ICS(+@SANSICS)', 'SecurityWeek ICS/OT', 'Industrial Cyber', 'Dark Reading ICS/OT',
+    'THN ICS Security 標籤']);
+  assert.deepEqual(autoMarked(app.renderView('ot', withKeys('cisa_kev'), DUTY, 'en')), [['CISA KEV (ICS cross-check)', '✓ auto-ingested']]);
+  assert.deepEqual(autoMarked(view('ot', withKeys('error_src', 'CISA_ICS', 'cisa_ics '))), [], '鍵要完全相同');
+  for (const health of [undefined, null, 'cisa_ics', { cisa_ics: 1 }, [null, 'cisa_ics', 7, ['cisa_ics'], { key: ['cisa_ics'] }]]) {
+    assert.deepEqual(autoMarked(view('ot', { ...FIX, health })), [], JSON.stringify(health));
+  }
+  assert.ok(textContent(view('ot')).includes('✓ 標示者是本站自動收集的情資來源(依本輪來源健康表);其餘供人工查閱或框架參考'));
+});
+
 test('renderView dark:預設只列相關,#dark-all 列全部;切換連結標示目前範圍;有 leak site 提示(第 26 張 T7)', () => {
   const rel = view('dark');
   assertSafeHtml(rel, VIEW_OPTS);
