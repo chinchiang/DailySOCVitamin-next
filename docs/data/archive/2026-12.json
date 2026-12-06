@@ -72,7 +72,7 @@
         "changedAt": "2026-12-01T09:03:38+08:00"
       },
       "firstSeen": "2026-12-01T09:03:38+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6eff0b8e187a09fc": {
       "corroboration": 1,
@@ -146,7 +146,7 @@
         "changedAt": "2026-12-01T09:03:38+08:00"
       },
       "firstSeen": "2026-12-01T09:03:38+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "50b49552f701cd50": {
       "corroboration": 1,
@@ -220,7 +220,7 @@
         "changedAt": "2026-12-01T09:03:38+08:00"
       },
       "firstSeen": "2026-12-01T09:03:38+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a1e1055fa7ea93d9": {
       "corroboration": 1,
@@ -852,7 +852,7 @@
         "changedAt": "2026-12-01T09:03:38+08:00"
       },
       "firstSeen": "2026-12-01T09:03:38+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5633c9dc2f45fb7a": {
       "corroboration": 1,
@@ -3351,7 +3351,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "dd878d84cff659ed": {
       "corroboration": 1,
@@ -3642,7 +3642,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1f4a74b36ccfa00b": {
       "corroboration": 1,
@@ -3718,7 +3718,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "90495db7693e5058": {
       "corroboration": 1,
@@ -3794,7 +3794,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "333eadb8d75e9008": {
       "corroboration": 1,
@@ -3870,7 +3870,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3943fcb388c1f0c7": {
       "corroboration": 2,
@@ -4460,7 +4460,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0034,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -4534,7 +4534,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0086,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -4614,7 +4614,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ae6d19382a334813": {
       "corroboration": 1,
@@ -7247,7 +7247,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "811917612a618688": {
       "corroboration": 1,
@@ -7373,7 +7373,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "65adbd2d26111d3c": {
       "corroboration": 1,
@@ -10083,7 +10083,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8b63bd91ea1c3893": {
       "corroboration": 1,
@@ -11375,7 +11375,7 @@
         "changedAt": "2026-12-02T19:35:33+08:00"
       },
       "firstSeen": "2026-12-02T19:35:33+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d9740e53025f705c": {
       "corroboration": 1,
@@ -11511,7 +11511,7 @@
         "changedAt": "2026-12-02T19:35:33+08:00"
       },
       "firstSeen": "2026-12-02T19:35:33+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "62775d744f20ec93": {
       "corroboration": 1,
@@ -17517,7 +17517,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ac4561802d35802a": {
       "corroboration": 2,
@@ -17958,7 +17958,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bb6a346bb9c016d9": {
       "corroboration": 1,
@@ -18610,7 +18610,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6673aa3334a3d986": {
       "corroboration": 1,
@@ -19327,7 +19327,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3399c5ebfa9f51d7": {
       "corroboration": 2,
@@ -21826,7 +21826,7 @@
         "changedAt": "2026-12-03T19:35:57+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c16ea625c8a35d08": {
       "corroboration": 1,
@@ -21891,7 +21891,7 @@
         "changedAt": "2026-12-03T19:35:57+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b838fe22a5ad5d7c": {
       "corroboration": 1,
@@ -21956,7 +21956,7 @@
         "changedAt": "2026-12-03T19:35:57+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ede47d9d6567fa69": {
       "corroboration": 1,
@@ -22376,7 +22376,7 @@
         "changedAt": "2026-12-03T19:35:57+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "149f80dc5dcc7af3": {
       "corroboration": 1,
@@ -22524,7 +22524,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "912b2b150bd38f2a": {
       "corroboration": 2,
@@ -22600,7 +22600,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "35b1a60b47dec78a": {
       "corroboration": 2,
@@ -22676,7 +22676,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-03T19:35:57+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "01c7182faadd3d89": {
       "corroboration": 2,
@@ -22894,7 +22894,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c652d7848545de99": {
       "corroboration": 1,
@@ -22976,7 +22976,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0184,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -23112,7 +23112,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c9152b3ee485012f": {
       "corroboration": 1,
@@ -23183,7 +23183,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "87c98505316ca22c": {
       "corroboration": 1,
@@ -23254,7 +23254,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4c7aaf9456be15d4": {
       "corroboration": 1,
@@ -23325,7 +23325,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "098b88c931d06b9e": {
       "corroboration": 1,
@@ -23390,7 +23390,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "daf3a44936854788": {
       "corroboration": 1,
@@ -23451,7 +23451,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "26e9f8b1383c962b": {
       "corroboration": 1,
@@ -23516,7 +23516,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d24bf6695f211ac7": {
       "corroboration": 1,
@@ -23581,7 +23581,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "03bcc81550f02bd1": {
       "corroboration": 2,
@@ -23656,7 +23656,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "AR"
     },
     "c66b7a6da219db1f": {
@@ -23798,7 +23798,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "US"
     },
     "236c8ceb7fb0d8f5": {
@@ -23875,7 +23875,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "0577df05c49505a5": {
       "corroboration": 2,
@@ -23951,7 +23951,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e0edd28fa6214709": {
       "corroboration": 2,
@@ -24026,7 +24026,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "US"
     },
     "ead7e5f9ea906ff6": {
@@ -24103,7 +24103,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "0cb542a07c94dd4c": {
       "corroboration": 1,
@@ -24174,7 +24174,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1cc28cc946c96879": {
       "corroboration": 2,
@@ -24250,7 +24250,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "US"
     },
     "0f29c4b6e1135577": {
@@ -24327,7 +24327,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "566aa65d0fcb5165": {
       "corroboration": 2,
@@ -24403,7 +24403,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "688838aebe1d2a31": {
       "corroboration": 2,
@@ -24479,7 +24479,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "06f40daf0c3232c7": {
       "corroboration": 2,
@@ -24555,7 +24555,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "80db099218a32d20": {
       "corroboration": 1,
@@ -24698,7 +24698,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a545e5ba2b3fe490": {
       "corroboration": 2,
@@ -24774,7 +24774,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e3700d83c25724ae": {
       "corroboration": 1,
@@ -24838,7 +24838,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "586f6ba1cab9100a": {
       "corroboration": 2,
@@ -24914,7 +24914,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a98d0ab0d2a7bc44": {
       "corroboration": 2,
@@ -24990,7 +24990,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2ea9f47968c3841f": {
       "corroboration": 2,
@@ -25066,7 +25066,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5fe92d1133adb63a": {
       "corroboration": 2,
@@ -25142,7 +25142,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "135119150e0c449d": {
       "corroboration": 1,
@@ -25209,7 +25209,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0146,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -25282,7 +25282,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0139,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -25355,7 +25355,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.0115,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -25428,7 +25428,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.015,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -25510,7 +25510,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "84a1304938f401ca": {
       "corroboration": 2,
@@ -25890,7 +25890,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f3ccb177edebfcd3": {
       "corroboration": 2,
@@ -25966,7 +25966,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "489aa2736d907486": {
       "corroboration": 1,
@@ -26071,29 +26071,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26147,29 +26147,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26223,29 +26223,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26299,29 +26299,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26375,29 +26375,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26451,29 +26451,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26527,29 +26527,29 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
       "transitionStatus": "ONGOING",
@@ -26845,7 +26845,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "84fc63e277fa37c4": {
       "corroboration": 2,
@@ -26921,7 +26921,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f3c9203a4b53381a": {
       "corroboration": 1,
@@ -26984,7 +26984,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "eb519f83042bbaf8": {
       "corroboration": 1,
@@ -27187,7 +27187,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "23616c5e7d84db9b": {
       "corroboration": 1,
@@ -27257,7 +27257,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "epss": 0.005,
       "epssMeta": {
         "scoreDate": "2026-12-04",
@@ -27394,7 +27394,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5e26b8714b298df8": {
       "corroboration": 1,
@@ -27459,7 +27459,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7346bd7cdb897e34": {
       "corroboration": 1,
@@ -27524,7 +27524,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "01b9427dc3c806e2": {
       "corroboration": 1,
@@ -27589,7 +27589,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "30fa342b1f6651e5": {
       "corroboration": 1,
@@ -27652,7 +27652,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4e9a41805e455f12": {
       "corroboration": 2,
@@ -27727,7 +27727,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "AR"
     },
     "636725388195698d": {
@@ -27803,7 +27803,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "GR"
     },
     "d84dfb1429c50cfe": {
@@ -27879,7 +27879,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "TR"
     },
     "d052103bc96b1b48": {
@@ -27943,7 +27943,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4e84a3846d2c7600": {
       "corroboration": 1,
@@ -28081,7 +28081,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": "PT"
     },
     "1f53d3ba53246b63": {
@@ -28157,7 +28157,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00",
       "victimCountry": null
     },
     "a1416f4820cba2c6": {
@@ -28221,7 +28221,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "49125e9d2e7681f2": {
       "corroboration": 1,
@@ -28292,7 +28292,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b79f68d02dbed635": {
       "corroboration": 2,
@@ -28368,7 +28368,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8b5a034a76528e47": {
       "corroboration": 2,
@@ -28444,7 +28444,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e1b3bf2eadad224e": {
       "corroboration": 2,
@@ -28520,7 +28520,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "60469eefbc7f516d": {
       "corroboration": 2,
@@ -28596,7 +28596,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "da68346ce9b47227": {
       "corroboration": 2,
@@ -28672,7 +28672,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c372dfddd90caa22": {
       "corroboration": 2,
@@ -28748,7 +28748,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4cd5712f4201f280": {
       "corroboration": 2,
@@ -28824,7 +28824,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b549051fb682b1ef": {
       "corroboration": 2,
@@ -28900,7 +28900,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "024b749f8bdf5d16": {
       "corroboration": 2,
@@ -28976,7 +28976,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3b41c637ba06363f": {
       "corroboration": 2,
@@ -29053,7 +29053,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "df702f4e40e3eb80": {
       "corroboration": 2,
@@ -29129,7 +29129,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c25524c77dfb87a0": {
       "corroboration": 2,
@@ -29205,7 +29205,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bbd923a6f89a7d45": {
       "corroboration": 2,
@@ -29281,7 +29281,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b4bc6997fd1fc998": {
       "corroboration": 2,
@@ -29357,7 +29357,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f27e1a30ed8f409b": {
       "corroboration": 2,
@@ -29433,7 +29433,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "530f920b1fa55d33": {
       "corroboration": 2,
@@ -29509,18 +29509,18 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6ee046a4f3a49e6e": {
       "corroboration": 2,
       "id": "6ee046a4f3a49e6e",
-      "date": "2026-12-04T02:24:48.521001+00:00",
+      "date": "2026-12-04T02:16:37.950920+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#b7440b] — 遭 m3rx 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -29551,52 +29551,52 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D3",
+      "admiralty": "D4",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
       },
-      "confidence": "credible",
+      "confidence": "unverified",
       "priority": "P3",
-      "priorityRule": "R-RESEARCH",
+      "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "需人工覆核",
+        "verify": "未核實",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "僅記錄",
+        "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "DE-ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-04T19:29:54+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "0956a271dcafc145": {
       "corroboration": 2,
       "id": "0956a271dcafc145",
-      "date": "2026-12-04T02:23:47.960838+00:00",
+      "date": "2026-12-04T02:16:36.967316+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#a95869] — 遭 m3rx 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -29627,41 +29627,41 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D3",
+      "admiralty": "D4",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
       },
-      "confidence": "credible",
+      "confidence": "unverified",
       "priority": "P3",
-      "priorityRule": "R-RESEARCH",
+      "priorityRule": "R-UNVERIFIED",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "需人工覆核",
+        "verify": "未核實",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "僅記錄",
+        "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "DE-ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-04T19:29:54+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3bfac30a86958f0a": {
       "corroboration": 2,
@@ -29728,16 +29728,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "591c13b9aa4213af": {
       "corroboration": 2,
@@ -29804,16 +29804,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "58174893c54b562b": {
       "corroboration": 2,
@@ -29880,16 +29880,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f0b12368f1bd555e": {
       "corroboration": 2,
@@ -29956,16 +29956,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e0ba514c285ece91": {
       "corroboration": 2,
@@ -30032,16 +30032,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3912247299009ade": {
       "corroboration": 2,
@@ -30108,16 +30108,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8bd3b97ede265565": {
       "corroboration": 2,
@@ -30184,16 +30184,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2bf3169c820aacd1": {
       "corroboration": 2,
@@ -30260,16 +30260,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f752ad759440802d": {
       "corroboration": 2,
@@ -30336,16 +30336,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4a06d4f610e0b743": {
       "corroboration": 2,
@@ -30412,16 +30412,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "DE-ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "722668c38598557f": {
       "corroboration": 2,
@@ -30497,7 +30497,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2e0e3bdde8f669b4": {
       "corroboration": 2,
@@ -30573,7 +30573,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ee71508442ab1c71": {
       "corroboration": 2,
@@ -30649,7 +30649,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "620879f56b2a05f7": {
       "corroboration": 2,
@@ -30725,7 +30725,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e93e5a1ecb5b61c5": {
       "corroboration": 2,
@@ -30801,7 +30801,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "58f7e56a4a14624d": {
       "corroboration": 2,
@@ -30877,7 +30877,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2f9788c9934ae9b1": {
       "corroboration": 2,
@@ -30953,7 +30953,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e7731989c6db94df": {
       "corroboration": 2,
@@ -31029,7 +31029,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bec135c60eabeeb7": {
       "corroboration": 1,
@@ -31306,7 +31306,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "dc0494e6596feecc": {
       "corroboration": 1,
@@ -31395,7 +31395,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4c6335b84decbb91": {
       "corroboration": 1,
@@ -31483,7 +31483,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b62c0de1b77aa84b": {
       "corroboration": 1,
@@ -31571,7 +31571,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9e633aa046ff4e19": {
       "corroboration": 1,
@@ -31634,7 +31634,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e19fdb75ea92ef17": {
       "corroboration": 1,
@@ -31772,7 +31772,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "074c8b93a980c435": {
       "corroboration": 1,
@@ -31837,7 +31837,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2bac193d8f5c0571": {
       "corroboration": 2,
@@ -31913,7 +31913,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "dc2f730af6485ef0": {
       "corroboration": 1,
@@ -31984,7 +31984,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7c6aeb0798a4f369": {
       "corroboration": 2,
@@ -32060,7 +32060,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e0b6c4c3a0d27d27": {
       "corroboration": 2,
@@ -32136,7 +32136,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "0e97424262b3ca26": {
       "corroboration": 2,
@@ -32212,7 +32212,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6b4508097715c864": {
       "corroboration": 2,
@@ -32288,7 +32288,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b504ce6a2c34b248": {
       "corroboration": 2,
@@ -32364,7 +32364,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c79de75e708030cc": {
       "corroboration": 2,
@@ -32440,7 +32440,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bd13eb86a3c69452": {
       "corroboration": 2,
@@ -32516,7 +32516,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "41c041275b407299": {
       "corroboration": 2,
@@ -32592,7 +32592,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "330f8ffa38dff802": {
       "corroboration": 2,
@@ -32668,7 +32668,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6ca717bc7de342b8": {
       "corroboration": 2,
@@ -32744,7 +32744,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c8164e306437995a": {
       "corroboration": 2,
@@ -32820,7 +32820,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "554fb1e4ac627062": {
       "corroboration": 2,
@@ -32896,7 +32896,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8c592416261e9549": {
       "corroboration": 2,
@@ -32972,7 +32972,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "586d8e6def07a498": {
       "corroboration": 2,
@@ -33048,7 +33048,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "84fceac285d79fed": {
       "corroboration": 2,
@@ -33124,7 +33124,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4b599f69cc778147": {
       "corroboration": 2,
@@ -33200,7 +33200,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9e417b9582563dba": {
       "corroboration": 2,
@@ -33276,7 +33276,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c190493659d9b4e2": {
       "corroboration": 2,
@@ -33352,7 +33352,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5c41f0ec73501a72": {
       "corroboration": 2,
@@ -33428,7 +33428,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d2011ca7ecbb8ab1": {
       "corroboration": 2,
@@ -33504,7 +33504,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a40600f51385a535": {
       "corroboration": 2,
@@ -33580,7 +33580,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9dd7bbb841bad269": {
       "corroboration": 2,
@@ -33656,7 +33656,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "286c258c43fcaa9d": {
       "corroboration": 2,
@@ -33732,7 +33732,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "24e0d729b90fa8c2": {
       "corroboration": 2,
@@ -33808,7 +33808,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "873d4de17f0f596c": {
       "corroboration": 2,
@@ -33884,7 +33884,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2ba5a44db15ed822": {
       "corroboration": 2,
@@ -33960,7 +33960,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bdde5c77a522899c": {
       "corroboration": 2,
@@ -34036,7 +34036,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "db25338e8e6a5bc2": {
       "corroboration": 2,
@@ -34112,7 +34112,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8053e82a14ef358a": {
       "corroboration": 2,
@@ -34188,7 +34188,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c3a5448d4645a1a2": {
       "corroboration": 2,
@@ -34264,7 +34264,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3f7bb2c975221f8a": {
       "corroboration": 2,
@@ -34340,7 +34340,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f0a8afe02ce20748": {
       "corroboration": 2,
@@ -34416,7 +34416,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ddbeb0d7075eebcc": {
       "corroboration": 2,
@@ -34492,7 +34492,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b414354eb19c8eba": {
       "corroboration": 2,
@@ -34568,7 +34568,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7504f16b99903d29": {
       "corroboration": 2,
@@ -34644,7 +34644,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2e93e25808bf0eb3": {
       "corroboration": 2,
@@ -34720,7 +34720,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "46b3d51e42094070": {
       "corroboration": 2,
@@ -34796,7 +34796,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e6710475ee0b3237": {
       "corroboration": 2,
@@ -34872,7 +34872,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f8b6c4b5636f99e3": {
       "corroboration": 2,
@@ -34948,7 +34948,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e0cc825386726a3c": {
       "corroboration": 2,
@@ -35024,7 +35024,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9f3132c017836882": {
       "corroboration": 2,
@@ -35100,7 +35100,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "fc5cd7ba4099513c": {
       "corroboration": 2,
@@ -35176,7 +35176,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9e3aaba4883649ab": {
       "corroboration": 2,
@@ -35252,7 +35252,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d18403fef7aa008c": {
       "corroboration": 2,
@@ -35328,7 +35328,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a1c8600022c9ccc8": {
       "corroboration": 1,
@@ -35400,7 +35400,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "dbb7a915934acc5e": {
       "corroboration": 1,
@@ -35472,7 +35472,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b90616caff1d6657": {
       "corroboration": 1,
@@ -35544,7 +35544,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1486cc8644b03848": {
       "corroboration": 1,
@@ -35616,7 +35616,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "984475560f776de6": {
       "corroboration": 1,
@@ -35688,7 +35688,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a9f786ca394a565d": {
       "corroboration": 1,
@@ -35760,7 +35760,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d8ab7fe0ffb30e55": {
       "corroboration": 1,
@@ -35832,7 +35832,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8bcbf73c3e484fdb": {
       "corroboration": 1,
@@ -35904,7 +35904,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "44ed7b5e31c03376": {
       "corroboration": 1,
@@ -35976,7 +35976,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2fe56d8ea2227753": {
       "corroboration": 1,
@@ -36047,7 +36047,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "74a7b90519627358": {
       "corroboration": 1,
@@ -36118,7 +36118,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b495b6a2d00c34d0": {
       "corroboration": 1,
@@ -36189,7 +36189,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "44562d6e7dfd8772": {
       "corroboration": 2,
@@ -36265,7 +36265,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d6ae0d4620bd790e": {
       "corroboration": 2,
@@ -36341,7 +36341,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "11e0bde52f00221b": {
       "corroboration": 2,
@@ -36417,7 +36417,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b4e9951554b40a1c": {
       "corroboration": 1,
@@ -36488,7 +36488,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "aa34ed16becc6a12": {
       "corroboration": 1,
@@ -36559,7 +36559,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "023f6df68397db7f": {
       "corroboration": 1,
@@ -36630,7 +36630,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7764c5faa75d7806": {
       "corroboration": 1,
@@ -36701,7 +36701,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "83a46d81e04ffcfb": {
       "corroboration": 1,
@@ -36909,7 +36909,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "04111195666434ba": {
       "corroboration": 1,
@@ -36980,7 +36980,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6c18a96932c6edb8": {
       "corroboration": 1,
@@ -37051,7 +37051,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "68f2fd2d051888d4": {
       "corroboration": 1,
@@ -37122,7 +37122,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "77c203a88a6839c1": {
       "corroboration": 1,
@@ -37193,7 +37193,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6489ef9b08e6f6f8": {
       "corroboration": 1,
@@ -37264,7 +37264,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ee4510fb49cc0f32": {
       "corroboration": 1,
@@ -37335,7 +37335,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b974d2fbed637125": {
       "corroboration": 1,
@@ -37406,7 +37406,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "462f83f9d7506e48": {
       "corroboration": 1,
@@ -37477,7 +37477,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "9e4aa3e6f3d16d91": {
       "corroboration": 1,
@@ -37548,7 +37548,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e2b28ea730c17a12": {
       "corroboration": 1,
@@ -37619,7 +37619,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a37bebee037760d1": {
       "corroboration": 1,
@@ -37690,7 +37690,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bcb2500ec1c1f254": {
       "corroboration": 1,
@@ -37761,7 +37761,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5adb77578bd3c3ae": {
       "corroboration": 1,
@@ -37832,7 +37832,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "33c0a5fbd4debabc": {
       "corroboration": 1,
@@ -37903,7 +37903,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "fa50fcd34c33cc4b": {
       "corroboration": 1,
@@ -37974,7 +37974,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8b3454e7c4c50583": {
       "corroboration": 1,
@@ -38045,7 +38045,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "5d13168ef8b483b5": {
       "corroboration": 1,
@@ -38116,7 +38116,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "960e999c32169233": {
       "corroboration": 1,
@@ -38187,7 +38187,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "0542b590dfd3a1fe": {
       "corroboration": 1,
@@ -38258,7 +38258,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c5a54afbcaba1a11": {
       "corroboration": 1,
@@ -38329,7 +38329,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e766987e80c5ce7a": {
       "corroboration": 1,
@@ -38400,7 +38400,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7236d75051ef2dcf": {
       "corroboration": 1,
@@ -38471,7 +38471,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a558f72ce24a6eda": {
       "corroboration": 1,
@@ -38543,7 +38543,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1e5f2ad7d61aca74": {
       "corroboration": 1,
@@ -38614,7 +38614,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "8a7a08b0b9c50ebd": {
       "corroboration": 2,
@@ -38690,7 +38690,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c130e7745e7e8ba8": {
       "corroboration": 1,
@@ -38761,7 +38761,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "ed7f98977b7e4b5d": {
       "corroboration": 2,
@@ -38837,7 +38837,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6dd1a7e7caa923ea": {
       "corroboration": 1,
@@ -38908,7 +38908,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "6e0a5adfd74989a8": {
       "corroboration": 1,
@@ -38979,7 +38979,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "c06ba89019cf4178": {
       "corroboration": 1,
@@ -39050,7 +39050,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3242dc52688a470f": {
       "corroboration": 1,
@@ -39121,7 +39121,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "24a404af7981f9d6": {
       "corroboration": 1,
@@ -39192,7 +39192,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3fd84570c2697840": {
       "corroboration": 1,
@@ -39263,7 +39263,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "df7237aded4bc7f5": {
       "corroboration": 1,
@@ -39334,7 +39334,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "88a41b0530428af6": {
       "corroboration": 1,
@@ -39405,7 +39405,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bc5dd84ed5613e46": {
       "corroboration": 1,
@@ -39476,7 +39476,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e25081014fd48a48": {
       "corroboration": 1,
@@ -39547,7 +39547,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "d7f5cd5b2ca0f24c": {
       "corroboration": 1,
@@ -39618,7 +39618,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "f9beea9366cc80f7": {
       "corroboration": 1,
@@ -39689,7 +39689,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e2054ca5578cea6d": {
       "corroboration": 1,
@@ -39760,7 +39760,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "515bdc5cdb0b1aeb": {
       "corroboration": 1,
@@ -39823,7 +39823,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1d13a0d2a41db6cb": {
       "corroboration": 1,
@@ -39894,7 +39894,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "01b832c824cf42d4": {
       "corroboration": 1,
@@ -40030,7 +40030,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "b55fb5f38df140f5": {
       "corroboration": 2,
@@ -40106,7 +40106,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7bfb92ddbe395918": {
       "corroboration": 2,
@@ -40182,7 +40182,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "a764be12a6109c51": {
       "corroboration": 1,
@@ -40254,7 +40254,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "649f5bea1abf1b55": {
       "corroboration": 1,
@@ -40325,7 +40325,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bad5413d361f5ef6": {
       "corroboration": 1,
@@ -40396,7 +40396,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "755ddd1407be424d": {
       "corroboration": 1,
@@ -40467,7 +40467,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "09731c38df464b21": {
       "corroboration": 2,
@@ -40543,7 +40543,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3ef50de44f52bb38": {
       "corroboration": 2,
@@ -40619,7 +40619,7 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2129d70845672c53": {
       "corroboration": 1,
@@ -40691,14 +40691,14 @@
         "changedAt": "2026-12-05T19:29:02+08:00"
       },
       "firstSeen": "2026-12-05T19:29:02+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "488129940092fdc3": {
       "corroboration": 1,
       "id": "488129940092fdc3",
       "date": "2026-12-06T00:48:05.054195+00:00",
       "dateInferred": false,
-      "title": "NVD:近 3 日新增 116 筆 CVSS≥9.0 重大漏洞",
+      "title": "NVD:近 3 日新增 101 筆 CVSS≥9.0 重大漏洞",
       "summary": "彙總項。個別列出者為命中邊界設備/OT/監控名單關鍵字之項目;其餘請至 NVD 查詢。",
       "url": "https://nvd.nist.gov/vuln/search",
       "tier": 1,
@@ -40749,16 +40749,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "fdb8985b268bbe94": {
       "corroboration": 2,
@@ -40825,16 +40825,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "3c1ae9424c7c7a5d": {
       "corroboration": 1,
@@ -40962,16 +40962,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "81c225fb6f72be22": {
       "corroboration": 2,
@@ -41038,16 +41038,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "567571c3dfb07ab3": {
       "corroboration": 2,
@@ -41114,16 +41114,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "7f8306de9caaae25": {
       "corroboration": 2,
@@ -41190,16 +41190,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "2a6ee34df81fc411": {
       "corroboration": 2,
@@ -41266,16 +41266,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "4015d2d918aa2c87": {
       "corroboration": 1,
@@ -41338,16 +41338,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "74abe991569acaa3": {
       "corroboration": 2,
@@ -41414,16 +41414,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "1459424d15e09c29": {
       "corroboration": 2,
@@ -41490,16 +41490,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "e1bfad5707ffe5c6": {
       "corroboration": 2,
@@ -41566,16 +41566,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-06T08:48:05+08:00"
       },
       "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     },
     "bf75b50a0f2068ca": {
       "corroboration": 1,
@@ -41638,16 +41638,656 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T08:48:05+08:00"
+      },
+      "firstSeen": "2026-12-06T08:48:05+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "98cf0d815b649482": {
+      "corroboration": 1,
+      "id": "98cf0d815b649482",
+      "date": "2026-12-04T09:05:00+00:00",
+      "dateInferred": false,
+      "title": "TWCERT/CC已通知國內疑似受Operation ShadowCloud攻擊行動影響之組織，持續掌握事件發展",
+      "summary": "TWCERT/CC接獲國際資安合作夥伴提供的情資，得知代號為Operation ShadowCloud的長期網路間諜攻擊行動涉及國內組織，隨即逐一通知疑似受影響組織，建議其立即處置。此攻擊行動透過GitDoor等後門程式滲透多國政府機關及民間組織，目的在竊取資料，攻擊指令涉及23個國家。\n2026年11月17日首度被資安業者公開揭露此攻擊行動，之後研究人員分析攻擊者留在GitHub公開儲存庫的歷史紀錄，還原攻擊者約兩年間下達的指令，並據此找出各國可能的受害組織。其研究人員也指出，這些指令紀錄只能顯示攻擊者曾要求蒐集哪些資料，無法直接證明資料已經外流，所以各受影響組織仍需進一步檢測確認。\n攻擊者帳號已移除，惟受害主機恐仍殘留惡意程式\n目前攻擊者使用的GitHub帳號及相關儲存庫已被移除，也未再觀察到它們與受害端的連線。不過受害主機上可能還殘留後門程式。如果沒有清除，攻擊者可能從其他管道重新取",
+      "url": "https://www.twcert.org.tw/tw/cp-104-11514-17781-1.html",
+      "tier": 6,
+      "sourceKey": "twcert_news",
+      "sources": [
+        {
+          "name": "TWCERT/CC 資安新聞",
+          "url": "https://www.twcert.org.tw/tw/cp-104-11514-17781-1.html"
+        }
+      ],
+      "tags": [
+        "taiwan",
+        "ransom"
+      ],
+      "sourceTags": [
+        "taiwan"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "C3",
+      "admiraltyBasis": {
+        "rel": "C",
+        "relZh": "一般媒體或經聚合器之二手轉載",
+        "relEn": "General media / second-hand via aggregator",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "T-05",
+      "owner": "CSIRT",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "低",
+        "twNoteZh": "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)",
+        "twNoteEn": "International news syndicated by TWCERT/CC (no Taiwan nexus in content)",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "dca21d73af00135a": {
+      "corroboration": 1,
+      "id": "dca21d73af00135a",
+      "date": "2026-12-06T09:16:43.951689+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#8a7a95] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#8a7a95]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
       "transitionStatus": "NEW",
       "transition": {
         "fromPriority": null,
         "toPriority": "P3",
         "fromConfidence": null,
         "toConfidence": "unverified",
-        "changedAt": "2026-12-06T08:48:05+08:00"
+        "changedAt": "2026-12-06T19:29:04+08:00"
       },
-      "firstSeen": "2026-12-06T08:48:05+08:00",
-      "lastSeen": "2026-12-06T08:48:05+08:00"
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "7b6a08fd3fa29623": {
+      "corroboration": 1,
+      "id": "7b6a08fd3fa29623",
+      "date": "2026-12-06T09:16:42.959783+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#237f0c] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#237f0c]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "45c2ae2c3e10f1f4": {
+      "corroboration": 1,
+      "id": "45c2ae2c3e10f1f4",
+      "date": "2026-12-06T09:16:41.973715+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#64dcb8] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#64dcb8]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "1ff20f2c8466ca36": {
+      "corroboration": 1,
+      "id": "1ff20f2c8466ca36",
+      "date": "2026-12-06T09:16:41.007008+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#521f53] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#521f53]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "bc54d5d668570da0": {
+      "corroboration": 1,
+      "id": "bc54d5d668570da0",
+      "date": "2026-12-06T09:16:39.994677+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#4aea9e] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#4aea9e]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "40fee7284305dbe0": {
+      "corroboration": 1,
+      "id": "40fee7284305dbe0",
+      "date": "2026-12-06T09:16:38.964504+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#e8f8b2] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#e8f8b2]",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "316d47dbf863dca0": {
+      "corroboration": 1,
+      "id": "316d47dbf863dca0",
+      "date": "2026-12-06T04:30:59.747528+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ffb989] — 遭 Redwire 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ffb989]",
+      "victimCountry": "US",
+      "group": "redwire",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
+    },
+    "dd31f5d60b654fc2": {
+      "corroboration": 2,
+      "id": "dd31f5d60b654fc2",
+      "date": "2026-12-06T01:51:22.013132+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#71a409] — 遭 emperador 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#71a409]",
+      "victimCountry": "US",
+      "group": "emperador",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-06T19:29:04+08:00"
+      },
+      "firstSeen": "2026-12-06T19:29:04+08:00",
+      "lastSeen": "2026-12-06T19:29:04+08:00"
     }
   }
 }
