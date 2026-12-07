@@ -1031,8 +1031,8 @@
     offline: { icon: '✕', word: 'OFFLINE', note: 'ledOfflineNote' }, unknown: { icon: '○', word: '—', note: 'ledUnknownNote' } };
   function freshness(data, nowMs, offline) {
     var d = data && typeof data === 'object' ? data : {};
-    var at = typeof d.generatedAt === 'string' ? Date.parse(d.generatedAt) : NaN;
-    var age = isNaN(at) ? null : Math.max(0, nowMs - at);
+    var at = typeof d.generatedAt === 'string' && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(d.generatedAt) ? Date.parse(d.generatedAt) : NaN;
+    var age = isNaN(at) || at - nowMs > 3600000 ? null : Math.max(0, nowMs - at);
     var ageHours = age === null ? null : Math.floor(age / 3600000);
     var limit = d.staleAfterHours;
     if (offline) return { led: 'offline', ageHours: ageHours };
@@ -1384,6 +1384,7 @@
     var lang = readLang(storage);
     var data = null;
     var failed = false;
+    var refreshingArchiveHash = null;
     // 封存分頁的狀態(M2 第 14 張):成功讀到的索引與月份留在頁面裡;失敗不留(F-3),重試或下次進來會重新請求
     var arch = { index: null, indexFailed: false, indexLoading: false, month: null, months: {}, prio: ARCH_PRIOS.slice(),
       conf: 'all', limit: ARCH_PAGE, shown: null, q: '' };
@@ -1463,6 +1464,8 @@
         .then(function (fresh) {
           loading = false;
           if (!fresh) { refreshLed(); return; }
+          refreshingArchiveHash = onArchiveView() && arch.index ? win.location.hash : null;
+          arch = Object.assign({}, arch, { index: null, indexFailed: false, indexLoading: false, months: {} });
           data = fresh;
           redraw(false);
           fetchRunStatus();
@@ -1472,6 +1475,10 @@
     function render() {
       var hash = win.location && win.location.hash, view = route(hash);
       if (view === 'archive') prepareArchive(archiveMonth(hash));
+      // 換輪時保留上一輪完整畫面,直到目前月份能一次重繪,避免載入中畫面移走焦點與捲動位置。
+      if (refreshingArchiveHash && refreshingArchiveHash === hash &&
+          (arch.indexLoading || (arch.months[arch.shown] && arch.months[arch.shown].loading))) return;
+      refreshingArchiveHash = null;
       var live = liveNow();
       drawn = statusKey(live);
       var oldBox = target.querySelector('.arch-search'), doc = win.document;
@@ -1610,22 +1617,24 @@
     }
 
     function fetchIndex() {
-      arch.indexLoading = true;
+      var cache = arch;
+      cache.indexLoading = true;
       getJson('data/archive/index.json').then(function (d) {
         if (!d || typeof d !== 'object' || !Array.isArray(d.months)) throw new Error('bad index shape');   // 形狀不對也是失敗,不快取(F-3)
-        arch.index = d;
-      }).catch(function () { arch.indexFailed = true; })
-        .then(function () { arch.indexLoading = false; if (onArchiveView()) render(); });
+        cache.index = d;
+      }).catch(function () { cache.indexFailed = true; })
+        .then(function () { cache.indexLoading = false; if (cache === arch && onArchiveView()) render(); });
     }
 
     function fetchMonth(m) {
-      arch.months[m] = { loading: true };
+      var cache = arch;
+      cache.months[m] = { loading: true };
       getJson('data/archive/' + m + '.json').then(function (d) {
         var items = d && typeof d === 'object' ? d.items : null;
         if (!items || typeof items !== 'object' || Array.isArray(items)) throw new Error('bad month shape');   // 同上(F-3)
-        arch.months[m] = { items: Object.keys(items).map(function (k) { return items[k]; }) };
-      }).catch(function () { arch.months[m] = { failed: true }; })
-        .then(function () { if (onArchiveView()) render(); });
+        cache.months[m] = { items: Object.keys(items).map(function (k) { return items[k]; }) };
+      }).catch(function () { cache.months[m] = { failed: true }; })
+        .then(function () { if (cache === arch && onArchiveView()) render(); });
     }
 
     // 主資料:不是物件、或 items 不是陣列,同樣算載入失敗(不畫空殼;第 06 張決議 Q2)。
