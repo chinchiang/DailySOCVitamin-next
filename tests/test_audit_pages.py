@@ -27,8 +27,13 @@ class AuditPagesTest(unittest.TestCase):
         content = b'{"example": "classify_priority private audit fixture", "classification":"AMBER"}'
         _, problems = audit(self.root, lambda rel: content)
         reasons = {reason for _, reason in problems}
-        self.assertTrue({"部署版本雜湊不符", "原始碼識別字", "來源帳人工依據", "G3"} <= reasons)
+        self.assertTrue({"部署版本雜湊不符", "原始碼識別字", "來源帳人工依據"} <= reasons)
         self.assertNotIn("private audit fixture", str(problems))
+
+    def test_identical_but_restricted_deployment_fails_gate(self):
+        (self.root / "docs/data/latest.json").write_text('{"classification":"AMBER"}')
+        _, problems = audit(self.root, lambda rel: (self.root / "docs" / rel).read_bytes())
+        self.assertIn(("data/latest.json", "G3"), problems)
 
     def test_download_failure_cannot_pass(self):
         def missing(rel):
