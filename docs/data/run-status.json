@@ -1,17 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T19:28:32+08:00",
+  "generatedAt": "2026-12-09T08:46:11+08:00",
   "sourcesOk": 31,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
-    "twcert_news: 改用瀏覽器標頭備援:https://www.twcert.org.tw/tw/rss-104-1.xml",
-    "psirt_msrc: 1 則資訊性修訂不列出 ; 28 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
+    "nvd: 命中邊界設備/OT/監控名單的重大漏洞超過上限 10 筆,只列最新的 10 筆(另有 11 筆只計入彙總)",
+    "twcert_news: 改用備援網址 #1:主網址失敗,原因:回應是 HTML 頁面而非預期格式",
+    "psirt_msrc: 2 則資訊性修訂不列出 ; 230 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1330 筆通告,個別列出 15 筆,其餘見彙總卡",
     "cert_jpcert: 視窗內 15 則 Weekly Report 不收",
     "cert_enisa: 視窗內 89 則被行銷頁過濾濾掉",
     "research_dragos: 視窗內 1 則被行銷頁過濾濾掉",
-    "research_sansics: 視窗內 14 則被行銷頁過濾濾掉"
+    "research_sansics: 視窗內 12 則被行銷頁過濾濾掉"
   ]
 }
