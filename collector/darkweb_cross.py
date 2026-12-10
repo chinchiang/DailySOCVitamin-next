@@ -103,13 +103,15 @@ def cross(live_items, look_items, *, coverage, prior):
     bad = sum(not _valid(it) for it in [*live_items, *look_items])
     live_items = [it for it in live_items if _valid(it)]
     look_items = [it for it in look_items if _valid(it)]
-    items, used = [], set()
     look_by_id = {it["id"]: it for it in look_items}
+    # Ransomware.live 的宣稱 id 一開始就全部算「已用」:與它完全相符的 RansomLook 宣稱不得被排在前面的部分相符借走,
+    # 否則同一則貼文會佐證兩張卡、結果還取決於清單順序(INV-13;M4 第 21 張)。同一宣稱 id 也因此只留一張卡,
+    # 不能互相佐證時 RansomLook 那筆不再成卡
+    items, used = [], {it["id"] for it in live_items}
     for it in live_items:
         card = {**it, "sources": list(it["sources"]), "corroboration": 1}
         other = look_by_id.get(it["id"])
         if other is not None:
-            used.add(other["id"])          # 同一宣稱 id 只留一張卡;不能互相佐證時另一方的紀錄不再成卡
             if not _corroborates(it, other):
                 other = None
         else:
