@@ -1,8 +1,8 @@
-# M4 驗收進度（截至 2026-12-07 臺北 08:48 資料輪）
+# M4 驗收進度（截至 2026-12-10 臺北 08:54 資料輪）
 
 ## 來源觀察
 
-本次使用資料提交 `446c2e4` 及其前序收集提交。第 16 張的指定窗口如下。
+本次使用資料提交 `2a8710d`(2026-12-10 08:54)及其前序收集提交。`health_history.py` 讀目前分支的歷史,要在 `origin/main` 的 worktree 執行。第 16 張的指定窗口如下(資料 PR 依序為 #210、#224、#232、#233)。
 
 | 提交 | 臺北時間 | TWCERT 新聞 | DataBreaches |
 |---|---|---|---|
@@ -11,19 +11,21 @@
 | 1631e8e | 12-04 19:29 | ok，備援 1 筆 | ok，5 筆 |
 | 7dc320b | 12-05 08:45 | ok，備援 1 筆 | ok，3 筆 |
 
-延長到 12-07 08:48 共八輪，兩來源各有一輪 error。DataBreaches 的失敗在 12-06 19:29。備援讓 TWCERT 新聞在指定窗口內恢復出刊。
+延長到 12-10 08:54 共 14 輪，兩來源各有一輪 error：TWCERT 新聞在 12-03 19:35(鏡像上線前)，DataBreaches 在 12-06 19:29(兩個網址都回 HTML)。備援讓 TWCERT 新聞在指定窗口內恢復出刊。
 
-第 04 張自 11-29 19:28 起有 16 輪。MSRC 全部 ok，其中 7 輪有保留項目，最後一輪 4 筆；Fortinet 全部 ok 且 0 筆。仍待 Fortinet 實際項目與大量發布時的線上彙總卡。
+遺留：TWCERT 新聞自 12-09 08:46 起連續三輪 `ok` 但 0 筆，原始筆數也是 0——原站回 HTML、改用的 Google News 鏡像查詢沒有結果。健康表仍是綠燈，要等 `stale` 門檻天數過後才會標出；是否在「備援回 0 筆原始資料」時直接記降級，另開票決定。
 
-第 09 張自 12-01 19:35 起取得 12 輪，六個鏡像查詢全部 ok。下表的備註包含內容過濾等正常行為。票定的一週窗口到 12-08，尚待補齊。
+第 04 張自 11-29 19:28 起有 22 輪，兩個來源全部 ok。MSRC 有 13 輪有保留項目；12-09 08:46 起(12-08 Patch Tuesday 之後)連續三輪各 16 筆，視窗內 1,330 筆通告個別列出 15 筆、其餘進彙總卡。Fortinet 前 21 輪都是 0 筆，12-10 08:54 第一次有項目：視窗內 16 筆通告，個別列出 15 筆、其餘進彙總卡。兩個來源的實際卡與大量發布時的彙總卡都已在線上出現。
+
+第 09 張票定的一週窗口(12-01 19:35～12-08 19:28)共 15 輪，六個鏡像查詢的失敗輪數都是 0，全部 ok。下表的備註包含內容過濾等正常行為。延長到 12-10 08:54 共 18 輪，仍無失敗；Dragos 的 0 筆輪數變為 13、degraded 備註 13，Team82 仍是每輪 0 筆。
 
 | 來源 | ok 但 0 筆 | 含 degraded 備註 |
 |---|---:|---:|
-| cert_enisa | 0 | 12 |
-| research_dragos | 8 | 7 |
+| cert_enisa | 0 | 15 |
+| research_dragos | 11 | 10 |
 | research_nozomi | 0 | 0 |
-| research_team82 | 12 | 0 |
-| research_sansics | 0 | 12 |
+| research_team82 | 15 | 0 |
+| research_sansics | 0 | 15 |
 | ot_darkreading | 0 | 0 |
 
 從相同提交重現：
@@ -31,7 +33,7 @@
 ```sh
 python3 -B tools/health_history.py --fingerprints twcert_news news_databreaches --since 2026-12-03T19:00+08:00
 python3 -B tools/health_history.py psirt_msrc psirt_fortinet --since 2026-11-29
-python3 -B tools/health_history.py cert_enisa research_dragos research_nozomi research_team82 research_sansics ot_darkreading --since 2026-12-01T19:00+08:00
+python3 -B tools/health_history.py cert_enisa research_dragos research_nozomi research_team82 research_sansics ot_darkreading --since 2026-12-01T19:00+08:00 --until 2026-12-08T23:59+08:00
 ```
 
 ## 回放（第 13 張）
@@ -51,6 +53,10 @@ sha256sum "$out/replay.txt"
 
 ## 公開面與排程
 
-第 14 張先從對應部署版本的 checkout 執行 `python3 -B -m tools.audit_pages`。工具從 pages 部署樹取得檔案清單，逐路徑下載與比對 SHA-256。沿用公開守門對 confirmations 私有欄位與 state 子物件的比對，另掃來源帳人工依據、原始碼識別字與既有機密樣式。輸出只記錄路徑、雜湊、命中類別。替換回應的回歸測試可偵測標記及版本不符。本機 32 個檔案查核通過；此環境至 chinchiang.github.io 的 CONNECT 回應 403，待線上查核。
+第 14 張先從對應部署版本的 checkout 執行 `python3 -B -m tools.audit_pages`。工具從本機部署樹取得檔案清單，逐路徑下載與比對 SHA-256。沿用公開守門對 confirmations 私有欄位與 state 子物件的比對，另掃來源帳人工依據、原始碼識別字與既有機密樣式。輸出只記錄路徑、雜湊、命中類別；限制(站台多出的檔案查不到等)寫在工具檔頭。
+
+2026-12-10 在部署版本 `2a8710d`(部署工作流程該次執行的 `headSha`)的 `origin/main` worktree 執行，32 個檔案全部抓下，逐檔位元組相同，異常 0，結束碼 0。先前另一個環境連 chinchiang.github.io 時 CONNECT 回 403，沒有抓到檔案；這次是第一次真正抓到站台。
+
+這還不算第 14 張驗收完成，三項都還沒勾：檔案清單取自本機樹，站台多出來的檔案查不到；來源帳數值沒掃；特徵字串清單的出處只寫在工具檔頭。
 
 第 10 張的樣本探測 run 47762576922 在 Fetch 成功後因 out/ 為空而無法上傳。待取得兩個來源的真實樣本。第 15 張須自最後來源上線起累計連續 7 天 14 輪，逐輪對照關鍵來源健康與告警開關，再彙整 AC、Actions 用量與 M5 前置條件。
