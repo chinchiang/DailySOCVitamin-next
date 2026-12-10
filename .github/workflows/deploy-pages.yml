@@ -48,7 +48,7 @@ jobs:
         with:
           python-version: "3.12"
       # Node 只用來跑前端的語法檢查與繪製煙霧測試(tests/test_frontend.py);固定版本,不用執行機內建的(SPEC §3;M3 第 15 張)
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
       # 重驗前端(SPEC §7.4):部署的是 main 當下的內容,先確認前端的語法與繪製煙霧測試都通過;失敗就不部署,站台維持上一份
