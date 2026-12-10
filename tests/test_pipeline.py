@@ -162,14 +162,24 @@ class BuildRunStatusTest(unittest.TestCase):
         self.assertEqual((status["criticalErrors"], status["criticalStale"]), (["cisa_kev"], ["twcert"]))
 
     def test_warnings_drop_tlp_markings_and_are_capped(self):
-        run = self.run_with(("twcert", "ok", ["來源標示 tlp:amber 的段落", "x" * 500]), ("ransomlook", "ok", ["RED 等級"]),
-                            ("ransomware_live", "ok", ["RED " * 60]))                    # 取代後變長,仍要截斷
+        run = self.run_with(("twcert", "ok", ["來源標示 tlp:amber 的段落", "x" * 500]), ("ransomlook", "ok", ["TLP:RED 等級"]),
+                            ("ransomware_live", "ok", ["TLP:RED " * 60]))
         warnings = pipeline.build_run_status(run, [], "g")["warnings"]
         self.assertEqual(len(warnings), 3)
         self.assertTrue(all(len(w) <= 200 for w in warnings))
-        self.assertEqual(len(warnings[2]), 200)
-        self.assertTrue(all("TLP" not in w.upper() and "AMBER" not in w.upper() and "RED " not in w for w in warnings))
+        self.assertEqual(len(pipeline.public_warning("tlp1 " * 40)), 200)              # 200 字取代後變 240 字,仍要截斷
+        self.assertTrue(all("TLP" not in w.upper() for w in warnings))
         self.assertTrue(warnings[0].startswith("twcert: 來源標示 [已移除] 的段落"))
+        self.assertEqual(warnings[1], "ransomlook: [已移除] 等級")
+
+    def test_only_tlp_markings_are_removed_and_plain_colour_words_stay(self):   # §5.5「移除 TLP 字樣」;M4 第 21 張
+        cases = [("Red Hat 修補 RED 漏洞", "Red Hat 修補 RED 漏洞"), ("AMBER alert 與 redis", "AMBER alert 與 redis"),
+                 ("來源標示 tlp:amber 的段落", "來源標示 [已移除] 的段落"), ("TLP：RED 段落", "[已移除] 段落"),
+                 ("TLP_GREEN 段落", "[已移除] 段落"), ("tlp - clear 段落", "[已移除] 段落"),
+                 ("TLP:AMBER+STRICT 段落", "[已移除] 段落")]                          # TLP 2.0 的 AMBER+STRICT 是一個標記
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(pipeline.public_warning(text), expected)
 
 
 
@@ -1307,6 +1317,31 @@ class ArchiveRoundTest(unittest.TestCase):
 
     def damage_month(self, month):
         (self.archive_dir() / f"{month}.json").write_text("{broken", encoding="utf-8")
+
+    def test_an_archived_record_that_cannot_be_rejudged_is_kept_and_the_round_goes_on(self):   # INV-16;M4 第 21 張
+        stamp = "2026-10-05T12:00:00+08:00"                    # 120 天內會重判;本輪沒有項目歸這個月
+        record = {"id": "bad", "date": stamp, "title": "Acme 資安事件", "summary": 123, "url": "https://example.com/bad",
+                  "sourceKey": "news_ithome", "tier": 4, "tags": [], "corroboration": 1, "sources": [],
+                  "firstSeen": stamp, "lastSeen": stamp}
+        (self.archive_dir() / "2026-10.json").write_text(json.dumps({"items": {"bad": record}}), encoding="utf-8")
+        self.repo.run()
+        warnings = self.repo.read("docs/data/run-status.json")["warnings"]
+        self.assertEqual([w for w in warnings if "重判" in w], ["封存重判失敗 1 筆,沿用原判定(TypeError;第一筆 bad)"])
+        self.assertNotIn("docs/data/archive/2026-10.json", self.repo.writes)          # 原紀錄沒變,該月不改寫
+        self.assertEqual(self.repo.read("docs/data/archive/2026-10.json")["items"]["bad"], record)
+
+    def test_a_carry_candidate_that_cannot_be_rejudged_is_not_carried_and_the_round_goes_on(self):   # INV-16;M4 第 21 張
+        self.repo.run()
+        latest = self.repo.read("docs/data/latest.json")
+        bad = {"id": "v1", "title": "Quanta server BMC vulnerability CVE-2026-1234 patched", "summary": 123,
+               "url": "https://example.com/v1", "date": "2026-11-09T01:00:00+00:00", "sourceKey": "news_ithome", "tier": 4,
+               "tags": [], "sources": [], "corroboration": 1}                  # 監控名單廠商的漏洞、30 天內:延續的候選
+        (self.repo.root / "docs/data/latest.json").write_text(json.dumps({**latest, "items": [*latest["items"], bad]}),
+                                                               encoding="utf-8")
+        self.repo.run(now=NOW + timedelta(hours=11))
+        warnings = self.repo.read("docs/data/run-status.json")["warnings"]
+        self.assertEqual([w for w in warnings if "重判" in w], ["延續重判失敗 1 筆,本輪不延續(TypeError;第一筆 v1)"])
+        self.assertNotIn("v1", {i["id"] for i in self.repo.read("docs/data/latest.json")["items"]})
 
     def test_an_unreadable_month_becomes_a_public_warning(self):   # 決議 D3
         self.damage_month("2026-10")

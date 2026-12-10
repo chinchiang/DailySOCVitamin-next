@@ -29,8 +29,10 @@ CONFIDENCES = ("confirmed", "credible", "unverified")
 DARKWEB_LIMIT = rt.PARAMS["darkwebDisplayLimit"]            # 附錄 B:顯示清單的暗網項目上限(§5.3、§6.12)
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 WARNING_MAX = 200
-# 警示公開化(§5.5):移除 TLP 字樣與受限顏色字(沿用舊系統 `_public_msg`)
-_TLP_WORDS = re.compile(r"TLP\s*[:：_\-]?\s*\w+|\b(?:AMBER|RED)\b", re.I)
+# 警示公開化(§5.5;沿用舊系統 `_public_msg` 的取代與截斷)
+# 只移除 TLP 語境(§5.5「移除 TLP 字樣」,與公開守門 G3 同口徑):單獨的 RED、AMBER(如 Red Hat)保留;
+# TLP 2.0 的 AMBER+STRICT 是一個標記,一併移除(M4 第 21 張)
+_TLP_WORDS = re.compile(r"TLP\s*[:：_\-]?\s*\w+(?:\+\w+)?", re.I)
 
 
 def _timestamp(item):
@@ -294,6 +296,12 @@ def _unique_by_id(items):
     return kept, repeated
 
 
+def _rejudge_warning(what, outcome, failed):
+    """INV-16 的公開警示:筆數、例外型別與第一筆 id(id 是雜湊,封存與 latest 本來就公開);不放例外訊息。"""
+    kinds = "、".join(dict.fromkeys(kind for _, kind in failed))
+    return f"{what}重判失敗 {len(failed)} 筆,{outcome}({kinds};第一筆 {failed[0][0]})"
+
+
 def _duplicate_warning(repeated):
     ids = list(dict.fromkeys(repeated))
     more = "…" if len(ids) > DUPLICATE_IDS_SHOWN else ""
@@ -410,8 +418,11 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 加回者的確認命中才計入本輪。重判的是副本,上一輪物件不動(它是升降級的比較基準)
     def judge_with(this_book):
         return lambda it, keep: judge_chain.judge_item(it, ctx, status, this_book, keep_attribution=keep)
-    judged += rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
-                              probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)))
+    carried, carry_failed = rejudge.carried(previous.by_id, archived, {i["id"] for i in judged}, judge_with(book), now,
+                                            probe=judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)))
+    judged += carried
+    if carry_failed:
+        warnings.append(_rejudge_warning("延續", "本輪不延續", carry_failed))
     # 第 14 步(§6.10):跨來源去重,在升降級之前;有併入的主卡以本輪 book 重判(決議 E1)
     judged = dedupe.dedupe(judged, lambda it: judge_with(book)(it, False))
     judged, repeated = _unique_by_id(judged)              # 最後一道:寫出的 id 不得重複(M3 第 04 張)
@@ -435,8 +446,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     next_ledger_auto = source_ledger.next_auto(ledger.auto_data, ranked.full, run.health.values(), id_aliases)
     # §7.2:封存 120 天內的紀錄以現行規則重判(在升降級之後:比較基準是重判前的封存)。確認清單照常套用,
     # 但用另一本 book,命中不計入本輪診斷(§6.11 只有加回本輪清單者才算)
-    months, rejudged, recent = rejudge.archive(stored, {i["id"] for i in ranked.full},
-                                               judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)), now)
+    months, rejudged, recent, archive_failed = rejudge.archive(
+        stored, {i["id"] for i in ranked.full}, judge_with(confirmations.ConfirmationBook(confirmation_set, ctx, id_aliases)), now)
+    if archive_failed:
+        warnings.append(_rejudge_warning("封存", "沿用原判定", archive_failed))
     stored = archive.Loaded(months, stored.unreadable, stored.warnings)
     archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
                                      rejudged=rejudged | migrated_months | unclean_months)

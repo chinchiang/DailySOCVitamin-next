@@ -58,9 +58,12 @@ def _grades(basis):
 
 def archive(stored, current_ids, judge, now):
     """§7.2:重判封存紀錄並回寫。`stored` 是 `archive.read_months()` 的結果。
-    回傳 `(各月 {id: 紀錄}, 有改變的月份, 重判過的紀錄)`;沒變的紀錄是原物件。重判過的紀錄交給歷史事件重驗
-    (§7.2「歷史會補回規則修正後才認得的事件」)。"""
-    months, changed, recent = {}, set(), []
+    回傳 `(各月 {id: 紀錄}, 有改變的月份, 重判過的紀錄, 失敗清單)`;沒變的紀錄是原物件。重判過的紀錄交給歷史事件重驗
+    (§7.2「歷史會補回規則修正後才認得的事件」)。
+
+    重判失敗的紀錄保留原樣、不交給歷史事件重驗(同一筆紀錄在那裡多半也會失敗),記進失敗清單 `[(id, 例外型別)]`;
+    呼叫端轉成警示(INV-16「重判失敗時退回原判定並警示」;M4 第 21 張)。"""
+    months, changed, recent, failed = {}, set(), [], []
     cutoff = now - timedelta(days=REJUDGE_DAYS)
     for month, recs in stored.months.items():
         out = {}
@@ -69,13 +72,18 @@ def archive(stored, current_ids, judge, now):
                 # 本輪項目由合併覆寫;沒日期、太舊或殘缺(缺來源、標籤、標題,無從判斷)的不動
                 out[iid] = rec
                 continue
-            new, moved = record(rec, judge)
+            try:
+                new, moved = record(rec, judge)
+            except Exception as exc:  # noqa: BLE001  INV-16:任何一筆失敗都不得讓整輪中止
+                out[iid] = rec
+                failed.append((iid, type(exc).__name__))
+                continue
             out[iid] = new
             recent.append(new)
             if moved:
                 changed.add(month)
         months[month] = out
-    return months, changed, recent
+    return months, changed, recent, failed
 
 
 def _within(rec, cutoff):
@@ -87,18 +95,24 @@ def carried(previous_by_id, archived, current_ids, judge, now, *, probe=None):
     """§6.11 的延續:回傳要加回本輪清單的項目(重判後的副本,不改呼叫端的物件)。
 
     候選先以 `probe` 重判、篩選(重判後仍是監控名單廠商的產品漏洞);加回者再以 `judge` 重判一次。
-    主流程的 `judge` 用本輪的確認清單(命中計入本輪),`probe` 用另一本,沒加回的候選命中不算(§6.11)。"""
+    主流程的 `judge` 用本輪的確認清單(命中計入本輪),`probe` 用另一本,沒加回的候選命中不算(§6.11)。
+
+    回傳 `(項目, 失敗清單)`。篩選或重判失敗的候選不延續(原紀錄進本輪清單,下游同樣會失敗),記進失敗清單
+    `[(id, 例外型別)]`,由呼叫端轉成警示(INV-16;M4 第 21 張)。"""
     probe = probe or judge
     cutoff = now - timedelta(days=CARRY_DAYS)
-    out = []
+    out, failed = [], []
     for iid, rec in {**archived, **previous_by_id}.items():           # 上一輪優先(判定較新)
         if iid in current_ids or not _within(rec, cutoff):
             continue
-        base = judgment.strip_derived_tags({k: v for k, v in rec.items() if k not in ("firstSeen", "lastSeen")})
-        screened = probe(base, False)
-        if "vuln" in (screened.get("tags") or []) and screened.get("matchedCompanies"):
-            out.append({**judge(base, False), "isNew": False})
-    return out
+        try:
+            base = judgment.strip_derived_tags({k: v for k, v in rec.items() if k not in ("firstSeen", "lastSeen")})
+            screened = probe(base, False)
+            if "vuln" in (screened.get("tags") or []) and screened.get("matchedCompanies"):
+                out.append({**judge(base, False), "isNew": False})
+        except Exception as exc:  # noqa: BLE001  INV-16:任何一筆失敗都不得讓整輪中止
+            failed.append((iid, type(exc).__name__))
+    return out, failed
 
 
 def _complete(rec):

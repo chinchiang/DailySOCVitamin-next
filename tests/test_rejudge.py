@@ -152,7 +152,7 @@ class ArchiveTest(unittest.TestCase):
         rec = archived("Quanta hit by ransomware attack")
         months = {"2026-10": {"n1": stale(rec, date="2026-10-20T01:00:00+00:00")},
                   "2026-11": {"n2": {**rec, "id": "n2"}}}                          # 已是現行判定
-        out, changed, _ = rejudge.archive(rejudge_stored(months), set(), judge, NOW)
+        out, changed, _, _ = rejudge.archive(rejudge_stored(months), set(), judge, NOW)
         self.assertEqual(changed, {"2026-10"})
         self.assertEqual((out["2026-10"]["n1"]["priority"], out["2026-10"]["n1"]["priorityRule"]), ("P1", "R-WATCH-HIT"))
         self.assertIs(out["2026-11"]["n2"], months["2026-11"]["n2"])
@@ -164,12 +164,12 @@ class ArchiveTest(unittest.TestCase):
         outside = stale(rec, id="out", date="2026-07-22T03:59:59+00:00")
         current = stale(rec, id="cur")
         months = {"2026-07": {"in": inside, "out": outside}, "2026-11": {"cur": current}}
-        out, changed, _ = rejudge.archive(rejudge_stored(months), {"cur"}, judge, NOW)
+        out, changed, _, _ = rejudge.archive(rejudge_stored(months), {"cur"}, judge, NOW)
         self.assertEqual(out["2026-07"]["in"]["priority"], "P1")
         self.assertIs(out["2026-07"]["out"], outside)
         self.assertIs(out["2026-11"]["cur"], current)
         self.assertEqual(changed, {"2026-07"})
-        _, _, recent = rejudge.archive(rejudge_stored(months), {"cur"}, judge, NOW)
+        _, _, recent, _ = rejudge.archive(rejudge_stored(months), {"cur"}, judge, NOW)
         self.assertEqual([r["id"] for r in recent], ["in"], "交給歷史事件重驗的:120 天內、不在本輪、重判過的紀錄")
 
     def test_incomplete_records_are_not_rejudged(self):                      # 同舊系統:無從判斷,保留原樣
@@ -177,15 +177,57 @@ class ArchiveTest(unittest.TestCase):
         broken = {"no-source": {**rec, "id": "no-source", "sourceKey": None},
                   "tags-not-list": {**rec, "id": "tags-not-list", "tags": "vuln"},
                   "no-title": {k: v for k, v in {**rec, "id": "no-title"}.items() if k != "title"}}
-        out, changed, _ = rejudge.archive(rejudge_stored({"2026-11": broken}), set(), judge, NOW)
+        out, changed, _, _ = rejudge.archive(rejudge_stored({"2026-11": broken}), set(), judge, NOW)
         self.assertEqual((changed, out["2026-11"]), (set(), broken))
 
     def test_an_undated_or_unreadable_date_is_left_alone(self):              # §5.2 型別容錯
         rec = archived("Quanta hit by ransomware attack")
         odd = {"2026-11": {"a": stale(rec, id="a", date="昨天"), "b": stale(rec, id="b", date=None)}}
-        out, changed, _ = rejudge.archive(rejudge_stored(odd), set(), judge, NOW)
+        out, changed, _, _ = rejudge.archive(rejudge_stored(odd), set(), judge, NOW)
         self.assertEqual((changed, out["2026-11"]), (set(), odd["2026-11"]))
 
+
+
+class FailureTest(unittest.TestCase):
+    """INV-16:重判失敗時退回原判定並警示;一筆失敗不得讓整輪中止(M4 第 21 張)。"""
+
+    @staticmethod
+    def failing_on(bad_id):
+        def judge_or_fail(item, keep_attribution=False):
+            if item["id"] == bad_id:
+                raise TypeError("boom")
+            return judge(item, keep_attribution)
+        return judge_or_fail
+
+    def test_an_archived_record_that_fails_is_kept_as_is_and_not_handed_to_event_rejudge(self):
+        rec = archived("Quanta hit by ransomware attack")
+        bad, good = stale(rec, id="bad"), stale(rec, id="good")
+        out, changed, recent, failed = rejudge.archive(rejudge_stored({"2026-11": {"bad": bad, "good": good}}), set(),
+                                                       self.failing_on("bad"), NOW)
+        self.assertIs(out["2026-11"]["bad"], bad)
+        self.assertEqual(out["2026-11"]["good"]["priority"], "P1")
+        self.assertEqual(([r["id"] for r in recent], changed, failed), (["good"], {"2026-11"}, [("bad", "TypeError")]))
+
+    def test_a_month_whose_only_rejudged_record_fails_is_not_reported_as_changed(self):
+        bad = stale(archived("Quanta hit by ransomware attack"), id="bad")
+        _, changed, recent, failed = rejudge.archive(rejudge_stored({"2026-10": {"bad": bad}}), set(), self.failing_on("bad"), NOW)
+        self.assertEqual((changed, recent, failed), (set(), [], [("bad", "TypeError")]))
+
+    def test_a_record_of_the_wrong_shape_fails_in_the_real_judgment_chain_like_any_other_error(self):
+        bad = stale(archived("Quanta hit by ransomware attack"), id="bad", summary=123)
+        out, changed, recent, failed = rejudge.archive(rejudge_stored({"2026-11": {"bad": bad}}), set(), judge, NOW)
+        self.assertIs(out["2026-11"]["bad"], bad)
+        self.assertEqual((changed, recent, failed), (set(), [], [("bad", "TypeError")]))
+
+    def test_a_carry_candidate_that_fails_is_not_carried(self):
+        prev = {"v1": vuln("v1"), "v2": vuln("v2")}
+        got, failed = rejudge.carried(prev, {}, set(), self.failing_on("v1"), NOW)
+        self.assertEqual(([i["id"] for i in got], failed), (["v2"], [("v1", "TypeError")]))
+
+    def test_a_carry_candidate_that_fails_the_probe_is_not_carried(self):
+        prev = {"v1": vuln("v1"), "v2": vuln("v2")}
+        got, failed = rejudge.carried(prev, {}, set(), judge, NOW, probe=self.failing_on("v1"))
+        self.assertEqual(([i["id"] for i in got], failed), (["v2"], [("v1", "TypeError")]))
 
 
 VULN = "Quanta server BMC vulnerability CVE-2026-1234 patched"
@@ -200,7 +242,7 @@ class CarriedTest(unittest.TestCase):
 
     def test_a_watchlist_vendor_vulnerability_missing_this_round_is_carried_and_not_new(self):
         prev = vuln()
-        got = rejudge.carried({"v1": prev}, {}, set(), judge, NOW)
+        got, _ = rejudge.carried({"v1": prev}, {}, set(), judge, NOW)
         self.assertEqual([i["id"] for i in got], ["v1"])
         self.assertIs(got[0]["isNew"], False)                                   # 第 05 張延後的部分
         self.assertNotIn("firstSeen", got[0])
@@ -213,18 +255,18 @@ class CarriedTest(unittest.TestCase):
                 "nodate": vuln("nodate", None), "other": {**archived("Generic router vulnerability CVE-2026-9999 patched"), "id": "other"}}
         self.assertIn("vuln", prev["other"]["tags"], "前提:是漏洞")
         self.assertEqual(prev["other"]["matchedCompanies"], [], "前提:不是監控名單廠商")
-        got = rejudge.carried(prev, {}, {"cur"}, judge, NOW)
+        got, _ = rejudge.carried(prev, {}, {"cur"}, judge, NOW)
         self.assertEqual([i["id"] for i in got], ["in"])
 
     def test_a_stale_vulnerability_tag_is_stripped_before_deciding_to_carry(self):   # §6.11「延續前先以現行規則重判」
         incident = {**archived("Quanta hit by ransomware attack"), "id": "x"}
         stale_ = {**incident, "tags": [*incident["tags"], "vuln"]}                 # 舊規則誤標為漏洞
-        self.assertEqual(rejudge.carried({"x": stale_}, {}, set(), judge, NOW), [])
+        self.assertEqual(rejudge.carried({"x": stale_}, {}, set(), judge, NOW), ([], []))
 
     def test_archived_candidates_are_carried_too_and_last_round_wins(self):   # §6.11「自上一輪與封存」
         prev = {"both": {**vuln("both"), "summary": "上一輪的摘要"}}
         archived_ = {"both": {**vuln("both"), "summary": "封存的摘要"}, "arch": vuln("arch")}
-        got = {i["id"]: i for i in rejudge.carried(prev, archived_, set(), judge, NOW)}
+        got = {i["id"]: i for i in rejudge.carried(prev, archived_, set(), judge, NOW)[0]}
         self.assertEqual(sorted(got), ["arch", "both"])
         self.assertEqual(got["both"]["summary"], "上一輪的摘要")
 
@@ -235,7 +277,7 @@ class CarriedTest(unittest.TestCase):
             calls.append(item["id"])
             return judge(item, keep)
         prev = {"v1": vuln(), "news": {**archived("Quanta hit by ransomware attack"), "id": "news"}}
-        got = rejudge.carried(prev, {}, set(), counted, NOW, probe=judge)
+        got, _ = rejudge.carried(prev, {}, set(), counted, NOW, probe=judge)
         self.assertEqual(([i["id"] for i in got], calls), (["v1"], ["v1"]), "沒加回的候選不得經本輪的判定(確認命中不計入)")
 
 
