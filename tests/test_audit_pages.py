@@ -65,6 +65,15 @@ class ArtifactFilesTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     artifact_files(tar)
 
+    def test_a_member_that_normalises_to_the_root_or_to_an_earlier_name_refuses(self):   # code-review:原本會默默收下或覆蓋
+        root_like = tarfile.TarInfo("./a/..")
+        twin = tarfile.TarInfo("index.html")            # 與 ./index.html 正規化後同名
+        for member in (root_like, twin):
+            with self.subTest(member=member.name):
+                tar = make_tar(self.dir / "bad.tar", {"index.html": b"x"}, extra=[member])
+                with self.assertRaises(ValueError):
+                    artifact_files(tar)
+
     def test_an_unreadable_artifact_refuses(self):
         (self.dir / "broken.tar").write_bytes(b"not a tar")
         with self.assertRaises(ValueError):
@@ -132,15 +141,20 @@ class CrawlTest(unittest.TestCase):
                                             "data/archive/index.json", "data/latest.json", "data/run-status.json", "style.css"])
 
     def test_an_unreadable_archive_index_contributes_nothing(self):   # 讀不了的索引由公開守門與版本比對處理
-        self.assertNotIn("data/archive/2026-11.json", crawl({**self.SITE, "data/archive/index.json": b"{broken"}))
+        for broken in (b"{broken", b'{"months": 5}', b"[1, 2]", b'{"months": [{"month": 7}]}'):
+            with self.subTest(index=broken):
+                self.assertFalse([p for p in crawl({**self.SITE, "data/archive/index.json": broken}) if p.startswith("data/archive/20")])
+
+    def test_a_site_absolute_path_is_not_taken_as_a_project_file(self):   # 站台在 /DailySOCVitamin-next/ 之下,「/x」指向別處
+        self.assertEqual(crawl({"index.html": b'<link rel="icon" href="/favicon.ico"><a href="//cdn.example/x.js">x</a>'}), [])
 
 
 class ProbeTest(unittest.TestCase):
     """已知的私有路徑都不得由站台提供(決議 Q1):404 才算通過。"""
 
     def test_the_probe_list_covers_state_confirmations_source_and_repository_files(self):
-        for path in ("state/source-ledger-manual.json", "confirmations/confirmed_incidents.json", "collector/pipeline.py",
-                     ".git/config", "SPEC.md", "docs/index.html"):
+        for path in ("state/source-ledger-manual.json", "state/kev-ransom-flags.json", "confirmations/confirmed_incidents.json",
+                     "collector/pipeline.py", ".git/config", "SPEC.md", "docs/index.html"):
             self.assertIn(path, PRIVATE_PROBES)
 
     def test_all_not_found_passes(self):
@@ -294,8 +308,15 @@ class MainTest(unittest.TestCase):
             "特徵 確認清單(公開守門 G4) confirmations/confirmed_incidents.json 0",
             "特徵 私有目錄子物件(公開守門 G4) state/、confirmations/ 2",
             "特徵 機密樣式 tools/secret_scan.py 9",
-            "特徵 私有路徑探測(須 404) 站台 13",
+            "特徵 私有路徑探測(須 404) 站台 14",
         ])
+
+    def test_the_number_of_crawled_paths_is_printed(self):   # 規格審查:報告寫的爬取路徑數要能從輸出核對
+        self.files["index.html"] = b'<link href="style.css">'
+        self.files["style.css"] = b"body{}"
+        self.tar = make_tar(self.root / "artifact.tar", self.files)
+        _, out, _ = self.run_main()
+        self.assertIn("爬取 1(都在 artifact 裡才算通過)", out.splitlines())
 
     def test_private_values_never_appear_in_the_output(self):
         code, out, err = self.run_main(download=lambda rel: as_json(f"x {BASIS} x") if rel == LATEST else self.files[rel])
@@ -318,6 +339,20 @@ class MainTest(unittest.TestCase):
         }
         for name, kw in cases.items():
             with self.subTest(name):
+                code, _, err = self.run_main(**kw)
+                self.assertEqual(code, 2)
+                self.assertTrue(err.startswith("公開面查核未完成"))
+
+    def test_other_ways_an_audit_cannot_finish_also_exit_two(self):   # code-review:原本會印堆疊、以 1 結束,與「有發現」混淆
+        import http.client
+        cases = {
+            "回應不完整": dict(download=lambda rel: (_ for _ in ()).throw(http.client.IncompleteRead(b"x"))),
+            "原始碼有語法錯誤": dict(),
+        }
+        for name, kw in cases.items():
+            with self.subTest(name):
+                if name == "原始碼有語法錯誤":
+                    (self.root / "collector/broken.py").write_text("def (:\n", encoding="utf-8")
                 code, _, err = self.run_main(**kw)
                 self.assertEqual(code, 2)
                 self.assertTrue(err.startswith("公開面查核未完成"))

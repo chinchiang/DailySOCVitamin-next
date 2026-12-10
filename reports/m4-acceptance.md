@@ -66,8 +66,8 @@ python3 -B -m tools.audit_pages --artifact "$dir/artifact.tar"
 **2026-12-10 的結果**:對照部署執行 48467625727(`headSha` `47dc9f1`,#247 合併後的部署;這之後的 #248～#251 沒有動 `docs/**`、沒有重新部署),結束碼 0。
 
 - 站台提供 32 個檔案,全部抓下,逐檔與 artifact 位元組相同:`index.html`、`app.js`、`style.css`、`data/latest.json`、`data/history.json`、`data/run-status.json`、`data/archive/index.json` 與 2026-09～12 四個月的封存,以及 `assets/` 的 21 張吉祥物圖。
-- 公開爬取推出的 9 個路徑都在 artifact 裡。
-- 13 個已知私有路徑(`state/` 四個檔、`confirmations/confirmed_incidents.json`、`collector/pipeline.py`、`tests/test_pipeline.py`、`tools/audit_pages.py`、`.git/config`、`.github/workflows/collect.yml`、`SPEC.md`、`AGENTS.md`、`docs/index.html`)全部回 404。
+- 公開爬取推出的 9 個路徑都在 artifact 裡(工具輸出「爬取 9」)。
+- 14 個已知私有路徑(`state/` 五個檔、`confirmations/confirmed_incidents.json`、`collector/pipeline.py`、`tests/test_pipeline.py`、`tools/audit_pages.py`、`.git/config`、`.github/workflows/collect.yml`、`SPEC.md`、`AGENTS.md`、`docs/index.html`)全部回 404。
 - 私有特徵命中 0。各類特徵的出處與筆數(工具輸出的「特徵」列;不印字串本身):
 
 | 類別 | 出處 | 筆數 | 怎麼比對 |
@@ -78,7 +78,7 @@ python3 -B -m tools.audit_pages --artifact "$dir/artifact.tar"
 | 來源帳人工依據 | `state/source-ledger-manual.json` 的 `manual_basis`(8 字以上) | 0 | 子字串 |
 | 確認清單 | `confirmations/confirmed_incidents.json`(非白名單欄位,如 `note`、`retracted_reason`) | 0 筆確認 | 公開守門 G4 |
 | 私有目錄子物件 | `state/`、`confirmations/` 的 JSON 檔 | 6 個檔 | 公開守門 G4(正規化 JSON 雜湊) |
-| 機密樣式 | `tools/secret_scan.py` | 9 種 | 逐行;金鑰的環境變數名稱不算 |
+| 機密樣式 | `tools/secret_scan.py` | 9 種 | 逐行;金鑰的環境變數名稱不算。**M4 的四把來源金鑰沒有專屬格式可認、工具也讀不到金鑰值,這四把的外洩查不出來**;防線在收集端(金鑰只放請求標頭、錯誤訊息遮蔽、curl 備援不繼承) |
 
 - 公開守門 G1～G6 跑在**下載的內容**上,0 項發現。
 - **來源帳的裸數字不搜**:公開資料裡到處都是數字,搜了沒有意義。SPEC §13.11 第 5 點寫明來源帳由整輪測試保證(`tests/test_pipeline.py` 的 `RoundTest`:帳與人工檔都有內容時,`docs/` 找不到帳的欄位名、附註字樣與 `manual_basis` 原文,且累積幾輪前後卡的等級與理由相同);這裡另查欄位名、人工依據與 G4 的子物件比對。

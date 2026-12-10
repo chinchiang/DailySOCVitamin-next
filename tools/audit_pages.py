@@ -29,10 +29,14 @@
     (`tests/test_pipeline.py` 的 `RoundTest`)保證;這裡查欄位名、人工依據與 G4 的子物件比對。
   - 短於 8 字的人工依據不做子字串比對(誤報太多;公開守門另以「整個相等」比對短字串)。
   - `app.js` 動態組出的路徑(如 `assets/<id>-<kind>.webp`)爬不到,由 artifact 清單涵蓋。
+  - 機密樣式只認 `tools/secret_scan.PATTERNS` 的已知格式;M4 的四把來源金鑰(NVD 是 UUID、OTX 是 64 字十六進位等)
+    沒有專屬格式可認,工具也讀不到金鑰值,所以**這四把金鑰外洩查不出來**。它們的防線在收集端:金鑰只放請求標頭、
+    錯誤訊息遮蔽、curl 備援不繼承(`collector/http_fetch.py`)。
 """
 import argparse
 import ast
 import hashlib
+import http.client
 import json
 import posixpath
 import re
@@ -57,7 +61,7 @@ LEDGER_FIELDS = ("runs_observed", "confirmed_claims", "confirmed_claim_ids", "co
                  "confirmed_claims_adjustment", "manual_reliability", "manual_basis")
 # 已知的私有路徑:站台必須回 404(決議 Q1)。`docs/index.html` 用來偵測「站台根目錄誤設成整個儲存庫」
 PRIVATE_PROBES = ("state/source-ledger-manual.json", "state/source-ledger-auto.json", "state/source-diagnostics.json",
-                  "state/confirmation-diagnostics.json", "confirmations/confirmed_incidents.json", "collector/pipeline.py",
+                  "state/confirmation-diagnostics.json", "state/kev-ransom-flags.json", "confirmations/confirmed_incidents.json", "collector/pipeline.py",
                   "tests/test_pipeline.py", "tools/audit_pages.py", ".git/config", ".github/workflows/collect.yml",
                   "SPEC.md", "AGENTS.md", "docs/index.html")
 IDENTIFIER_MIN_LEN = 10   # 含底線、10 字以上的名稱不會是一般英文字;目前 `collector/` 有 264 個,`docs/` 命中 0
@@ -79,6 +83,8 @@ def artifact_files(path):
                     continue
                 if not member.isfile():
                     raise ValueError(f"artifact 含非一般檔案:{member.name}")
+                if rel in (".", "") or rel in files:
+                    raise ValueError(f"artifact 含指向根目錄或重複的路徑:{member.name}")
                 files[rel] = tar.extractfile(member).read()
     except tarfile.TarError as exc:
         raise ValueError(f"artifact 讀不了:{type(exc).__name__}") from None
@@ -101,20 +107,20 @@ _PAGE_REF = re.compile(rb"""(?:href|src)\s*=\s*["']([^"'#?]+)""", re.I)
 _SCRIPT_REF = re.compile(rb"""["']((?:data|assets)/[\w./-]+\.(?:json|webp|png|css|js))["']""")
 
 
-def crawl(files):
+def crawl(served):
     """從站台內容推出該有的路徑(決議 Q1 的交叉核對):`index.html` 的 `href`/`src`、`app.js` 裡完整的資料與圖片路徑,
     以及 `data/archive/index.json` 列出的月份。外部網址、錨點與 `data:` 不算。`app.js` 動態組出的路徑推不出來,
     由 artifact 清單涵蓋。"""
     paths = set()
-    for ref in _PAGE_REF.findall(files.get("index.html", b"")):
+    for ref in _PAGE_REF.findall(served.get("index.html", b"")):
         ref = ref.decode("utf-8", errors="replace").strip()
-        if ref and ":" not in ref and not ref.startswith("//"):
-            paths.add(posixpath.normpath(ref.lstrip("/")))
-    paths.update(ref.decode() for ref in _SCRIPT_REF.findall(files.get("app.js", b"")))
+        if ref and ":" not in ref and not ref.startswith("/"):      # 「/x」與「//x」指向站台根目錄或別的主機
+            paths.add(posixpath.normpath(ref))
+    paths.update(ref.decode() for ref in _SCRIPT_REF.findall(served.get("app.js", b"")))
     try:
-        index = json.loads(files.get("data/archive/index.json", b"{}"))
+        index = json.loads(served.get("data/archive/index.json", b"{}"))
         months = [m["month"] for m in index.get("months", []) if isinstance(m, dict) and isinstance(m.get("month"), str)]
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, TypeError):     # 讀不了或形狀不對:交給公開守門與版本比對
         months = []
     paths.update(f"data/archive/{month}.json" for month in months if re.fullmatch(r"\d{4}-\d{2}", month))
     return sorted(paths)
@@ -163,11 +169,11 @@ def audit(root, files, download):
     return problems
 
 
-def _gate(root, files):
-    """公開守門 G1～G6:把檔案寫進暫存目錄再檢查(守門只吃目錄)。"""
+def _gate(root, served):
+    """公開守門 G1～G6:把站台下載的內容寫進暫存目錄再檢查(守門只吃目錄)。路徑已由 `artifact_files` 驗過。"""
     with tempfile.TemporaryDirectory() as temp:
         tree = Path(temp)
-        for rel, content in files.items():
+        for rel, content in served.items():
             (tree / rel).parent.mkdir(parents=True, exist_ok=True)
             (tree / rel).write_bytes(content)
         findings = public_gate.check_public_tree(tree, [root / d for d in public_gate.PRIVATE_DIRS])
@@ -178,10 +184,10 @@ def marker_summary(root):
     """各類特徵字串的 `(類別, 出處, 筆數)`(決議 Q5):只列筆數,不列字串本身。"""
     confirmations = root / "confirmations/confirmed_incidents.json"
     try:
-        entries = json.loads(confirmations.read_text(encoding="utf-8")).get("confirmations", [])
-        entries = len(entries) if isinstance(entries, list) else 0
+        listed = json.loads(confirmations.read_text(encoding="utf-8")).get("confirmations", [])
     except (OSError, ValueError, AttributeError):
-        entries = 0
+        listed = []
+    entries = len(listed) if isinstance(listed, list) else 0
     private_json = sum(1 for d in public_gate.PRIVATE_DIRS for _ in (root / d).rglob("*.json")) if root.is_dir() else 0
     return [
         ("原始碼識別字", "collector/*.py", len(source_identifiers(root / "collector"))),
@@ -195,15 +201,19 @@ def marker_summary(root):
     ]
 
 
+def _open(rel):
+    return urllib.request.urlopen(SITE + quote(rel), timeout=30)
+
+
 def fetch(rel):
-    with urllib.request.urlopen(SITE + quote(rel), timeout=30) as response:
+    with _open(rel) as response:
         return response.read()
 
 
 def fetch_status(rel):
     """私有路徑探測用:回 HTTP 狀態碼(404 等錯誤狀態不拋例外);網路錯誤照原樣拋出。"""
     try:
-        with urllib.request.urlopen(SITE + quote(rel), timeout=30) as response:
+        with _open(rel) as response:
             return response.status
     except urllib.error.HTTPError as exc:
         return exc.code
@@ -217,13 +227,15 @@ def main(argv=None, root=ROOT, download=fetch, status_of=fetch_status):
         files = artifact_files(args.artifact)
         problems = audit(root, files, download) + probe(status_of)
         summary = marker_summary(root)
-    except (OSError, ValueError, LedgerError) as exc:
+        crawled = crawl(files)
+    except (OSError, ValueError, LedgerError, http.client.HTTPException, SyntaxError) as exc:
         print(f"公開面查核未完成:{exc}", file=sys.stderr)
         return 2
     for rel, content in files.items():
         print(hashlib.sha256(content).hexdigest(), rel)
     for kind, origin, count in summary:
         print("特徵", kind, origin, count)
+    print(f"爬取 {len(crawled)}(都在 artifact 裡才算通過)")
     for rel, reason in problems:
         print(rel, reason, file=sys.stderr)
     print(f"檔案 {len(files)}；異常 {len(problems)}")
