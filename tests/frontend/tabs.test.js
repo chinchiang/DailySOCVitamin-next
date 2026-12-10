@@ -2334,6 +2334,9 @@ test('freshness:判斷不了就不亮 LIVE(門檻缺漏或不是正數、generat
     assert.equal(app.freshness(dataAt(bad), now, false).led, 'unknown', JSON.stringify(bad));
     assert.equal(app.freshness(dataAt(bad), now, true).led, 'offline', JSON.stringify(bad));
   }
+  assert.equal(app.freshness(dataAt(), GEN_MS - H, false).led, 'live');
+  assert.equal(app.freshness(dataAt(), GEN_MS - H - 1, false).led, 'unknown');
+  assert.equal(app.freshness(dataAt({ generatedAt: '2026-11-24T12:00:00' }), now, false).led, 'unknown');
   assert.equal(app.freshness(null, now, false).led, 'unknown');
   assert.deepEqual(app.freshness(dataAt(), GEN_MS - 10 * 60 * 1000, false), { led: 'live', ageHours: 0 }, '使用者時鐘略慢:不算過期,時數不為負');
 });
@@ -2469,15 +2472,40 @@ test('start:輪詢拿到新資料 → 重繪成新內容,保留分頁、封存�
   const NEW = '2026-11-25T08:46:00+08:00';
   routes['data/latest.json'] = dataAt({ generatedAt: NEW, rulesVersion: 'new-rules' });
   routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  routes['data/archive/2026-11.json'] = monthFile(...FIX.items.slice(0, 2).map(i => ({ ...i, title: 'updated archive' })));
   win.clock = Date.parse(NEW) + H;
   const draws = win.draws;
   await win.poll();
+  await settle(); await settle();
+  assert.equal(count(win, 'data/archive/index.json'), 2);
+  assert.ok(win.el.innerHTML.includes('updated archive'));
   assert.ok(win.draws > draws);
   assert.ok(win.el.innerHTML.includes('new-rules') && win.el.innerHTML.includes('2026-11-25 08:46'));
   assert.match(win.el.innerHTML, /href="#archive" aria-current="page"/);
   assert.deepEqual(cardIds(win.el.innerHTML), filtered, '篩選保留');
   assert.ok(win.scrolls.length > 0 && win.scrolls.every(([x, y]) => x === 0 && y === 640), '捲動位置還原');
   assert.equal(count(win, 'data/run-status.json'), 2, '新的一輪重抓 run-status');
+});
+
+test('封存跨輪：舊請求晚到不能覆蓋新索引或月份', async () => {
+  for (const path of ['data/archive/index.json', 'data/archive/2026-11.json']) {
+    const routes = liveRoutes();
+    const original = routes[path];
+    let release;
+    routes[path] = () => new Promise(resolve => { release = resolve; });
+    const win = liveWin(routes, { hash: '#archive' });
+    app.start(win);
+    await settle(); await settle();
+    routes[path] = original;
+    routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+    await win.poll(); await settle();
+    const cards = cardIds(win.el.innerHTML);
+    assert.ok(cards.length > 0);
+    release({ ok: true, json: async () => path.endsWith('index.json') ? { months: [] } : monthFile() });
+    await settle(); await settle();
+    win.winLs.hashchange();   // 重繪讀回快取,也檢查晚到的回應沒有在背景污染它
+    assert.deepEqual(cardIds(win.el.innerHTML), cards);
+  }
 });
 
 test('start:資料沒變但放到超過門檻 → 輪詢時燈號改成 STALE 並出現橫幅,捲動位置保留(AC-F05)', async () => {

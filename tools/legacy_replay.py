@@ -30,16 +30,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector import cisa_kev, news_rss, pii, ransomlook, ransomware_live, replay, twcert  # noqa: E402
+from collector import cisa_ics, cisa_kev, euvd, news_rss, nvd, pii, psirt, ransomlook, ransomware_live, replay, twcert  # noqa: E402
 
 EXPECTED_A = "§13.11 預期差異 (a)(留待 M4)"
 EXPECTED_B = "§13.11 預期差異 (b)"
 M4_SOURCE = "屬 M3/M4 來源"
 EXPLAIN = "需說明"
 
-# 新系統目前收集的來源(§15.1 M1 核心來源);取自各來源模組的規格,來源增減時跟著變
-CORE_SOURCES = frozenset([cisa_kev.SPEC.key, ransomware_live.SPEC.key, ransomlook.SPEC.key]
-                         + [s.spec.key for s in twcert.SOURCES] + [s.spec.key for s in news_rss.SOURCES])
+# 會產生獨立項目卡的來源；純富化與未介接來源不在此列。
+CORE_SOURCES = frozenset(
+    [module.SPEC.key for module in (cisa_kev, cisa_ics, nvd, euvd, ransomware_live, ransomlook)]
+    + [source.spec.key for source in (*twcert.SOURCES, *psirt.SOURCES, *news_rss.SOURCES)]
+)
 
 # §13.11 第 1 點 (a)、(b) 的變動欄位與新舊值;值為 None 表示舊值不限(只核對新值)
 _A_SOURCES = frozenset({"threatfox", "otx"})

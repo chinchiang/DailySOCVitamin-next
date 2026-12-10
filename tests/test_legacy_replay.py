@@ -72,12 +72,12 @@ class ClassifyTest(unittest.TestCase):
     def test_cards_from_sources_outside_m1_are_m4_sources(self):
         # 分類跟著 `news_rss.SOURCES` 走:M4 第 08 張接上的 RSS 來源(cert_jpcert、research_unit42、ot_securityweek、news_csn…)
         # 與第 09 張接上的鏡像來源(cert_enisa、research_dragos、ot_darkreading…)從此算「目前收集的來源」;
-        # 依裁示不收的 news_reuters 仍屬這一類。nvd、psirt、euvd、cisa_ics 的歸類留給第 13 張更新。
-        for source in ("nvd", "psirt_msrc", "euvd", "cisa_ics", "news_reuters", None):
+        # 依裁示不收的 news_reuters 仍屬這一類。
+        for source in ("news_reuters", None):
             with self.subTest(source=source):
                 got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
                 self.assertEqual(got, legacy_replay.M4_SOURCE)
-        for source in ("cert_enisa", "research_dragos", "ot_darkreading", "research_team82"):
+        for source in ("nvd", "psirt_msrc", "psirt_fortinet", "euvd", "cisa_ics", "cert_enisa", "research_dragos", "ot_darkreading", "research_team82"):
             with self.subTest(source=source):
                 got = legacy_replay.classify(entry("z", {"priority": ["P2", "P1"]}), {"id": "z", "sourceKey": source})
                 self.assertEqual(got, legacy_replay.EXPLAIN)
