@@ -131,6 +131,16 @@ class NoInflationTest(unittest.TestCase):
                 cards = {c["victimName"]: (c["corroboration"], c.get("mergedIds")) for c in out.items}
                 self.assertEqual(cards, {"Acme Corp": (1, None), "Acme Corporation Ltd": (2, None)})
 
+    def test_an_exact_match_that_cannot_corroborate_is_not_lent_to_a_partial_match_either(self):   # INV-13;M4 第 21 張
+        # 宣稱 id 不含日期:日期差超過容差的完全相符仍是同一宣稱,只是不能互相佐證;它也不得被部分相符借走
+        exact = live("Acme Corporation Ltd", "storm", POSTED + timedelta(days=3))
+        partial = live("Acme Corp", "storm")
+        for order in ([partial, exact], [exact, partial]):
+            with self.subTest(first=order[0]["victimName"]):
+                out = dc.cross(order, [look("Acme Corporation Ltd", "storm")], coverage=COVERED, prior={})
+                cards = {c["victimName"]: (c["corroboration"], c.get("mergedIds")) for c in out.items}
+                self.assertEqual(cards, {"Acme Corp": (1, None), "Acme Corporation Ltd": (1, None)})
+
     def test_no_card_lists_another_card_of_the_same_round_as_merged(self):   # INV-13:一則貼文只佐證一張卡
         out = dc.cross([live("Acme Corp", "storm"), live("Acme Corporation Ltd", "storm"), live("Globex Holdings", "storm")],
                        [look("Acme Corporation Ltd", "storm"), look("Globex Holdings Group", "storm")],
