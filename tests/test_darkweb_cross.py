@@ -122,6 +122,24 @@ class NoInflationTest(unittest.TestCase):
                        coverage=COVERED, prior={})
         self.assertEqual([(c["victimName"], c["corroboration"]) for c in out.items], [("Acmeco", 2), ("Acmeco Inc", 1)])
 
+    def test_a_ransomlook_post_that_matches_exactly_is_not_lent_to_a_partial_match(self):   # INV-13;M4 第 21 張
+        # 「Acme Corp」與 RansomLook 那筆只是部分相符;「Acme Corporation Ltd」才是同一宣稱。清單順序不得改變結果
+        exact, partial = live("Acme Corporation Ltd", "storm"), live("Acme Corp", "storm")
+        for order in ([partial, exact], [exact, partial]):
+            with self.subTest(first=order[0]["victimName"]):
+                out = dc.cross(order, [look("Acme Corporation Ltd", "storm")], coverage=COVERED, prior={})
+                cards = {c["victimName"]: (c["corroboration"], c.get("mergedIds")) for c in out.items}
+                self.assertEqual(cards, {"Acme Corp": (1, None), "Acme Corporation Ltd": (2, None)})
+
+    def test_no_card_lists_another_card_of_the_same_round_as_merged(self):   # INV-13:一則貼文只佐證一張卡
+        out = dc.cross([live("Acme Corp", "storm"), live("Acme Corporation Ltd", "storm"), live("Globex Holdings", "storm")],
+                       [look("Acme Corporation Ltd", "storm"), look("Globex Holdings Group", "storm")],
+                       coverage=COVERED, prior={})
+        ids = {c["id"] for c in out.items}
+        self.assertEqual([m for c in out.items for m in c.get("mergedIds") or [] if m in ids], [])
+        self.assertEqual(sorted((c["victimName"], c["corroboration"]) for c in out.items),
+                         [("Acme Corp", 1), ("Acme Corporation Ltd", 2), ("Globex Holdings", 2)])
+
     def test_carried_and_crossed_in_the_same_round_is_still_two(self):
         prior = dc.prior_corroboration(LAST_ROUND + LAST_ROUND)
         out = dc.cross([live("Acme Widgets", "storm")], [look("Acme Widgets", "storm")],
