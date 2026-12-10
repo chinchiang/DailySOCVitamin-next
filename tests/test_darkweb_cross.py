@@ -141,6 +141,27 @@ class NoInflationTest(unittest.TestCase):
                 cards = {c["victimName"]: (c["corroboration"], c.get("mergedIds")) for c in out.items}
                 self.assertEqual(cards, {"Acme Corp": (1, None), "Acme Corporation Ltd": (1, None)})
 
+    def test_partial_matches_competing_for_one_post_go_to_the_first_listed(self):   # §6.3;M4 第 22 張(擁有者裁示 A)
+        # 沒有完全相符、兩筆都只是部分相符時:依 Ransomware.live 清單順序先到先得,一則貼文仍只佐證一張卡(INV-13)
+        inc, ltd = live("Acme Corporation Inc", "storm"), live("Acme Corporation Ltd", "storm")
+        post = look("Acme Corporation", "storm")
+        for first, second in ((inc, ltd), (ltd, inc)):
+            with self.subTest(first=first["victimName"]):
+                out = dc.cross([first, second], [post], coverage=COVERED, prior={})
+                cards = [(c["victimName"], c["corroboration"], c.get("mergedIds")) for c in out.items]
+                self.assertEqual(cards, [(first["victimName"], 2, [post["id"]]), (second["victimName"], 1, None)])
+
+    def test_one_card_partially_matching_several_posts_takes_the_first_listed_post(self):   # §6.3;M4 第 22 張
+        # 先到先得的另一半:一筆 Ransomware.live 同時部分相符多則 RansomLook 時,取 RansomLook 清單裡的第一則
+        card = live("Acme Corporation Ltd", "storm")
+        short, tail = look("Acme Corporation", "storm"), look("Corporation Ltd", "storm")
+        for first, second in ((short, tail), (tail, short)):
+            with self.subTest(first=first["victimName"]):
+                out = dc.cross([card], [first, second], coverage=COVERED, prior={})
+                cards = [(c["sourceKey"], c["corroboration"], c.get("mergedIds")) for c in out.items]
+                self.assertEqual(cards, [("ransomware_live", 2, [first["id"]]), ("ransomlook", 1, None)])
+                self.assertEqual(out.items[1]["id"], second["id"])
+
     def test_no_card_lists_another_card_of_the_same_round_as_merged(self):   # INV-13:一則貼文只佐證一張卡
         out = dc.cross([live("Acme Corp", "storm"), live("Acme Corporation Ltd", "storm"), live("Globex Holdings", "storm")],
                        [look("Acme Corporation Ltd", "storm"), look("Globex Holdings Group", "storm")],
