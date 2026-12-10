@@ -215,6 +215,8 @@ class SingleExitTest(unittest.TestCase):
         ("publisher/pages_artifact.py", ".rmtree()"): "部署暫存目錄(docs/ 以外):出錯時清掉半成品、重做前清空舊內容(INV-54)",
         ("publisher/pages_artifact.py", ".unlink()"): "部署暫存目錄(docs/ 以外):重做前清空舊檔",
         ("publisher/tree.py", ".remove()"): "list.remove:把符號連結目錄從 os.walk 的 dirnames 拿掉(不是檔案操作,偵測器同名誤報)",
+        ("tools/audit_pages.py", ".open()"): "查核工具:tarfile.open 唯讀開啟部署 artifact(不是寫檔,偵測器同名誤報)",
+        ("tools/audit_pages.py", ".write_bytes()"): "查核工具:站台下載內容寫進暫存目錄(docs/ 以外)交給公開守門,檢查完即刪(M4 第 14 張)",
         ("tools/mutrun.py", ".copy()"): "開發工具:備份與還原 docs/data/latest.json",
         ("tools/mutrun.py", ".replace()"): "開發工具:str.replace 套用變異字串(不是檔案操作,偵測器同名誤報)",
         ("tools/mutrun.py", "open(mode='w')"): "開發工具:寫入變異版本並在結束時還原被變異檔",
