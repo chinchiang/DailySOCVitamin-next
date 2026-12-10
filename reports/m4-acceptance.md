@@ -53,10 +53,35 @@ sha256sum "$out/replay.txt"
 
 ## 公開面與排程
 
-第 14 張先從對應部署版本的 checkout 執行 `python3 -B -m tools.audit_pages`。工具從本機部署樹取得檔案清單，逐路徑下載與比對 SHA-256。沿用公開守門對 confirmations 私有欄位與 state 子物件的比對，另掃來源帳人工依據、原始碼識別字與既有機密樣式。輸出只記錄路徑、雜湊、命中類別；限制(站台多出的檔案查不到等)寫在工具檔頭。
+第 14 張(公開面驗收,§13.11 第 5 點)以 `tools/audit_pages.py` 執行。工具的用法、查什麼、結束碼與限制寫在檔頭;重跑方式:
 
-2026-12-10 在部署版本 `2a8710d`(部署工作流程該次執行的 `headSha`)的 `origin/main` worktree 執行，32 個檔案全部抓下，逐檔位元組相同，異常 0，結束碼 0。先前另一個環境連 chinchiang.github.io 時 CONNECT 回 403，沒有抓到檔案；這次是第一次真正抓到站台。
+```sh
+run=$(gh run list -w deploy-pages.yml -L 1 --json databaseId -q '.[0].databaseId')
+gh run download "$run" -n github-pages -D "$dir"            # 需要私有庫讀取權限;artifact 保留 1 天
+python3 -B -m tools.audit_pages --artifact "$dir/artifact.tar"
+```
 
-這還不算第 14 張驗收完成，三項都還沒勾：檔案清單取自本機樹，站台多出來的檔案查不到；來源帳數值沒掃；特徵字串清單的出處只寫在工具檔頭。
+**檔案清單以部署 artifact 為準**:Pages 由 Actions 部署、每次整站替換,站台提供的檔案就是最近一次部署的 artifact `github-pages`。下載 artifact 要私有庫的讀取權限,所以這一步放在工具外,工具本身只讀公開站台(票寫「不需要任何權限」,這是放寬的理由)。另以公開爬取交叉核對:`index.html`、`app.js` 引用的路徑與封存索引列出的月份,都要在 artifact 裡。
+
+**2026-12-10 的結果**:對照部署執行 48467625727(`headSha` `47dc9f1`,#247 合併後的部署;這之後的 #248～#251 沒有動 `docs/**`、沒有重新部署),結束碼 0。
+
+- 站台提供 32 個檔案,全部抓下,逐檔與 artifact 位元組相同:`index.html`、`app.js`、`style.css`、`data/latest.json`、`data/history.json`、`data/run-status.json`、`data/archive/index.json` 與 2026-09～12 四個月的封存,以及 `assets/` 的 21 張吉祥物圖。
+- 公開爬取推出的 9 個路徑都在 artifact 裡。
+- 13 個已知私有路徑(`state/` 四個檔、`confirmations/confirmed_incidents.json`、`collector/pipeline.py`、`tests/test_pipeline.py`、`tools/audit_pages.py`、`.git/config`、`.github/workflows/collect.yml`、`SPEC.md`、`AGENTS.md`、`docs/index.html`)全部回 404。
+- 私有特徵命中 0。各類特徵的出處與筆數(工具輸出的「特徵」列;不印字串本身):
+
+| 類別 | 出處 | 筆數 | 怎麼比對 |
+|---|---|---:|---|
+| 原始碼識別字 | `collector/*.py`(含底線、10 字以上的函式與類別名稱,自動收集) | 264 | 子字串 |
+| 原始碼識別字(舊系統) | 舊庫 `collector/collect.py` 的 `classify_priority`(SPEC §13.11 舉例;新庫沒有,另列) | 1 | 子字串 |
+| 來源帳欄位名 | `collector/source_ledger.py` 讀寫的 7 個鍵 | 7 | 子字串 |
+| 來源帳人工依據 | `state/source-ledger-manual.json` 的 `manual_basis`(8 字以上) | 0 | 子字串 |
+| 確認清單 | `confirmations/confirmed_incidents.json`(非白名單欄位,如 `note`、`retracted_reason`) | 0 筆確認 | 公開守門 G4 |
+| 私有目錄子物件 | `state/`、`confirmations/` 的 JSON 檔 | 6 個檔 | 公開守門 G4(正規化 JSON 雜湊) |
+| 機密樣式 | `tools/secret_scan.py` | 9 種 | 逐行;金鑰的環境變數名稱不算 |
+
+- 公開守門 G1～G6 跑在**下載的內容**上,0 項發現。
+- **來源帳的裸數字不搜**:公開資料裡到處都是數字,搜了沒有意義。SPEC §13.11 第 5 點寫明來源帳由整輪測試保證(`tests/test_pipeline.py` 的 `RoundTest`:帳與人工檔都有內容時,`docs/` 找不到帳的欄位名、附註字樣與 `manual_basis` 原文,且累積幾輪前後卡的等級與理由相同);這裡另查欄位名、人工依據與 G4 的子物件比對。
+- 確認清單與人工依據目前都是 0 筆,實際沒有字串可比;`tests/test_audit_pages.py` 以固定資料證明有內容時抓得到(`test_a_confirmation_note_in_live_content_fails_the_gate_without_being_printed`、`test_manual_basis_is_found_but_not_printed`)。
 
 第 10 張的樣本探測 run 47762576922 在 Fetch 成功後因 out/ 為空而無法上傳。待取得兩個來源的真實樣本。第 15 張須自最後來源上線起累計連續 7 天 14 輪，逐輪對照關鍵來源健康與告警開關，再彙整 AC、Actions 用量與 M5 前置條件。
