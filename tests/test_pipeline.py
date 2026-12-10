@@ -167,7 +167,7 @@ class BuildRunStatusTest(unittest.TestCase):
         warnings = pipeline.build_run_status(run, [], "g")["warnings"]
         self.assertEqual(len(warnings), 3)
         self.assertTrue(all(len(w) <= 200 for w in warnings))
-        self.assertEqual(len(pipeline.public_warning("tlp1 " * 40)), 200)              # 200 字取代後變 240 字,仍要截斷
+        self.assertEqual(len(pipeline.public_warning("TLP:RED " * 60)), 200)           # 截斷在取代之後:取代後仍超過上限
         self.assertTrue(all("TLP" not in w.upper() for w in warnings))
         self.assertTrue(warnings[0].startswith("twcert: 來源標示 [已移除] 的段落"))
         self.assertEqual(warnings[1], "ransomlook: [已移除] 等級")
@@ -176,7 +176,11 @@ class BuildRunStatusTest(unittest.TestCase):
         cases = [("Red Hat 修補 RED 漏洞", "Red Hat 修補 RED 漏洞"), ("AMBER alert 與 redis", "AMBER alert 與 redis"),
                  ("來源標示 tlp:amber 的段落", "來源標示 [已移除] 的段落"), ("TLP：RED 段落", "[已移除] 段落"),
                  ("TLP_GREEN 段落", "[已移除] 段落"), ("tlp - clear 段落", "[已移除] 段落"),
-                 ("TLP:AMBER+STRICT 段落", "[已移除] 段落")]                          # TLP 2.0 的 AMBER+STRICT 是一個標記
+                 ("TLP:AMBER+STRICT 段落", "[已移除] 段落"),                          # TLP 2.0 的 AMBER+STRICT 是一個標記
+                 # 分隔字元與公開守門 TLP_TEXT 同口徑([\W_]{0,3});審查發現舊寫法漏掉這幾種
+                 ("TLP — AMBER 段落", "[已移除] 段落"), ("TLP/RED 段落", "[已移除] 段落"), ("TLP.AMBER 段落", "[已移除] 段落"),
+                 ("TLP: AMBER + STRICT 段落", "[已移除] 段落"), ("TLP:琥珀 段落", "[已移除] 段落"), ("ＴＬＰ:ＡＭＢＥＲ 段落", "[已移除] 段落"),
+                 ("TLP:REDACTED 段落", "TLP:REDACTED 段落"), ("TLP 段落", "TLP 段落")]   # 不是顏色:不移除
         for text, expected in cases:
             with self.subTest(text=text):
                 self.assertEqual(pipeline.public_warning(text), expected)

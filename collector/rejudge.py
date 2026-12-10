@@ -97,7 +97,7 @@ def carried(previous_by_id, archived, current_ids, judge, now, *, probe=None):
     候選先以 `probe` 重判、篩選(重判後仍是監控名單廠商的產品漏洞);加回者再以 `judge` 重判一次。
     主流程的 `judge` 用本輪的確認清單(命中計入本輪),`probe` 用另一本,沒加回的候選命中不算(§6.11)。
 
-    回傳 `(項目, 失敗清單)`。篩選或重判失敗的候選不延續(原紀錄進本輪清單,下游同樣會失敗),記進失敗清單
+    回傳 `(項目, 失敗清單)`。篩選或重判失敗的候選不延續(若改加回原紀錄,下游同樣會失敗),記進失敗清單
     `[(id, 例外型別)]`,由呼叫端轉成警示(INV-16;M4 第 21 張)。"""
     probe = probe or judge
     cutoff = now - timedelta(days=CARRY_DAYS)

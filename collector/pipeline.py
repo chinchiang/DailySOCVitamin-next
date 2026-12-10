@@ -12,6 +12,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,9 +31,10 @@ DARKWEB_LIMIT = rt.PARAMS["darkwebDisplayLimit"]            # 附錄 B:顯示清
 _FAR_FUTURE = datetime(2100, 1, 1, tzinfo=timezone.utc)
 WARNING_MAX = 200
 # 警示公開化(§5.5;沿用舊系統 `_public_msg` 的取代與截斷)
-# 只移除 TLP 語境(§5.5「移除 TLP 字樣」,與公開守門 G3 同口徑):單獨的 RED、AMBER(如 Red Hat)保留;
-# TLP 2.0 的 AMBER+STRICT 是一個標記,一併移除(M4 第 21 張)
-_TLP_WORDS = re.compile(r"TLP\s*[:：_\-]?\s*\w+(?:\+\w+)?", re.I)
+# 只移除 TLP 語境(§5.5「移除 TLP 字樣」):分隔字元與公開守門 `TLP_TEXT` 同口徑([\W_]{0,3}),後面接 TLP 的顏色字才算;
+# 單獨的 RED、AMBER(如 Red Hat)與 TLP:REDACTED 保留;TLP 2.0 的 AMBER+STRICT 是一個標記,一併移除。
+# 比對前做 NFKC(全形 ＴＬＰ 也認得),與公開守門同(M4 第 21 張)
+_TLP_WORDS = re.compile(r"TLP[\W_]{0,3}(?:CLEAR|WHITE|GREEN|AMBER|RED|琥珀|紅|红|綠|绿|白)(?:[\W_]{0,3}STRICT)?(?![A-Za-z])", re.I)
 
 
 def _timestamp(item):
@@ -111,7 +113,7 @@ def build_latest(run, ranked, now, watchlist):
 
 
 def public_warning(text):
-    return re.sub(r"\s+", " ", _TLP_WORDS.sub("[已移除]", str(text))).strip()[:WARNING_MAX]
+    return re.sub(r"\s+", " ", _TLP_WORDS.sub("[已移除]", unicodedata.normalize("NFKC", str(text)))).strip()[:WARNING_MAX]
 
 
 def build_run_status(run, stale, generated_at, extra_warnings=()):
