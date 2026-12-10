@@ -248,6 +248,11 @@ class NewsMirrorFallbackTest(unittest.TestCase):
         self.assertEqual((health.status, items), ("error", []))
         self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、連線逾時")
 
+    def test_an_empty_mirror_is_an_error_not_a_normal_empty_round(self):                         # M4 第 23 張:2026-12-09 起的線上情況
+        health, items = collected("twcert_news", {RSS_NEWS: HTML_PAGE, MIRROR_NEWS: mirror_rss()})
+        self.assertEqual((health.status, items), ("error", []))
+        self.assertEqual(health.error, "AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、備援回空的 feed")
+
     def test_a_backup_that_is_not_a_mirror_keeps_its_title_and_summary(self):                    # 審查:判斷看網址,不看序號
         news = twcert.SOURCES_BY_KEY["twcert_news"]
         other = twcert.TwcertSource(news.spec, news.label, (RSS_NEWS, "https://backup.example/rss.xml"), news.tags, False)

@@ -72,6 +72,7 @@ REASON_LABELS = {
     "redirect": "重新導向異常",
     "config": "請求設定不合法",
     "budget": "抓取的時間額度用盡",
+    "empty_backup": "備援回空的 feed",
 }
 
 
@@ -322,11 +323,12 @@ def reason_label(reason):
     return REASON_LABELS.get(reason, f"未預期的錯誤({reason})")
 
 
-def fetch_with_fallback(urls, fetch, parse, *, note=None):
+def fetch_with_fallback(urls, fetch, parse, *, note=None, accept_backup=None):
     """依序嘗試 `urls`:`parse(fetch(url).body)` 成功即回傳 `(結果, 使用的網址序號)`。
 
     `fetch(url)` 回傳有 `.body` 的物件(例如 `http_fetch.Response`);`parse(body)` 不合格時丟
     `SourceFailure`/`FeedError`。缺金鑰(`MissingSecret`)不換網址,直接往外丟。
+    `accept_backup(結果)` 只對備援(序號 > 0)呼叫,不合格時丟 `SourceFailure`,接著試下一個(M4 第 23 張)。
     用了備援就呼叫 `note(原因)`;全部失敗丟 `AllUrlsFailed`。
     """
     reasons = []
@@ -334,6 +336,8 @@ def fetch_with_fallback(urls, fetch, parse, *, note=None):
         try:
             response = fetch(url)
             result = parse(response.body)
+            if index > 0 and accept_backup is not None:
+                accept_backup(result)
         except http_fetch.MissingSecret:
             raise
         except Exception as exc:  # noqa: BLE001
@@ -387,7 +391,15 @@ def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
     失敗丟 `AllUrlsFailed`。`parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給。"""
     get = tracked(fetch, ctx, expect="feed")
     parse = parse or (lambda body: parse_feed_body(body, note=ctx.note))
-    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note)
+    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note,
+                               accept_backup=_reject_empty_feed)
+
+
+def _reject_empty_feed(feed):
+    """備援回空的 feed(0 則)不算成功(M4 第 23 張):否則主網址壞掉時,健康表記成「正常 0 筆」看不出來。
+    看 feed 本身的則數,不看視窗內的筆數——feed 有內容只是都太舊,是正常的「這陣子沒發布」。"""
+    if not feed.items:
+        raise SourceFailure("empty_backup", "備援回空的 feed")
 
 
 def _reject_html(body):

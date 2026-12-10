@@ -2320,7 +2320,10 @@ class FetchBudgetRoundTest(unittest.TestCase):
         """30 秒的短預算下,主網址不回應時備援仍連得到:主網址最多用掉一半(15 秒),備援還有時間。"""
         src = next(s for s in news_rss.SOURCES if len(s.urls) > 1)
         self.assertEqual(sc.source_budget_sec(src.spec.key), sc.NONCRITICAL_SOURCE_BUDGET_SEC)   # 前提:它用的是短預算
-        self.run_round({src.urls[0]}, world(**{src.urls[1]: EMPTY_RSS}))
+        # 備援要有內容:空的 feed 從第 23 張起算備援失敗,這裡要驗的是「時間夠不夠連到備援」
+        one = EMPTY_RSS.replace(b"</channel>", b"<item><title>x</title><link>https://example.com/x</link>"
+                                b"<pubDate>Mon, 09 Nov 2026 00:00:00 GMT</pubDate></item></channel>")
+        self.run_round({src.urls[0]}, world(**{src.urls[1]: one}))
         self.assertIn(src.urls[1], [url for url, _ in self.opened])
         self.assertEqual(self.health()[src.spec.key]["status"], "ok")
         self.assertLessEqual(self.spent[src.urls[0]], sc.NONCRITICAL_SOURCE_BUDGET_SEC * sc.CALL_SHARE + http_fetch.MIN_TIMEOUT)
