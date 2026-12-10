@@ -10,6 +10,9 @@ module.exports = [
   { value: "' onmouseover='alert(1)", contexts: [] },   // 範本的屬性用雙引號,單引號字串在此無害;安全版仍須跳脫
   { value: '<svg onload=alert(1)>', contexts: ['text'] },
   { value: '<a href="javascript:alert(1)">x</a>', contexts: ['text', 'attr'] },
+  // 合法的 http(s) 網址通過 safeUrl,引號原樣留下:網址屬性仍要跳脫(M4 第 21 張)
+  { value: 'https://evil.example/"><img src=x onerror=alert(1)>', contexts: ['text', 'attr', 'url'] },
+  { value: 'https://evil.example/" onmouseover="alert(1)', contexts: ['attr', 'url'] },
   { value: 'javascript:alert(1)', contexts: ['url'] },
   { value: 'JaVaScRiPt:alert(1)', contexts: ['url'] },
   { value: ' \tjava\tscript:alert(1)', contexts: ['url'] },

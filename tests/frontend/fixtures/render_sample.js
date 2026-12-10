@@ -19,7 +19,7 @@ function safeUrl(value) {
 
 function createRenderer(escFn, urlFn) {
   const card = (it) => `<article class="card" data-id="${escFn(it.id)}">` +
-    `<h3><a href="${urlFn(it.url)}" title="${escFn(it.title)}">${escFn(it.title)}</a></h3>` +
+    `<h3><a href="${escFn(urlFn(it.url))}" title="${escFn(it.title)}">${escFn(it.title)}</a></h3>` +
     `<p class="summary">${escFn(it.summary)}</p>` +
     `<ul class="tags">${(it.tags || []).map((t) => `<li>${escFn(t)}</li>`).join('')}</ul></article>`;
   const cards = (items) => `<section class="cards">${(items || []).map(card).join('')}</section>`;

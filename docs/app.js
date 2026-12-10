@@ -1040,9 +1040,11 @@
     return { led: age > limit * 3600000 ? 'stale' : 'live', ageHours: ageHours };
   }
 
-  // 繪製器:e、u 是跳脫函式(測試會換成不跳脫的版本,證明測試有牙齒)。每種語言各組一份,
+  // 繪製器:e 是跳脫函式、checkUrl 是網址的協定過濾(測試會換成不做事的版本,證明測試有牙齒)。每種語言各組一份,
   // 對外的函式最後都可多帶 lang('zh' | 'en',預設 'zh')。
-  function createRenderer(e, u) {
+  function createRenderer(e, checkUrl) {
+    // 網址一律先過濾協定、再跳脫:合法的 http(s) 網址可能含引號,只過濾協定會讓它跳出 href 屬性(M4 第 21 張)
+    function u(v) { return e(checkUrl(v)); }
     function list(v) { return Array.isArray(v) ? v : []; }
     function num(v) { return typeof v === 'number' ? v : 0; }            // JSON 不會產生 NaN/Infinity
     function obj(v) { return v && typeof v === 'object' ? v : {}; }

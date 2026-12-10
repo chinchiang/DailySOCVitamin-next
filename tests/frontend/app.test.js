@@ -176,6 +176,14 @@ test('網址欄位:危險協定被改成 #,正常網址保留', () => {
   assert.match(app.renderCard({ url: 'javascript:alert(1)' }), /<a href="#" target="_blank"/);
 });
 
+test('網址欄位:通過協定過濾的網址仍要跳脫,標題、來源、確認證據三種連結都是(M4 第 21 張)', () => {
+  const url = 'https://x.example/a?b=1&c="2"';
+  const card = app.renderCard({ url, sources: [{ name: 'S', url }],
+    confirmationSources: [{ type: 'REGULATOR', urls: [url], confirmedAt: '2026-11-01T00:00:00Z' }] });
+  const hrefs = card.match(/href="[^"]*"/g);
+  assert.deepEqual(hrefs, Array(3).fill('href="https://x.example/a?b=1&amp;c=&quot;2&quot;"'));
+});
+
 test('跳脫函式處理五個特殊字元與非字串', () => {
   assert.equal(app.esc('<>&"\''), '&lt;&gt;&amp;&quot;&#39;');
   assert.equal(app.esc(null), '');
