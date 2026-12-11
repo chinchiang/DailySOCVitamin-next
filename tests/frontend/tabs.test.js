@@ -3253,3 +3253,15 @@ test('換頁:新頁面同一個 href 的元素比較少時(總覽的區域磚換
   const last = win.focusLog.at(-1);
   assert.deepEqual([last.node.getAttribute('href'), isNav(last.node)], ['#tw', true]);
 });
+
+test('封存的按鈕(onEachClick)放回焦點時照舊會捲到按鈕:「顯示更多」把清單拉長後,有焦點的按鈕不得留在畫面外', async () => {
+  const many = Array.from({ length: 120 }, (_, n) => ({ id: `f${String(n).padStart(3, '0')}`, priority: 'P3', title: 't', date: '2026-11-01' }));
+  const win = domWin({ ...ARCH_ROUTES(), 'data/archive/2026-11.json': monthFile(...many) }, { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  const more = win.find((n) => n.className.split(/\s+/).includes('arch-more'));
+  assert.ok(more && more.ls.click, '前提:有「顯示更多」');
+  more.ls.click();
+  const last = win.focusLog.at(-1);
+  assert.deepEqual([last.node.className.split(/\s+/)[0], last.opts], ['arch-more', undefined]);
+});

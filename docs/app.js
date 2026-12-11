@@ -1428,10 +1428,12 @@
         return JSON.stringify(n.dataset || {}) === key.data;
       })[0] || null;
     }
-    // `fallback`:找不到同一個元素時改放的位置(換頁用 '#view';輪詢不給——找不到就不搬動)
-    function restoreFocus(key, fallback) {
+    // `fallback`:找不到同一個元素時改放的位置(換頁用 '#view';輪詢不給——找不到就不搬動)。
+    // `scroll`:換頁與重繪不捲動(F-1);使用者剛按的按鈕(onEachClick)照舊讓瀏覽器捲到它,有焦點的按鈕才不會留在畫面外
+    function restoreFocus(key, fallback, scroll) {
       var node = findByKey(key) || (fallback ? target.querySelector(fallback) : null);
-      if (node && typeof node.focus === 'function') node.focus({ preventScroll: true });
+      if (!node || typeof node.focus !== 'function') return;
+      if (scroll) node.focus(); else node.focus({ preventScroll: true });
     }
     function renderKeepingFocus(fallback) {
       var key = focusKey();
@@ -1445,7 +1447,7 @@
         node.addEventListener('click', function () {
           var key = { cls: sel.replace(/^\./, ''), data: JSON.stringify(node.dataset || {}) };
           handler(node.dataset || {});
-          restoreFocus(key);
+          restoreFocus(key, null, true);
         });
       });
     }
