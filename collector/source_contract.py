@@ -28,7 +28,7 @@ STATUSES = ("ok", "error", "unconfigured", "derived")
 RUN_BUDGET_SEC = 540
 DEFAULT_SOURCE_BUDGET_SEC = 120
 # 逐來源預算(秒);沿用現行系統的數值(SPEC §4.2 備註)。未列者見 `source_budget_sec`:關鍵來源用預設,其餘用短預算
-SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 60, "osv": 120,
+SOURCE_BUDGET_SEC = {"twcert": 120, "euvd": 120, "cisa_ics": 120, "greynoise": 60,
                      "nvd": 150, "epss": 90}
 # 一次抓取最多用掉來源剩餘預算的這個比例:主網址不回應時,備援網址才還有時間(M3 第 03 張)
 CALL_SHARE = 0.5

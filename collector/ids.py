@@ -4,7 +4,7 @@
 回放比對(§13.11)才不會把「id 不同」當成差異。這裡的雜湊只用來產生穩定識別碼,不涉及安全性。
 
 **以項目 id 比對的模組**(改動 id 的產生方式、或新增合併規則時逐一檢查;去重被併入的 id 記在 `mergedIds`):
-- `pipeline`:上一輪索引 `Previous.by_id`、無日期項目回填(`prepare_items`)。
+- `pipeline`:上一輪索引 `Previous.by_id`、無日期項目回填(`prepare_items`)、寫出前的最後一道同 id 去重(`_unique_by_id`)。
 - `confirmations.ConfirmationBook._applies`:`match.id`、舊 id 別名表、`mergedIds`。
 - `transition`:升降級的比較基準與 `isNew`(自己的 id 優先,再查 `mergedIds`)。
 - `events.update`:歷史事件以 id 為鍵;移除 `mergedIds` 的事件。
@@ -16,6 +16,7 @@
 - `darkweb_cross.cross`:同一輪以 id 把兩個聚合器的同一宣稱合成一張;`prior_corroboration`:隔輪以 id 與 `mergedIds` 延續佐證。
 - `cisa_kev.KevFlagRound`:翻轉補進以 `make_id("kev", cve)` 找上一輪與封存的原項目。
 - `dedupe`:產生 `mergedIds`。
+- `source_ledger.next_auto`:來源帳的已確認筆數以項目 id 加 `mergedIds` 跨輪去重(`confirmed_claim_ids`),存的 id 沿別名表追到現行 id。
 - `judge_chain.judge_batch`、`replay`:判定結果以 id 為鍵,回放輸入與差異以 id 對齊。
 """
 import hashlib

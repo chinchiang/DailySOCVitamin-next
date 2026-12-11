@@ -24,7 +24,7 @@
 #   2. gh pr merge <N> -R <repo> --squash --match-head-commit <head 提交>:判斷之後才推上來的提交不會未經檢查就合併
 #   3. 每 MERGE_POLL_SECONDS 秒(預設 3)查一次 API,直到 merged=true;最多 MERGE_POLL_TRIES 次(預設 20)
 #   4. 在該庫的本機目錄執行 tools/verify_merge.sh <N>,結束碼原樣傳回
-# 不刪任何分支:verify_merge.sh 會列出待清理的本機分支,等使用者說「確認刪除」才刪。
+# 不刪任何分支:verify_merge.sh 會列出待清理的本機分支;何時刪見 AGENTS.md「工作方式」(合併後核對那一點)。
 # 不加 `gh pr merge --auto`、`--admin`:前者把合併的時機交給 GitHub(人不在場時才合併),後者以管理員權限繞過分支保護;
 # 合併與儲存庫設定由擁有者做(AGENTS.md),這裡只在必要檢查全綠時,照擁有者下的指令合併。
 #

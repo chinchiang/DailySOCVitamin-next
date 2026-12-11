@@ -82,7 +82,7 @@ gh api "repos/$R/rulesets/rule-suites?time_period=day&per_page=10&ref=refs/heads
 
 - `sha` 參數讓合併綁定頭提交:若你看完後又有人推了新提交,合併會被拒,不會合併到沒看過的內容。
 - 合併後來源分支會被 GitHub 自動刪除(`delete_branch_on_merge`);本機分支仍要自己清。
-- **旁路合併不會跑 `test`**。如果是 Actions 故障,合併前請在本機跑 `python3 -m unittest discover -s tests`、`python3 tools/secret_scan.py`、`python3 collector/public_gate.py`,三個都過才合併。
+- **旁路合併不會跑 `test`**。如果是 Actions 故障,合併前請在本機跑 `python3 -m unittest discover -s tests`、`python3 tools/secret_scan.py`、`python3 collector/public_gate.py`,三個都過才合併。必要檢查 `test` 對拉取請求另跑規則變更紀律的兩項(AC-C08、AC-C01、AC-C09),旁路合併會默默跳過它們:先 `git fetch`,再跑 `python3 -B -m collector.rule_discipline golden --base-ref origin/main` 與 `python3 -B -m collector.rule_discipline body --body-file <說明內文檔> --base-ref origin/main`,也都要過。
 
 ## 4. 暫時停用規則集(含自動恢復)
 
@@ -151,7 +151,7 @@ bash /tmp/ruleset-window.sh git push --force-with-lease origin main
 
 **停用視窗內的操作不會出現在 `rule-suites` 稽核紀錄**(2026-11-01 演練實測:只有被擋的嘗試有紀錄,視窗內成功的強制推送沒有)。這和旁路合併不同。所以每次使用停用視窗都**必須**寫事故紀錄(§7),那是唯一的紀錄。
 
-新庫目前**沒有漂移檢查**(規格排在 M3),不會有任何警示。所以用完務必做 §5 的驗證;也建議設鬧鐘提醒自己。
+看門狗(`watchdog.yml`,每 6 小時)的漂移檢查(`repo_guard ruleset`)會比對線上規則集與定義檔,含生效狀態:停用視窗若跨過一次看門狗,就會開 `ruleset-drift` 單(恢復後下一次看門狗關單)。但它最多晚 6 小時才看到;沒設 `RULESET_READ_TOKEN` 時旁路名單不比對(說明會註明「本輪未比對旁路名單」)。所以用完仍務必做 §5 的驗證;也建議設鬧鐘提醒自己。
 
 ## 5. 還原與驗證
 
@@ -289,7 +289,7 @@ gh run list -R $R --workflow deploy-pages.yml --limit 3
 
 ## 8. 已知限制
 
-- **新庫沒有漂移檢查**:規則集被停用、或定義檔與線上不一致,不會有警示(規格 M3)。線上與定義檔在 2026-11-01 套用後一致,但這只是當下的快照,之後若有人改動不會被發現;需要時用 §1 的比對指令確認。
+- **漂移檢查有空窗**:看門狗每 6 小時才比對一次規則集,中間的改動要到下一次才會開 `ruleset-drift` 單;沒設 `RULESET_READ_TOKEN` 時,旁路對象與模式的改動不會被發現。需要時用 §1 的比對指令確認。
 - 本手冊假設 `gh` 已登入且權杖有 `repo` 權限(你的管理員權杖)。權杖若外洩,對方可以直接改規則集——旁路的嚴格程度防的是手滑,不是權杖被盜。
 - §2 表中標「未實測」的項目,在第一次真的用之前都只是推論。
-- 本手冊不涵蓋 `Pages` 站台被入侵、儲存庫被改為公開(`INV-43`)等事件;那些屬 M3 的看門狗範圍。
+- 本手冊不涵蓋 `Pages` 站台被入侵、儲存庫被改為公開(`INV-43`)等事件。儲存庫被改為公開時,看門狗的可見度檢查(每 6 小時)會開 `repo-visibility` 單;處置不在本手冊。

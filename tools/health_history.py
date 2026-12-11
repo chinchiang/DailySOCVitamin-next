@@ -1,6 +1,8 @@
 """逐輪列出來源的健康列(M4 第 19 張;只讀 git 歷史、不連網、不動工作樹;只用標準函式庫)。
 
 寫線上證據(連續幾輪、失敗輪數、換標頭有沒有用)之前先跑它,不要每次臨時寫掃描腳本。
+只讀目前簽出分支(`HEAD`)的歷史:功能分支上看不到它分出去之後的資料提交。要看線上資料,在 `origin/main` 的 worktree 跑
+(例:`git worktree add --detach <暫存目錄> origin/main`,在那裡執行,用完 `git worktree remove`)。
 
 用法(在本庫根目錄執行):
     python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--fingerprints] [--json] <來源鍵>…

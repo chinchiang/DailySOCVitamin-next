@@ -12,7 +12,10 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 ## 來源模組 `collector/<來源>.py`
 
 4. `SPEC = sc.SourceSpec(鍵, 層級, 中文名, 英文名[, category=…])`。層級與可靠度照 SPEC §4.2。
-5. `collect(ctx, fetch, now)` 回傳項目(dict)的清單;不寫檔、不讀環境。每次抓取用 `ctx.budget.timeout(…)`。
+5. `collect(ctx, fetch, now)` 回傳項目(dict)的清單;不寫檔、不直接讀 `os.environ`(要金鑰的見第 9 步)。每次抓取用 `ctx.budget.timeout(…)`。
+   表驅動、一個模組多個來源的(`twcert`、`psirt`、`news_rss`)第一個參數是來源列 `source`;要比對監控名單的另帶 `watchlist`
+   (`psirt`、`news_rss`、`nvd`),NVD 還帶 `environ`、`sleep`;`cisa_kev` 另帶 `flags`;只回報組態狀態的 `greynoise` 是
+   `collect(ctx, fetch, *, environ=None)`(沒有 `now`、不產生項目)。照 `pipeline.run_round` 裡同類來源的呼叫方式接。
    抓 RSS／Atom feed 一律經 `sc.fetch_feed(網址們, fetch, ctx[, parse=…, timeout=…])`:它帶 `expect="feed"`(回 HTML 才會換瀏覽器標頭重試)、
    記 `ctx.http`、把抓取層的備援寫進備註、拒絕備援回空的 feed(M4 第 23 張;自訂 `parse` 必須回傳有 `.items` 的 feed);不要自己包 `fetch_with_fallback`(`tests/test_feed_expect.py` 會擋)。
    抓 JSON 一律經 `get = sc.tracked(fetch, ctx, expect="json")` 再呼叫 `get(網址, timeout=…)`(補充性的查詢給 `record_http=False`);
@@ -24,6 +27,10 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
 8. 項目欄位:`id`(`ids.make_id`;沿用舊系統的算法,封存才接得上)、`date`(`dates.to_iso`)、`dateInferred`、`title`、`summary`、`url`、
    `tier`、`sourceKey`、`sources`、`tags`(來源的固定標籤)。有才放:`cve`、`cvss`、`assets`。**不放** `confidence`、`admiralty`、`priority`——判定層給。
 9. 需要金鑰:缺少時拋 `sc.Unconfigured`(記為 `unconfigured`,AC-S06);金鑰列進 `Run.collect(…, secrets=…)`,錯誤訊息才會被遮掉。
+   寫法照 `nvd`、`greynoise`:模組定義 `KEY_ENV`,`collect(…, environ=None)` 從注入的 `environ`(預設 `os.environ`)讀,
+   另給 `secrets(environ)` 供 `Run.collect` 遮蔽。還要一起改:`http_fetch.SOURCE_KEY_ENVS` 加金鑰名(子程序備援會把它從環境拿掉)、
+   `.github/workflows/collect.yml` 收集步驟的 `env` 綁上 Secret、SPEC §4.3 加一列——這三處不一致時 `tests/test_collect_workflow.py` 會擋;
+   **另要手動**把模組加進同檔 `SourceKeysMatchSpecTest` 核對 `KEY_ENV` 的清單(寫死 `nvd`、`greynoise`,漏加就沒有測試核對新模組的 `KEY_ENV`)。
 
 ## 連動(每一項都有測試擋著)
 
@@ -42,10 +49,12 @@ M4 第 03 張(`cisa_ics`)走過一遍後整理的清單。照順序做;每一項
     - 「同來源、同標題、7 天內」會併成一張:來源若會發出標題相同的不同項目,標題要帶上能區分的編號(例:`cisa_ics` 附通告編號)。
 15. **判定層清單** `collector/rule_discipline.py`:新模組若被回放載入,加進 `JUDGMENT_FILES` 或 `REPLAY_LOADED_EXEMPT` 並寫理由
     (`tests/test_pr_body_check.py` 的 `ReplayLoadedModulesTest` 會告訴你)。改到 `rules_table.py` 的 PR 要附三節與兩行計數。
-15a. **來源可靠度** `rules_table.ADMIRALTY["sourceReliability"]`(SPEC §6.5 的表):來源鍵要列在對應的等級,否則落到預設等級。
+15a. **來源可靠度** `rules_table.ADMIRALTY["sourceReliability"]`(SPEC §6.4.1 的表):來源鍵要列在對應的等級,否則落到預設等級。
 15b. **舊封存回放** `tools/legacy_replay.py` 的 `_LEGACY_DEFAULT_TAGS`:來源有固定標籤時加一列,舊紀錄回放才會帶同樣的標籤。
-16. **佔位的健康列**:來源原本列在 `pipeline.FIXED_UNCONFIGURED` 的話(threatfox、otx、greynoise),接上後要從那裡拿掉。
+16. **佔位的健康列**:來源原本列在 `pipeline.FIXED_UNCONFIGURED` 的話(目前是 threatfox、otx),接上後要從那裡拿掉。
 17. **SPEC §4.2** 該來源的列改成實際的做法;§7.1 的收集順序若有變也要改。
+17a. **OT 資源區塊**(OT/ICS 類來源):`docs/app.js` 的 `OT_REFS` 對應那一筆要帶 `source: '<來源鍵>'`,本輪健康表裡它是 `ok`
+    才會標「自動收集」。改 `docs/**` 會觸發部署:放在該來源的 PR 裡一起改,合併風險要寫。
 
 ## 只靠 Google News 鏡像的 RSS 來源(M4 第 09 張)
 
