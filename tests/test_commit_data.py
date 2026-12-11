@@ -46,8 +46,18 @@ class CommitCase(ScriptCase):
 
     def rules(self, *, run_seq=("123",), run_codes=(0,), conclusion="", conclusion_code=0, final="success", later=(),
               watch_codes=(0,), merge_codes=(0,), dispatch_code=0, create_code=0, approve_code=0,
-              stale_prs="", stale_prs_code=0, stale_refs="", stale_refs_code=0, close_code=0):
-        self.gh_rules([
+              stale_prs="", stale_prs_code=0, stale_refs="", stale_refs_code=0, close_code=0, others=None):
+        # others:同一個 sha 較新的驗證執行(被取消後改盯的那幾輪),{執行 id: {"conclusion"、"final"、"later"、"watch_codes"}};
+        # 各鍵的意思與上面 123 的同名參數相同
+        extra = []
+        for run, spec in (others or {}).items():
+            extra += [
+                {"re": rf"^api repos/o/r/actions/runs/{run} --jq \.conclusion",
+                 "seq": [spec.get("conclusion", ""), spec.get("final", "success"), *spec.get("later", ())]},
+                {"re": rf"^api -X POST repos/o/r/actions/runs/{run}/approve", "out": ""},
+                {"re": rf"^run watch {run}", "codes": list(spec.get("watch_codes", (0,)))},
+            ]
+        self.gh_rules(extra + [
             {"re": r"^pr create", "out": "" if create_code else PR_URL, "code": create_code},
             {"re": r"^run list", "seq": list(run_seq), "codes": list(run_codes)},
             # 依序回:找到執行後第一次查的結論、等待結束後的結論、(補核准後)再等一次之後的結論…
@@ -395,7 +405,7 @@ class SettleAfterApprovalTest(CommitCase):
         self.assertEqual(outputs["reason"], "awaiting-approval")
 
     def test_a_validation_that_really_failed_after_approval_is_not_waited_for(self):
-        for final in ("failure", "cancelled", "timed_out", "neutral", "skipped"):
+        for final in ("failure", "timed_out", "neutral", "skipped"):            # cancelled 改盯較新的那輪(CancelledValidationTest)
             with self.subTest(final=final):
                 self.log.unlink(missing_ok=True)
                 for state in self.base.glob("gh.log.seq*"):
@@ -453,11 +463,151 @@ class RetryTest(CommitCase):
         self.assertIn("new", saved)                                                  # 本輪資料留在分支上,沒有丟
 
 
+class CancelledValidationTest(CommitCase):
+    """驗證被較新的事件取消(例如有人改了資料 PR 的說明內文,`edited` 觸發新一輪、取消正在跑的那輪;
+    validate-methodology.yml 的 concurrency 是 cancel-in-progress):改盯同一個 sha 較新的那輪,最多 2 輪(第 26 張,擁有者裁示 C+B)。"""
+
+    def test_a_cancelled_run_with_a_newer_run_that_passes_is_merged(self):
+        self.rules(run_seq=("123", "456"), final="cancelled", others={"456": {}})
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("run watch 123")), 1)
+        self.assertEqual(len(self.calls("run watch 456")), 1)                           # 改盯較新的那輪
+        self.assertEqual(len(self.calls("pr merge")), 1)
+        self.assertEqual(len(self.calls("workflow run")), 1)
+        self.assertNotIn("方法論驗證失敗", out)
+
+    def test_a_newer_run_waiting_for_approval_is_approved_once_and_so_was_the_cancelled_one(self):
+        self.rules(run_seq=("123", "456"), conclusion="action_required", final="cancelled",
+                   others={"456": {"conclusion": "action_required", "final": "success"}})
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), ["gh api -X POST repos/o/r/actions/runs/123/approve",
+                                                     "gh api -X POST repos/o/r/actions/runs/456/approve"])
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+    def test_a_newer_run_that_reaches_action_required_late_still_gets_its_own_approval(self):
+        # 123 核准過;456 第一次看還沒有結論,等待後才停在 action_required:要補核准 456(核准紀錄不能沿用 123 的)
+        self.rules(run_seq=("123", "456"), conclusion="action_required", final="cancelled",
+                   others={"456": {"conclusion": "", "final": "action_required", "later": ("success",),
+                                   "watch_codes": (1, 0)}})
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("api -X POST"), ["gh api -X POST repos/o/r/actions/runs/123/approve",
+                                                     "gh api -X POST repos/o/r/actions/runs/456/approve"])
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+    def test_a_cancelled_run_without_a_newer_run_stops_as_cancelled_with_the_pr_open(self):
+        # 重查只回同一個 123、更舊的 100,或什麼都沒有:都不是較新的那輪,不得改盯
+        # (123 的結論之後排成 success:若重盯同一輪就會誤合併)
+        for again in ("123", "100", ""):
+            with self.subTest(again=again):
+                self.setUp()
+                self.rules(run_seq=("123", again), final="cancelled", later=("success",),
+                           others={"100": {"final": "success"}})
+                self.new_data()
+                code, outputs, out = self.run_with_outputs()
+                self.assertEqual(code, 1, out)
+                self.assertEqual((outputs["reason"], outputs["pr"]), ("validation-cancelled", PR_URL))
+                self.assertEqual(self.calls("run watch"), ["gh run watch 123 --exit-status --interval 0"])
+                self.assertEqual(self.calls("pr merge"), [])
+                self.assertEqual(self.calls("workflow run"), [])
+                self.assertIn("::error title=驗證被取消::", out)
+                self.assertNotIn("方法論驗證失敗", out)
+
+    def test_two_newer_runs_are_followed_and_the_second_one_can_still_merge(self):
+        self.rules(run_seq=("123", "456", "789"), final="cancelled",
+                   others={"456": {"final": "cancelled"}, "789": {}})
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c.split()[3] for c in self.calls("run watch")], ["123", "456", "789"])
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+    def test_after_following_two_newer_runs_a_third_cancellation_stops_without_looking_again(self):
+        # 跟滿 2 輪(擁有者裁示):789 也被取消就停,不再查第 3 輪較新的 999(多半是有人在反覆改 PR)
+        self.rules(run_seq=("123", "456", "789", "999"), final="cancelled",
+                   others={"456": {"final": "cancelled"}, "789": {"final": "cancelled"}, "999": {}})
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual((outputs["reason"], outputs["pr"]), ("validation-cancelled", PR_URL))
+        self.assertEqual([c.split()[3] for c in self.calls("run watch")], ["123", "456", "789"])
+        self.assertEqual(len(self.calls("run list")), 3)                               # 第一次找 + 跟 2 輪
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertIn("::error title=驗證被取消::run 789", out)
+        self.assertNotIn("方法論驗證失敗", out)
+
+    def test_a_newer_run_that_really_fails_is_still_a_validation_failure(self):
+        # 跟過一輪不會放寬:較新那輪不是 success 就照常失敗,也不再往下跟(只有 cancelled 會跟)
+        for final in ("failure", "timed_out", "neutral", "skipped"):
+            with self.subTest(final=final):
+                self.setUp()
+                self.rules(run_seq=("123", "456", "789"), final="cancelled",
+                           others={"456": {"final": final}, "789": {}})
+                self.new_data()
+                code, outputs, out = self.run_with_outputs()
+                self.assertEqual(code, 1, out)
+                self.assertEqual(outputs["reason"], "validation-failed")
+                self.assertIn(f"驗證結論是 {final},", out)
+                self.assertEqual([c.split()[3] for c in self.calls("run watch")], ["123", "456"])
+                self.assertEqual(len(self.calls("run list")), 2)
+                self.assertEqual(self.calls("pr merge"), [])
+
+    def test_a_newer_run_that_passes_while_its_watch_fails_is_not_merged(self):            # 兩道都要過,跟過一輪也一樣
+        self.rules(run_seq=("123", "456"), final="cancelled",
+                   others={"456": {"final": "success", "watch_codes": (1,)}})
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(outputs["reason"], "validation-failed")
+        self.assertIn("gh run watch 回報失敗", out)
+        self.assertEqual(self.calls("pr merge"), [])
+
+    def test_a_failing_run_list_while_following_warns_and_stops_as_cancelled(self):
+        # 第一次找成功;跟的時候每次查詢都失敗(VALIDATION_POLLS=3):警示每一次,最後當成跟不到
+        self.rules(run_seq=("123", ""), run_codes=(0, 1), final="cancelled")
+        self.new_data()
+        code, outputs, out = self.run_with_outputs()
+        self.assertEqual(code, 1, out)
+        self.assertEqual((outputs["reason"], outputs["pr"]), ("validation-cancelled", PR_URL))
+        self.assertEqual(out.count("::warning title=查詢驗證執行失敗::"), 3)
+        self.assertEqual(len(self.calls("run list")), 4)
+        self.assertEqual(self.calls("pr merge"), [])
+        self.assertNotIn("方法論驗證失敗", out)
+
+    def test_a_run_list_that_fails_once_while_following_is_asked_again(self):
+        self.rules(run_seq=("123", "", "456"), run_codes=(0, 1, 0), final="cancelled", others={"456": {}})
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("::warning title=查詢驗證執行失敗::"), 1)
+        self.assertEqual([c.split()[3] for c in self.calls("run watch")], ["123", "456"])
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+    def test_only_a_cancelled_first_run_is_followed(self):
+        # 第一輪就是別的非 success 結論:照常失敗,不重查 run list(就算有通過的較新那輪也不跟)
+        for final in ("failure", "timed_out", "neutral", "skipped"):
+            with self.subTest(final=final):
+                self.setUp()
+                self.rules(run_seq=("123", "456"), final=final, others={"456": {}})
+                self.new_data()
+                code, outputs, out = self.run_with_outputs()
+                self.assertEqual(code, 1, out)
+                self.assertEqual(outputs["reason"], "validation-failed")
+                self.assertEqual(len(self.calls("run list")), 1)
+                self.assertEqual(self.calls("run watch"), ["gh run watch 123 --exit-status --interval 0"])
+                self.assertEqual(self.calls("pr merge"), [])
+
+
 class FailureDetectionTest(CommitCase):
     """不得把失敗當成成功:非 success 的驗證結論、提交失敗、查詢失敗都要看得見(§7.4 提交 job、INV-45)。"""
 
     def test_a_validation_that_is_not_success_does_not_merge(self):
-        for final in ("neutral", "skipped", "cancelled"):
+        for final in ("neutral", "skipped"):                   # cancelled 改盯較新的那輪(CancelledValidationTest)
             with self.subTest(final=final):
                 self.setUp()
                 self.rules(final=final)
