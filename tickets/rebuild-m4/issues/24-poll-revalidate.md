@@ -9,8 +9,8 @@ GitHub Pages 回 `cache-control: max-age=600` 與 `etag`,帶 `If-None-Match` 的
 
 **Status:** ready-for-agent
 
-- [ ] 盤點:現況、實測的傳輸量與回應標頭、可行做法與取捨;做法由擁有者裁示
-- [ ] `docs/app.js` 的 `getJson` 改用 `cache: 'no-cache'`,所有經 `getJson` 的請求都帶它;前端測試鎖住(輪詢、首次載入、`run-status`、封存索引與月份)
-- [ ] SPEC:F-1 補一句說明重抓方式(語意不變)
+- [x] 盤點:現況、實測的傳輸量與回應標頭、可行做法與取捨;做法由擁有者裁示(`.scratch/m4-24/inventory.md`:2026-12-11 實測 `latest.json` gzip 傳輸 69,659 B、`max-age=600`、`etag`、條件式請求回 304 本文 0 B;約 20 MB/天 → 約 0.4～0.5 MB/天;擁有者 2026-12-11 裁示 A;PR #263)
+- [x] `docs/app.js` 的 `getJson` 改用 `cache: 'no-cache'`,所有經 `getJson` 的請求都帶它;前端測試鎖住(輪詢、首次載入、`run-status`、封存索引與月份)(`tests/frontend/tabs.test.js`「start:每個 JSON 請求都是條件式請求(cache: no-cache)…」,四種請求各 2 次;鎖住 `no-store` 的 5 處既有斷言改成 `no-cache`;PR #263)
+- [x] SPEC:F-1 補一句說明重抓方式(語意不變)(PR #263)
 - [ ] 線上:部署後輪詢資料沒變時回 `304`(以 `curl` 帶 `If-None-Match` 模擬,並確認站台的 `app.js` 已是新版)
-- [ ] 變異驗證
+- [x] 變異驗證(`tools/mutrun.py docs/app.js test_frontend`:6 個全部殺死,含只對 `latest.json` 設、只對首次載入設;PR #263)
