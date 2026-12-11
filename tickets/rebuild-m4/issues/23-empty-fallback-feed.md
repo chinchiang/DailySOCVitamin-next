@@ -9,8 +9,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] 盤點:現象的逐輪證據、現行機制(stale、告警)為什麼抓不到、有備援網址的來源與兩種「0」的口徑;做法由擁有者裁示
-- [ ] `source_contract.fetch_feed`:序號 > 0 的網址回空的 feed 視為失敗、接著試下一個;全部失敗時 `AllUrlsFailed` 的原因含「備援回空的 feed」;主網址回空的 feed 照舊;`fetch_with_fallback` 的其他呼叫端(JSON 來源)不受影響
-- [ ] SPEC:§4.2 `twcert_news` 列與 AC-S01 寫明
+- [x] 盤點:現象的逐輪證據、現行機制(stale、告警)為什麼抓不到、有備援網址的來源與兩種「0」的口徑;做法由擁有者裁示(`.scratch/m4-23/inventory.md`:12-09 08:46 起三輪鏡像回 0 則、stale 門檻 30 天要到 2027-01-08 晚上才標出、`twcert_news` 不是關鍵來源不開單、9 個有備援網址的 feed 來源;擁有者 2026-12-10 裁示 A、看 feed 本身則數、只動備援路徑;PR #258)
+- [x] `source_contract.fetch_feed`:序號 > 0 的網址回空的 feed 視為失敗、接著試下一個;全部失敗時 `AllUrlsFailed` 的原因含「備援回空的 feed」;主網址回空的 feed 照舊;`fetch_with_fallback` 的其他呼叫端(JSON 來源)不受影響(`fetch_with_fallback` 的 `accept_backup`、`_reject_empty_feed`;`test_source_contract.FetchFeedTest` 六項、`FallbackTest` 兩項、`test_twcert.NewsMirrorFallbackTest.test_an_empty_mirror_is_an_error_not_a_normal_empty_round`;PR #258)
+- [x] SPEC:§4.2 `twcert_news` 列與 AC-S01 寫明(另依規格審查補 S-4 清單與 `research_team82` 列;PR #258)
 - [ ] 線上:合併後第一次「原站失敗、鏡像又空」的輪次,`twcert_news` 健康表為 `error`、錯誤含新原因;原站正常或鏡像有資料的輪次照常 `ok`
-- [ ] 變異驗證
+- [x] 變異驗證(`tools/mutrun.py collector/source_contract.py tests.test_source_contract,tests.test_twcert`:7 個全部殺死;PR #258)
