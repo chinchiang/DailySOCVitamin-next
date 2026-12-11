@@ -287,9 +287,10 @@ class RunbookContentTest(unittest.TestCase):
     def test_documents_the_known_gaps_of_the_drift_check(self):
         # 看門狗的漂移檢查已上線(watchdog.yml);手冊要寫明它的空窗:每 6 小時才比對、沒設 RULESET_READ_TOKEN 不比對旁路名單
         self.assertNotIn("沒有漂移檢查", self.text)
-        self.assertIn("ruleset-drift", self.text)
-        self.assertIn("每 6 小時", self.text)
-        self.assertIn("RULESET_READ_TOKEN", self.text)
+        gap = next(line for line in self.text.splitlines() if line.startswith("- **漂移檢查有空窗**"))   # §8 已知限制
+        self.assertIn("每 6 小時", gap)
+        self.assertIn("`ruleset-drift`", gap)
+        self.assertIn("沒設 `RULESET_READ_TOKEN` 時", gap)
         self.assertIn("SIGKILL", self.text)
 
 
