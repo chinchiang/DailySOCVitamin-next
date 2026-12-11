@@ -17,7 +17,8 @@
 # 環境變數(必填):GH_REPO、RUN_ID、RUN_ATTEMPT、GH_TOKEN(給 gh)、GIT_TOKEN(給 git,經 credential helper)
 # 環境變數(可選;線上用預設值,測試才設):COMMIT_ATTEMPTS(3)、VALIDATION_POLLS(30)、VALIDATION_POLL_SECONDS(10)、RETRY_BACKOFF_SECONDS(5)、
 #   VALIDATION_SETTLE_POLLS(12;watch 返回而執行還沒真的結束時最多多看幾次,每次隔 VALIDATION_POLL_SECONDS 秒,預設共 2 分鐘)
-# 結束碼:0 已合併或沒有資料變更;1 驗證失敗、驗證被取消而跟不到較新的那輪、找不到驗證執行或重試用盡(PR 留著);2 設定錯誤
+# 結束碼:0 已合併或沒有資料變更;1 驗證失敗、驗證被取消而跟不到較新的那輪、找不到驗證執行、無法核准驗證(approve-failed)、
+#   驗證核准後停在等待核准(awaiting-approval)、驗證沒有在時限內結束(validation-unfinished)或重試用盡(PR 留著);2 設定錯誤
 #
 # job 輸出(有 GITHUB_OUTPUT 時;M3 第 01 張,給 alert job 開 collector-failure 單):失敗時 reason=<原因代碼>
 #   (清單與說明在 collector/alert_state.py 的 COMMIT_REASONS);分支推上去後 branch=、PR 開成後 pr=。
