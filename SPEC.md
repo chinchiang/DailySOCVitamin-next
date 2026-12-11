@@ -215,6 +215,7 @@
 - 結構化來源回了資料列，卻沒有任何一列的日期可解析（`require_parseable_dates`）。
 - 含 DTD／ENTITY 宣告的 XML（防 XXE，一律拒絕）。
 - 回應超過 10 MB（`MAX_RESPONSE_BYTES`）。
+- feed 來源的**備援**網址回空的 feed（0 則；看 feed 本身的則數，不看視窗內的筆數）。主網址回空的 feed 不算失敗（M4 第 23 張；AC-S01）。
 
 備援使用情形必須在備註欄註明原因（改用備援、覆蓋率偏低、部分查詢失敗、格式異常…）。
 
@@ -286,7 +287,7 @@
 | `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`；先讀 `changes.csv`,再逐份抓通告 JSON）。**不做備援 feed**（M4 第 03 張：cisa.gov 對 runner 回 403、Google News 鏡像只有標題；抓不到就記為該來源失敗） | **7 天**、上限 40（`params.cisaIcsWindowDays`、`cisaIcsCap`；舊系統 14 天,發布集中的週會截斷）；預算 120 秒 | A | 通告頁為正規網址：`…/ics-advisories/icsa-yy-ddd-nn`,醫療器材為 `…/ics-medical-advisories/icsma-…`；id 沿用舊系統（ICSMA 因網址區段不同而與舊系統不同）。取 `cve`（第一個）、`cvss`（最高分）、`assets`（廠商與產品）,全部 CVE 寫在摘要開頭（舊系統只取標題與摘要）。**標題附通告編號**（`… (ICSA-26-328-03)`；CISA 會同日發出標題相同的不同通告,不區分會被 §6.10 的同標題規則併掉）。帶了 CVSS 與產品後,命中邊界設備關鍵字且 CVSS ≥ 9 者落在 `R-CVSS-EDGE`（同為 P2）,產品含 Microsoft 產品名者多 `msft` 標籤。`changes.csv` 一列通告都認不出來即失敗；個別通告失敗只略過那一則,全部失敗、或清單取得後預算即用盡（一則都沒讀到）才算來源失敗。**撤銷**：`tracking.status` 仍是 `final`,實際以摘要裡「通告被撤銷」的句型（advisory is revoked／has been withdrawn）或最新修訂說明的「Revoked advisory」判定（2026-09 的 ICSA-26-209-02：CVE 遭駁回）；內文提到被撤銷的憑證、撤下的產品不算。被撤銷的通告不列出、備註記編號。**只有格式修訂的不算新**（擁有者 2026-11-29 裁示）：最新修訂說明以「Revision -」開頭時,改以前一筆實質修訂的日期判斷視窗——不在視窗內就不列、備註記編號（2026-11-18 有 24 則舊通告因編碼修正被整批重發）；在視窗內的照常列出,日期用實質修訂的 |
 | `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed；固定標籤 `ot`；鏡像項目的共同處理見 T6 表「Google News 鏡像來源」列 |
 | `research_nozomi` | Google News 鏡像（`site:nozominetworks.com/blog`） | 8／30 | B | 同上 |
-| `research_team82` | Google News 鏡像（`site:claroty.com/team82`；備援：關鍵字 `"team82" claroty`） | 10／30 | B | 同上。**備援只在第一種查詢失敗時用**（M4 第 09 張,擁有者裁示；備援回的多半是別家媒體對 Team82 的報導）；第一種回 0 則是正常的空結果 |
+| `research_team82` | Google News 鏡像（`site:claroty.com/team82`；備援：關鍵字 `"team82" claroty`） | 10／30 | B | 同上。**備援只在第一種查詢失敗時用**（M4 第 09 張,擁有者裁示；備援回的多半是別家媒體對 Team82 的報導）；第一種回 0 則是正常的空結果。第一種失敗、備援又回 0 則時記 `error`（S-4、M4 第 23 張；原本記 `ok` 0 筆） |
 | `research_sansics` | Google News 鏡像（`site:sans.org` 加 `"ics" OR "operational technology"`） | 6／30 | B | 同 `research_dragos`；課程、活動、電子報由研究類的行銷頁過濾濾掉（實測視窗內約七成）,健康表備註濾掉幾則 |
 | `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | 固定標籤 `ot`；不過相關性濾網。官方 feed 對一般的請求回 403,要靠換瀏覽器標頭重試才取得到 |
 | `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | 固定標籤 `ot`；不過相關性濾網 |
@@ -309,7 +310,7 @@
 | `news_csn`、`news_reuters`、`ot_industrialcyber`、`twcert_news` | 二手轉載，可靠度 **C**；`news_csn`（30 筆／4 天,過相關性濾網）因原站對 runner 回 CAPTCHA，以 FeedBurner 鏡像為主。**`news_reuters` 不收**（M4 第 09 張,擁有者 2026-12-01 裁示：Google News 鏡像回的是 Reuters 的一般新聞,實測 100 則過相關性濾網後 0 則；可靠度表仍保留這個鍵） |
 | Google News 鏡像來源（`cert_enisa`、`research_dragos`、`research_nozomi`、`research_sansics`、`research_team82`、`ot_darkreading`；M4 第 09 張） | 只靠鏡像的來源（網址全是 `news.google.com`；有官方 feed、鏡像只是備援者不算）。標題去掉結尾的「 - 站名」（站名取自該則的 `<source>`,標題以它結尾才去；項目的出處名稱也用它——Team82 備援回的別家媒體報導不掛 Claroty 的名字,但可靠度仍照來源鍵）；摘要清空（鏡像的摘要欄只是指回同一連結的 HTML）；**連結不還原**——項目網址與 id 用 Google News 的不透明網址（還原要逐則多一次請求）,所以跨來源的同一篇不會以網址併卡；Google 偶爾給同一篇兩個網址（舊封存約 3%）,同輪靠「同來源同標題 7 天」併成一張,分在不同輪出現時會多一張卡。一律不過相關性濾網、套研究類的行銷頁過濾。無資料天數 14 天（`sourceStaleDaysByCategory.mirror_research`）。**排在所有 RSS 來源的最後**：關鍵來源正常、整輪時間只剩保留給富化的部分時,被略過的只會是它們（關鍵來源也卡住時,排在更前面的非關鍵來源一樣會被略過）（§7.1 第 8 步） |
 | `research_unit42`、`research_mandiant` | 研究機構，可靠度 B；10 筆／14 天（`params.newsSourceCaps`、`newsSourceWindowDays`）；不過相關性濾網,但套**研究類的行銷頁過濾**（課程、活動、白皮書、併購,以及去掉站名後不超過 4 個字又沒有威脅或研究字樣的產品頁；標題具威脅語意者不算）；`research_mandiant` 官方 feed 主機為 `cloudblog.withgoogle.com`，FeedBurner 為備援 |
-| `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容。原站 `rss-104-1.xml` 對 runner 時而回 200 的錯誤頁（M4 第 16 張），以 Google News 鏡像 `site:twcert.org.tw/tw/cp-104 when:7d` 當**備援**（只收資安新聞的路徑；不用整個網站，否則會混進 TVN 公告）。鏡像項目的標題去掉結尾的站名、摘要留空；連結是不透明的 `news.google.com` 網址、**不還原**，所以 **id 與原站同一則不同**：主網址時好時壞時，同一則文章可能在封存與歷史裡出現兩次，主網址恢復時原站那一則會被當成新出現；以 id 比對的確認清單（`match.id`）與歷史事件也一樣對不上原站那一則（擁有者 2026-12-03 接受：每週一兩則、可靠度 C、不影響 P0/P1）。鏡像的日期是 Google 收錄的時間，不是原站的發布時間；摘要留空，所以只出現在摘要裡的涉臺字樣不會讓項目算作內容涉臺 |
+| `twcert_news` | TWCERT/CC 資安新聞（轉載他人報導），**必須與 `twcert` 分列為兩個來源**，不因平台身分取得已證實地位；7 天、上限 20 筆，不抓逐頁內容。原站 `rss-104-1.xml` 對 runner 時而回 200 的錯誤頁（M4 第 16 張），以 Google News 鏡像 `site:twcert.org.tw/tw/cp-104 when:7d` 當**備援**（只收資安新聞的路徑；不用整個網站，否則會混進 TVN 公告）。鏡像查無結果時回空的 feed：原站又失敗的輪次記 `error`，不記成正常 0 筆（AC-S01；M4 第 23 張，2026-12-09 起連續三輪原本被記成 `ok` 0 筆）。鏡像項目的標題去掉結尾的站名、摘要留空；連結是不透明的 `news.google.com` 網址、**不還原**，所以 **id 與原站同一則不同**：主網址時好時壞時，同一則文章可能在封存與歷史裡出現兩次，主網址恢復時原站那一則會被當成新出現；以 id 比對的確認清單（`match.id`）與歷史事件也一樣對不上原站那一則（擁有者 2026-12-03 接受：每週一兩則、可靠度 C、不影響 P0/P1）。鏡像的日期是 Google 收錄的時間，不是原站的發布時間；摘要留空，所以只出現在摘要裡的涉臺字樣不會讓項目算作內容涉臺 |
 
 新聞類通用要求（`news_relevant`）：須具資安語意才收錄；研究類與 Google News 鏡像須濾除行銷、課程、活動、獎項、徵才與站名頁。行銷字樣分兩級：一般行銷字樣在標題具威脅語意時不算行銷；網路研討會、高峰會、網站靜態頁一律排除。
 
@@ -1201,7 +1202,7 @@
 
 | 編號 | 情境 | 預期 | 測試 |
 |---|---|---|---|
-| AC-S01 | 主網址回 HTML（CAPTCHA）、備援正常 | 使用備援並在備註註明；狀態 `ok` | I |
+| AC-S01 | 主網址回 HTML（CAPTCHA）、備援正常 | 使用備援並在備註註明；狀態 `ok`。feed 來源的備援回空的 feed（0 則）不算正常：接著試下一個，全部失敗記 `error`，原因含「備援回空的 feed」；看 feed 本身的則數，不看視窗內的筆數；主網址回空的 feed 照舊（M4 第 23 張） | I |
 | AC-S02 | 主網址與備援都失敗 | 狀態 `error`，其他來源不受影響，整輪不中止 | I |
 | AC-S03 | feed 含 DOCTYPE／ENTITY | 拒絕解析（視為該網址失敗） | U |
 | AC-S04 | 結構化來源回 200 列但無任何可解析日期 | 視為該網址失敗，不記綠燈 | U |

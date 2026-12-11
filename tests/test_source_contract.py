@@ -215,6 +215,7 @@ class Resp:
 
 RSS = b"<rss><channel><item><title>t</title><link>http://x/1</link><pubDate>Sun, 01 Nov 2026 10:00:00 GMT</pubDate></item></channel></rss>"
 HTML = b"<!DOCTYPE html><html><body>captcha</body></html>"
+EMPTY_RSS = b"<rss><channel><title>t</title></channel></rss>"   # 合法但 0 則(Google News 鏡像查無結果時)
 DTD = b'<!DOCTYPE r [<!ENTITY a "b">]><rss><channel></channel></rss>'
 NO_ROOT = b"<div>nothing</div>"
 
@@ -240,6 +241,17 @@ class FallbackTest(unittest.TestCase):
         fetch = table_fetch({"p": RSS, "b": RSS})
         result, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body, note=notes.append)
         self.assertEqual((idx, len(result.items), notes, fetch.calls), (0, 1, [], ["p"]))
+
+    def test_without_a_backup_check_an_empty_backup_is_returned_as_is(self):   # JSON 來源(KEV 鏡像)不受第 23 張影響
+        fetch = table_fetch({"p": HTML, "b": EMPTY_RSS})
+        result, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body)
+        self.assertEqual((idx, result.items), (1, []))
+
+    def test_the_backup_check_is_never_applied_to_the_primary_url(self):
+        checked = []
+        fetch = table_fetch({"p": EMPTY_RSS, "b": RSS})
+        result, idx = sc.fetch_with_fallback(["p", "b"], fetch, sc.parse_feed_body, accept_backup=checked.append)
+        self.assertEqual((idx, checked), (0, []))
 
     def test_every_s4_failure_triggers_backup_with_reason_in_note(self):
         cases = {
@@ -395,6 +407,35 @@ class FetchFeedTest(unittest.TestCase):
                                  lambda url: FeedResp(HTML) if "a/" in url else FeedResp(RSS, status=203))
         self.assertEqual(health.http, 203)
         self.assertEqual(health.notes[0], f"改用備援網址 #1:主網址失敗,原因:{sc.reason_label('html')}")
+
+    def test_a_backup_that_returns_an_empty_feed_counts_as_failed(self):   # M4 第 23 張
+        health, _ = self.collect(["https://a/feed", "https://b/feed"],
+                                 lambda url: FeedResp(HTML) if "a/" in url else FeedResp(EMPTY_RSS))
+        self.assertEqual(health.status, "error")
+        self.assertEqual(health.error, f"AllUrlsFailed: 所有網址皆失敗:{sc.reason_label('html')}、備援回空的 feed")
+
+    def test_an_empty_feed_at_the_primary_url_is_still_a_normal_empty_round(self):   # 只動備援路徑(第 23 張裁示 Q3)
+        health, calls = self.collect(["https://a/feed", "https://b/feed"], lambda url: FeedResp(EMPTY_RSS))
+        self.assertEqual((health.status, health.notes, len(calls)), ("ok", ["用了網址 #0、0 筆"], 1))
+
+    def test_an_empty_backup_moves_on_to_the_next_backup(self):   # news_csn 有三個網址
+        replies = {"https://a/feed": FeedResp(HTML), "https://b/feed": FeedResp(EMPTY_RSS), "https://c/feed": FeedResp(RSS)}
+        health, calls = self.collect(list(replies), replies.get)
+        self.assertEqual((health.status, len(calls)), ("ok", 3))
+        self.assertEqual(health.notes, [f"改用備援網址 #2:主網址失敗,原因:{sc.reason_label('html')}", "用了網址 #2、1 筆"])
+
+    def test_a_backup_with_only_old_entries_is_not_empty(self):   # 看 feed 本身的則數,不看視窗內(第 23 張裁示 Q2)
+        old = RSS.replace(b"Sun, 01 Nov 2026", b"Mon, 01 Jan 2024")
+        health, _ = self.collect(["https://a/feed", "https://b/feed"],
+                                 lambda url: FeedResp(HTML) if "a/" in url else FeedResp(old))
+        self.assertEqual((health.status, health.notes[-1]), ("ok", "用了網址 #1、1 筆"))
+
+    def test_an_empty_backup_fails_with_a_custom_parser_too(self):   # psirt 自己給 parse(檢查日期)
+        health, _ = self.collect(["https://a/feed", "https://b/feed"],
+                                 lambda url: FeedResp(HTML) if "a/" in url else FeedResp(EMPTY_RSS),
+                                 parse=lambda body: sc.parse_feed_body(body))
+        self.assertEqual((health.status, health.error),
+                         ("error", f"AllUrlsFailed: 所有網址皆失敗:{sc.reason_label('html')}、備援回空的 feed"))
 
     def test_a_custom_parser_replaces_the_default(self):
         seen = []

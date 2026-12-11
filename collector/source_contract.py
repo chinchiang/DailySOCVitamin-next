@@ -5,7 +5,8 @@
 - S-2:來源丟出任何 `Exception` 只讓該來源記為 `error`,其他來源照常;錯誤文字經金鑰遮蔽並截短。
 - S-3:狀態四值 ok / error / unconfigured / derived;缺金鑰(`MissingSecret`)或 `Unconfigured` → unconfigured。
 - S-4:`fetch_with_fallback()` 依序嘗試主網址與備援;HTML、缺合法根元素、DTD、超過 10 MB、
-  結構化來源有資料列卻沒有任何可解析日期,都算「該網址失敗」並換下一個;備援使用原因寫進備註,
+  結構化來源有資料列卻沒有任何可解析日期,都算「該網址失敗」並換下一個;feed 來源的備援回空的 feed 也算
+  (`fetch_feed` 傳 `accept_backup`,M4 第 23 張);備援使用原因寫進備註,
   全部失敗才拋 `AllUrlsFailed`(來源記 `error`)。
 - S-5:`finalize_items()` 先依日期排序、過濾視窗與條件,之後才截斷;`raw` 是過濾前的原始筆數,
   `truncated` 是超出上限的筆數。
@@ -72,6 +73,7 @@ REASON_LABELS = {
     "redirect": "重新導向異常",
     "config": "請求設定不合法",
     "budget": "抓取的時間額度用盡",
+    "empty_backup": "備援回空的 feed",
 }
 
 
@@ -322,11 +324,12 @@ def reason_label(reason):
     return REASON_LABELS.get(reason, f"未預期的錯誤({reason})")
 
 
-def fetch_with_fallback(urls, fetch, parse, *, note=None):
+def fetch_with_fallback(urls, fetch, parse, *, note=None, accept_backup=None):
     """依序嘗試 `urls`:`parse(fetch(url).body)` 成功即回傳 `(結果, 使用的網址序號)`。
 
     `fetch(url)` 回傳有 `.body` 的物件(例如 `http_fetch.Response`);`parse(body)` 不合格時丟
     `SourceFailure`/`FeedError`。缺金鑰(`MissingSecret`)不換網址,直接往外丟。
+    `accept_backup(結果)` 只對備援(序號 > 0)呼叫,不合格時丟 `SourceFailure`,接著試下一個(M4 第 23 張)。
     用了備援就呼叫 `note(原因)`;全部失敗丟 `AllUrlsFailed`。
     """
     reasons = []
@@ -334,6 +337,8 @@ def fetch_with_fallback(urls, fetch, parse, *, note=None):
         try:
             response = fetch(url)
             result = parse(response.body)
+            if index > 0 and accept_backup is not None:
+                accept_backup(result)
         except http_fetch.MissingSecret:
             raise
         except Exception as exc:  # noqa: BLE001
@@ -384,10 +389,19 @@ def tracked(fetch, ctx, *, expect, record_http=True):
 
 def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
     """feed 來源的共用抓取:經 `tracked(expect="feed")` 依序試 `urls`,回傳 `(feed, 使用的網址序號)`;
-    失敗丟 `AllUrlsFailed`。`parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給。"""
+    失敗丟 `AllUrlsFailed`。`parse` 預設是 `parse_feed_body`;要另外檢查(例如日期)的來源自己給,但必須回傳有 `.items` 的 feed:
+    備援回空的 feed(`.items` 為空)算該網址失敗(M4 第 23 張)。"""
     get = tracked(fetch, ctx, expect="feed")
     parse = parse or (lambda body: parse_feed_body(body, note=ctx.note))
-    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note)
+    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note,
+                               accept_backup=_reject_empty_feed)
+
+
+def _reject_empty_feed(feed):
+    """備援回空的 feed(0 則)不算成功(M4 第 23 張):否則主網址壞掉時,健康表記成「正常 0 筆」看不出來。
+    看 feed 本身的則數,不看視窗內的筆數——feed 有內容只是都太舊,是正常的「這陣子沒發布」。"""
+    if not feed.items:
+        raise SourceFailure("empty_backup", "備援回空的 feed")
 
 
 def _reject_html(body):
