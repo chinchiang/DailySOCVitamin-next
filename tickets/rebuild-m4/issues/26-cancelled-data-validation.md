@@ -1,0 +1,21 @@
+# 26: 資料 PR 的驗證被取消時改盯較新的那輪,跟不到才失敗且不寫成「驗證失敗」
+
+**What to build:** `validate-methodology.yml` 的 `pull_request` 含 `edited`(M1 第 15 張 #45),`concurrency` 以 `github.ref`(`refs/pull/<N>/merge`)分組且 `cancel-in-progress: true`。資料 PR 開出後、`tools/commit_data.sh` 盯著第一輪驗證的約 1～6 分鐘內,若有人改了資料 PR 的標題、說明內文或 base,新一輪驗證會取消原本那輪;腳本讀到 `cancelled` 就以 `validation-failed` 結束:PR 不合併、不部署(新那輪全綠也沒人合併),告警單寫「資料 PR 的方法論驗證失敗」(誤導)。資料不會丟(PR 與分支留著,下一輪合併時清掉),實際影響是該輪資料晚一輪上站加一張誤導的單。
+2026-12-11 查線上:資料分支上的驗證執行 69 筆,`cancelled` 0(預防性缺口)。舊庫沒有這支腳本,驗證工作流程也沒有 `edited`,沒有要帶過來的東西。
+擁有者 2026-12-11 裁示(C+B):
+- 讀到 `cancelled` 時,重查同一個 sha 有沒有較新的 `pull_request` 驗證執行(`databaseId` 比目前盯的大),有就改盯它,照樣走核准/等待/兩道檢查;**最多跟 2 輪**。
+- 跟不到(沒有較新的執行,或跟滿 2 輪仍被取消)時以新原因代碼 `validation-cancelled` 結束,告警說明:「資料 PR 的驗證被較新的事件取消(例如有人改了 PR 說明);看該 PR 最新的驗證,通過後手動合併即可」。
+- 不改 `validate-methodology.yml` 的 `concurrency`(會影響所有 PR)。
+盤點與決議見未追蹤的 `.scratch/m4-26/inventory.md`、`decisions.md`。規格依據:§3.4「寫入 `main`」、§7.4 提交 job 第 4、7 點、§11、AC-O04。
+
+**Blocked by:** 無
+
+**Status:** ready-for-agent
+
+- [x] 盤點:失敗情境、線上紀錄、測試現況、SPEC 缺口、可行做法;做法由擁有者裁示(`.scratch/m4-26/inventory.md`:69 筆資料 PR 驗證 `cancelled` 0;擁有者 2026-12-11 裁示 C+B、跟 2 輪)
+- [ ] 驗證被取消時改盯同一個 sha 較新的執行,最多 2 輪,照樣走核准/等待/兩道檢查(`tests/test_commit_data.py`)
+- [ ] 跟不到時以 `validation-cancelled` 結束,告警說明不寫成「驗證失敗」(`collector/alert_state.py` 的 `COMMIT_REASONS`;`test_every_reason_the_script_can_write_is_explained_and_nothing_else_is`)
+- [ ] 既有鎖定「`cancelled` = 驗證失敗」的兩個測試改成新行為(`test_a_validation_that_is_not_success_does_not_merge`、`test_a_validation_that_really_failed_after_approval_is_not_waited_for`)
+- [ ] SPEC:§3.4「寫入 `main`」與 §7.4 提交 job 第 4 點寫明驗證被取消時的處理
+- [ ] 變異驗證(`tools/mutrun.py tools/commit_data.sh test_commit_data`)
+- [ ] 線上:合併後下一次資料 PR 照常合併(沒有自然發生取消的機會;不刻意改資料 PR 製造取消)
