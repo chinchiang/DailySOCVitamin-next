@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
-# 資料提交(第 24 張;SPEC §3.4、§7.4 提交 job、INV-45、INV-54)。由收集工作流程的 commit job 執行,
+# 資料提交(第 24 張;驗證被取消的處理是 M4 第 26 張;SPEC §3.4、§7.4 提交 job、INV-45、INV-54)。由收集工作流程的 commit job 執行,
 # 工作目錄是已蓋上本輪產物的 main 簽出。測試:tests/test_commit_data.py(假 gh + 真的 git 裸庫)。
 #
 # 流程:只提交 docs/data/ 與 state/ → 推到 intel/collect-<run>-<attempt> → 開 PR → 等該 PR 的 pull_request 驗證
 #   (停在 action_required 時以 API 核准,每個執行只核准一次;核准後等到它真的結束才下判斷,見 await_run)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
 # 每次嘗試先重新對齊最新 main;rebase 衝突不自動解決(列出衝突檔案後放棄該次嘗試)。最多 COMMIT_ATTEMPTS 次。
+# 驗證被取消(例如有人改了 PR 說明,edited 觸發新一輪而取消正在跑的這輪;validate-methodology.yml 是 cancel-in-progress)
+#   不算失敗:改盯同一個提交 id 較大的 pull_request 驗證執行(照樣核准、等待、兩道檢查),每次嘗試最多跟 follow_limit(2)輪
+#   (重試的下一次嘗試是新的提交,重新計數);找不到較新的那輪、或跟滿仍被取消,就以 validation-cancelled 結束
+#   (PR 留著,看它最新的驗證,通過後手動合併)。只有 cancelled 會跟。
+#   時間:每盯一個執行最壞約 17 分鐘(找執行 VALIDATION_POLLS×VALIDATION_POLL_SECONDS 約 5 分鐘、驗證 job 逾時 10 分鐘、
+#   定案約 2 分鐘),一次嘗試跟滿 2 輪最壞約 51 分鐘,會超過提交 job 的 45 分鐘時限(被砍時不會寫出 reason)。
+#   實務上較新那輪在舊的被取消時已經排入,跟的時候第一次查就找到;不另加總時間上限(第 26 張擁有者裁示)。
 # 驗證失敗即停、PR 留著不關,資料不丟。觸發部署失敗只警示(INV-54)。
 #
 # 環境變數(必填):GH_REPO、RUN_ID、RUN_ATTEMPT、GH_TOKEN(給 gh)、GIT_TOKEN(給 git,經 credential helper)
 # 環境變數(可選;線上用預設值,測試才設):COMMIT_ATTEMPTS(3)、VALIDATION_POLLS(30)、VALIDATION_POLL_SECONDS(10)、RETRY_BACKOFF_SECONDS(5)、
 #   VALIDATION_SETTLE_POLLS(12;watch 返回而執行還沒真的結束時最多多看幾次,每次隔 VALIDATION_POLL_SECONDS 秒,預設共 2 分鐘)
-# 結束碼:0 已合併或沒有資料變更;1 驗證失敗、找不到驗證執行或重試用盡(PR 留著);2 設定錯誤
+# 結束碼:0 已合併或沒有資料變更;1 驗證失敗、驗證被取消而跟不到較新的那輪、找不到驗證執行、無法核准驗證(approve-failed)、
+#   驗證核准後停在等待核准(awaiting-approval)、驗證沒有在時限內結束(validation-unfinished)或重試用盡(PR 留著);2 設定錯誤
 #
 # job 輸出(有 GITHUB_OUTPUT 時;M3 第 01 張,給 alert job 開 collector-failure 單):失敗時 reason=<原因代碼>
 #   (清單與說明在 collector/alert_state.py 的 COMMIT_REASONS);分支推上去後 branch=、PR 開成後 pr=。
@@ -36,6 +44,7 @@ if ! [[ "$settle" =~ ^[0-9]+$ ]]; then
   fail 2 config
 fi
 backoff="${RETRY_BACKOFF_SECONDS:-5}"
+follow_limit=2   # 驗證被取消時每次嘗試最多改盯幾輪較新的執行(第 26 張擁有者裁示;不開放環境變數設定)
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -121,6 +130,43 @@ await_run() {
   done
 }
 
+# 找本次嘗試的提交($sha)的 pull_request 驗證執行(最新的一筆),只收 id 比 $1 大的(重查時不得回到同一輪或更舊的),
+# 最多查 VALIDATION_POLLS 次;結果放在 run(找不到是空的)
+find_run() {
+  local after="$1" _
+  run=""
+  for _ in $(seq 1 "$polls"); do
+    sleep "$poll_seconds"
+    if ! run="$(gh run list --workflow validate-methodology.yml --branch "$branch" --event pull_request \
+      --json databaseId,headSha --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty")"; then
+      echo "::warning title=查詢驗證執行失敗::稍後再查"
+      run=""
+    fi
+    [[ "$run" =~ ^[0-9]+$ ]] && [ "$run" -gt "$after" ] && break
+    run=""
+  done
+}
+# 盯住 $run 到它結束(必要時核准);結果同 await_run
+watch_run() {
+  # 機器開的 PR,驗證會停在 action_required,要以 API 核准才會執行(舊庫實測)
+  if ! status="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion)"; then
+    echo "::warning title=查不到驗證狀態::run $run;照樣等待它結束"
+    status=""
+  fi
+  approved=0
+  if [ "$status" = "action_required" ]; then
+    approve_run
+  fi
+  await_run
+  # 上面只在找到執行的那一刻查過一次:那時執行若還沒進入等待核准(結論是空的)就不會核准。
+  # 等待後發現停在 action_required 而還沒核准過,就補核准、再等一次;每個執行只核准一次。
+  # (預防性的:線上沒有觀察到這個順序;第 36、37 次執行的事故是 await_run 檔頭寫的那一種)
+  if [ "$final" = "action_required" ] && [ "$approved" -eq 0 ]; then
+    approve_run
+    await_run
+  fi
+}
+
 pr=""
 for attempt in $(seq 1 "$attempts"); do
   [ "$attempt" -gt 1 ] && sleep $(( (attempt - 1) * backoff ))
@@ -150,37 +196,29 @@ for attempt in $(seq 1 "$attempts"); do
     }
     output pr "$pr"
   fi
-  run=""
-  for _ in $(seq 1 "$polls"); do
-    sleep "$poll_seconds"
-    if ! run="$(gh run list --workflow validate-methodology.yml --branch "$branch" --event pull_request \
-      --json databaseId,headSha --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty")"; then
-      echo "::warning title=查詢驗證執行失敗::稍後再查"
-      run=""
-    fi
-    [ -n "$run" ] && break
-  done
+  find_run 0
   if [ -z "$run" ]; then
     echo "::error title=找不到驗證執行::$sha 的 pull_request 驗證沒有出現;PR $pr 留著待人工處理"
     fail 1 no-validation-run
   fi
-  # 機器開的 PR,驗證會停在 action_required,要以 API 核准才會執行(舊庫實測)
-  if ! status="$(gh api "repos/$GH_REPO/actions/runs/$run" --jq .conclusion)"; then
-    echo "::warning title=查不到驗證狀態::run $run;照樣等待它結束"
-    status=""
-  fi
-  approved=0
-  if [ "$status" = "action_required" ]; then
-    approve_run
-  fi
-  await_run
-  # 上面只在找到執行的那一刻查過一次:那時執行若還沒進入等待核准(結論是空的)就不會核准。
-  # 等待後發現停在 action_required 而還沒核准過,就補核准、再等一次;每個執行只核准一次。
-  # (預防性的:線上沒有觀察到這個順序;第 36、37 次執行的事故是 await_run 檔頭寫的那一種)
-  if [ "$final" = "action_required" ] && [ "$approved" -eq 0 ]; then
-    approve_run
-    await_run
-  fi
+  watch_run
+  # 被較新的事件取消(例如有人改了 PR 說明,edited 觸發新一輪、取消正在跑的這輪):改盯同一個 sha 較新的那輪,
+  # 每次嘗試最多跟 follow_limit 輪(第 26 張,擁有者裁示;再多多半是有人在反覆改,交給人處理)
+  follows=0
+  while [ "$final" = "cancelled" ]; do
+    cancelled_run="$run"
+    if [ "$follows" -ge "$follow_limit" ]; then
+      echo "::error title=驗證被取消::run $cancelled_run 也被取消;已改盯 $follow_limit 輪較新的驗證,不再跟(可能有人在反覆改 PR);請看 PR $pr 最新的驗證,通過後手動合併"
+      fail 1 validation-cancelled
+    fi
+    find_run "$cancelled_run"
+    if [ -z "$run" ]; then
+      echo "::error title=驗證被取消::run $cancelled_run 被較新的事件取消(例如有人改了 PR 說明),找不到同一個提交較新的驗證;請看 PR $pr 最新的驗證,通過後手動合併"
+      fail 1 validation-cancelled
+    fi
+    follows=$((follows + 1))
+    watch_run
+  done
   if [ "$final" = "action_required" ]; then
     echo "::error title=驗證停在等待核准::run $run 核准後一直沒有開始執行;請到 PR $pr 核准驗證後手動合併"
     fail 1 awaiting-approval
