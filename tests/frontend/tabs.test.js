@@ -3176,6 +3176,7 @@ test('焦點工具的容錯:沒有 activeElement、元素不能聚焦、class �
     '沒有 activeElement': () => undefined,
     '不能聚焦的元素': () => ({ getAttribute: () => null, className: 'arch-prio', dataset: { archPrio: 'P2' } }),
     'class 含選擇器的特殊字元': () => ({ getAttribute: () => null, className: 'weird:class', dataset: {} }),
+    'id 含選擇器的特殊字元': () => ({ getAttribute: (k) => (k === 'id' ? 'weird:id' : null), className: '', dataset: {} }),
     '沒有 getAttribute 的節點': () => ({ className: 'x' }),
   };
   for (const [name, active] of Object.entries(cases)) {
@@ -3185,11 +3186,70 @@ test('焦點工具的容錯:沒有 activeElement、元素不能聚焦、class �
     win.document.activeElement = active();
     win.location.hash = '#tw';
     assert.doesNotThrow(() => win.winLs.hashchange(), name);
-    assert.ok(win.el.innerHTML.includes('aria-current="page"'), `${name}:有繪製`);
+    assert.ok(win.el.innerHTML.includes('aria-current="page"') && !win.el.innerHTML.includes('class="retry"'), `${name}:有繪製,不是錯誤畫面`);
     win.document.activeElement = active();
     routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
     await pollOnce(win);
-    assert.ok(win.el.innerHTML.includes('aria-current="page"'), `${name}:輪詢重繪照常`);
+    assert.ok(win.el.innerHTML.includes('aria-current="page"') && !win.el.innerHTML.includes('class="retry"'), `${name}:輪詢重繪照常`);
     routes['data/latest.json'] = dataAt({});
   }
+});
+
+test('換頁:同一個 href 在導覽與內容都有時,放回同一個位置(內容裡的暗網範圍連結,不是導覽)', async () => {
+  const win = domWin(ARCH_ROUTES(), { hash: '#dark-all' });
+  app.start(win);
+  await settle();
+  const isNav = (n) => n.className.split(/\s+/).includes('nav-item');
+  const scope = win.find((n) => n.tag === 'a' && n.getAttribute('href') === '#dark' && !isNav(n));
+  assert.ok(scope && navLink(win, '#dark'), '前提:導覽與暗網範圍都有 #dark');
+  win.document.activeElement = scope;
+  win.location.hash = '#dark';
+  win.winLs.hashchange();
+  const last = win.focusLog.at(-1);
+  assert.deepEqual([last.node.getAttribute('href'), isNav(last.node)], ['#dark', false]);
+});
+
+test('輪詢:同一個網址出現在多處時,放回同一個位置(第幾個)', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const win = domWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const hrefs = win.el.querySelectorAll('a[href]').map((n) => n.getAttribute('href'));
+  const dup = hrefs.find((h, i) => /^https?:/.test(h) && hrefs.indexOf(h) !== i);
+  assert.ok(dup, '前提:有出現兩次以上的網址');
+  const second = win.el.querySelectorAll('a[href]').filter((n) => n.getAttribute('href') === dup)[1];
+  win.document.activeElement = second;
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await pollOnce(win);
+  const last = win.focusLog.at(-1);
+  assert.equal(last.node, win.el.querySelectorAll('a[href]').filter((n) => n.getAttribute('href') === dup)[1]);
+});
+
+test('輪詢:焦點在主內容 #view(換頁退路或「跳到主內容」之後)時,重繪後放回 #view', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const win = domWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const main = win.find((n) => n.getAttribute('id') === 'view');
+  win.document.activeElement = main;
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await pollOnce(win);
+  const last = win.focusLog.at(-1);
+  assert.ok(last, '有放回焦點');
+  assert.notEqual(last.node, main);
+  assert.deepEqual([last.node.getAttribute('id'), last.opts], ['view', { preventScroll: true }]);
+});
+
+test('換頁:新頁面同一個 href 的元素比較少時(總覽的區域磚換到該分頁),放回第一個——導覽項目,不是 #view', async () => {
+  const win = domWin(ARCH_ROUTES(), { hash: '#overview' });
+  app.start(win);
+  await settle();
+  const isNav = (n) => n.className.split(/\s+/).includes('nav-item');
+  const tile = win.find((n) => n.tag === 'a' && n.getAttribute('href') === '#tw' && !isNav(n));
+  assert.ok(tile, '前提:總覽有 #tw 的區域磚');
+  win.document.activeElement = tile;
+  win.location.hash = '#tw';
+  win.winLs.hashchange();
+  const last = win.focusLog.at(-1);
+  assert.deepEqual([last.node.getAttribute('href'), isNav(last.node)], ['#tw', true]);
 });

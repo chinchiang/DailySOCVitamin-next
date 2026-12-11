@@ -1406,23 +1406,37 @@
     // 重繪前記下它是哪個連結(href)或哪顆按鈕(第一個 class 與 data-*),重繪後放回同一個;一律不捲動(F-1 保留捲動位置)
     function keyOf(node) {
       if (!node || typeof node.getAttribute !== 'function') return null;
-      var href = node.getAttribute('href'), cls = typeof node.className === 'string' ? node.className.split(/\s+/)[0] : '';
-      if (href) return { href: href };
+      var id = node.getAttribute('id'), href = node.getAttribute('href'), cls = typeof node.className === 'string' ? node.className.split(/\s+/)[0] : '';
+      if (id && /^[A-Za-z][-\w]*$/.test(id)) return { id: id };    // 主內容 #view(換頁退路、跳到主內容之後)沒有 href 也沒有 class
+      // 同一個 href 可能出現好幾次(導覽與內容的暗網範圍、多張卡引用同一個網址):記住是第幾個,放回同一個位置
+      if (href) return { href: href, nth: Math.max(0, sameHref(href).indexOf(node)) };
       // 只收合法的 class 名稱:含選擇器特殊字元(如 `:`)的拿去 querySelectorAll 會拋例外,整頁重繪跟著壞掉
       return /^[A-Za-z][-\w]*$/.test(cls) ? { cls: cls, data: JSON.stringify(node.dataset || {}) } : null;
     }
     function focusKey() { return keyOf(win.document && win.document.activeElement); }
+    function sameHref(href) {
+      return Array.prototype.filter.call(target.querySelectorAll('a[href]'), function (n) { return n.getAttribute('href') === href; });
+    }
     function findByKey(key) {
       if (!key) return null;
-      var nodes = key.href ? target.querySelectorAll('a[href]') : target.querySelectorAll('.' + key.cls);
-      return Array.prototype.filter.call(nodes, function (n) {
-        return key.href ? n.getAttribute('href') === key.href : JSON.stringify(n.dataset || {}) === key.data;
+      if (key.id) return target.querySelector('#' + key.id);
+      if (key.href) {
+        var links = sameHref(key.href);
+        return links[key.nth] || links[0] || null;             // 新頁面沒有那麼多個(例如總覽的區域磚換到該分頁):取第一個
+      }
+      return Array.prototype.filter.call(target.querySelectorAll('.' + key.cls), function (n) {
+        return JSON.stringify(n.dataset || {}) === key.data;
       })[0] || null;
     }
     // `fallback`:找不到同一個元素時改放的位置(換頁用 '#view';輪詢不給——找不到就不搬動)
     function restoreFocus(key, fallback) {
       var node = findByKey(key) || (fallback ? target.querySelector(fallback) : null);
       if (node && typeof node.focus === 'function') node.focus({ preventScroll: true });
+    }
+    function renderKeepingFocus(fallback) {
+      var key = focusKey();
+      render();
+      restoreFocus(key, fallback);
     }
 
     // 綁定同一類按鈕的點擊;重繪後把焦點放回同一顆按鈕(同 class、同 data-*),鍵盤操作不會被丟回頁首
@@ -1452,10 +1466,9 @@
     // sameData:資料沒變(只是燈號或 run-status 變了)時,卡片順序不變,把使用者展開的 Admiralty 依據照原位置展開回去;
     // 換了新資料就不還原(同一個位置可能是別張卡)
     function redraw(sameData) {
-      var y = win.scrollY || 0, key = focusKey();
+      var y = win.scrollY || 0;
       var opened = sameData ? Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; }) : [];
-      render();
-      restoreFocus(key);                                          // 找不到同一個元素就不搬動(讀到一半不被帶走)
+      renderKeepingFocus(null);                                   // 找不到同一個元素就不搬動(讀到一半不被帶走)
       Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
     }
@@ -1708,9 +1721,7 @@
       win.addEventListener('hashchange', function () {
         if (!data && !failed) return;                             // 還在載入:等結果再畫
         if (!onArchiveView()) forgetArchiveFailures();                // 離開封存分頁:回來時重抓失敗的部分
-        var key = focusKey();
-        render();
-        restoreFocus(key, '#view');                                   // 上一頁/下一頁(焦點本來不在連結上)時移到主內容
+        renderKeepingFocus('#view');                                  // 上一頁/下一頁(焦點本來不在連結上)時移到主內容
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
       win.addEventListener('online', wake);
