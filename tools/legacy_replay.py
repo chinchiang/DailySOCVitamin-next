@@ -8,9 +8,10 @@
 - 需說明:其餘(核心來源),原因寫在回放報告。
 
 用法(在新庫根目錄執行;輸入取自舊庫,例如 `git -C 舊庫 show <提交>:docs/data/archive/2026-10.json`):
-    python3 -B tools/legacy_replay.py --archive 月封存目錄 --legacy-latest 舊系統的latest.json [--watchlist 名單.json] [--now ISO 8601]
+    python3 -B tools/legacy_replay.py --archive 月封存目錄 --legacy-latest 舊系統的latest.json [--watchlist 名單.json] [--now ISO 8601] [--head-root 程式碼樹]
 
 `--now` 是 KPI 窗口的「今天」,預設是舊 `latest.json` 的 `generatedAt`(與舊 KPI 同一輪)。名單預設用新版自己的。
+`--head-root` 是拿來重判的新版程式碼樹,預設是本工具所在的這個庫(要重判別的版本時,給該版本的 worktree)。
 輸出第一行是 `回放差異筆數:N`,接著是歸類統計、依類別逐筆列出的差異、KPI 差異。同一組輸入跑兩次,輸出位元組相同。
 結束碼: 0 完成; 2 輸入讀不了; 3 新版無法重判。
 
