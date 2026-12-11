@@ -3026,3 +3026,170 @@ test('start:輪詢到新資料而整頁重畫時,搜尋字串、焦點與游標�
   assert.deepEqual(win.el.search.selection, [3, 3]);
   assert.deepEqual(cardIds(win.el.innerHTML), ['s1']);
 });
+
+// ── 第 25 張:換頁與重繪後的鍵盤焦點 ──────────────────────────────────────────────────
+// 把輸出的 HTML 解析成節點的假視窗:querySelector(All) 支援 tag、#id、.class、[attr]、[attr="v"] 的組合;
+// 每次 focus() 記進 win.focusLog;document.activeElement 由測試指定(重繪前焦點在哪)。
+function domWin(routes, { hash = '#p1' } = {}) {
+  const win = { requests: [], winLs: {}, location: { hash }, focusLog: [], scrolls: [], scrollY: 0, intervals: [] };
+  let html = '', nodes = [];
+  const parse = (src) => [...src.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/g)].map(([, tag, raw]) => {
+    const attrs = {};
+    for (const [, k, v] of raw.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:]*)(?:="([^"]*)")?/g)) attrs[k] = v === undefined ? '' : v;
+    const dataset = {};
+    for (const k of Object.keys(attrs)) if (k.startsWith('data-')) dataset[k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = attrs[k];
+    const node = { tag, attrs, dataset, className: attrs.class || '', ls: {},
+      getAttribute: (k) => (k in attrs ? attrs[k] : null),
+      addEventListener(t, f) { this.ls[t] = f; },
+      focus(opts) { win.focusLog.push({ node, opts }); win.document.activeElement = node; } };
+    return node;
+  });
+  const matches = (n, sel) => {
+    const m = sel.match(/^([a-z][a-z0-9]*)?((?:[#.][-\w]+)*)((?:\[[^\]]+\])*)$/);
+    if (!m) throw new SyntaxError(`不是合法的選擇器:${sel}`);   // 與真的 DOM 一樣:不合法的選擇器直接拋例外
+    if (m[1] && n.tag !== m[1]) return false;
+    for (const [, kind, name] of m[2].matchAll(/([#.])([-\w]+)/g)) {
+      if (kind === '#' && n.attrs.id !== name) return false;
+      if (kind === '.' && !n.className.split(/\s+/).includes(name)) return false;
+    }
+    for (const [, k, v] of m[3].matchAll(/\[([-\w]+)(?:="([^"]*)")?\]/g)) {
+      if (!(k in n.attrs) || (v !== undefined && n.attrs[k] !== v)) return false;
+    }
+    return true;
+  };
+  const el = {
+    get innerHTML() { return html; },
+    set innerHTML(v) { html = v; nodes = parse(v); },
+    querySelectorAll: (sel) => nodes.filter((n) => matches(n, sel)),
+    querySelector: (sel) => nodes.find((n) => matches(n, sel)) || null,
+  };
+  win.el = el;
+  win.find = (pred) => nodes.find(pred);
+  const body = { tag: 'body', attrs: {}, dataset: {}, className: '', getAttribute: () => null };
+  win.document = { getElementById: (id) => (id === 'app' ? el : null), documentElement: { lang: 'zh-Hant-TW' }, body, activeElement: body };
+  win.fetch = (url, opts) => { win.requests.push([url, opts]); const r = routes[url]; return typeof r === 'function' ? r() : r === undefined ? Promise.reject(new Error('404')) : Promise.resolve({ ok: true, json: () => Promise.resolve(r) }); };
+  win.addEventListener = (t, f) => { win.winLs[t] = f; };
+  win.scrollTo = (x, y) => { win.scrolls.push([x, y]); };
+  win.setInterval = (f, ms) => { win.intervals.push({ f, ms }); return win.intervals.length; };
+  return win;
+}
+const navLink = (win, href) => win.find((n) => n.tag === 'a' && n.className.split(/\s+/).includes('nav-item') && n.getAttribute('href') === href);
+
+test('換頁:在導覽按 Enter 換頁後,焦點落在新的目前導覽項目,不捲動(M4 第 25 張)', async () => {
+  const win = domWin(ARCH_ROUTES(), { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const before = navLink(win, '#tw');
+  assert.ok(before, '前提:導覽有「臺灣」');
+  win.document.activeElement = before;                      // 鍵盤停在導覽的「臺灣」上按 Enter
+  win.location.hash = '#tw';
+  win.winLs.hashchange();
+  const last = win.focusLog.at(-1);
+  assert.ok(last, '有移動焦點');
+  assert.notEqual(last.node, before, '是重繪後的新節點');
+  assert.deepEqual([last.node.getAttribute('href'), last.node.getAttribute('aria-current'), last.opts], ['#tw', 'page', { preventScroll: true }]);
+});
+
+test('換頁:焦點本來在 body(上一頁/下一頁)時移到主內容 #view,不捲動', async () => {
+  const win = domWin(ARCH_ROUTES(), { hash: '#p1' });
+  app.start(win);
+  await settle();
+  win.document.activeElement = win.document.body;
+  win.location.hash = '#tw';
+  win.winLs.hashchange();
+  const last = win.focusLog.at(-1);
+  assert.ok(last, '有移動焦點');
+  assert.deepEqual([last.node.tag, last.node.getAttribute('id'), last.opts], ['main', 'view', { preventScroll: true }]);
+});
+
+test('換頁:原本有焦點的連結在新頁面不存在時,移到主內容 #view', async () => {
+  const win = domWin(ARCH_ROUTES(), { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  const month = win.find((n) => n.tag === 'a' && /^#archive\/\d{4}-\d{2}$/.test(n.getAttribute('href') || ''));
+  assert.ok(month, '前提:封存分頁有月份連結');
+  win.document.activeElement = month;
+  win.location.hash = '#p1';                                   // 上一頁回到 P0/P1:新頁面沒有月份連結
+  win.winLs.hashchange();
+  const last = win.focusLog.at(-1);
+  assert.deepEqual([last.node.getAttribute('id'), last.opts], ['view', { preventScroll: true }]);
+});
+
+const pollOnce = async (win) => { win.intervals[0].f(); await settle(); await settle(); };
+const cardLink = (win) => win.find((n) => n.tag === 'a' && /^https?:/.test(n.getAttribute('href') || ''));
+
+test('輪詢拿到新資料:焦點所在的卡片連結這一輪還在 → 放回它,不捲動,捲動位置照樣還原', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const win = domWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const card = cardLink(win);
+  assert.ok(card, '前提:有卡片連結');
+  win.document.activeElement = card;
+  win.scrollY = 320;
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await pollOnce(win);
+  const last = win.focusLog.at(-1);
+  assert.ok(last, '有放回焦點');
+  assert.notEqual(last.node, card, '是重繪後的新節點');
+  assert.deepEqual([last.node.getAttribute('href'), last.opts], [card.getAttribute('href'), { preventScroll: true }]);
+  assert.deepEqual(win.scrolls.at(-1), [0, 320]);
+});
+
+test('輪詢拿到新資料:焦點所在的卡片這一輪不見了 → 不搬動焦點(留在 body)', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const win = domWin(routes, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const card = cardLink(win), href = card.getAttribute('href');
+  win.document.activeElement = card;
+  const gone = (i) => i.url === href || (i.sources || []).some((src) => src && src.url === href);
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00', items: FIX.items.filter((i) => !gone(i)) });
+  const before = win.focusLog.length;
+  await pollOnce(win);
+  assert.ok(!win.find((n) => n.getAttribute('href') === href), '前提:那張卡真的不見了');
+  assert.equal(win.focusLog.length, before);
+});
+
+test('只有燈號改變的重繪:焦點在封存篩選鈕上 → 放回同 class、同 data-* 的按鈕,不捲動', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const win = domWin(routes, { hash: '#archive' });
+  win.clock = GEN_MS + 1 * H;
+  win.Date = { now: () => win.clock };
+  app.start(win);
+  await settle(); await settle();
+  const btn = win.find((n) => n.className.split(/\s+/).includes('arch-prio') && n.dataset.archPrio === 'P2');
+  assert.ok(btn, '前提:有 P2 篩選鈕');
+  win.document.activeElement = btn;
+  win.clock = GEN_MS + 30 * H;                                 // 超過 staleAfterHours:資料沒變,燈號變 STALE
+  await pollOnce(win);
+  assert.ok(win.el.innerHTML.includes('led-stale'), '前提:燈號真的換了而重繪');
+  const last = win.focusLog.at(-1);
+  assert.ok(last, '有放回焦點');
+  assert.deepEqual([last.node.className.split(/\s+/)[0], last.node.dataset, last.opts], ['arch-prio', btn.dataset, { preventScroll: true }]);
+  assert.notEqual(last.node, btn);
+});
+
+test('焦點工具的容錯:沒有 activeElement、元素不能聚焦、class 不是合法的選擇器時都不出錯,畫面照常繪製', async () => {
+  const routes = { ...ARCH_ROUTES(), 'data/latest.json': dataAt({}) };
+  const cases = {
+    '沒有 activeElement': () => undefined,
+    '不能聚焦的元素': () => ({ getAttribute: () => null, className: 'arch-prio', dataset: { archPrio: 'P2' } }),
+    'class 含選擇器的特殊字元': () => ({ getAttribute: () => null, className: 'weird:class', dataset: {} }),
+    '沒有 getAttribute 的節點': () => ({ className: 'x' }),
+  };
+  for (const [name, active] of Object.entries(cases)) {
+    const win = domWin({ ...routes }, { hash: '#archive' });
+    app.start(win);
+    await settle(); await settle();
+    win.document.activeElement = active();
+    win.location.hash = '#tw';
+    assert.doesNotThrow(() => win.winLs.hashchange(), name);
+    assert.ok(win.el.innerHTML.includes('aria-current="page"'), `${name}:有繪製`);
+    win.document.activeElement = active();
+    routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+    await pollOnce(win);
+    assert.ok(win.el.innerHTML.includes('aria-current="page"'), `${name}:輪詢重繪照常`);
+    routes['data/latest.json'] = dataAt({});
+  }
+});
