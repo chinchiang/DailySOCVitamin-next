@@ -1402,14 +1402,52 @@
       if (node) node.addEventListener('click', handler);
     }
 
+    // 重繪前後的鍵盤焦點(M4 第 25 張):整頁以 innerHTML 換掉,原本有焦點的節點會消失、焦點掉到 body。
+    // 重繪前記下它是哪個連結(href)或哪顆按鈕(第一個 class 與 data-*),重繪後放回同一個;一律不捲動(F-1 保留捲動位置)
+    function keyOf(node) {
+      if (!node || typeof node.getAttribute !== 'function') return null;
+      var id = node.getAttribute('id'), href = node.getAttribute('href'), cls = typeof node.className === 'string' ? node.className.split(/\s+/)[0] : '';
+      if (id && /^[A-Za-z][-\w]*$/.test(id)) return { id: id };    // 主內容 #view(換頁退路、跳到主內容之後)沒有 href 也沒有 class
+      // 同一個 href 可能出現好幾次(導覽與內容的暗網範圍、多張卡引用同一個網址):記住是第幾個,放回同一個位置
+      if (href) return { href: href, nth: Math.max(0, sameHref(href).indexOf(node)) };
+      // 只收合法的 class 名稱:含選擇器特殊字元(如 `:`)的拿去 querySelectorAll 會拋例外,整頁重繪跟著壞掉
+      return /^[A-Za-z][-\w]*$/.test(cls) ? { cls: cls, data: JSON.stringify(node.dataset || {}) } : null;
+    }
+    function focusKey() { return keyOf(win.document && win.document.activeElement); }
+    function sameHref(href) {
+      return Array.prototype.filter.call(target.querySelectorAll('a[href]'), function (n) { return n.getAttribute('href') === href; });
+    }
+    function findByKey(key) {
+      if (!key) return null;
+      if (key.id) return target.querySelector('#' + key.id);
+      if (key.href) {
+        var links = sameHref(key.href);
+        return links[key.nth] || links[0] || null;             // 新頁面沒有那麼多個(例如總覽的區域磚換到該分頁):取第一個
+      }
+      return Array.prototype.filter.call(target.querySelectorAll('.' + key.cls), function (n) {
+        return JSON.stringify(n.dataset || {}) === key.data;
+      })[0] || null;
+    }
+    // `fallback`:找不到同一個元素時改放的位置(換頁用 '#view';輪詢不給——找不到就不搬動)。
+    // `scroll`:換頁與重繪不捲動(F-1);使用者剛按的按鈕(onEachClick)照舊讓瀏覽器捲到它,有焦點的按鈕才不會留在畫面外
+    function restoreFocus(key, fallback, scroll) {
+      var node = findByKey(key) || (fallback ? target.querySelector(fallback) : null);
+      if (!node || typeof node.focus !== 'function') return;
+      if (scroll) node.focus(); else node.focus({ preventScroll: true });
+    }
+    function renderKeepingFocus(fallback) {
+      var key = focusKey();
+      render();
+      restoreFocus(key, fallback);
+    }
+
     // 綁定同一類按鈕的點擊;重繪後把焦點放回同一顆按鈕(同 class、同 data-*),鍵盤操作不會被丟回頁首
     function onEachClick(sel, handler) {
       Array.prototype.forEach.call(target.querySelectorAll(sel), function (node) {
         node.addEventListener('click', function () {
-          var key = JSON.stringify(node.dataset || {});
+          var key = { cls: sel.replace(/^\./, ''), data: JSON.stringify(node.dataset || {}) };
           handler(node.dataset || {});
-          var again = Array.prototype.filter.call(target.querySelectorAll(sel), function (n) { return JSON.stringify(n.dataset || {}) === key; })[0];
-          if (again && typeof again.focus === 'function') again.focus();
+          restoreFocus(key, null, true);
         });
       });
     }
@@ -1432,7 +1470,7 @@
     function redraw(sameData) {
       var y = win.scrollY || 0;
       var opened = sameData ? Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; }) : [];
-      render();
+      renderKeepingFocus(null);                                   // 找不到同一個元素就不搬動(讀到一半不被帶走)
       Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
     }
@@ -1685,7 +1723,7 @@
       win.addEventListener('hashchange', function () {
         if (!data && !failed) return;                             // 還在載入:等結果再畫
         if (!onArchiveView()) forgetArchiveFailures();                // 離開封存分頁:回來時重抓失敗的部分
-        render();
+        renderKeepingFocus('#view');                                  // 上一頁/下一頁(焦點本來不在連結上)時移到主內容
         if (typeof win.scrollTo === 'function') win.scrollTo(0, 0);
       });
       win.addEventListener('online', wake);
