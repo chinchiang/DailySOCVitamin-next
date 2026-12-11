@@ -2472,10 +2472,10 @@ test('start:每個 JSON 請求都是條件式請求(cache: no-cache),資料沒�
   win.clock = Date.parse(NEW) + H;
   await win.poll();
   await settle(); await settle();
-  // 前提:首次載入、進封存分頁、輪詢、換輪後的 run-status 與封存重讀都發生了
-  assert.deepEqual([...new Set(win.requests.map((r) => r[0]))].sort(),
-    ['data/archive/2026-11.json', 'data/archive/index.json', 'data/latest.json', 'data/run-status.json']);
-  assert.ok(win.requests.filter((r) => r[0] === 'data/latest.json').length >= 2, '首次載入與輪詢');
+  // 前提:每種請求都各發生兩次——首次載入(含進封存分頁)一次,輪詢換輪後一次
+  const counts = {};
+  for (const [url] of win.requests) counts[url] = (counts[url] || 0) + 1;
+  assert.deepEqual(counts, { 'data/latest.json': 2, 'data/run-status.json': 2, 'data/archive/index.json': 2, 'data/archive/2026-11.json': 2 });
   assert.deepEqual(win.requests.filter((r) => !(r[1] && r[1].cache === 'no-cache')).map((r) => [r[0], r[1] && r[1].cache]), []);
 });
 
