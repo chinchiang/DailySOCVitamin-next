@@ -7,10 +7,10 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] 盤點:現象的逐輪證據、現行機制(stale、告警)為什麼抓不到、有備援網址的來源與兩種「0」的口徑;做法由擁有者裁示(`.scratch/m4-23/inventory.md`:12-09 08:46 起三輪鏡像回 0 則、stale 門檻 30 天要到 2027-01-08 晚上才標出、`twcert_news` 不是關鍵來源不開單、9 個有備援網址的 feed 來源;擁有者 2026-12-10 裁示 A、看 feed 本身則數、只動備援路徑;PR #258)
 - [x] `source_contract.fetch_feed`:序號 > 0 的網址回空的 feed 視為失敗、接著試下一個;全部失敗時 `AllUrlsFailed` 的原因含「備援回空的 feed」;主網址回空的 feed 照舊;`fetch_with_fallback` 的其他呼叫端(JSON 來源)不受影響(`fetch_with_fallback` 的 `accept_backup`、`_reject_empty_feed`;`test_source_contract.FetchFeedTest` 六項、`FallbackTest` 兩項、`test_twcert.NewsMirrorFallbackTest.test_an_empty_mirror_is_an_error_not_a_normal_empty_round`;PR #258)
 - [x] SPEC:§4.2 `twcert_news` 列與 AC-S01 寫明(另依規格審查補 S-4 清單與 `research_team82` 列;PR #258)
-- [ ] 線上:合併後第一次「原站失敗、鏡像又空」的輪次,`twcert_news` 健康表為 `error`、錯誤含新原因;原站正常或鏡像有資料的輪次照常 `ok`(待補:前半段要等 #258 合併後第一次「原站失敗、鏡像又空」的輪次,見新庫 #258。進度:#258 於 2026-12-11 09:11 合併;合併後第一輪是擁有者手動觸發的收集(run 48690236166,資料提交 1b78d24,資料 PR #260),2026-12-11 09:29 原站正常、`ok`、2 筆(raw 20)、沒有用到備援——後半段「原站正常照常 `ok`」成立。合併前 2026-12-09 08:46～12-11 08:52 連續五輪原站回錯誤頁、鏡像回空的 feed、記 `ok` 0 筆。依據:`python3 -B tools/health_history.py twcert_news --since 2026-12-11T09:00+08:00`(在 `origin/main` 的 worktree 執行))
+- [x] 線上:合併後第一次「原站失敗、鏡像又空」的輪次,`twcert_news` 健康表為 `error`、錯誤含新原因;原站正常或鏡像有資料的輪次照常 `ok`(#258 於 2026-12-11 09:11 合併。前半段:排程收集 run 48773769455(資料提交 5d27d38,資料 PR #270),2026-12-11 19:33 原站回錯誤頁、鏡像回空的 feed,記 `error`、http 200、0 筆,錯誤「AllUrlsFailed: 所有網址皆失敗:回應是 HTML 頁面而非預期格式、備援回空的 feed」。後半段:擁有者手動觸發的收集 run 48690236166(資料提交 1b78d24,資料 PR #260),2026-12-11 09:29 原站正常、`ok`、2 筆(raw 20)。合併前 2026-12-09 08:46～12-11 08:52 連續五輪記 `ok` 0 筆。依據:`python3 -B tools/health_history.py twcert_news --since 2026-12-11T09:00+08:00`(在 `origin/main` 的 worktree 執行);PR #258)
 - [x] 變異驗證(`tools/mutrun.py collector/source_contract.py tests.test_source_contract,tests.test_twcert`:7 個全部殺死;PR #258)
