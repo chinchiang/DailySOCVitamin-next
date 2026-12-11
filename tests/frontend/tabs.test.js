@@ -773,7 +773,7 @@ test('start:成功時依 hash 繪製外框,只請求站內 data/latest.json', as
   const win = fakeWin(ok(FIX), { hash: '#sources', storage: memStorage() });
   app.start(win);
   await tick();
-  assert.deepEqual(win.lastFetch, ['data/latest.json', { cache: 'no-store' }]);
+  assert.deepEqual(win.lastFetch, ['data/latest.json', { cache: 'no-cache' }]);
   assert.match(win.el.innerHTML, /href="#sources" aria-current="page"/);
   assert.ok(win.el.innerHTML.includes(app.renderView('sources', FIX, DUTY)));
 });
@@ -1950,7 +1950,7 @@ const ARCH_ROUTES = () => ({ 'data/latest.json': FIX, 'data/archive/index.json':
   'data/archive/2026-11.json': monthFile(FIX.items[0], FIX.items[1]), 'data/archive/2026-10.json': monthFile(FIX.items[2]) });
 const fetched = (win) => win.requests.map((r) => r[0]).filter((u) => u !== RUN_STATUS_URL);   // 主資料與封存的請求;run-status 另計
 
-test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月份與索引再進來不重抓', async () => {
+test('start:進入封存分頁才抓索引與最新月份(no-cache);讀過的月份與索引再進來不重抓', async () => {
   const win = archWin(ARCH_ROUTES(), { hash: '#overview' });
   app.start(win);
   await tick();
@@ -1959,7 +1959,7 @@ test('start:進入封存分頁才抓索引與最新月份(no-store);讀過的月
   win.winLs.hashchange();
   await tick(); await tick();
   assert.deepEqual(fetched(win), ['data/latest.json', 'data/archive/index.json', 'data/archive/2026-11.json']);
-  assert.ok(win.requests.slice(1).every((r) => r[1] && r[1].cache === 'no-store'));
+  assert.ok(win.requests.slice(1).every((r) => r[1] && r[1].cache === 'no-cache'));
   assert.deepEqual(cardIds(win.el.innerHTML), ['fire0', 'pend0']);
   win.location.hash = '#p1'; win.winLs.hashchange();
   win.location.hash = '#archive'; win.winLs.hashchange();
@@ -2128,7 +2128,7 @@ test('start:latest.json 掛住不回應,15 秒後算載入失敗(錯誤橫幅與
     await settle();
     assert.ok(!isError(win.el.innerHTML), '時限內不算失敗');
     assert.deepEqual(win.timers.map((t) => t.ms), [15000]);
-    assert.equal(win.requests[0][1].cache, 'no-store');
+    assert.equal(win.requests[0][1].cache, 'no-cache');
     assert.equal(win.requests[0][1].signal !== undefined, abortable);
     win.expire();
     await settle();
@@ -2198,7 +2198,7 @@ test('start:沒有 setTimeout 的環境照常載入(不設時限)', async () => 
   app.start(win);
   await settle();
   assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
-  assert.deepEqual(win.requests[0], ['data/latest.json', { cache: 'no-store' }]);
+  assert.deepEqual(win.requests[0], ['data/latest.json', { cache: 'no-cache' }]);
 });
 
 test('start:latest.json 是合法 JSON 但不是物件、或 items 不是陣列 → 載入失敗,不畫空殼;重試成功後恢復(AC-F03)', async () => {
@@ -2461,6 +2461,24 @@ test('start:輪詢拿到相同資料 → 不重繪,分頁、封存篩選、捲�
   assert.equal(count(win, 'data/run-status.json'), 1, '資料沒變就不重抓 run-status');
 });
 
+test('start:每個 JSON 請求都是條件式請求(cache: no-cache),資料沒變時伺服器回 304、不重傳本文(M4 第 24 張)', async () => {
+  const routes = liveRoutes();
+  const win = liveWin(routes, { hash: '#archive' });
+  app.start(win);
+  await settle(); await settle();
+  const NEW = '2026-11-25T08:46:00+08:00';
+  routes['data/latest.json'] = dataAt({ generatedAt: NEW });
+  routes['data/run-status.json'] = RS({ generatedAt: NEW });
+  win.clock = Date.parse(NEW) + H;
+  await win.poll();
+  await settle(); await settle();
+  // 前提:每種請求都各發生兩次——首次載入(含進封存分頁)一次,輪詢換輪後一次
+  const counts = {};
+  for (const [url] of win.requests) counts[url] = (counts[url] || 0) + 1;
+  assert.deepEqual(counts, { 'data/latest.json': 2, 'data/run-status.json': 2, 'data/archive/index.json': 2, 'data/archive/2026-11.json': 2 });
+  assert.deepEqual(win.requests.filter((r) => !(r[1] && r[1].cache === 'no-cache')).map((r) => [r[0], r[1] && r[1].cache]), []);
+});
+
 test('start:輪詢拿到新資料 → 重繪成新內容,保留分頁、封存篩選與捲動位置(F-1)', async () => {
   const routes = liveRoutes();
   const win = liveWin(routes, { hash: '#archive' });
@@ -2574,7 +2592,7 @@ test('start:run-status 與本輪相同才顯示在來源健康分頁;不同、�
   const shown = liveWin(liveRoutes(), { hash: '#sources' });
   app.start(shown);
   await settle(); await settle();
-  assert.deepEqual(shown.requests.find((r) => r[0] === 'data/run-status.json')[1].cache, 'no-store');
+  assert.deepEqual(shown.requests.find((r) => r[0] === 'data/run-status.json')[1].cache, 'no-cache');
   assert.ok(shown.el.innerHTML.includes('<section class="run-status">') && shown.el.innerHTML.includes('cisa_kev: timeout'));
   for (const rs of [RS({ generatedAt: '2026-11-23T19:28:00+08:00' }), undefined, null, 'text',
     () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })]) {

@@ -1570,7 +1570,9 @@
     // 等回應開始最多 FETCH_TIMEOUT_MS;回應開始後,讀完本文另有 BODY_TIMEOUT_MS(慢但有在傳的大檔不該被切掉)。
     // 到期時中斷請求(有 AbortController 的話);逾時後才回來的結果不採用。沒有 setTimeout 的環境不設時限。
     function getJson(url) {
-      var opts = { cache: 'no-store' };
+      // 條件式請求(M4 第 24 張):每次都向伺服器確認(新鮮度與 no-store 相同,不吃 max-age 的舊快取),
+      // 資料沒變時伺服器回 304、不重傳本文——輪詢一天 288 次、資料只換兩輪
+      var opts = { cache: 'no-cache' };
       var ctl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
       if (ctl) opts.signal = ctl.signal;
       var timed = typeof win.setTimeout === 'function';
