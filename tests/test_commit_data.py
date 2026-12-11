@@ -238,6 +238,18 @@ class ValidationTest(CommitCase):
         self.assertEqual(self.calls("pr merge"), [])
 
 
+class RunIdTest(CommitCase):
+    def test_output_that_is_not_a_run_id_is_not_taken_as_the_validation_run(self):
+        # run list 回的不是執行 id(例如 gh 把提示印到標準輸出):不得拿它去盯,繼續查(第 26 張起 find_run 只收數字 id)
+        self.rules(run_seq=("not-a-run-id", "123"))
+        self.new_data()
+        code, out = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls("run list")), 2)
+        self.assertEqual(self.calls("run watch"), ["gh run watch 123 --exit-status --interval 0"])
+        self.assertEqual(len(self.calls("pr merge")), 1)
+
+
 class LateApprovalTest(CommitCase):
     """機器開的資料 PR,驗證會停在 action_required,要核准才會跑。腳本只在找到執行後查一次結論:那一刻執行若還沒進入
     等待核准(結論是空的)就不會核准。等待後發現停在 action_required 而還沒核准過時,要補核准、再等一次。
@@ -515,7 +527,7 @@ class CancelledValidationTest(CommitCase):
                 self.assertEqual(self.calls("run watch"), ["gh run watch 123 --exit-status --interval 0"])
                 self.assertEqual(self.calls("pr merge"), [])
                 self.assertEqual(self.calls("workflow run"), [])
-                self.assertIn("::error title=驗證被取消::", out)
+                self.assertIn("::error title=驗證被取消::run 123 被較新的事件取消", out)     # 「找不到較新那輪」這個出口
                 self.assertNotIn("方法論驗證失敗", out)
 
     def test_two_newer_runs_are_followed_and_the_second_one_can_still_merge(self):

@@ -6,8 +6,12 @@
 #   (停在 action_required 時以 API 核准,每個執行只核准一次;核准後等到它真的結束才下判斷,見 await_run)→ 以 --match-head-commit 綁定已驗證的提交壓縮合併 → 刪分支 → 觸發部署。
 # 每次嘗試先重新對齊最新 main;rebase 衝突不自動解決(列出衝突檔案後放棄該次嘗試)。最多 COMMIT_ATTEMPTS 次。
 # 驗證被取消(例如有人改了 PR 說明,edited 觸發新一輪而取消正在跑的這輪;validate-methodology.yml 是 cancel-in-progress)
-#   不算失敗:改盯同一個提交 id 較大的 pull_request 驗證執行(照樣核准、等待、兩道檢查),最多跟 FOLLOW_LIMIT(2)輪;
-#   找不到較新的那輪、或跟滿仍被取消,就以 validation-cancelled 結束(PR 留著,看它最新的驗證,通過後手動合併)。只有 cancelled 會跟。
+#   不算失敗:改盯同一個提交 id 較大的 pull_request 驗證執行(照樣核准、等待、兩道檢查),每次嘗試最多跟 follow_limit(2)輪
+#   (重試的下一次嘗試是新的提交,重新計數);找不到較新的那輪、或跟滿仍被取消,就以 validation-cancelled 結束
+#   (PR 留著,看它最新的驗證,通過後手動合併)。只有 cancelled 會跟。
+#   時間:每盯一個執行最壞約 17 分鐘(找執行 VALIDATION_POLLS×VALIDATION_POLL_SECONDS 約 5 分鐘、驗證 job 逾時 10 分鐘、
+#   定案約 2 分鐘),一次嘗試跟滿 2 輪最壞約 51 分鐘,會超過提交 job 的 45 分鐘時限(被砍時不會寫出 reason)。
+#   實務上較新那輪在舊的被取消時已經排入,跟的時候第一次查就找到;不另加總時間上限(第 26 張擁有者裁示)。
 # 驗證失敗即停、PR 留著不關,資料不丟。觸發部署失敗只警示(INV-54)。
 #
 # 環境變數(必填):GH_REPO、RUN_ID、RUN_ATTEMPT、GH_TOKEN(給 gh)、GIT_TOKEN(給 git,經 credential helper)
@@ -39,7 +43,7 @@ if ! [[ "$settle" =~ ^[0-9]+$ ]]; then
   fail 2 config
 fi
 backoff="${RETRY_BACKOFF_SECONDS:-5}"
-FOLLOW_LIMIT=2   # 驗證被取消時最多改盯幾輪較新的執行(不開放環境變數設定)
+follow_limit=2   # 驗證被取消時每次嘗試最多改盯幾輪較新的執行(第 26 張擁有者裁示;不開放環境變數設定)
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -198,17 +202,17 @@ for attempt in $(seq 1 "$attempts"); do
   fi
   watch_run
   # 被較新的事件取消(例如有人改了 PR 說明,edited 觸發新一輪、取消正在跑的這輪):改盯同一個 sha 較新的那輪,
-  # 最多跟 FOLLOW_LIMIT 輪(第 26 張,擁有者裁示;再多多半是有人在反覆改,交給人處理)
+  # 每次嘗試最多跟 follow_limit 輪(第 26 張,擁有者裁示;再多多半是有人在反覆改,交給人處理)
   follows=0
   while [ "$final" = "cancelled" ]; do
-    cancelled="$run"
-    if [ "$follows" -ge "$FOLLOW_LIMIT" ]; then
-      echo "::error title=驗證被取消::run $cancelled 也被取消;已改盯 $FOLLOW_LIMIT 輪較新的驗證,不再跟(可能有人在反覆改 PR);請看 PR $pr 最新的驗證,通過後手動合併"
+    cancelled_run="$run"
+    if [ "$follows" -ge "$follow_limit" ]; then
+      echo "::error title=驗證被取消::run $cancelled_run 也被取消;已改盯 $follow_limit 輪較新的驗證,不再跟(可能有人在反覆改 PR);請看 PR $pr 最新的驗證,通過後手動合併"
       fail 1 validation-cancelled
     fi
-    find_run "$cancelled"
+    find_run "$cancelled_run"
     if [ -z "$run" ]; then
-      echo "::error title=驗證被取消::run $cancelled 被較新的事件取消(例如有人改了 PR 說明),找不到同一個提交較新的驗證;請看 PR $pr 最新的驗證,通過後手動合併"
+      echo "::error title=驗證被取消::run $cancelled_run 被較新的事件取消(例如有人改了 PR 說明),找不到同一個提交較新的驗證;請看 PR $pr 最新的驗證,通過後手動合併"
       fail 1 validation-cancelled
     fi
     follows=$((follows + 1))
