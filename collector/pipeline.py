@@ -388,7 +388,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
                          secrets=nvd.secrets(environ))                # 金鑰只是提速;有的話備註與錯誤訊息裡會被遮掉
     live = run.collect(ransomware_live.SPEC, lambda ctx: ransomware_live.collect(ctx, sc.budgeted(fetch, ctx), now))
     look = run.collect(ransomlook.SPEC, lambda ctx: ransomlook.collect(ctx, sc.budgeted(fetch, ctx), now))
-    items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items))
+    items += darkweb_cross.cross_round(run, live, look, darkweb_cross.prior_corroboration(previous.items, archived.values()))
     for src in (s for s in by_critical if not s.spec.critical):
         items += run.collect(src.spec, lambda ctx, src=src: twcert.collect(src, ctx, sc.budgeted(fetch, ctx), now))
     items += run.collect(cisa_ics.SPEC, lambda ctx: cisa_ics.collect(ctx, sc.budgeted(fetch, ctx), now))

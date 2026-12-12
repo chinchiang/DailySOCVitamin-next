@@ -33,13 +33,15 @@ def _corroborates(a, b):
     return abs(datetime.fromisoformat(a["date"]) - datetime.fromisoformat(b["date"])) <= DATE_TOLERANCE
 
 
-def prior_corroboration(records):
-    """上一輪(落地後,受害者名稱只剩遮罩)各 leak-site 宣稱的最大佐證數與佐證來源。
+def prior_corroboration(previous, archived=()):
+    """上一輪與封存(都已落地,受害者名稱只剩遮罩)各 leak-site 宣稱的最大佐證數與佐證來源(§7.3 第 3 點)。
 
+    `previous` 是上一輪 `latest.json` 的項目,`archived` 是封存紀錄(`archive.last_judgements` 的值)。上一輪只有
+    顯示清單:被暗網顯示上限擠出的卡,佐證只留在封存(M4 第 27 張)。
     隔輪只能做 id 完全相符(§10.3);主卡與 `mergedIds` 都建索引,下一輪只剩 RansomLook 那一筆時也對得到。
     同一 id 多筆取最大值、來源聯集,不相加(INV-13)。"""
     out = {}
-    for rec in records:
+    for rec in [*previous, *archived]:
         if not claims.is_leak_claim_record(rec):
             continue
         corr = rec.get("corroboration")
@@ -68,7 +70,8 @@ def _absence_unknown(card, coverage):
 
 
 def _carry_prior(card, coverage, prior):
-    """清單輪替不讓雙聚合器佐證掉回單源(§7.3):另一方缺席屬未知時,沿用上一輪的最大佐證數並合併來源。"""
+    """清單輪替不讓雙聚合器佐證掉回單源(§7.3):另一方缺席屬未知時,沿用上一輪與封存的最大佐證數並合併來源
+    (`prior` 是 `prior_corroboration()` 的結果)。"""
     past = prior.get(card["id"])
     if past is None or past["corroboration"] < 2 or not _absence_unknown(card, coverage):
         return
