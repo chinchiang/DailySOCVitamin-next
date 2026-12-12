@@ -827,8 +827,8 @@ class AcrossRoundsTest(unittest.TestCase):
         return rlive.build_item({"victim": "Acme Widgets", "group": "storm"}, NOW)["id"]
 
     def _round_where_only_ransomware_live_still_lists_the_claim(self):
-        """第二輪:Ransomware.live 只列 `CLAIM`,RansomLook 失敗(缺席屬未知,§7.3)。"""
-        self.repo.run(world(**{rlive.RECENT_API_URL: json.dumps([self.CLAIM]).encode(),
+        """第二輪:Ransomware.live 只列 `CLAIM`,RansomLook 失敗(缺席屬未知,§7.3)。回傳該輪結果。"""
+        return self.repo.run(world(**{rlive.RECENT_API_URL: json.dumps([self.CLAIM]).encode(),
                                ransomlook.RECENT_API_URL: http_fetch.FetchError("network", "x")}),
                       now=NOW + timedelta(hours=12))
 
@@ -846,7 +846,9 @@ class AcrossRoundsTest(unittest.TestCase):
         claim_id = self._round_with_corroborated_claim()
         self.assertEqual(self.items()[claim_id]["corroboration"], 2, "前提:上一輪顯示清單裡是佐證 2")
         (self.repo.root / "docs/data/archive/2026-11.json").write_text("{broken", encoding="utf-8")
-        self._round_where_only_ransomware_live_still_lists_the_claim()
+        result = self._round_where_only_ransomware_live_still_lists_the_claim()
+        self.assertIn("封存 2026-11 無法讀取(JSONDecodeError),本輪不改寫該月", result.run_status["warnings"],
+                      "前提:封存月份確實讀不了,佐證只能來自上一輪")
         self.assertEqual(self.items()[claim_id]["corroboration"], 2)
 
     def test_freshness_is_remembered_so_a_quiet_kev_becomes_critical_stale(self):          # S-10、S-11

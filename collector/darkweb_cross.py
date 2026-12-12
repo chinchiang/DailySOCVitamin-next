@@ -70,7 +70,8 @@ def _absence_unknown(card, coverage):
 
 
 def _carry_prior(card, coverage, prior):
-    """清單輪替不讓雙聚合器佐證掉回單源(§7.3):另一方缺席屬未知時,沿用上一輪的最大佐證數並合併來源。"""
+    """清單輪替不讓雙聚合器佐證掉回單源(§7.3):另一方缺席屬未知時,沿用上一輪與封存的最大佐證數並合併來源
+    (`prior` 是 `prior_corroboration()` 的結果)。"""
     past = prior.get(card["id"])
     if past is None or past["corroboration"] < 2 or not _absence_unknown(card, coverage):
         return

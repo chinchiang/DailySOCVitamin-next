@@ -287,48 +287,46 @@ class ListRotationTest(unittest.TestCase):
 
 # 封存裡的同一宣稱(§7.2:佐證取歷史最大值):與 `archive.merge` 寫出的形狀相同,落地遮蔽、帶首見與末見
 ARCHIVED = [{**LAST_ROUND[0], "firstSeen": "2026-10-30T18:00:00+08:00", "lastSeen": "2026-10-31T06:00:00+08:00"}]
+# 同一宣稱只由 RansomLook 收到的那一輪,落地後的樣子(佐證 1)
+SINGLE_LOOK = landed(dc.cross([], [look("Acme Widgets", "storm")], coverage=COVERED, prior={}).items)
+# 本輪 RansomLook 失敗:沒有涵蓋期,它的缺席屬未知
+LOOK_FAILED = {"ransomware_live": BEFORE, "ransomlook": None}
 
 
 class ArchiveCarryTest(unittest.TestCase):
     """§7.3 第 3 點、AC-S13:佐證沿用上一輪**與封存**的歷史最大值(M4 第 27 張)。
     卡被暗網顯示上限擠出顯示清單時,上一輪 `latest.json` 沒有它,佐證只留在封存。"""
 
+    BOTH = ["Ransomware.live", "RansomLook"]
+
+    def setUp(self):
+        self.assertEqual([(r["id"], r["corroboration"]) for r in SINGLE_LOOK], [(ARCHIVED[0]["id"], 1)],
+                         "前提:單源那一輪與封存是同一宣稱、佐證 1")
+
+    def carried(self, previous, archived, coverage=LOOK_FAILED):
+        out = dc.cross([live("Acme Widgets", "storm")], [], coverage=coverage,
+                       prior=dc.prior_corroboration(previous, archived))
+        return [(c["corroboration"], [s["name"] for s in c["sources"]]) for c in out.items]
+
     def test_a_claim_missing_from_the_last_round_keeps_the_corroboration_held_in_the_archive(self):
-        out = dc.cross([live("Acme Widgets", "storm")], [],
-                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
-                       prior=dc.prior_corroboration([], ARCHIVED))
-        self.assertEqual([c["corroboration"] for c in out.items], [2])
-        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live", "RansomLook"])
+        self.assertEqual(self.carried([], ARCHIVED), [(2, self.BOTH)])
 
     def test_the_archive_does_not_prop_up_a_claim_the_other_list_still_covers_but_no_longer_lists(self):
-        out = dc.cross([live("Acme Widgets", "storm")], [],
-                       coverage={"ransomware_live": BEFORE, "ransomlook": BEFORE},
-                       prior=dc.prior_corroboration([], ARCHIVED))
-        self.assertEqual([(c["corroboration"], [s["name"] for s in c["sources"]]) for c in out.items],
+        self.assertEqual(self.carried([], ARCHIVED, coverage={"ransomware_live": BEFORE, "ransomlook": BEFORE}),
                          [(1, ["Ransomware.live"])])
 
     def test_a_single_source_last_round_does_not_hide_the_archived_maximum(self):
-        single = landed(dc.cross([], [look("Acme Widgets", "storm")], coverage=COVERED, prior={}).items)
-        out = dc.cross([live("Acme Widgets", "storm")], [],
-                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
-                       prior=dc.prior_corroboration(single, ARCHIVED))
-        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual(self.carried(SINGLE_LOOK, ARCHIVED), [(2, self.BOTH)])
 
     def test_the_last_round_still_counts_when_the_archive_holds_other_claims_but_not_this_one(self):
         # 例:這筆所在的封存月份讀不了,其他月份照常讀得到
         other = landed(dc.cross([live("Globex", "storm")], [look("Globex", "storm")], coverage=COVERED, prior={}).items)
-        out = dc.cross([live("Acme Widgets", "storm")], [],
-                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
-                       prior=dc.prior_corroboration(LAST_ROUND, other))
-        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertNotIn(LAST_ROUND[0]["id"], {r["id"] for r in other}, "前提:封存裡是別的宣稱")
+        self.assertEqual(self.carried(LAST_ROUND, other), [(2, self.BOTH)])
 
     def test_a_lower_archived_value_does_not_overwrite_the_last_rounds_maximum(self):
         # 例:被併入的 RansomLook 那筆在封存裡另有自己的單源紀錄(佐證 1),上一輪的主卡是 2
-        single = landed(dc.cross([], [look("Acme Widgets", "storm")], coverage=COVERED, prior={}).items)
-        out = dc.cross([live("Acme Widgets", "storm")], [],
-                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
-                       prior=dc.prior_corroboration(LAST_ROUND, single))
-        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual(self.carried(LAST_ROUND, SINGLE_LOOK), [(2, self.BOTH)])
 
 
 if __name__ == "__main__":
