@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T08:53:21+08:00",
+  "generatedAt": "2026-12-12T19:30:26+08:00",
   "truncated": 0,
   "htmlResponses": [
     {
       "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
       "via": "default",
       "status": 200,
-      "ms": 920,
+      "ms": 542,
       "bytes": 730,
       "server": "",
       "contentType": "text/html; charset=UTF-8",
@@ -21,7 +21,7 @@
       "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
       "via": "browser",
       "status": 200,
-      "ms": 884,
+      "ms": 691,
       "bytes": 730,
       "server": "",
       "contentType": "text/html; charset=UTF-8",
