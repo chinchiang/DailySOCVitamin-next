@@ -314,6 +314,22 @@ class ArchiveCarryTest(unittest.TestCase):
                        prior=dc.prior_corroboration(single, ARCHIVED))
         self.assertEqual([c["corroboration"] for c in out.items], [2])
 
+    def test_the_last_round_still_counts_when_the_archive_holds_other_claims_but_not_this_one(self):
+        # 例:這筆所在的封存月份讀不了,其他月份照常讀得到
+        other = landed(dc.cross([live("Globex", "storm")], [look("Globex", "storm")], coverage=COVERED, prior={}).items)
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
+                       prior=dc.prior_corroboration(LAST_ROUND, other))
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+    def test_a_lower_archived_value_does_not_overwrite_the_last_rounds_maximum(self):
+        # 例:被併入的 RansomLook 那筆在封存裡另有自己的單源紀錄(佐證 1),上一輪的主卡是 2
+        single = landed(dc.cross([], [look("Acme Widgets", "storm")], coverage=COVERED, prior={}).items)
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
+                       prior=dc.prior_corroboration(LAST_ROUND, single))
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
 
 if __name__ == "__main__":
     unittest.main()
