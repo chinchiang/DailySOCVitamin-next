@@ -10,7 +10,7 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] 盤點:失敗情境、線上紀錄、測試現況、SPEC 缺口、可行做法;做法由擁有者裁示(`.scratch/m4-26/inventory.md`:69 筆資料 PR 驗證 `cancelled` 0;擁有者 2026-12-11 裁示 C+B、跟 2 輪)
 - [x] 驗證被取消時改盯同一個 sha 較新的執行,最多 2 輪,照樣走核准/等待/兩道檢查(`tests/test_commit_data.py`)(`CancelledValidationTest` 11 個測試,例如 `test_a_cancelled_run_with_a_newer_run_that_passes_is_merged`、`test_a_newer_run_waiting_for_approval_is_approved_once_and_so_was_the_cancelled_one`、`test_after_following_two_newer_runs_a_third_cancellation_stops_without_looking_again`、`test_a_newer_run_that_passes_while_its_watch_fails_is_not_merged`;`RunIdTest.test_output_that_is_not_a_run_id_is_not_taken_as_the_validation_run`;PR #271)
@@ -18,4 +18,4 @@
 - [x] 既有鎖定「`cancelled` = 驗證失敗」的兩個測試改成新行為(`test_a_validation_that_is_not_success_does_not_merge`、`test_a_validation_that_really_failed_after_approval_is_not_waited_for`)(兩者拿掉 `cancelled`,改由 `test_only_a_cancelled_first_run_is_followed` 鎖住只有 `cancelled` 會跟;PR #271)
 - [x] SPEC:§3.4「寫入 `main`」與 §7.4 提交 job 第 4 點寫明驗證被取消時的處理(§3.4 寫明跟 2 輪與告警寫「被取消」;§7.4 第 4 點寫明每次嘗試 2 輪、只跟「被取消」、最壞時間、不另加總時間上限;PR #271)
 - [x] 變異驗證(`tools/mutrun.py tools/commit_data.sh test_commit_data`)(`tests.test_commit_data,tests.test_alert_state` 19 個變異全數殺死、存活 0;PR #271)
-- [ ] 線上:合併後下一次資料 PR 照常合併(沒有自然發生取消的機會;不刻意改資料 PR 製造取消)
+- [x] 線上:合併後下一次資料 PR 照常合併(沒有自然發生取消的機會;不刻意改資料 PR 製造取消)(#271 於 2026-12-11 21:47 UTC 合併;下一次是排程收集 run 48908712696(2026-12-12 08:54,資料提交 `83097f6`),資料 PR #279 唯一一輪驗證 48909179740 `success`、於 2026-12-12 00:57 UTC 照常合併;`collect`、`commit`、`alert` 三個 job 都是 `success`,commit job 沒寫 `reason`(alert job 的 `REASON` 為空、`collector-failure` 判定 `healthy`),之後部署成功)
