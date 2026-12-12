@@ -285,5 +285,35 @@ class ListRotationTest(unittest.TestCase):
         self.assertEqual(dc.prior_corroboration([news, "not-a-dict"]), {})
 
 
+# 封存裡的同一宣稱(§7.2:佐證取歷史最大值):與 `archive.merge` 寫出的形狀相同,落地遮蔽、帶首見與末見
+ARCHIVED = [{**LAST_ROUND[0], "firstSeen": "2026-10-30T18:00:00+08:00", "lastSeen": "2026-10-31T06:00:00+08:00"}]
+
+
+class ArchiveCarryTest(unittest.TestCase):
+    """§7.3 第 3 點、AC-S13:佐證沿用上一輪**與封存**的歷史最大值(M4 第 27 張)。
+    卡被暗網顯示上限擠出顯示清單時,上一輪 `latest.json` 沒有它,佐證只留在封存。"""
+
+    def test_a_claim_missing_from_the_last_round_keeps_the_corroboration_held_in_the_archive(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
+                       prior=dc.prior_corroboration([], ARCHIVED))
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+        self.assertEqual([s["name"] for s in out.items[0]["sources"]], ["Ransomware.live", "RansomLook"])
+
+    def test_the_archive_does_not_prop_up_a_claim_the_other_list_still_covers_but_no_longer_lists(self):
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": BEFORE},
+                       prior=dc.prior_corroboration([], ARCHIVED))
+        self.assertEqual([(c["corroboration"], [s["name"] for s in c["sources"]]) for c in out.items],
+                         [(1, ["Ransomware.live"])])
+
+    def test_a_single_source_last_round_does_not_hide_the_archived_maximum(self):
+        single = landed(dc.cross([], [look("Acme Widgets", "storm")], coverage=COVERED, prior={}).items)
+        out = dc.cross([live("Acme Widgets", "storm")], [],
+                       coverage={"ransomware_live": BEFORE, "ransomlook": None},
+                       prior=dc.prior_corroboration(single, ARCHIVED))
+        self.assertEqual([c["corroboration"] for c in out.items], [2])
+
+
 if __name__ == "__main__":
     unittest.main()

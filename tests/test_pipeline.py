@@ -817,6 +817,38 @@ class AcrossRoundsTest(unittest.TestCase):
                                ransomlook.RECENT_API_URL: http_fetch.FetchError("network", "x")}), now=NOW + timedelta(hours=12))
         self.assertEqual(self.items()[claim["id"]]["corroboration"], 2)           # RansomLook 失敗:缺席屬未知
 
+    CLAIM = {"victim": "Acme Widgets", "group": "storm", "discovered": "2026-11-08 08:00:00"}
+
+    def _round_with_corroborated_claim(self, extra_live=()):
+        """第一輪:兩家都列 `CLAIM`(佐證 2);`extra_live` 是 Ransomware.live 另列的宣稱。回傳 `CLAIM` 的項目 id。"""
+        look = [{"post_title": "acme widgets", "group_name": "Storm", "discovered": self.CLAIM["discovered"]}]
+        self.repo.run(world(**{rlive.RECENT_API_URL: json.dumps([self.CLAIM, *extra_live]).encode(),
+                               ransomlook.RECENT_API_URL: json.dumps(look).encode()}))
+        return rlive.build_item({"victim": "Acme Widgets", "group": "storm"}, NOW)["id"]
+
+    def _round_where_only_ransomware_live_still_lists_the_claim(self):
+        """第二輪:Ransomware.live 只列 `CLAIM`,RansomLook 失敗(缺席屬未知,§7.3)。"""
+        self.repo.run(world(**{rlive.RECENT_API_URL: json.dumps([self.CLAIM]).encode(),
+                               ransomlook.RECENT_API_URL: http_fetch.FetchError("network", "x")}),
+                      now=NOW + timedelta(hours=12))
+
+    def test_corroboration_survives_a_round_where_the_display_cap_cut_the_claim(self):     # §7.3、AC-S13;M4 第 27 張
+        newer = [{"victim": f"Victim {n:02d}", "group": "storm", "discovered": f"2026-11-09 {n % 24:02d}:{n // 24:02d}:00"}
+                 for n in range(pipeline.DARKWEB_LIMIT)]
+        claim_id = self._round_with_corroborated_claim(newer)
+        self.assertNotIn(claim_id, self.items(), "前提:較新的宣稱把它擠出顯示清單")
+        self.assertEqual(self.repo.read("docs/data/archive/2026-11.json")["items"][claim_id]["corroboration"], 2,
+                         "前提:完整清單裡是佐證 2,寫進封存")
+        self._round_where_only_ransomware_live_still_lists_the_claim()
+        self.assertEqual(self.items()[claim_id]["corroboration"], 2)
+
+    def test_the_last_round_still_carries_corroboration_when_the_archive_month_is_unreadable(self):   # M4 第 27 張
+        claim_id = self._round_with_corroborated_claim()
+        self.assertEqual(self.items()[claim_id]["corroboration"], 2, "前提:上一輪顯示清單裡是佐證 2")
+        (self.repo.root / "docs/data/archive/2026-11.json").write_text("{broken", encoding="utf-8")
+        self._round_where_only_ransomware_live_still_lists_the_claim()
+        self.assertEqual(self.items()[claim_id]["corroboration"], 2)
+
     def test_freshness_is_remembered_so_a_quiet_kev_becomes_critical_stale(self):          # S-10、S-11
         self.repo.run(now=NOW)
         old = json.loads(kev_catalog("CVE-2026-0009"))
