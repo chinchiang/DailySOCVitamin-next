@@ -1,14 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T19:30:26+08:00",
-  "sourcesOk": 30,
+  "generatedAt": "2026-12-13T08:57:12+08:00",
+  "sourcesOk": 31,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
-    "nvd: 命中邊界設備/OT/監控名單的重大漏洞超過上限 10 筆,只列最新的 10 筆(另有 4 筆只計入彙總)",
-    "psirt_msrc: 5 則資訊性修訂不列出 ; 227 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1335 筆通告,個別列出 15 筆,其餘見彙總卡",
+    "psirt_msrc: 6 則資訊性修訂不列出 ; 227 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1335 筆通告,個別列出 15 筆,其餘見彙總卡",
     "psirt_fortinet: 視窗內 17 筆通告,個別列出 15 筆,其餘見彙總卡",
     "cert_jpcert: 視窗內 11 則 Weekly Report 不收",
     "cert_enisa: 視窗內 95 則被行銷頁過濾濾掉",
