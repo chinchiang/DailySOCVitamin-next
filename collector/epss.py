@@ -78,9 +78,9 @@ def enrich(ctx, fetch, items, *, now, sleep=time.sleep, previous=None):
     cves = list(dict.fromkeys(c for c in (_cve_of(i) for i in items) if c))
     malformed = len({t for t in (_cve_text(i) for i in items) if t and not _CVE.match(t)})
     ctx.raw = len(cves)                                          # 沒有 CVE 時下面一批都沒有:不發請求、回空清單
-    wanted = set(cves)
+    score_dates = []
     batches = [cves[n:n + BATCH_SIZE] for n in range(0, len(cves), BATCH_SIZE)]
-    got, unasked, failed, skipped, bad_rows, seen_rows = {}, set(), [], 0, 0, 0
+    got, unasked, failed, skipped, bad_rows = {}, set(), [], 0, 0
     get = sc.tracked(fetch, ctx, expect="json")
     for n, batch in enumerate(batches):
         if ctx.budget.exhausted():
@@ -96,15 +96,22 @@ def enrich(ctx, fetch, items, *, now, sleep=time.sleep, previous=None):
             failed.append(f"{type(exc).__name__}: {exc}")
             unasked.update(batch)
             continue
-        seen_rows += len(rows)
+        before = len(got)
         for row in rows:
             cve = row.get("cve").strip().upper() if isinstance(row, dict) and isinstance(row.get("cve"), str) else None
             score = _score(row.get("epss")) if cve else None
             if score is None:
                 bad_rows += 1
-            elif cve in wanted:
+            elif cve in batch:
                 date = row.get("date").strip() if isinstance(row.get("date"), str) else ""
+                if _DATE.match(date):
+                    score_dates.append(date)
                 got[cve] = (score, date if _DATE.match(date) else now.strftime("%Y-%m-%d"))
+        if rows and len(got) == before:
+            failed.append("非空回應沒有符合本批查詢的有效 EPSS 分數")
+            unasked.update(batch)
+    # 查詢清單與推定日期會逐輪改變，優先用來源實際提供的最新評分日期。
+    ctx.progress = [max(score_dates)] if score_dates else [(k, v[0]) for k, v in got.items()]
     carried = {cve: (previous or {}).get(cve) for cve in unasked}
     carried = {cve: old for cve, old in carried.items()
                if isinstance(old, dict) and _score(old.get("epss")) is not None and not isinstance(old.get("epss"), str)
@@ -120,8 +127,6 @@ def enrich(ctx, fetch, items, *, now, sleep=time.sleep, previous=None):
     attempted = len(batches) - skipped
     if attempted and len(failed) == attempted:
         raise sc.SourceFailure("bad_shape", f"{attempted} 批查詢全部失敗:{failed[0]}")
-    if seen_rows and seen_rows == bad_rows:
-        raise sc.SourceFailure("bad_shape", f"{seen_rows} 列回應都沒有可讀的 cve 與 epss 欄位")
     if cves and len(got) < len(cves) * MIN_COVERAGE:              # 結論放前面:健康表只留備註的前幾百字
         ctx.note(f"覆蓋率偏低:只有 {len(got)}/{len(cves)} 個 CVE 取得 EPSS({len(got) / len(cves):.0%},低於 {MIN_COVERAGE:.0%})")
     if skipped:

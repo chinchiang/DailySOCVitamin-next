@@ -7,12 +7,12 @@
   pages       Pages 的來源必須是 GitHub Actions(否則發布會繞過公開守門)→ `ruleset-drift` 標籤下另一張單
 
 輸出兩行給 GITHUB_OUTPUT:`state=failing|healthy|noop`、`detail=<單行說明>`;開單與關單由 tools/alert_issue.sh 做。
-**查詢失敗不等於有問題**:查不到、回應看不懂一律 `noop`(不開也不關單),另以 `::warning::` 寫到 stderr。
+查詢失敗或回應看不懂時保留已知差異；沒有確認差異才回 `noop`（不開也不關單），另以 `::warning::` 寫到 stderr。
 這與站台看門狗相反(那邊讀不到算 failing):這裡查的是設定,查不到多半是權杖或 API 的事,開一張「庫被公開了」的單會是誤報
 (舊庫 2026-10 發生過)。
 
 旁路名單只回給有 Administration 讀取權限的權杖;`GITHUB_TOKEN` 拿不到。擁有者 2026-11-26 裁示:
-沒設 `RULESET_READ_TOKEN` 時其餘項目照常判,說明註明「本輪未比對旁路名單」並留警示;有設卻讀不到旁路名單 → `noop`。
+沒設 `RULESET_READ_TOKEN` 時其餘項目照常判,說明註明「本輪未比對旁路名單」並留警示;有設卻讀不到旁路名單時，已確認的差異仍告警，否則 `noop`。
 
 比對邏輯沿用舊庫 `collector/alert_state.py` 的 `ruleset_drift`。本模組不參與項目的判定、回放不載入它。
 環境變數:GH_REPO(必填)、GH_TOKEN(工作流程自己的權杖)、RULESET_READ_TOKEN(可空;有設時查規則集改用它)。
@@ -30,6 +30,8 @@ GH_TIMEOUT_SEC = 30                    # job 逾時 5 分鐘;三項最多 5 次�
 MAX_ERROR_CHARS = 300                  # 說明會進告警單與警示,不讓一段很長的錯誤撐爆
 MAX_DIFFS = 10
 NO_BYPASS = "本輪未比對旁路名單"
+TOKEN_WARNING = "RULESET_READ_TOKEN 讀不到旁路名單，請確認權杖有效且具本庫 Administration: Read-only"
+PARTIAL = "規則集比對不完整"
 READ_TOKEN_ENV = "RULESET_READ_TOKEN"   # 只在查規則集的那一步由工作流程綁進環境(擁有者設的 fine-grained PAT)
 
 
@@ -83,11 +85,17 @@ def _show(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
+def _other_rulesets(others):
+    return [f"main 上另有生效中的規則集「{name}」,不在定義檔中" for name in others]
+
+
 def ruleset_drift(definition, live, others):
     """回傳 (差異清單, 補充說明清單)。`live` 是 GET rulesets/{id} 的回應;`others` 是其他作用在 main 上的規則集名稱。"""
     diffs, notes = [], []
     for key in ("target", "enforcement", "conditions"):
-        if live.get(key) != definition.get(key):
+        if not isinstance(live.get(key), type(definition.get(key))):
+            notes.append(f"{key} 查詢失敗：欄位缺漏或格式異常")
+        elif live[key] != definition.get(key):
             diffs.append(f"{key}:線上 {_show(live.get(key))} ≠ 定義檔 {_show(definition.get(key))}")
     if live.get("bypass_actors") is not None:              # 讀不到時 API 省略這個鍵;回 null 同樣當成讀不到
         have, want = _actors(live["bypass_actors"]), _actors(definition.get("bypass_actors"))
@@ -95,7 +103,14 @@ def ruleset_drift(definition, live, others):
             diffs.append(f"旁路對象:線上 {_show(live['bypass_actors'])} ≠ 定義檔 {_show(definition.get('bypass_actors'))}")
     else:
         notes.append(NO_BYPASS)
-    want, have = _rules_by_type(definition.get("rules")), _rules_by_type(live.get("rules"))
+    rules = live.get("rules")
+    if not isinstance(rules, list) or not all(
+        isinstance(r, dict) and isinstance(r.get("type"), str) and isinstance(r.get("parameters", {}), dict)
+        for r in rules
+    ):
+        notes.append("規則內容查詢失敗：rules 欄位缺漏或格式異常")
+        return diffs + _other_rulesets(others), notes
+    want, have = _rules_by_type(definition.get("rules")), _rules_by_type(rules)
     for kind in sorted(set(want) - set(have), key=str):
         diffs.append(f"線上缺少規則 {kind}")
     for kind in sorted(set(have) - set(want), key=str):
@@ -108,66 +123,79 @@ def ruleset_drift(definition, live, others):
                 diffs.append(f"{kind}.{k}:定義檔 {_show(want[kind][k])},線上沒有")
             elif want[kind][k] != have[kind][k]:
                 diffs.append(f"{kind}.{k}:線上 {_show(have[kind][k])} ≠ 定義檔 {_show(want[kind][k])}")
-    for name in others:
-        diffs.append(f"main 上另有生效中的規則集「{name}」,不在定義檔中")
+    diffs.extend(_other_rulesets(others))
     return diffs, notes
 
 
 def fetch_ruleset(gh, repo, name):
-    """查線上的規則集。回傳 {"live": <規則集或 None>, "others": [名稱…], "applies": 是否作用在 main},
-    查詢失敗或回應看不懂時是 {"error": 說明}。
-
-    `others`:名稱不同、但確實作用在 main 上的規則集(以 main 的生效規則反查),它們同樣會改變 main 的規則。
-    """
+    """列表決定目標 id。保留兩次獨立查詢各自的證據；只有明確缺少目標才回 live=None。"""
     listing, err = gh(f"repos/{repo}/rulesets")
     if err:
         return {"error": f"規則集列表查詢失敗:{err}"}
+    if not isinstance(listing, list) or not all(
+        isinstance(r, dict) and type(r.get("id")) is int and isinstance(r.get("name"), str) for r in listing
+    ):
+        return {"error": "規則集列表的回應不是預期的形狀"}
+    target = next((r["id"] for r in listing if r["name"] == name), None)
+    result = {}
+    errors = []
     effective, err = gh(f"repos/{repo}/rules/branches/main")
-    if err:
-        return {"error": f"main 的生效規則查詢失敗:{err}"}
-    if not isinstance(listing, list) or not all(isinstance(r, dict) for r in listing) or not isinstance(effective, list):
-        return {"error": "規則集查詢的回應不是預期的形狀"}
-    on_main = {r.get("ruleset_id") for r in effective if isinstance(r, dict)}
-    others = [str(r.get("name")) for r in listing if r.get("name") != name and r.get("id") in on_main]
-    ids = [r.get("id") for r in listing if r.get("name") == name]
-    if not ids:
-        return {"live": None, "others": others, "applies": False}
-    live, err = gh(f"repos/{repo}/rulesets/{ids[0]}")
-    if err:
-        return {"error": f"規則集 {ids[0]} 查詢失敗:{err}"}
-    if not isinstance(live, dict):
-        return {"error": "規則集查詢的回應不是預期的形狀"}
-    # 內容與定義檔相同、卻沒有作用在 main(例如預設分支被改掉)時,main 實際沒有保護:交給 decide_ruleset 判
-    return {"live": live, "others": others, "applies": ids[0] in on_main}
+    if err or not isinstance(effective, list) or not all(
+        isinstance(r, dict) and type(r.get("ruleset_id")) is int for r in effective
+    ):
+        errors.append(f"main 的生效規則查詢失敗:{err or '回應格式異常'}")
+    else:
+        on_main = {r["ruleset_id"] for r in effective}
+        result["others"] = [r["name"] for r in listing if r["id"] != target and r["id"] in on_main]
+        result["applies"] = target in on_main
+
+    if target is None:
+        result["live"] = None
+    else:
+        live, err = gh(f"repos/{repo}/rulesets/{target}")
+        if err or not isinstance(live, dict):
+            errors.append(f"規則集 {target} 查詢失敗:{err or '回應格式異常'}")
+        else:
+            result["live"] = live
+    if errors:
+        result["error"] = "；".join(errors)
+    return result
 
 
 def decide_ruleset(definition, result, has_token):
-    """`result` 是 fetch_ruleset 的回傳;`has_token`:有沒有設 RULESET_READ_TOKEN(決定讀不到旁路名單時怎麼算)。"""
-    if not isinstance(result, dict) or "live" not in result:          # 查詢失敗時 fetch_ruleset 只回 error、沒有 live
-        reason = result.get("error") if isinstance(result, dict) and result.get("error") else "查詢結果不存在"
-        return "noop", f"無法讀取線上的規則集:{reason},本輪不開也不關單"
-    live = result["live"]
-    if live is None:
+    """已確認的差異優先告警；必要資料不全時不得判為恢復。"""
+    if not isinstance(result, dict):
+        return "noop", "規則集查詢結果不存在，本輪不開也不關單"
+    if "live" in result and result["live"] is None:
         return "failing", (f"線上找不到規則集「{definition.get('name')}」:main 沒有受到保護。"
                            "請依 reports/emergency-runbook.md 的步驟匯入 .github/rulesets/main-require-pr-and-ci.json")
-    if not isinstance(live, dict):
-        return "noop", "無法讀取線上的規則集:回應不是預期的形狀,本輪不開也不關單"
-    others = result.get("others")
-    diffs, notes = ruleset_drift(definition, live, [str(n) for n in others] if isinstance(others, list) else [])
+    live = result.get("live")
+    others = result.get("others", [])
+    error = result.get("error")
+    if isinstance(live, dict):
+        diffs, notes = ruleset_drift(definition, live, others)
+    else:
+        error = error or "規則集回應不是預期的形狀"
+        diffs, notes = _other_rulesets(others), []
     if result.get("applies") is False:
         diffs.insert(0, f"規則集「{definition.get('name')}」沒有作用在 main 上(main 的生效規則裡沒有它)")
-    if notes and has_token:
-        return "noop", ("RULESET_READ_TOKEN 讀不到旁路名單(權限不足或已失效),無法完整比對規則集,本輪不開也不關單;"
-                        "請確認權杖只限本庫、具 Administration: Read-only")
+    # 原始 gh 診斷只供無法判定時的工作流程使用，不帶入告警單。
+    if error:
+        notes.append(error.partition(":")[0] if diffs else error)
+    incomplete = any(note != NO_BYPASS for note in notes)
+    if has_token and NO_BYPASS in notes:
+        notes.append(TOKEN_WARNING)
     extra = f"({';'.join(notes)})" if notes else ""
+    if incomplete and diffs:
+        extra = "。" + PARTIAL + extra
     if diffs:
         shown = ";".join(diffs[:MAX_DIFFS]) + (f";…(共 {len(diffs)} 項)" if len(diffs) > MAX_DIFFS else "")
         return "failing", ("線上的 main 規則集與 .github/rulesets/main-require-pr-and-ci.json 不一致:" + shown + extra
                            + "。請把線上改回定義檔,或經 PR 修改定義檔")
+    if incomplete or (has_token and NO_BYPASS in notes):
+        return "noop", "無法完整比對規則集，本輪不開也不關單" + extra
     return "healthy", "線上的 main 規則集與定義檔一致" + extra
 
-
-# ── Pages 來源(AC-G11)──────────────────────────────────────────────────────
 
 def decide_pages(build_type, error):
     """`build_type` 是 GET repos/{repo}/pages 的同名欄位;`workflow` 表示來源是 GitHub Actions。"""
@@ -228,9 +256,14 @@ def main(argv=None, *, env=None, gh=None, run=subprocess.run, definition_path=DE
         state, detail = "noop", f"儲存庫看門狗內部錯誤({type(exc).__name__}),本輪不開也不關單"
     if state == "noop":
         _warn("無法判定", detail)
+    elif argv[0] == "ruleset" and PARTIAL in detail:
+        _warn(PARTIAL, detail)
     elif NO_BYPASS in detail:
-        _warn("未比對旁路名單", "GITHUB_TOKEN 讀不到旁路名單;設定 secret RULESET_READ_TOKEN"
-                               "(fine-grained PAT,只限本庫,Administration: Read-only)後才會比對")
+        if _read_token(env):
+            _warn("未比對旁路名單", TOKEN_WARNING)
+        else:
+            _warn("未比對旁路名單", "GITHUB_TOKEN 讀不到旁路名單;設定 secret RULESET_READ_TOKEN"
+                                   "(fine-grained PAT,只限本庫,Administration: Read-only)後才會比對")
     _emit("state", state)
     _emit("detail", detail)
     return 0

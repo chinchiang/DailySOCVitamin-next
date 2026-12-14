@@ -19,7 +19,7 @@
 
 **Blocked by:** 無
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] 盤點:規格與程式的差異、舊系統做法、線上影響、兩種做法;做法由擁有者裁示(`.scratch/q1/inventory.md`:`pipeline.py:391` 只吃 `previous.items`、它是上限 60 的顯示清單、舊庫 `collect.py:4187` 吃上一輪 + 近 21 天封存、`5d27d38` 有 5 張卡 `latest.json` 佐證 1 而封存 2、近 31 輪 13 卡次;擁有者 2026-12-12 裁示 A、封存用讀回的全部 120 天)
 - [x] 跨輪沿用改吃上一輪與封存(`collector/pipeline.py` 交叉比對那一行;`darkweb_cross.prior_corroboration` 與 `collector/ids.py` 檔頭的說明同步改成「上一輪與封存」)(`prior_corroboration(previous, archived=())`,`pipeline` 改傳 `(previous.items, archived.values())`;`_carry_prior` 說明一併改;PR #278)
@@ -31,4 +31,17 @@
   - 既有的 `ListRotationTest`、`test_dual_aggregator_corroboration_carries_into_the_next_round` 不變。
 - [x] 判定層:PR 說明內文附三節與 `回放差異筆數`、`KPI 差異` 兩行(`darkweb_cross.py` 在 `JUDGMENT_FILES`;數值以本機 `rule_discipline body` 為準)(`回放差異筆數:0`、`KPI 差異:0`,本機與 CI 的說明內文檢查都通過;兩種回放都不跑交叉比對,內文寫明 0 不代表線上判定不變;PR #278)
 - [x] 變異驗證(`tools/mutrun.py collector/pipeline.py tests.test_darkweb_cross,tests.test_pipeline <規格.json>`;`darkweb_cross.py` 有改到邏輯時另跑一次)(`darkweb_cross.py` 12 個殺死 12、`pipeline.py` 3 個殺死 3,存活 0;第一批存活的兩個缺口已補測試、一個等價變異記在 `.scratch/m4-27/decisions.md`;PR #278)
-- [ ] 線上:合併後連續 3 輪,`latest.json` 裡暗網卡佐證 1、而封存同 id 為 2 的,逐筆說明屬「另一方清單仍涵蓋」;合併前各輪的數字附上對照(`5d27d38` 5、`83097f6` 0)
+- [x] 線上:合併後連續 3 輪,`latest.json` 裡暗網卡佐證 1、而封存同 id 為 2 的,逐筆說明屬「另一方清單仍涵蓋」;合併前各輪的數字附上對照(`5d27d38` 5、`83097f6` 0)
+
+2026-12-14 核對 #278 前後連續資料提交。逐輪取 latest 的兩個聚合器中佐證 1 的卡，依 id 對照同一提交及其父提交的 11、12 月封存，計算佐證 2 的筆數。
+
+| 提交 | 佐證 1 | 同輪差異 | 前版差異 |
+|---|---:|---:|---:|
+| 5d27d38（修正前） | 36 | 5 | 5 |
+| 83097f6（修正前） | 22 | 0 | 0 |
+| be7e520 | 21 | 0 | 0 |
+| 19280f3 | 17 | 0 | 0 |
+| 6192cd0 | 17 | 0 | 0 |
+| 8eff088 | 23 | 0 | 0 |
+
+修正後連續四輪無須逐筆解釋的差異。回歸 `PYTHONPATH=tests python3 -B -m unittest test_darkweb_cross test_pipeline` 共 208 項通過。

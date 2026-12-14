@@ -299,3 +299,32 @@ test('輸入框只有封存搜尋一處:封存分頁恰好一個 <input>,其他�
     assert.equal(inputs(app.renderError('x', 'overview', DUTY, lang, archOf(FIX.items))), 0);
   }
 });
+
+test('M4-31 中英文卡片使用當輪判定理由，不靠標籤重新判定', () => {
+  for (const [twLevel, zh, en] of [['高', '高', 'High'], ['中', '中', 'Medium'], ['低', '低', 'Low']]) {
+    const it = { tags: ['taiwan'], assessment: { twLevel, twNoteZh: '中文依據', twNoteEn: 'English evidence' } };
+    const card = app.renderCard(it, 'zh'), english = app.renderCard(it, 'en');
+    assert.ok(card.includes('臺灣相關性（' + zh + '） · 中文依據'));
+    assert.ok(english.includes('Taiwan relevance (' + en + ') · English evidence'));
+    assert.ok(!card.includes('English evidence') && !english.includes('中文依據'));
+  }
+});
+
+test('M4-31 舊資料共用說明不宣稱關鍵字命中；無關或缺漏不補理由', () => {
+  const it = { assessment: { twLevel: '中', twNoteZh: '內文含臺灣關鍵字', twNoteEn: 'Content mentions Taiwan keywords' } };
+  assert.ok(app.renderCard(it, 'zh').includes('舊資料未區分文字關鍵字與標籤'));
+  assert.ok(app.renderCard(it, 'en').includes('Legacy data does not distinguish a keyword match from a tag'));
+  for (const assessment of [null, { twLevel: '無', twNoteZh: '不顯示' }, { twLevel: '高' },
+    { twLevel: '中', twNoteZh: {} }, { twLevel: '低', twNoteZh: '  ' }, { twLevel: 'constructor', twNoteZh: '錯誤' }]) {
+    assert.ok(!app.renderCard({ tags: ['taiwan'], assessment }).includes('臺灣相關性'));
+  }
+});
+
+test('M4-31 理由以文字呈現，兩種語言均跳脫', () => {
+  for (const lang of ['zh', 'en']) {
+    const note = '<b>TW & evidence</b>';
+    const html = app.renderCard({ assessment: { twLevel: '中', twNoteZh: note, twNoteEn: note } }, lang);
+    assert.ok(html.includes('&lt;b&gt;TW &amp; evidence&lt;/b&gt;'));
+    assertSafeHtml(html, OPTS);
+  }
+});

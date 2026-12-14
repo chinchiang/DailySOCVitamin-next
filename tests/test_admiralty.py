@@ -45,46 +45,46 @@ def leak(victim="Acme Parts", summary="Acme Parts operates plants in China.", **
 
 # 書面理由全文(輸出契約:前端與稽核直接顯示)。任何字樣變動都必須同步改這裡。
 REL_REASONS = {
-    1: ('官方政府/CERT/國家級漏洞資料庫',
-        'Official government / CERT / national vuln database'),
-    2: ('原廠官方通告(商業利益已權衡)',
-        'Vendor official advisory (commercial interest weighed)'),
-    3: ('具方法論與長期準確紀錄之研究機構',
-        'Researcher / org with methodology and multi-year track record'),
-    4: ('編輯標準完善之資安專業媒體',
-        'Security media with strong editorial standards'),
-    5: ('一般媒體或經聚合器之二手轉載',
-        'General media / second-hand via aggregator'),
-    6: ('機器/平台來源:方法透明可重現(authenticity)、已知誤報率(competency)、變更有公告(trustworthiness)',
-        'Machine/platform source: reproducible method (authenticity), known FP rate (competency), changes announced (trustworthiness)'),
-    7: ('聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠',
-        'Aggregates criminal leak-site claims — origin inherently unreliable'),
-    8: ('來源類型未分級,依 OSINT 紀律保守起評',
-        'Ungraded source type; conservative default per OSINT discipline'),
+    1: ("官方機構、CERT 或漏洞資料庫",
+        "Official agency, CERT or vulnerability database"),
+    2: ("原廠官方通告來源（PSIRT）",
+        "Vendor advisory source (PSIRT)"),
+    3: ("研究機構類來源",
+        "Research source"),
+    4: ("資安專業媒體來源",
+        "Security media source"),
+    5: ("一般媒體或二手轉載來源",
+        "General media or second-hand reporting source"),
+    6: ("機器/平台來源（ThreatFox 或 OTX）",
+        "Machine/platform source (ThreatFox or OTX)"),
+    7: ("勒索集團宣稱的聚合來源",
+        "Aggregator of ransomware claims"),
+    8: ("來源類型未分級，採保守起評",
+        "Ungraded source type, conservative default"),
 }
 CRED_REASONS = {
-    1: ('已由受害者聲明、主管/執法機關公告或非同溯源之獨立報導確認(人工確認清單,附證據連結)',
-        'Independently confirmed by victim statement, regulator/law-enforcement notice or non-circular independent reporting (analyst confirmation ledger, evidence linked)'),
-    2: ('國別矛盾:來源標示受害者在臺灣,內文卻明寫中國企業,無臺灣關鍵字、未命中監控名單、亦無獨立確認——與既有資訊矛盾,逕行排除;雙聚合器佐證亦不改變',
-        'Country conflict: the source tags the victim as Taiwan but the text names a China-based company, with no Taiwan keyword, no watchlist match and no independent confirmation — contradicts known information and is excluded; corroboration by two trackers does not change this'),
-    3: ('KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)',
-        'KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular'),
-    4: ('ENISA EUVD 依獨立證據確認遭利用',
-        'ENISA EUVD confirmed exploited on independent evidence'),
-    5: ('未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)',
-        'Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)'),
-    6: ('leak-site 宣稱已由受害者聲明或其他獨立來源確認;非同源鏡像或循環轉載',
-        'Leak-site claim independently confirmed by victim statement or another independent source; not a mirror or circular report'),
-    7: ('雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3',
-        "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"),
-    8: ('未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑',
-        "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"),
-    9: ('機器來源:採集方法透明但誤報率非零;僅供偵測比對,不代表特定組織已遭入侵;對指標之「解讀」屬另一則資訊須另評',
-        'Machine source: transparent collection but non-zero FP rate; for detection matching only, does not imply compromise; any interpretation is a separate info item'),
+    1: ("人工確認清單已標記獨立確認",
+        "Independent confirmation recorded in the analyst confirmation ledger"),
+    2: ("國別矛盾。受害者標為臺灣，文字命中中國企業線索，無臺灣關鍵字、監控名單命中或獨立確認",
+        "Country conflict. The Taiwan victim label conflicts with a China marker in the text. No Taiwan keyword, watchlist match or independent confirmation."),
+    3: ("含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "KEV tag indicates a known exploited vulnerability"),
+    4: ("含 exploited 標籤，來源標示漏洞已遭利用",
+        "The exploited tag indicates reported exploitation"),
+    5: ("依官方或原廠通告來源評為 2，無須額外佐證",
+        "Rated 2 based on an official or vendor source without requiring additional corroboration"),
+    6: ("暗網宣稱已由人工確認清單標記獨立確認",
+        "Dark web claim marked independently confirmed in the analyst ledger"),
+    7: ("暗網宣稱有至少兩筆佐證，仍可能同源，未達獨立確認",
+        "Dark web claim with at least two reports that may share an origin. No independent confirmation."),
+    8: ("暗網單一宣稱，未達多來源佐證或獨立確認",
+        "Dark web single claim without multiple reports or independent confirmation"),
+    9: ("機器來源指標僅供偵測比對，不能據此認定組織遭入侵",
+        "Machine source indicators support detection only and do not establish compromise"),
     10: ('2 個來源出現,惟自動化無法排除循環報導(同源轉載),未達獨立確認——落 3 不得評 1',
         'Seen in 2 feeds, but automation cannot rule out circular reporting — not independent confirmation, capped at 3'),
-    11: ('未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級',
-        'Not independently confirmed; plausible and partially consistent with known info — provisional rating'),
+    11: ("未命中其他可信度條件，採暫時性評分 3",
+        "No other credibility rule matched. Provisional rating of 3."),
 }
 
 
@@ -111,9 +111,9 @@ class ShortCircuitTest(unittest.TestCase):
         out = rated(base(url="", summary="short"))
         self.assertEqual((out["admiralty"], out["confidence"]), ("F6", "unverified"))
         self.assertEqual(out["admiraltyBasis"], {
-            "rel": "F", "relZh": "無法取得來源紀錄或來歷", "relEn": "Source origin/history cannot be established",
-            "cred": 6, "credZh": "資料不足,無任何可驗證要素——依規則不推論、標 F6",
-            "credEn": "Insufficient data, no verifiable element — rated F6 per rules, no inference made"})
+            "rel": "F", "relZh": "缺少網址且摘要過短，暫不評定來源", "relEn": "No URL and a short summary prevent source assessment",
+            "cred": 6, "credZh": "缺少網址且摘要過短，資料不足，評為 F6",
+            "credEn": "No URL and a short summary. Insufficient data, rated F6."})
 
     def test_boundaries(self):
         self.assertEqual(rated(base(url="", summary="123456789"))["admiralty"], "F6")           # 9 字
@@ -169,9 +169,9 @@ class SourceReliabilityTest(unittest.TestCase):
     def test_each_row_has_its_own_distinct_written_reason(self):
         reps = {1: "cisa_kev", 2: "psirt_msrc", 3: "research_x", 4: "news_bleeping", 5: "news_csn", 6: "threatfox",
                 7: "ransomlook", 8: "unlisted"}
-        phrases = {1: ("官方政府", "Official government"), 2: ("原廠官方通告", "Vendor official advisory"),
-                   3: ("研究機構", "Researcher"), 4: ("專業媒體", "Security media"), 5: ("二手轉載", "second-hand"),
-                   6: ("機器/平台來源", "Machine/platform source"), 7: ("本質不可靠", "inherently unreliable"),
+        phrases = {1: ("官方機構", "Official agency"), 2: ("原廠官方通告", "Vendor advisory"),
+                   3: ("研究機構", "Research source"), 4: ("專業媒體", "Security media"), 5: ("二手轉載", "second-hand"),
+                   6: ("機器/平台來源", "Machine/platform source"), 7: ("聚合來源", "Aggregator"),
                    8: ("保守起評", "conservative default")}
         seen = set()
         for order, key in reps.items():
@@ -444,10 +444,10 @@ class CredibilityOrderTest(unittest.TestCase):
 
     def test_each_row_has_its_own_distinct_written_reason(self):
         phrases = {1: ("人工確認清單", "analyst confirmation"), 2: ("國別矛盾", "Country conflict"),
-                   3: ("KEV 收錄門檻", "KEV listing"), 4: ("ENISA EUVD", "ENISA EUVD"),
-                   5: ("第一手官方文件", "primary official document"), 6: ("受害者聲明", "Leak-site claim independently"),
-                   7: ("雙聚合器", "Two trackers"), 8: ("單一宣稱", "single claim"), 9: ("機器來源", "Machine source"),
-                   10: ("循環報導", "circular reporting"), 11: ("暫時性", "provisional")}
+                   3: ("KEV 標籤", "KEV tag"), 4: ("exploited", "exploited"),
+                   5: ("官方或原廠", "official or vendor"), 6: ("暗網宣稱", "Dark web claim marked"),
+                   7: ("至少兩筆佐證", "at least two reports"), 8: ("單一宣稱", "single claim"), 9: ("機器來源", "Machine source"),
+                   10: ("循環報導", "circular reporting"), 11: ("暫時性", "Provisional")}
         items = {1: base(independentConfirmation=True), 2: base(victimCountry="TW", summary="in china"),
                  3: base(tags=["kev"]), 4: base(tags=["exploited"]), 5: base(sourceKey="nvd"),
                  6: base(tags=["darkweb"], independentConfirmation=True), 7: base(tags=["darkweb"], corroboration=2),

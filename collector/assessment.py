@@ -84,7 +84,7 @@ def _names(item, key):
     return [c[key] for c in item.get("matchedCompanies") or [] if isinstance(c, dict) and isinstance(c.get(key), str)]
 
 
-def tw_note(order, item):
+def tw_note(order, item, *, watchlist=None):
     """臺灣相關性的書面說明 `(中文, 英文)`;「無」為空字串。"""
     if order == 1:
         return "命中監控名單:" + "、".join(_names(item, "zh")), "Watchlist hit: " + ", ".join(_names(item, "en"))
@@ -92,11 +92,28 @@ def tw_note(order, item):
         return "臺灣官方(TWCERT/CC)通告", "Taiwan official (TWCERT/CC) advisory"
     if order == 3:
         return "來源標記受害者位於臺灣", "Source tags victim located in Taiwan"
-    if order in (4, 6):
-        return "內文含臺灣關鍵字", "Content mentions Taiwan keywords"
+    if order == 4:
+        # 判定用三欄串接後的文字；跨欄片語不歸給任一單欄。
+        fields = (("title", "標題", "the title"), ("summary", "摘要", "the summary"),
+                  ("assets", "受影響產品", "affected products"))
+        hits = [field for field in fields if watchlist and watchlist.kw_hit(item.get(field[0]) or "", "taiwan")]
+        if not hits:
+            return "合併文字含臺灣關鍵字", "Taiwan keyword in the combined text"
+        # 封存重判只保留仍有標題或摘要支持的舊版成對說明，避免純措辭改寫歷史。
+        previous = item.get("assessment")
+        legacy = ("內文含臺灣關鍵字", "Content mentions Taiwan keywords")
+        if (item.get("firstSeen") and isinstance(previous, dict) and previous.get("twLevel") == "中"
+                and (previous.get("twNoteZh"), previous.get("twNoteEn")) == legacy
+                and any(key in ("title", "summary") for key, _, _ in hits)):
+            return legacy
+        _, zh, en = zip(*hits)
+        return "、".join(zh) + "含臺灣關鍵字", "Taiwan keyword in " + " and ".join(en)
     if order == 5:
         # 由臺灣 CERT 轉載 ≠ 事件與臺灣相關(2026-10 審查)
         return "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)", "International news syndicated by TWCERT/CC (no Taiwan nexus in content)"
+    if order == 6:
+        # 舊封存可能只有衍生標籤，無法據此還原受害者國別或關鍵字。
+        return "依據 taiwan 標籤", "Based on the taiwan tag"
     if order == 7:
         return "涉及監控中之臺灣產業別", "Touches monitored Taiwan industry sectors"
     return "", ""
@@ -139,7 +156,7 @@ def assess(item, ctx, source_status):
     china, taiwan_kw = judgment.china_vs_taiwan(judgment.item_text(item), ctx)
     tw_order, tw = tw_level(item, text_china=china, taiwan_keyword=taiwan_kw,
                             taiwan_content=judgment.taiwan_content(item, ctx))
-    note_zh, note_en = tw_note(tw_order, item)
+    note_zh, note_en = tw_note(tw_order, item, watchlist=ctx.watchlist)
     facts = {"priority": item.get("priority"), "priorityRule": item.get("priorityRule"), "sopCode": item.get("action"),
              "twLevel": tw, "tags": item.get("tags"), "cred": cred}
     key = item.get("sourceKey")

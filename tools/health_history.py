@@ -26,7 +26,7 @@
 (後兩者時間印 `-`;沒有時區的 `generatedAt` 也算讀不懂)、`(無此列)`。
 
 明細之後空一行、印「彙總」,每個來源一行:`<來源鍵>	不正常 N/M 輪	ok 但 0 筆 K 輪`。
-M 只算有這個來源那一列的輪;`ok` 與 `derived` 以外的狀態算不正常;「ok 但 0 筆」另計(對方沒發布,或全被濾掉)。
+M 只算有這個來源那一列的輪;`ok` 與 `derived` 以外的狀態及逾期的 ok 算不正常;「ok 但 0 筆」另計(對方沒發布,或全被濾掉)。
 """
 import argparse
 import contextlib
@@ -126,7 +126,10 @@ def text_line(rec, columns):
 
 def summary(key, seen):
     """`seen`:這個來源有列的那幾輪的健康列。"""
-    return {"source": key, "abnormal": sum(r.get("status") not in NORMAL for r in seen), "rounds": len(seen),
+    def abnormal(row):
+        days = row.get("staleDays")
+        return row.get("status") not in NORMAL or (row.get("status") == "ok" and type(days) is int and days > 0)
+    return {"source": key, "abnormal": sum(abnormal(r) for r in seen), "rounds": len(seen),
             "okButEmpty": sum(r.get("status") == "ok" and r.get("items") == 0 for r in seen)}
 
 

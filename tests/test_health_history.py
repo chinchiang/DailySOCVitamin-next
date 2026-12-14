@@ -156,6 +156,11 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(out.splitlines()[-3], "", "明細與彙總之間空一行")
         self.assertEqual(self.summary(out), ["twcert_news\t不正常 1/3 輪\tok 但 0 筆 1 輪"])
 
+    def test_an_ok_but_overdue_round_is_abnormal_even_with_items(self):
+        rows = [row("x", items=1, staleDays=6), row("x", staleDays=6), row("x", items=1)]
+        self.assertEqual(health_history.summary("x", rows),
+                         {"source": "x", "abnormal": 2, "rounds": 3, "okButEmpty": 1})
+
     def test_derived_rows_count_as_normal(self):
         code, out, err = self.repo.run("community")
         self.assertEqual(code, 0, err)

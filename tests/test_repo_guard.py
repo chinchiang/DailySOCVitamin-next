@@ -195,15 +195,19 @@ class DecideRulesetTest(unittest.TestCase):
         self.assertEqual(state, "failing")
         self.assertIn("本輪未比對旁路名單", detail)
 
-    def test_with_a_token_that_cannot_read_the_bypass_list_nothing_is_judged(self):
-        """有設權杖卻讀不到旁路名單(權限不足或失效):整體算無法判定,不開不關。"""
+    def test_unreadable_bypass_with_token_prevents_closing_but_not_reporting(self):
+        """旁路名單讀不到時，只有確認其他差異才開單。"""
         live = self.live()
         del live["bypass_actors"]
         state, detail = self.decide({"live": live, "others": []}, has_token=True)
         self.assertEqual(state, "noop")
         self.assertIn("RULESET_READ_TOKEN", detail)
         live["enforcement"] = "disabled"
-        self.assertEqual(self.decide({"live": live, "others": []}, has_token=True)[0], "noop")
+        state, detail = self.decide({"live": live, "others": []}, has_token=True)
+        self.assertEqual(state, "failing")
+        self.assertIn("enforcement", detail)
+        self.assertIn("本輪未比對旁路名單", detail)
+        self.assertNotIn("不開也不關", detail)
 
 
 class PagesTest(unittest.TestCase):                                          # AC-G11、INV-43(Pages 來源須為 Actions)
@@ -269,8 +273,16 @@ class FetchRulesetTest(unittest.TestCase):
         for key in ("rulesets", "rules/branches/main", "rulesets/1"):
             with self.subTest(key=key):
                 got = self.fetch(self.routes(**{key: RuntimeError("HTTP 403")}))
-                self.assertEqual(set(got), {"error"})
+                self.assertIn("error", got)
                 self.assertIn("HTTP 403", got["error"])
+                if key == "rulesets":
+                    self.assertEqual(set(got), {"error"})
+                elif key == "rulesets/1":
+                    self.assertNotIn("live", got)
+                    self.assertEqual((got.get("applies"), got.get("others")), (True, ["legacy"]))
+                else:
+                    self.assertNotIn("applies", got)
+                    self.assertEqual(got.get("live", {}).get("id"), 1)
 
     def test_unexpected_shapes_are_errors_not_exceptions(self):
         for key, value in (("rulesets", {"message": "x"}), ("rules/branches/main", "x"), ("rulesets", [None, 1]),
@@ -338,6 +350,94 @@ class MainTest(unittest.TestCase):
         self.assertIn("::warning title=無法判定::", err)
         code, out, _ = self.run_main("ruleset", self.ruleset_routes(live), RULESET_READ_TOKEN="  ")
         self.assertEqual(out["state"], "healthy", "空白的值等於沒設")
+
+    def test_known_drift_survives_missing_or_null_bypass_in_workflow_output(self):
+        for missing in (True, False):
+            for kind, evidence in (("scope", "沒有作用在 main"), ("other", "legacy"),
+                                   ("rule", "線上缺少規則 deletion"), ("state", "enforcement")):
+                with self.subTest(missing=missing, kind=kind):
+                    live = copy.deepcopy(DEFINITION)
+                    if missing:
+                        del live["bypass_actors"]
+                    else:
+                        live["bypass_actors"] = None
+                    routes = self.ruleset_routes(live)
+                    effective = routes[f"repos/{REPO}/rules/branches/main"]
+                    if kind == "scope":
+                        effective.clear()
+                    elif kind == "other":
+                        routes[f"repos/{REPO}/rulesets"].append({"id": 2, "name": "legacy"})
+                        effective.append({"ruleset_id": 2})
+                    elif kind == "rule":
+                        live["rules"] = [r for r in live["rules"] if r["type"] != "deletion"]
+                    else:
+                        live["enforcement"] = "disabled"
+                    code, out, err = self.run_main("ruleset", routes, RULESET_READ_TOKEN="test-only")
+                    self.assertEqual((code, out["state"]), (0, "failing"))
+                    self.assertIn(evidence, out["detail"])
+                    self.assertIn("本輪未比對旁路名單", out["detail"])
+                    self.assertIn("::warning title=未比對旁路名單::", err)
+                    self.assertIn("RULESET_READ_TOKEN", err)
+                    self.assertNotIn("GITHUB_TOKEN", err)
+                    self.assertNotIn("test-only", err + out["detail"])
+
+    def test_partial_query_preserves_confirmed_drift_but_never_closes(self):
+        for failed, other, evidence in (
+            ("rulesets/1", [], "沒有作用在 main"),
+            ("rulesets/1", [{"ruleset_id": 1}, {"ruleset_id": 2}], "legacy"),
+            ("rulesets/1", [{"ruleset_id": 1}], None),
+            ("rules/branches/main", dict(DEFINITION, enforcement="disabled"), "enforcement"),
+            ("rules/branches/main", DEFINITION, None),
+        ):
+            with self.subTest(failed=failed, evidence=evidence):
+                routes = self.ruleset_routes(DEFINITION)
+                routes[f"repos/{REPO}/rulesets"].append({"id": 2, "name": "legacy"})
+                second = "rulesets/1" if failed == "rules/branches/main" else "rules/branches/main"
+                routes[f"repos/{REPO}/{second}"] = other
+                routes[f"repos/{REPO}/{failed}"] = RuntimeError("HTTP 403")
+                _, out, err = self.run_main("ruleset", routes)
+                self.assertEqual(out["state"], "failing" if evidence else "noop")
+                if evidence:
+                    self.assertIn(evidence, out["detail"])
+                self.assertIn("::warning", err)
+                self.assertIn("查詢失敗", out["detail"])
+
+    def test_broken_responses_do_not_manufacture_drift(self):
+        for key, reply in (("rulesets", [{}]), ("rules/branches/main", [{}]),
+                           ("rules/branches/main", [{"ruleset_id": "1"}]),
+                           ("rules/branches/main", [{"ruleset_id": True}]),
+                           ("rulesets/1", {}), ("rulesets/1", dict(DEFINITION, rules=None))):
+            with self.subTest(key=key):
+                routes = self.ruleset_routes(DEFINITION)
+                routes[f"repos/{REPO}/{key}"] = reply
+                _, out, err = self.run_main("ruleset", routes)
+                self.assertEqual(out["state"], "noop")
+                self.assertIn("::warning title=無法判定::", err)
+                self.assertNotIn("內部錯誤", out["detail"])
+
+    def test_missing_ruleset_is_known_even_when_branch_query_fails(self):
+        _, out, _ = self.run_main("ruleset", {f"repos/{REPO}/rulesets": []})
+        self.assertEqual(out["state"], "failing")
+        self.assertIn("找不到規則集", out["detail"])
+
+    def test_unreadable_rule_parameters_cannot_hide_disabled_enforcement(self):
+        live = dict(DEFINITION, rules=[{"type": "pull_request", "parameters": ["bad"]}])
+        for enforcement, expected in (("active", "noop"), ("disabled", "failing")):
+            with self.subTest(enforcement=enforcement):
+                live["enforcement"] = enforcement
+                _, out, err = self.run_main("ruleset", self.ruleset_routes(live))
+                self.assertEqual(out["state"], expected)
+                self.assertIn("規則內容查詢失敗", out["detail"])
+                self.assertNotIn("線上缺少規則", out["detail"])
+                self.assertIn("::warning", err)
+
+    def test_raw_query_error_does_not_go_into_a_drift_issue(self):
+        routes = self.ruleset_routes(dict(DEFINITION, enforcement="disabled"))
+        routes[f"repos/{REPO}/rules/branches/main"] = RuntimeError("HTTP 403: private diagnostic")
+        _, out, err = self.run_main("ruleset", routes)
+        self.assertEqual(out["state"], "failing")
+        self.assertNotIn("private diagnostic", out["detail"])
+        self.assertIn("生效規則查詢失敗", err)
 
     def test_the_read_token_is_used_only_for_the_ruleset_queries_and_never_printed(self):
         """讀旁路名單的權杖只交給查規則集的 gh 子程序(經環境變數,不上指令列);其他兩項用工作流程自己的權杖。"""

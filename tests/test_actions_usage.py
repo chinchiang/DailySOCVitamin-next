@@ -309,11 +309,18 @@ class FetchJobsTest(unittest.TestCase):
         self.assertIsNone(jobs)
         self.assertIn("時限", error)
 
+    def test_first_error_limits_requests_to_the_initial_worker_window(self):
+        gh = FakeGh({"2026-11-26": [{"id": n} for n in range(1, 400)]}, {}, errors={"/actions/runs/1/jobs": "HTTP 500"})
+        self.assertEqual(self.fetch(gh), (None, "HTTP 500"))
+        asked = {int(c.split("/runs/")[1].split("/")[0]) for c in gh.calls if "/jobs" in c}
+        self.assertIn(1, asked)
+        self.assertTrue(asked <= set(range(1, au.WORKERS + 1)), len(asked))
+
     def test_a_failure_while_asking_for_jobs_stops_the_remaining_requests(self):
         gh = FakeGh({"2026-11-26": [{"id": n} for n in range(1, 400)]}, {}, errors={"/actions/runs/1/jobs": "HTTP 500"})
         jobs, error = self.fetch(gh)
         self.assertIsNone(jobs)
-        # 假的請求是瞬間完成的,取消前已經送出的數量跟並行數有關(16 個並行時實測約 130);重點是沒有把 399 個都查完
+        # 保留原本的大量請求回歸案例，另有測試限制首筆失敗時可送出的範圍。
         self.assertLess(len([c for c in gh.calls if "/jobs" in c]), 250, "第一個就失敗,不必把其餘幾百個查完")
 
     def test_the_current_run_must_be_among_the_listed_runs(self):

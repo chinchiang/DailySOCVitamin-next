@@ -30,8 +30,8 @@
     return '#';
   }
 
-  var STATUS_CLASS = { ok: 'ok', error: 'err', unconfigured: 'unc', derived: 'der' };
-  var STATUS_KEY = { ok: 'statusOk', error: 'statusError', unconfigured: 'statusUnconfigured', derived: 'statusDerived' };
+  var STATUS_CLASS = { stale: 'stale', ok: 'ok', error: 'err', unconfigured: 'unc', derived: 'der' };
+  var STATUS_KEY = { stale: 'statusStale', ok: 'statusOk', error: 'statusError', unconfigured: 'statusUnconfigured', derived: 'statusDerived' };
   var PRIORITY_CLASS = { P0: 'p0', P1: 'p1', P2: 'p2', P3: 'p3' };
   // 確認清單的證據類型(SPEC §5.3)→ 字串表的鍵;表外的值原樣顯示
   var EVIDENCE_TYPE_KEY = { VICTIM_STATEMENT: 'evVictim', REGULATOR: 'evRegulator', LAW_ENFORCEMENT: 'evLaw',
@@ -57,6 +57,10 @@
   ];
 
 
+  function sourceStatus(h) {
+    return h.status === 'ok' && Number.isInteger(h.staleDays) && h.staleDays > 0 ? 'stale' : h.status;
+  }
+
   function overviewView(kit, data, duty) {
     var prio = kit.obj(data.prioCounts), conf = kit.obj(data.confCounts), fresh = kit.obj(data.newCounts), health = data.health;
     var high = highRisk(data.items), s = kit.s;
@@ -66,6 +70,7 @@
       kit.tile('conf-confirmed', s.confConfirmed, conf.confirmed) + kit.tile('conf-credible', s.confCredible, conf.credible) +
       kit.tile('conf-unverified', s.confUnverified, conf.unverified) + kit.tile('new', s.newThisRound, fresh.total) +
       kit.tile('ok', s.statusOk, kit.countStatus(health, 'ok')) + kit.tile('err', s.statusError, kit.countStatus(health, 'error')) +
+      kit.tile('stale', s.statusStale, kit.countStatus(health, 'stale')) +
       kit.tile('unc', s.statusUnconfigured, kit.countStatus(health, 'unconfigured')) +
       '</ul></section>' + kpiTiles(kit, data) + zoneTiles(kit, data) + '<section class="latest"><h2>' + s.latestTitle + '</h2>' +
       (high.length ? high.slice(0, OVERVIEW_TOP).map(function (it) { return kit.renderCard(it); }).join('') +
@@ -92,7 +97,7 @@
     };
     var tiles = tile(s.kpiRansomLeak, 'ransomLeak') + tile(s.kpiUnverified, 'unverified') +
       groups.map(function (g) { return tile(kit.e(pickByLang(kit.lang, g.en, g.zh, g.kpiKey)), g.kpiKey); }).join('');
-    return '<section class="kpis"><h2>' + title + '</h2><ul class="tiles">' + tiles + '</ul>' +
+    return '<section class="kpis"><h2>' + title + '</h2><p class="muted">' + s.countBasis + '</p><ul class="tiles">' + tiles + '</ul>' +
       (drawn.length ? trendTable(kit, days, drawn) : '<p class="empty">' + s.trendEmpty + '</p>') + '</section>';
   }
 
@@ -186,7 +191,7 @@
   function otRefs(kit, data) {
     var en = kit.lang === 'en';
     // 本輪收集成功(ok;降級也是 ok)的來源鍵。error、unconfigured 不算:來源停收時不該還標「自動收集」(D11)
-    var healthKeys = kit.list(data.health).map(function (h) { return h && h.status === 'ok' && typeof h.key === 'string' ? h.key : null; });
+    var healthKeys = kit.list(data.health).map(function (h) { return h && sourceStatus(h) === 'ok' && typeof h.key === 'string' ? h.key : null; });
     return '<section class="ot-refs"><h2>' + kit.s.otRefsTitle + '</h2><p class="note">' + kit.s.otRefsNote + '</p>' + OT_REFS.map(function (g) {
       return '<h3>' + kit.e(en ? g.en : g.zh) + '</h3><ul class="refs">' + g.links.map(function (l) {
         var auto = healthKeys.indexOf(l.source) >= 0 ? '<span class="auto">' + kit.s.otAuto + '</span>' : '';
@@ -608,13 +613,13 @@
   // SOP 處置代號的說明文字(第 25 張決議 Q6)。單一來源是 SPEC.md 附錄 F 的「中文」欄,
   // tests/frontend/tabs.test.js 逐字核對;改附錄 F 時這張表要跟著改。Owner 與 SLA 由資料帶來,不在這裡。
   var SOP_TEXT = {
-    'T-01': '緊急變更：24h 內修補或隔離對外邊界設備，不排入一般補丁週期',
+    'T-01': '針對 KEV 漏洞，24h 內緊急修補或隔離受影響資產',
     'T-02': 'OT 補償控制：zones/conduits 檢視、NDR 規則更新、遠端存取管制；補丁依 OT 維護窗',
     'T-03': '帳號防護：強制重設密碼＋撤銷全部 session/token，調查感染來源',
-    'T-04': '三通道預先封鎖（Email/Proxy/DNS）＋啟動 takedown',
-    'T-05': '第三方 IR：檢視互聯通道與跨組織帳號，啟動供應鏈應變',
+    'T-04': '建議複核 IOC 後評估郵件、代理伺服器及 DNS 封鎖與下架，本系統未執行封鎖',
+    'T-05': '先核實第三方關聯及影響，再視需要檢視互聯通道、跨組織帳號及啟動供應鏈應變',
     'T-05-VERIFY': '公司具名早期訊號：保存證據、聯繫內部窗口、2h 內尋找受害者聲明或獨立佐證；驗證前不得宣告遭入侵',
-    'T-06': '高信心 C2 自動封鎖（FW/DNS），15 分鐘級（文字中的「15 分鐘級」是日後接上自動化後的目標，目前 SLA 為 24h）',
+    'T-06': '建議複核高信心 C2 後評估防火牆及 DNS 封鎖，本系統未執行封鎖，SLA 為 24h',
     'T-07': '暴露面收斂：關閉服務或完成風險核可',
     'T-08': '移交 PSIRT，依 CRA Art.14 通報時限辦理',
     HUNT: 'Threat Hunting / Detection Queue 人工判讀'
@@ -622,13 +627,13 @@
 
   // SOP 英文說明:單一來源是 SPEC.md 附錄 F 的「English」欄,同樣由測試逐字核對
   var SOP_TEXT_EN = {
-    'T-01': 'Emergency change: patch or isolate exposed edge device within 24h, outside normal patch cycle',
+    'T-01': 'For KEV vulnerabilities, urgently patch or isolate affected assets within 24h',
     'T-02': 'OT compensating controls: review zones/conduits, update NDR rules, restrict remote access; patch per OT maintenance window',
     'T-03': 'Account protection: force reset + revoke all sessions/tokens, investigate infection source',
-    'T-04': 'Pre-block on Email/Proxy/DNS + initiate takedown',
-    'T-05': 'Third-party IR: review interconnections & cross-org accounts, start supply-chain response',
+    'T-04': 'Review indicators before considering email, proxy and DNS blocking or takedown (no blocking performed by this system)',
+    'T-05': 'Verify third-party involvement and impact before reviewing interconnections and shared accounts or initiating a supply-chain response',
     'T-05-VERIFY': 'Company-specific early signal: preserve evidence, contact internal owner and seek victim/independent confirmation within 2h; do not claim compromise before verification',
-    'T-06': 'Auto-block high-confidence C2 (FW/DNS), 15-minute class (the 15-minute figure is the target once automation is connected; the current SLA is 24h)',
+    'T-06': 'Review high-confidence C2 indicators for firewall and DNS blocking (no blocking performed by this system, 24h SLA)',
     'T-07': 'Attack-surface reduction: close service or record risk acceptance',
     'T-08': 'Hand over to PSIRT per CRA Art.14 reporting deadlines',
     HUNT: 'Threat hunting / Detection-queue manual review'
@@ -707,6 +712,7 @@
       kevTotal: ' · KEV 目錄共 {n} 筆',
       retry: '重試',
       ledLiveNote: '資料正常更新', ledStaleNote: '資料過期', ledOfflineNote: '連不上站台,顯示的是先前的資料', ledUnknownNote: '無法判斷資料新鮮度',
+      pollWarning: '更新失敗，仍顯示上次成功載入的資料。',
       staleBanner: '資料已 {n} 小時沒有更新,內容可能不是最新狀況。',
       rsTitle: '本輪執行狀態', rsErrors: '關鍵來源錯誤', rsStale: '關鍵來源長期沒有新資料', rsWarnings: '警示', rsCalm: '本輪沒有降級或警示',
       loadFailed: '資料載入失敗',
@@ -719,6 +725,7 @@
       newThisRound: '本輪新增',
       trendUp: '升級',
       trendDown: '降級',
+      countBasis: '優先序、可信度和新增數依本輪顯示的卡片統計。事件依歷史紀錄合併計件，同一事件可列入多個類別。未核實宣稱另計。',
       kpiTitle: '近 {n} 天事件',
       kpiTitleBare: '近期事件',
       kpiRansomLeak: '勒索/外洩',
@@ -729,7 +736,7 @@
       trendTable: '以表格檢視',
       trendDate: '日期',
       newBadge: 'NEW 新增',
-      statusOk: '正常',
+      statusOk: '正常', statusStale: '資料逾期', unchanged: '保留內容未變',
       statusError: '失敗',
       statusUnconfigured: '未設定',
       statusDerived: '衍生',
@@ -777,11 +784,26 @@
       kevRansom: ' · 勒索使用:',
       kevDue: ' · 修補期限 ',
       kevAction: '要求行動:',
+      'P0/R-KEV-RANSOM': '優先序依據 · KEV 標示已遭勒索軟體利用',
+      'P0/R-WATCH-RANSOM-CONFIRMED': '優先序依據 · 監控公司相關的宣稱或事件已獨立確認',
+      'P1/R-COMPANY-VERIFY': '優先序依據 · 涉及監控公司的宣稱尚未獨立確認',
+      'P1/R-KEV': '優先序依據 · 列入已知遭利用漏洞清單（KEV）',
+      'P1/R-EXPLOITED-AUTH': '優先序依據 · 來源標記漏洞已遭利用',
+      'P1/R-WATCH-HIT': '優先序依據 · 事件命中監控公司，信心為已證實或可能',
+      'P2/R-WATCH-VULN': '優先序依據 · 漏洞涉及監控公司，未據此認定受害',
+      'P3/R-UNVERIFIED': '優先序依據 · 資訊尚未核實',
+      'P2/R-EPSS-HIGH': '優先序依據 · EPSS 達高風險門檻',
+      'P2/R-CVSS-EDGE': '優先序依據 · CVSS 達重大門檻且文字命中邊界設備關鍵字',
+      'P2/R-TVN-CRITICAL': '優先序依據 · 臺灣 CERT 漏洞通告的 CVSS 達重大門檻',
+      'P2/R-OT-ADVISORY': '優先序依據 · 具 OT 標籤，信心已證實且來源層級符合規則',
+      'P2/R-TW-RANSOM-CONTEXT': '優先序依據 · 勒索或外洩訊號涉及臺灣內容或監控產業',
+      'P3/R-RESEARCH': '優先序依據 · 未命中前列規則，列入研究追蹤',
       admRel: '來源可靠度 ',
       admCred: '資訊可信度 ',
       corroboration: ' · 佐證 ',
       sourcesLbl: '來源 {n}:',
       listSep: '、',
+      sopWatch: '監控名單命中', sopRansomTw: '勒索與臺灣標籤', sopDark: '暗網訊號待複核',
       actionLbl: '處置 ',
       watchLbl: '監控名單:',
       watchWithSub: '{name}（{sub}）',
@@ -808,6 +830,10 @@
       evReporting: '獨立報導',
       pending: '待驗證',
       fireLabel: '已獨立確認的勒索事件',
+      twHigh: '高', twMedium: '中', twLow: '低',
+      twOldKeyword: '內文含臺灣關鍵字',
+      twRelevance: '臺灣相關性（{level}）',
+      twLegacyNote: '舊資料未區分文字關鍵字與標籤',
       dateLbl: ' · 日期 '
     },
     en: {
@@ -865,6 +891,7 @@
       kevTotal: ' · KEV catalog: {n} entries',
       retry: 'Retry',
       ledLiveNote: 'Data is current', ledStaleNote: 'Data is out of date', ledOfflineNote: 'Cannot reach the site, showing earlier data', ledUnknownNote: 'Freshness unknown',
+      pollWarning: 'Update failed. Showing the last successfully loaded data.',
       staleBanner: 'Data has not been updated for {n} hours and may be out of date.',
       rsTitle: 'This round', rsErrors: 'Critical source errors', rsStale: 'Critical sources with no new data', rsWarnings: 'Warnings', rsCalm: 'No degradation or warnings this round',
       loadFailed: 'Data failed to load',
@@ -877,6 +904,7 @@
       newThisRound: 'New this run',
       trendUp: 'Escalated',
       trendDown: 'De-escalated',
+      countBasis: 'Priority, confidence and new counts cover cards shown this run. Related reports in the history count as one incident, which can appear in multiple categories. Unverified claims count separately.',
       kpiTitle: 'Incidents, last {n} days',
       kpiTitleBare: 'Recent incidents',
       kpiRansomLeak: 'Ransomware / leak',
@@ -887,7 +915,7 @@
       trendTable: 'View as table',
       trendDate: 'Date',
       newBadge: 'NEW',
-      statusOk: 'OK',
+      statusOk: 'OK', statusStale: 'Stale data', unchanged: 'Retained content unchanged',
       statusError: 'Error',
       statusUnconfigured: 'Not configured',
       statusDerived: 'Derived',
@@ -935,11 +963,26 @@
       kevRansom: ' · Ransomware use: ',
       kevDue: ' · Due ',
       kevAction: 'Required action: ',
+      'P0/R-KEV-RANSOM': 'Priority basis · KEV reports ransomware use',
+      'P0/R-WATCH-RANSOM-CONFIRMED': 'Priority basis · Independently confirmed claim or incident involving a monitored company',
+      'P1/R-COMPANY-VERIFY': 'Priority basis · Claim involving a monitored company awaits independent confirmation',
+      'P1/R-KEV': 'Priority basis · Listed in the Known Exploited Vulnerabilities catalog',
+      'P1/R-EXPLOITED-AUTH': 'Priority basis · Source reports vulnerability exploitation',
+      'P1/R-WATCH-HIT': 'Priority basis · Incident matching a monitored company with confirmed or probable confidence',
+      'P2/R-WATCH-VULN': 'Priority basis · Vulnerability matches a monitored company without establishing compromise',
+      'P3/R-UNVERIFIED': 'Priority basis · Information remains unverified',
+      'P2/R-EPSS-HIGH': 'Priority basis · EPSS meets the high-risk threshold',
+      'P2/R-CVSS-EDGE': 'Priority basis · Critical CVSS score and an edge keyword in the text',
+      'P2/R-TVN-CRITICAL': 'Priority basis · Taiwan CERT vulnerability advisory with a critical CVSS score',
+      'P2/R-OT-ADVISORY': 'Priority basis · Confirmed OT item in an eligible source tier',
+      'P2/R-TW-RANSOM-CONTEXT': 'Priority basis · Ransomware or leak signal with Taiwan context or a monitored sector',
+      'P3/R-RESEARCH': 'Priority basis · No earlier rule matched. Track for research.',
       admRel: 'Source reliability ',
       admCred: 'Information credibility ',
       corroboration: ' · Corroboration ',
       sourcesLbl: 'Sources {n}: ',
       listSep: ', ',
+      sopWatch: 'Watchlist match', sopRansomTw: 'Ransomware and Taiwan tags', sopDark: 'Dark web signal for review',
       actionLbl: 'Action ',
       watchLbl: 'Watchlist: ',
       watchWithSub: '{name} ({sub})',
@@ -966,6 +1009,10 @@
       evReporting: 'Independent reporting',
       pending: 'Pending verification',
       fireLabel: 'Independently confirmed ransomware incident',
+      twHigh: 'High', twMedium: 'Medium', twLow: 'Low',
+      twOldKeyword: 'Content mentions Taiwan keywords',
+      twRelevance: 'Taiwan relevance ({level})',
+      twLegacyNote: 'Legacy data does not distinguish a keyword match from a tag',
       dateLbl: ' · Date '
     }
   };
@@ -1029,9 +1076,19 @@
   // 燈號的字樣(LIVE／STALE／OFFLINE)是規格用語,兩種語言相同;說明文字在字串表
   var LED = { live: { icon: '●', word: 'LIVE', note: 'ledLiveNote' }, stale: { icon: '▲', word: 'STALE', note: 'ledStaleNote' },
     offline: { icon: '✕', word: 'OFFLINE', note: 'ledOfflineNote' }, unknown: { icon: '○', word: '—', note: 'ledUnknownNote' } };
+  // 輪次必須是有時區的時間。Date.parse 會將 11/31 正規化成 12/01，另核對日曆日期。
+  function roundTime(stamp) {
+    if (typeof stamp !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(stamp)) return NaN;
+    var ms = Date.parse(stamp);
+    if (isNaN(ms)) return NaN;
+    var day = stamp.slice(0, 10);
+    return new Date(day + 'T00:00:00Z').toISOString().slice(0, 10) === day ? ms : NaN;
+  }
+
   function freshness(data, nowMs, offline) {
     var d = data && typeof data === 'object' ? data : {};
-    var at = typeof d.generatedAt === 'string' && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(d.generatedAt) ? Date.parse(d.generatedAt) : NaN;
+    var at = roundTime(d.generatedAt);
     var age = isNaN(at) || at - nowMs > 3600000 ? null : Math.max(0, nowMs - at);
     var ageHours = age === null ? null : Math.floor(age / 3600000);
     var limit = d.staleAfterHours;
@@ -1069,7 +1126,7 @@
 
     function countStatus(rows, status) {
       if (!Array.isArray(rows)) return null;                   // 沒有健康表:顯示 —
-      return rows.filter(function (h) { return h && h.status === status; }).length;
+      return rows.filter(function (h) { return h && sourceStatus(h) === status; }).length;
     }
 
     function make(lang) {
@@ -1127,15 +1184,41 @@
         }).join(s.listSep) + corrText + '</p>';
       }
 
+      // 只解釋判定端給出的優先序與規則組合，未知或不相符時保留原始代號。
+      function priorityLine(it) {
+        if (typeof it.priority !== 'string' || !own(PRIORITY_CLASS, it.priority) || typeof it.priorityRule !== 'string') return '';
+        var reason = own(s, it.priority + '/' + it.priorityRule);
+        return reason ? '<p class="meta priority-reason">' + e(reason) + '</p>' : '';
+      }
+
       function actionLine(it) {
         var parts = [];
         if (it.action) {
+          // §6.6 第 5、7 列共用 T-05。只標出卡片已有的證據，不推論受害事實。
+          if (it.action === 'T-05') {
+            var basis = watchHits(it, lang).length ? s.sopWatch :
+              hasTag(it, 'ransom') && hasTag(it, 'taiwan') ? s.sopRansomTw :
+              hasTag(it, 'darkweb') ? s.sopDark : '';
+            if (basis) parts.push('<span class="sop-basis">' + e(basis) + '</span>');
+          }
           var sop = sopText(it.action, lang);
           parts.push(s.actionLbl + '<strong>' + e(it.action) + '</strong>' + (sop ? ' ' + e(sop) : ''));
         }
         if (it.owner) parts.push('Owner ' + e(it.owner));
         if (it.sla) parts.push('SLA ' + e(it.sla));
         return parts.length ? '<p class="action">' + parts.join(' · ') + '</p>' : '';
+      }
+
+      // 主清單與封存共用後端判定。舊版第 4、6 列文字相同，無法從舊說明辨別命中原因。
+      function taiwanLine(it) {
+        var a = obj(it.assessment);
+        var level = a.twLevel === STR.zh.twHigh ? s.twHigh : a.twLevel === STR.zh.twMedium ? s.twMedium :
+          a.twLevel === STR.zh.twLow ? s.twLow : '';
+        var note = lang === 'en' ? a.twNoteEn : a.twNoteZh;
+        if (!level || typeof note !== 'string' || !note.trim()) return '';
+        if (note === STR.zh.twOldKeyword || note === STR.en.twOldKeyword) note = s.twLegacyNote;
+        return '<p class="meta tw-relevance">' + fmt(s.twRelevance, { level: level }) +
+          ' · ' + e(note) + '</p>';
       }
 
       // 監控名單命中(第 26 張決議 6):公司身分由 matchedCompanies 呈現(暗網受害者名稱已遮蔽,不嘗試還原)
@@ -1204,7 +1287,7 @@
           ' <a href="' + u(it.url) + '" target="_blank" rel="noopener noreferrer">' + e(it.title) + '</a></h3>' +
           '<div class="meta"><span class="conf conf-' + conf.cls + '"><span class="conf-icon" aria-hidden="true">' + conf.icon +
           '</span>' + s[conf.labelKey] + '</span> ' + admiraltyChip(it) + s.dateLbl + e(taipeiDate(it.date)) + '</div>' +
-          watchLine(it, opt) + '<p class="summary">' + e(it.summary) + '</p>' + vulnMeta(it) + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
+          priorityLine(it) + watchLine(it, opt) + taiwanLine(it) + '<p class="summary">' + e(it.summary) + '</p>' + vulnMeta(it) + kevMeta(it) + sourcesLine(it) + actionLine(it) + confirmed + retractionLine(it, confirmed !== '') +
           '</article>';
       }
 
@@ -1225,11 +1308,15 @@
 
       function sourceRow(h) {
         h = obj(h);
-        var cls = own(STATUS_CLASS, h.status) || 'unk';
-        var statusKey = own(STATUS_KEY, h.status);
+        var status = sourceStatus(h);
+        var cls = own(STATUS_CLASS, status) || 'unk';
+        var statusKey = own(STATUS_KEY, status);
         var notes = [h.error, h.degraded].filter(function (x) { return x; }).map(e);
         if (num(h.truncated) > 0) notes.push(fmt(s.truncated, { n: e(h.truncated) }));
-        if (num(h.staleDays) > 0) notes.push(fmt(s.stale, { n: e(h.staleDays) }));
+        if (status === 'stale') {
+          notes.push(fmt(s.stale, { n: e(h.staleDays) }));
+          if (num(h.items) > 0) notes.push(s.unchanged);
+        }
         var name = pickByLang(lang, h.name_en, h.name_zh, h.key);   // 備註照資料原文(F-6)
         return '<tr><td>' + orDash(name) + '</td><td>' + orDash(h.tier) + '</td><td class="status ' + cls + '">' +
           (statusKey ? s[statusKey] : orDash(h.status)) + '</td><td>' + orDash(h.items) + '</td><td>' + orDash(h.raw) + '</td><td>' +
@@ -1318,7 +1405,8 @@
         return frame(viewId, duty, highRisk(data.items).length,
           '<p class="generated">' + fmt(s.dataTime, { t: e(taipeiDateTime(data.generatedAt)) }) + (live ? ledHtml(live) : '') +
           '</p><p class="meta">' + s.rulesVersion + e(data.rulesVersion) +
-          fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>' + (live ? staleBanner(live) : ''),
+          fmt(s.kevTotal, { n: e(data.kevCatalogTotal) }) + '</p>' + (live ? staleBanner(live) : '') +
+          (live ? '<div class="poll-warning" role="status"></div>' : ''),
           function (id) {
             return renderView(id, data, duty, arch) + (live && id === 'sources' ? runStatusSection(live.runStatus, data.generatedAt) : '');
           });
@@ -1453,7 +1541,7 @@
     }
 
     // ── 新鮮度與輪詢(F-1、F-2、F-4;M3 第 07 張)──
-    // 離線:瀏覽器回報離線,或連續 POLL_FAILS_OFFLINE 次輪詢失敗。輪詢失敗時已顯示的資料留著,只改燈號。
+    // 離線:瀏覽器回報離線,或連續 POLL_FAILS_OFFLINE 次輪詢失敗。輪詢失敗時已顯示的資料留著,更新警示與燈號。
     var runStatus = null, pollFails = 0, drawn = '';
     function nowMs() { return win.Date && typeof win.Date.now === 'function' ? win.Date.now() : Date.now(); }
     function isOffline() { return Boolean(win.navigator && win.navigator.onLine === false) || pollFails >= POLL_FAILS_OFFLINE; }
@@ -1473,6 +1561,12 @@
       renderKeepingFocus(null);                                   // 找不到同一個元素就不搬動(讀到一半不被帶走)
       Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
+    }
+    // 首次失敗直接更新狀態文字，不重建卡片或移動焦點。換頁與切換語言時也要還原。
+    function pollWarning() {
+      var box = target.querySelector('.poll-warning');
+      var message = pollFails ? STR[lang].pollWarning : '';
+      if (box && box.textContent !== message) box.textContent = message;
     }
     function refreshLed() {
       if (failed || !data) return;
@@ -1497,12 +1591,15 @@
       loading = true;
       fetchLatest()
         .then(function (d) {
+          var delta = roundTime(d.generatedAt) - roundTime(data.generatedAt);
+          if (delta < 0) throw new Error('older round');
           pollFails = 0;
-          return d.generatedAt !== data.generatedAt ? d : null;
+          return delta > 0 ? d : null;
         })
         .catch(function () { pollFails += 1; return null; })
         .then(function (fresh) {
           loading = false;
+          pollWarning();
           if (!fresh) { refreshLed(); return; }
           refreshingArchiveHash = onArchiveView() && arch.index ? win.location.hash : null;
           arch = Object.assign({}, arch, { index: null, indexFailed: false, indexLoading: false, months: {} });
@@ -1525,6 +1622,7 @@
       var caret = oldBox && doc && doc.activeElement === oldBox ? [oldBox.selectionStart, oldBox.selectionEnd] : null;
       target.innerHTML = failed ? renderer.renderError(STR[lang].loadError, view, duty, lang, arch) :
         renderer.renderShell(view, data, duty, lang, arch, live);
+      pollWarning();
       hideBrokenImages(target);
       centerCurrentNav();
       on('.retry', load);                                       // 只有錯誤畫面有重試鍵
@@ -1679,12 +1777,27 @@
         .then(function () { if (cache === arch && onArchiveView()) render(); });
     }
 
-    // 主資料:不是物件、或 items 不是陣列,同樣算載入失敗(不畫空殼;第 06 張決議 Q2)。
+    // v1 的核心欄位以 pipeline.build_latest 為準。單張卡片仍由繪製端個別容錯。
+    function validCounts(counts, required) {
+      return counts && typeof counts === 'object' && !Array.isArray(counts) &&
+        required.every(function (key) { return Object.prototype.hasOwnProperty.call(counts, key); }) &&
+        Object.keys(counts).every(function (key) { return Number.isSafeInteger(counts[key]) && counts[key] >= 0; });
+    }
+    function validLatest(d) {
+      return d && d.schemaVersion === 1 && !isNaN(roundTime(d.generatedAt)) &&
+        typeof d.rulesVersion === 'string' && d.rulesVersion.trim().length > 0 &&
+        Array.isArray(d.items) && Array.isArray(d.health) &&
+        validCounts(d.prioCounts, ['P0', 'P1', 'P2', 'P3']) &&
+        validCounts(d.confCounts, ['confirmed', 'credible', 'unverified']) &&
+        validCounts(d.newCounts, ['P0', 'P1', 'total']) &&
+        validCounts(d.kpis, ['ransomLeak', 'unverified']);
+    }
+
     // 請求進行中再按重試不多發請求(決議 Q3)。
     var loading = false;
     function fetchLatest() {
       return getJson('data/latest.json').then(function (d) {
-        if (!Array.isArray(d && d.items)) throw new Error('bad latest shape');
+        if (!validLatest(d)) throw new Error('bad latest shape');
         return d;
       });
     }

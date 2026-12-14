@@ -20,7 +20,7 @@ from pathlib import Path
 
 from collector import archive, cisa_ics, cisa_kev, confirmations, darkweb_cross, dates, epss, euvd, events, greynoise, judge_chain, judgment, news_rss
 from collector import nvd, psirt, ransomlook, ransomware_live, rules_table as rt, source_contract as sc, source_ledger, twcert
-from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, transition, write_gate
+from collector import dedupe, history, http_fetch, id_migration, kev_flags, rejudge, statistics_check, transition, write_gate
 from collector import watchlist as watchlist_module
 from collector.watchlist import Watchlist
 
@@ -207,7 +207,7 @@ RUN_STATUS = "docs/data/run-status.json"
 FRESHNESS = "state/source-freshness.json"                 # M1 暫存的 S-10 新鮮度(lastKept、firstSeen);M2 起遷入歷史檔
 KEV_FLAGS = "state/kev-ransom-flags.json"                 # KEV 勒索旗標快照(私有,§6.5.1;M2 第 11 張)
 DIAGNOSTICS = "state/confirmation-diagnostics.json"       # 確認清單診斷(私有,§7.1 第 22 步)
-SOURCE_DIAGNOSTICS = "state/source-diagnostics.json"      # 來源回 HTML 的指紋(私有,§7.1 第 22 步;M4 第 17 張)
+SOURCE_DIAGNOSTICS = "state/source-diagnostics.json"      # 來源進度與 HTML 指紋(私有,§7.1 第 22 步;M4 第 17 張)
 SOURCE_DIAGNOSTICS_MAX = 50                               # 每輪最多幾筆指紋:正常一輪頂多十幾筆,只防大量來源同時失敗(擁有者 2026-12-03 裁示)
 CONFIRMATIONS = "confirmations/confirmed_incidents.json"
 LEDGER_MANUAL = "state/source-ledger-manual.json"
@@ -438,6 +438,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
     # S-10 新鮮度改讀歷史檔(M2 第 04 張);`update_stale` 的介面不改,在這裡換成它吃的 `{lastKept, firstSeen}` 再寫回
     state = {"lastKept": dict(hist["sourceLastKept"]), "firstSeen": dict(hist["sourceFirstSeen"])}
+    progress = _read_state(root / SOURCE_DIAGNOSTICS).get("sourceDigests", {})
+    if isinstance(progress, dict):
+        state["sourceDigests"] = {k: v for k, v in progress.items()
+                                  if k in run.health and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)}
     stale = sc.update_stale(state, list(run.health.values()), now)
     hist = {**hist, "sourceLastKept": state["lastKept"], "sourceFirstSeen": state["firstSeen"]}
     judged = transition.apply(judged, previous.by_id, archived, now)      # 第 15 步
@@ -454,16 +458,23 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     if archive_failed:
         warnings.append(_rejudge_warning("封存", "沿用原判定", archive_failed))
     stored = archive.Loaded(months, stored.unreadable, stored.warnings)
-    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
-                                     rejudged=rejudged | migrated_months | unclean_months)
     latest = build_latest(run, ranked, now, watchlist)
     # 第 18 步:以重判後的封存重驗歷史事件(§7.2),並以本輪完整清單(INV-24)更新;重判的封存紀錄已排除本輪的 id
-    hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now)}
+    hist = {**hist, "events": events.update(hist["events"], [*recent, *ranked.full], ctx, now,
+                                            current_ids={i["id"] for i in ranked.full})}
     latest["kpis"] = events.count(hist["events"], _kpi_keys(watchlist), now)
     latest["trend"] = events.trend(hist["events"], _kpi_keys(watchlist), now)          # 與 KPI 同一個窗口(AC-K07)
-    hist = history.record_run(hist, _run_entry(latest, sc.summarize(run, stale)))   # 第 18 步
+    run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
+    hist = history.record_run(hist, _run_entry(latest, run_status))   # 第 18 步
     latest["runsSummary"] = history.runs_summary(hist)
     hist = _with_aliases(hist, id_migration.persisted_aliases(id_aliases, confirmation_set))   # §5.7:只留確認引用的舊 id
+    problems = statistics_check.violations(latest, hist, run_status)
+    if not statistics_check.current_events_match(ranked.full, hist["events"], ctx, now):
+        problems.append("events")
+    if problems:
+        raise Abort("統計不一致 " + ", ".join(problems))
+    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
+                                     rejudged=rejudged | migrated_months | unclean_months)
     report = write(root / LATEST, latest)                                 # 第 19 步
     _write_history(hist, root=root, write=write, remove_state=remove_state,   # 第 21 步
                    legacy_freshness=legacy_freshness)
@@ -472,19 +483,20 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     dropped = screened.dropped + archive_dropped + report.dropped
     if dropped:
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
+        run_status["warnings"].append(public_warning(warnings[-1]))
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
-    write(root / SOURCE_DIAGNOSTICS, source_diagnostics(run, latest["generatedAt"]))
+    write(root / SOURCE_DIAGNOSTICS, source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {})))
     write(root / LEDGER_AUTO, next_ledger_auto)        # 與當輪資料同一次提交;人工檔只由分析師經 PR 改,這裡永不寫它
-    run_status = build_run_status(run, stale, latest["generatedAt"], warnings)
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
 
 
-def source_diagnostics(run, generated_at):
-    """本輪各來源回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
+def source_diagnostics(run, generated_at, digests):
+    """各來源最後的內容摘要值及本輪回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
     超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。"""
     marks = run.html_fingerprints
     return {"schemaVersion": 1, "generatedAt": generated_at,
+            "sourceDigests": digests,
             "truncated": max(0, len(marks) - SOURCE_DIAGNOSTICS_MAX),
             "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX]}
 
