@@ -1,17 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T19:31:27+08:00",
-  "sourcesOk": 30,
+  "generatedAt": "2026-12-14T08:57:39+08:00",
+  "sourcesOk": 31,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
+    "twcert_news: 改用瀏覽器標頭備援:https://www.twcert.org.tw/tw/rss-104-1.xml",
     "psirt_msrc: 6 則資訊性修訂不列出 ; 207 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1335 筆通告,個別列出 15 筆,其餘見彙總卡",
     "psirt_fortinet: 視窗內 17 筆通告,個別列出 15 筆,其餘見彙總卡",
     "cert_jpcert: 視窗內 11 則 Weekly Report 不收",
     "cert_enisa: 視窗內 95 則被行銷頁過濾濾掉",
     "research_dragos: 視窗內 1 則被行銷頁過濾濾掉",
-    "research_sansics: 視窗內 8 則被行銷頁過濾濾掉"
+    "research_sansics: 視窗內 7 則被行銷頁過濾濾掉"
   ]
 }

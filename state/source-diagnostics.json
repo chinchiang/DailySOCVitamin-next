@@ -1,27 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T19:31:27+08:00",
+  "generatedAt": "2026-12-14T08:57:39+08:00",
   "truncated": 0,
   "htmlResponses": [
     {
       "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
       "via": "default",
       "status": 200,
-      "ms": 1145,
-      "bytes": 730,
-      "server": "",
-      "contentType": "text/html; charset=UTF-8",
-      "cfRay": false,
-      "cfMitigated": null,
-      "cookieNames": [],
-      "title": "Error",
-      "source": "twcert_news"
-    },
-    {
-      "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
-      "via": "browser",
-      "status": 200,
-      "ms": 1238,
+      "ms": 587,
       "bytes": 730,
       "server": "",
       "contentType": "text/html; charset=UTF-8",
