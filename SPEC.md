@@ -215,6 +215,7 @@
 - 結構化來源回了資料列，卻沒有任何一列的日期可解析（`require_parseable_dates`）。
 - 含 DTD／ENTITY 宣告的 XML（防 XXE，一律拒絕）。
 - 回應超過 10 MB（`MAX_RESPONSE_BYTES`）。
+- feed 非空但無任何同時具標題及連結或識別碼的項目時，換備援。EPSS 每批非空回應若沒有任何有效分數對應本批 CVE，該批視為失敗並沿用可用的前次分數，全部失敗則標記來源錯誤。
 - feed 來源的**備援**網址回空的 feed（0 則；看 feed 本身的則數，不看視窗內的筆數）。主網址回空的 feed 不算失敗（M4 第 23 張；AC-S01）。
 
 備援使用情形必須在備註欄註明原因（改用備援、覆蓋率偏低、部分查詢失敗、格式異常…）。
@@ -232,7 +233,11 @@
 
 **S-9 時區**：所有時間以帶時區的 ISO 8601 儲存，顯示一律轉臺北時區（UTC+8，無夏令時間）。無時區的時間戳須依來源實況解讀（RansomLook 以盧森堡時間，並處理歐洲夏令時間）。
 
-**S-10 新鮮度（stale）門檻**：「狀態正常但 N 天無保留項目」記為「⚠ 已 N 天無新資料」。從未保留過資料的來源，自首次出現日起算。
+**S-10 新鮮度（stale）門檻**：計算從最後收到有變化的有效內容（`sourceLastKept`，健康列 `lastData`）或從未保留時首次觀察（`sourceFirstSeen`）起算的完整天數。狀態 ok 且嚴格超過門檻才設 `staleDays`。原始零筆、過濾後零筆及同內容重播都不推進時鐘。未設定來源不累計，衍生來源不告警，EPSS 沒有 CVE 可查時略過檢查。
+
+- 以每個來源在合併前的有效內容比對，忽略順序、重複、推定日期及彙總卡的每日 id 和日期。NVD 採重大漏洞編號、分數及發布時間，EPSS 優先採來源最新評分日期，沒有日期時用本次取得的 CVE 與分數。首次收到非空內容建立基準。
+- `status` 保留收集結果。逾期不計入 `sourcesOk`，以 `source-stale:` 警示列出來源、天數與本輪證據。非關鍵來源逾期後收集仍失敗時保留警示。回應 HTTP 2xx 但最終處理失敗時用 `source-invalid:` 或逾期警示。成功改用備援時仍照正常流程。
+- 來源頁與總覽分列資料逾期，OT 自動收集標記排除逾期來源。新鮮度異常供調查，不能單憑這個訊號認定供應商停服或調降情資評級。
 
 | 類別 | 門檻（天） |
 |---|---|
@@ -359,7 +364,7 @@
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
-| `state/source-diagnostics.json` | 否 | 來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
+| `state/source-diagnostics.json` | 否 | 各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
 | `state/source-freshness.json` | 否 | **已不再寫入**：M1 暫存的各來源上次保留項目與首次出現時間（S-10 的計算依據）；M2 起併入 `history.json` 的來源新鮮度,收集器讀到舊檔時遷入歷史後刪除 | — |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
@@ -579,9 +584,9 @@
 |---|---|
 | 確認清單已獨立確認 ∧ 非 `darkweb` | **1** |
 | **國別矛盾**：`victimCountry = TW` ∧ 內文含中國企業字樣（`CHINA_MARKERS`）∧ 無臺灣關鍵字 ∧ **未命中監控名單** ∧ **無獨立確認**（決議 D-3） | **5**（來源標臺灣、內文卻明寫中國企業，與既有資訊矛盾，國別衝突逕行排除；優先於 `kev`／`darkweb` 等後續列，雙聚合器佐證亦不改變） |
-| 含 `kev` 標籤 | **1**（KEV 收錄門檻即含原廠確認與多方獨立遙測） |
+| 含 `kev` 標籤 | **1**（依 KEV 標籤評級） |
 | 含 `exploited` 標籤 | **1** |
-| 來源為官方集合或 `psirt_*` | **2**（第一手文件，不需佐證） |
+| 來源為官方集合或 `psirt_*` | **2**（依來源類別評級，不需額外佐證） |
 | 含 `darkweb`：獨立確認 | **1** |
 | 含 `darkweb`：`corroboration ≥ 2`（雙聚合器） | **3**（受害者官方確認前上限 3） |
 | 含 `darkweb`：其餘 | **4**（單一宣稱） |
@@ -590,6 +595,8 @@
 | 其他 | **3**（暫時性評分） |
 
 > 註：可信度 5 目前只由「國別矛盾」產生（決議 D-3；以 2026-05～10 封存計，影響 1 筆）；6 仍只由 F6 路徑產生。零日／新型 TTP 與既有認知矛盾但來源 A–B 者，舊版日報流程規定評 3 並標 `[Novel-ReviewRequired]`，收集器未實作，重製可略。
+
+公開理由只描述實際命中條件。封存重判時即使兩軸等級不變，也同步刷新中英文理由。來源帳統計仍不得公開。
 
 #### 6.4.3 信心分級（單一真相來源）
 
@@ -670,6 +677,7 @@
 | `confLevel` | `cred = 1` → 高；`cred = 2 ∧ 可靠度 ∈ {A,B}` → 高；`cred = 3 ∧ 可靠度 ∈ {A,B,C}` → 中；其餘 → 低 |
 | `verify` | `cred ≤ 2` → 已核實；`cred = 3` → 需人工覆核；`cred ≥ 4` → 未核實 |
 | `twLevel` | 有監控名單命中 → 高；`twcert` → 高；**國別未與內文矛盾**（`victimCountry = TW`，且內文沒有中國企業字樣或有臺灣關鍵字，即 `_country_tw`）→ 高；內容涉臺 → 中；`twcert_news` → 低；含 `taiwan` 標籤 → 中；有 `sectors` → 低；其餘 → 無。【V-1：舊實作直接看 `victimCountry`，會讓被判國別矛盾的項目仍顯示「高」】 |
+| `twNoteZh`、`twNoteEn` | 依第一個符合的 `twLevel` 判定列撰寫。第 4 列以同一份監控名單指出臺灣關鍵字命中的標題、摘要或受影響產品；只在串接後命中時寫「合併文字」。封存重判若原等級為中、原中英理由皆為舊版共用說明，且標題或摘要仍確實命中，保留原文。第 6 列只寫「依據 taiwan 標籤」，不得據此推論受害者國別或文字命中。「無」的理由留空（M4-31）。 |
 | `action` | 依序：`R-COMPANY-VERIFY` → 「2h 內複查(不得宣告遭入侵)」；**處置代號為 `T-04` 或 `T-06` → 「建議納入日報」**【V-1】；P0 → 建議立即告警；P1 → 建議納入日報；P2 → 若 `twLevel ∈ {高,中}` 或含 `kev` 則建議納入日報，否則 `cred ≥ 3` 需交叉驗證、否則僅記錄；P3 → `cred ≥ 4` 需交叉驗證、否則僅記錄。此欄在 `assign_action` 之後計算。 |
 | `srcHealth` | 來源狀態 `ok`／`derived`／無資料 → `OK`；`unconfigured` → `Not configured`；其餘 → `Error` |
 
@@ -689,6 +697,7 @@
 - 視窗：今天往回 29 天，共 30 天（`KPI_WINDOW_DAYS = 30`）；未來日期事件不計；與走勢圖同一組天數。
 - 「件」：同一組監控公司、同一 KPI 類別，距該件**首則**報導 7 天內的多則報導併為一件（`INCIDENT_MERGE_DAYS`）；無監控公司（僅產業命中）者各自計件。
 - `unverified`：同一公司被**不同集團**宣稱是不同宣稱；同一公司的宣稱依「集團＋時間窗」判定是否為同一宣稱；無 `group` 欄位的舊紀錄各自計件；`group` 空字串＝新聞認不出集團，可與窗內任一集團合併。
+- 同日先依正規化集團名稱升冪處理具名宣稱，再處理未具名宣稱。公司與類別依集合比對。整批先排除被併入的 id，本輪仍獨立的主卡優先於舊封存合併關係，封存互併成環時保留最小 id。
 - 走勢：每件記在其首則報導日。
 - 重判後不再構成事件者，必須自 `history.events` 移除；事件資格一律以 `event_kinds` 為單一判準，不得再以標題字樣二次清除。
 
@@ -756,7 +765,7 @@
 15. 升降級（§6.9）。
 16. 排序：先依日期新→舊，再依（優先序, −監控名單命中數, 臺灣相關優先）穩定排序。
 17. 計算 `isNew`；更新封存（寫回本輪合併、重判、id 遷移或個資清理過的月份；遷移本身在第 4 步）；暗網截斷（§6.12）。實作上 `isNew` 在第 15 步之後、第 16 步排序之前算：它只看 id，與排序無關。
-18. 持久化必要別名（歷史 id 已在第 4 步遷移）；重驗歷史事件；標記來源新鮮度；更新歷史事件；計算 KPI 與走勢；追加 `runs`（保留 180）。
+18. 持久化必要別名（歷史 id 已在第 4 步遷移）；重驗歷史事件；標記來源新鮮度；更新歷史事件；計算 KPI 與走勢；追加 `runs`（保留 180）。寫檔前以顯示卡片驗證優先序、可信度及新增數，以完整本輪卡片驗證事件紀錄，以歷史事件驗證逐日走勢、KPI 及同輪摘要與來源統計。第 17 步的封存寫入延至核對通過後執行，仍為第一個寫檔步驟。統計不符時整輪中止，結束碼 2，不寫檔。
 19. 寫 `latest.json`。
 20. 先制簡報更新（M5；失敗 → `preempt` 警示，檔案維持上一輪）。
 21. 寫 `history.json`、`state/kev-ransom-flags.json`（監控名單不另寫檔，前端讀 `latest.json` 的 `watchlistMeta`，§5.8）。
@@ -885,13 +894,15 @@
 
 | # | 要求 |
 |---|---|
-| F-1 | 每 5 分鐘重抓 `latest.json`；所有 JSON 請求都是條件式請求（`cache: 'no-cache'`，每次向伺服器確認，沒變時回 304、不重傳本文；M4 第 24 張）；有新資料（`generatedAt` 不同）才重繪，並**保留**分頁、篩選、捲動位置。輪詢失敗時已顯示的資料留著，不換成錯誤畫面；尚未載入成功時的輪詢等同重試；請求進行中不另發請求；分頁回到前景或網路恢復時立刻補一次。資料沒變的重繪（燈號改變、`run-status` 到達）另保留已展開的 Admiralty 依據 |
+| F-1 | 每 5 分鐘重抓 `latest.json`；所有 JSON 請求都是條件式請求（`cache: 'no-cache'`，每次向伺服器確認，沒變時回 304、不重傳本文；M4 第 24 張）；僅在 `generatedAt` 換算後晚於目前輪次時換資料並重繪；同一時刻的不同時區寫法視為同輪，較早者算更新失敗。換輪時**保留**分頁、篩選、捲動位置。輪詢首次失敗即顯示更新警示，保留最後有效資料；取得同輪或更新的有效資料時解除警示；尚未載入成功時的輪詢等同重試；請求進行中不另發請求；分頁回到前景或網路恢復時立刻補一次。資料沒變的重繪（燈號改變、`run-status` 到達）另保留已展開的 Admiralty 依據 |
 | F-2 | 燈號依新鮮度顯示 `LIVE`／`STALE`／`OFFLINE`（依 `generatedAt` 與逾時門檻，不得寫死 LIVE）。門檻讀 `latest.json` 的 `staleAfterHours`（§5.3），**超過**才算 `STALE`；`STALE` 時頁首另有橫幅寫明已幾小時沒有更新（每個分頁可見）。`OFFLINE`：瀏覽器回報離線，或連續 2 次輪詢失敗（含站台回應不是合格的資料）。門檻或時間缺漏、解析不了時顯示「無法判斷」，不得顯示 `LIVE`。燈號有文字與圖示，不只靠顏色；資料沒變但放到超過門檻時，下一次輪詢即更新燈號 |
-| F-3 | 主資料載入失敗：頁首顯示錯誤並可重試；隱藏依賴主資料的區塊，不顯示空殼；失敗的月封存不得被快取。「失敗」含：HTTP 非 2xx、連線錯誤、非 JSON、**請求 15 秒內沒有開始回應，或回應開始後 60 秒內沒有讀完**（到期即中斷，瀏覽器不支援中斷時只計時；逾時後才回來的結果不採用）、主資料不是物件或 `items` 不是陣列；主資料的請求進行中，重複的重試不另發請求 |
+| F-3 | 主資料載入失敗：頁首顯示錯誤並可重試；隱藏依賴主資料的區塊，不顯示空殼；失敗的月封存不得被快取。「失敗」含：HTTP 非 2xx、連線錯誤、非 JSON、**請求 15 秒內沒有開始回應，或回應開始後 60 秒內沒有讀完**（到期即中斷，瀏覽器不支援中斷時只計時；逾時後才回來的結果不採用）、主資料缺少有效的 v1 核心欄位（`schemaVersion` 為 1、`generatedAt` 是帶時區的合法日期時間、`rulesVersion` 為非空白字串、`items` 和 `health` 為陣列、`prioCounts`、`confCounts`、`newCounts` 與 `kpis` 含基本鍵且各值為非負安全整數）。允許合法零筆及單張卡片容錯；主資料的請求進行中，重複的重試不另發請求 |
 | F-4 | `run-status.json` 僅在 `generatedAt` 與 `latest.json` 相同時採用；在來源健康分頁顯示關鍵來源錯誤、逾 stale 門檻項目與警示（`criticalErrors`、`criticalStale`、`warnings`）。抓不到、對不上或形狀不對（三個清單缺一、不是陣列、含非字串）時整段不顯示，不算錯誤；不得把看不懂的內容顯示成「沒有降級或警示」 |
 | F-5 | （保留編號；原 PCS 落後示警隨 PCS 移出範圍，見 §0） |
 | F-6 | 中英雙語切換（先制簡報與健康表備註僅中文）；所有時間顯示臺北時區 |
 | F-7 | 每張卡顯示：優先序＋規則代號、信心三色（已證實＝綠實線、可能＝黃、未核實＝洋紅虛線，各附獨立圖示，不得只靠顏色）、Admiralty 晶片（桌面 hover、手機點擊可查看兩軸依據）、證據來源與佐證數、升降級標示、處置建議／Owner／SLA、EPSS 的 probability＋`score_date`＋模型版本 |
+| F-7a | 主清單與封存卡片依目前語言顯示後端的臺灣相關性等級與理由。等級非高、中、低，或對應語言理由缺漏時略過。舊版第 4、6 列共用的說明只提示無法區分文字與標籤，不依卡片自行重判（M4-31）。 |
+| F-7b | 主清單與封存依後端優先序及規則代號的組合顯示中英文依據，無對應時只保留原值。共用 SOP 不推定資產暴露或受害，IOC 處置明示系統未執行封鎖。 |
 | F-8 | `🔥` 只用於已獨立確認的 P0 勒索事件；`P1` 待驗證宣稱照樣置頂但標「待驗證」，不以 `🔥` 強調 |
 | F-9 | 所有來自資料的字串必須**跳脫**後才進 DOM（煙霧測試須含惡意字串案例） |
 | F-10 | 行動裝置版面（底部導覽需有完整可及名稱）、列印／PDF 可讀、尊重「減少動態效果」設定。換頁與重繪後保留鍵盤焦點：換頁時依連結的 `href` 放回同一個位置（同一個 `href` 出現多次時放回第幾個；在導覽換頁後落在新的目前分頁項目），找不到（如上一頁／下一頁）移到主內容 `#view`；輪詢重繪放回同一個連結或按鈕（`href`，或第一個 class 與 `data-*` 相同），找不到就不搬動；換頁與重繪時移動焦點不捲動（F-1；M4 第 25 張） |
@@ -988,9 +999,9 @@
 
 站台看門狗是獨立的工作流程 `watchdog.yml`（每 6 小時；`collector/site_watchdog.py`）：以 HTTPS 讀公開站台的 `latest.json`，`generatedAt` 超過 `params.siteStaleHours`（18）小時、或讀不到而無法確認新鮮度時開單，恢復新鮮時關單。收集失敗與站台過期共用 `collector-failure` 標籤，以標題分辨，各自只開關自己的單：否則收集成功而部署一直失敗時，兩邊會反覆開單、關單。看門狗每次重判同一份狀態，已有單時不重複留言。
 
-`data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤或長期無新資料、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
+`data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤、任一來源長期無新資料或回應成功但處理失敗、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
 
-`repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**查詢失敗一律屬無法判定**：不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時屬無法判定。該權杖只綁在查規則集的那一步。
+`repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**已確認的異常優先告警**。規則集列表能辨認目標時，分別檢查 main 生效規則及規則集內容。任一項已確認漂移，縱使另一項查詢失敗或旁路名單無法讀取，仍回 `failing`，保留差異並標示未完成的檢查。查詢失敗本身不算漂移。沒有已確認的異常且必要資料不足時回 `noop`，不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時，若沒有其他已確認的差異，視為無法判定，不得關單。該權杖只綁在查規則集的那一步。
 
 `confirmation-review` 同樣由 `repo` job 判（`collector/confirmation_review.py`）：讀 `main` 上已提交的 `state/confirmation-diagnostics.json`，三種診斷任一非空即開單，內文列出明細（清單裡的序號、比對條件、證據類型、時間；每種最多 30 筆、每筆最多 300 字，超過的註明筆數）；診斷檔不存在視為正常，**讀不了或看不懂則開單並寫明原因**。明細只寫進執行機的暫存檔、由開單腳本從檔案讀：不進單行說明、不經步驟輸出與環境變數（Actions 會把步驟的環境變數印在日誌裡）、不印到標準輸出。已有單時**明細有變才留言**（每次貼文附明細的指紋，與自己上一次貼的比對），診斷清空後關單。
 
@@ -999,10 +1010,10 @@
 | 標籤 | 觸發 |
 |---|---|
 | `collector-failure` | 排程收集失敗或逾時；每 6 小時檢查，公開站台 `latest.json` 的 `generatedAt` 超過 18 小時未更新。單內註明失敗步驟、資料是否已採到、具體原因（規則集拒絕、合併被拒…），以及保留資料的 PR 與合併指令。被取代的執行不開單 |
-| `data-quality` | 收集成功但：關鍵來源錯誤；關鍵來源正常但逾 stale 門檻；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗（`privacy:` 警示）；來源產生重複的項目 id（`duplicate-id:` 警示，§6.10）；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
+| `data-quality` | 收集成功但：關鍵來源錯誤；任一來源逾期（`source-stale:`）或成功回應卻處理失敗（`source-invalid:`）；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗（`privacy:` 警示）；來源產生重複的項目 id（`duplicate-id:` 警示，§6.10）；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
 | `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
 | `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/confirmation-diagnostics.json`，明細只在此單中 |
-| `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；查詢失敗屬無法判定 |
+| `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；部分查詢失敗時仍通報已確認的差異（M4-30） |
 
 **Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
 
@@ -3265,13 +3276,13 @@
 
 | 代號 | 狀態 | 中文 | English | Owner | SLA |
 |---|---|---|---|---|---|
-| `T-01` | 啟用 | 緊急變更：24h 內修補或隔離對外邊界設備，不排入一般補丁週期 | Emergency change: patch or isolate exposed edge device within 24h, outside normal patch cycle | SOC → IT 基礎架構 | 24h |
+| `T-01` | 啟用 | 針對 KEV 漏洞，24h 內緊急修補或隔離受影響資產 | For KEV vulnerabilities, urgently patch or isolate affected assets within 24h | SOC → IT 基礎架構 | 24h |
 | `T-02` | 啟用 | OT 補償控制：zones/conduits 檢視、NDR 規則更新、遠端存取管制；補丁依 OT 維護窗 | OT compensating controls: review zones/conduits, update NDR rules, restrict remote access; patch per OT maintenance window | OT 據點資安窗口 | 24h 評估／72h 落地 |
 | `T-03` | 休眠（有觸發條件，目前無來源設定 `credential` 標籤） | 帳號防護：強制重設密碼＋撤銷全部 session/token，調查感染來源 | Account protection: force reset + revoke all sessions/tokens, investigate infection source | SOC／IAM | 4h |
-| `T-04` | **啟用（D-2、D-6 確認）** | 三通道預先封鎖（Email/Proxy/DNS）＋啟動 takedown | Pre-block on Email/Proxy/DNS + initiate takedown | SOC → IT 基礎架構 | 24h |
-| `T-05` | 啟用 | 第三方 IR：檢視互聯通道與跨組織帳號，啟動供應鏈應變 | Third-party IR: review interconnections & cross-org accounts, start supply-chain response | CSIRT（宣稱類為「CSIRT（人工複核）」） | 24h |
+| `T-04` | **啟用（D-2、D-6 確認）** | 建議複核 IOC 後評估郵件、代理伺服器及 DNS 封鎖與下架，本系統未執行封鎖 | Review indicators before considering email, proxy and DNS blocking or takedown (no blocking performed by this system) | SOC → IT 基礎架構 | 24h |
+| `T-05` | 啟用 | 先核實第三方關聯及影響，再視需要檢視互聯通道、跨組織帳號及啟動供應鏈應變 | Verify third-party involvement and impact before reviewing interconnections and shared accounts or initiating a supply-chain response | CSIRT（宣稱類為「CSIRT（人工複核）」） | 24h |
 | `T-05-VERIFY` | 啟用 | 公司具名早期訊號：保存證據、聯繫內部窗口、2h 內尋找受害者聲明或獨立佐證；驗證前不得宣告遭入侵 | Company-specific early signal: preserve evidence, contact internal owner and seek victim/independent confirmation within 2h; do not claim compromise before verification | CSIRT／CTI 分析師 | 2h 複查 |
-| `T-06` | **啟用（D-2、D-6 確認）** | 高信心 C2 自動封鎖（FW/DNS），15 分鐘級（文字中的「15 分鐘級」是日後接上自動化後的目標，目前 SLA 為 24h） | Auto-block high-confidence C2 (FW/DNS), 15-minute class (the 15-minute figure is the target once automation is connected; the current SLA is 24h) | SOC L2（Detection Queue） | 24h |
+| `T-06` | **啟用（D-2、D-6 確認）** | 建議複核高信心 C2 後評估防火牆及 DNS 封鎖，本系統未執行封鎖，SLA 為 24h | Review high-confidence C2 indicators for firewall and DNS blocking (no blocking performed by this system, 24h SLA) | SOC L2（Detection Queue） | 24h |
 | `T-07` | **保留，不得指派** | 暴露面收斂：關閉服務或完成風險核可 | Attack-surface reduction: close service or record risk acceptance | — | — |
 | `T-08` | **保留，不得指派** | 移交 PSIRT，依 CRA Art.14 通報時限辦理 | Hand over to PSIRT per CRA Art.14 reporting deadlines | — | — |
 | `HUNT` | 啟用 | Threat Hunting / Detection Queue 人工判讀 | Threat hunting / Detection-queue manual review | SOC L2（Detection Queue） | 本週 |

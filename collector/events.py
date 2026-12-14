@@ -76,12 +76,35 @@ def record(item, kinds, ctx, now):
     return out
 
 
-def update(events, items, ctx, now):
+def _absorbed_ids(items, current_ids):
+    """先看整批合併關係。本輪仍獨立顯示的主卡優先。若封存跨輪互併成環，固定保留最小 id。"""
+    owners = {}
+    for item in items:
+        for alias in item.get("mergedIds") or []:
+            if alias not in current_ids:
+                owners[alias] = min(item["id"], owners.get(alias, item["id"]))
+    absorbed = set(owners)
+    visited = set()
+    for start in owners:
+        path = {}
+        node = start
+        while node in owners and node not in visited:
+            path[node] = len(path)
+            visited.add(node)
+            node = owners[node]
+        if node in path:
+            absorbed.discard(min(list(path)[path[node]:]))
+    return absorbed
+
+
+def update(events, items, ctx, now, *, current_ids=frozenset()):
     """§7.1 第 18 步:本輪項目逐一以 `event_kinds` 重算後寫回。回傳新字典,不改呼叫端的物件。"""
-    out = dict(events)
+    items = list(items)
+    absorbed = _absorbed_ids(items, current_ids)
+    out = {key: value for key, value in events.items() if key not in absorbed}
     for it in items:
-        for absorbed in it.get("mergedIds") or []:      # 被併入的卡不另計一件(§6.10;M2 第 12 張決議 E5③)
-            out.pop(absorbed, None)
+        if it["id"] in absorbed:
+            continue
         kinds = event_kinds(it, ctx)
         if not kinds:
             out.pop(it["id"], None)              # 重判後不再構成事件者移除(AC-K08);不得再以標題字樣二次清除
@@ -101,7 +124,13 @@ def window_days(now):
     return [(today - timedelta(days=n)).isoformat() for n in range(WINDOW_DAYS - 1, -1, -1)]
 
 
-def _incidents(events, now):
+def _incident_order(event):
+    group = event.get("group")
+    name = group if isinstance(group, str) else ""
+    return event["date"], not name, name
+
+
+def incidents(events, now):
     """窗口內每一件的 `(類別, 首則日期)`(§6.8):同一組公司、同一類別,距該件首則 `incidentMergeDays` 天內併為一件;
     未核實宣稱依「集團＋時間窗」;沒有監控公司的各自計件。KPI 與走勢都由它導出,序列總和必然等於 KPI(AC-K07)。"""
     days = window_days(now)
@@ -109,9 +138,9 @@ def _incidents(events, now):
     starts = {}                                                     # (類別, 公司) → 該件首則日期
     claim_clusters = {}                                             # (unverified, 公司) → [{start, group}]
     out = []
-    for ev in sorted(inside, key=lambda e: e["date"]):
-        for k in ev["kinds"]:
-            key = (k, tuple(ev["companies"]))
+    for ev in sorted(inside, key=_incident_order):
+        for k in sorted(set(ev["kinds"])):
+            key = (k, frozenset(ev["companies"]))
             if not ev["companies"]:                                 # 沒有監控公司:無從判斷是否同一事件,各自計件
                 out.append((k, ev["date"]))
                 continue
@@ -130,7 +159,7 @@ def _incidents(events, now):
 def count(events, kpi_keys, now):
     """§6.8 計數:回傳 `{kpi 鍵: 件數}`;名單外的類別不計。"""
     counts = dict.fromkeys(kpi_keys, 0)
-    for k, _ in _incidents(events, now):
+    for k, _ in incidents(events, now):
         if k in counts:
             counts[k] += 1
     return counts
@@ -155,7 +184,7 @@ def trend(events, kpi_keys, now):
     days = window_days(now)
     series = {k: [0] * len(days) for k in kpi_keys}
     index = {d: n for n, d in enumerate(days)}
-    for k, day in _incidents(events, now):                         # 每件記在首則報導日(§6.8)
+    for k, day in incidents(events, now):                         # 每件記在首則報導日(§6.8)
         if k in series:
             series[k][index[day]] += 1
     return {"days": days, "series": series}

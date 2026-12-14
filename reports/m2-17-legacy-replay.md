@@ -102,8 +102,10 @@ python3 -B tools/legacy_replay.py --archive .scratch/m2-17/legacy-archive --lega
 - 封存紀錄:`sourceKey = ransomlook`、`victimCountry = null`。
 - 舊 `latest.json` 同 id 的即時項目:`sourceKey = ransomware_live`、`victimCountry = TW`、`twLevel = 高`。
 - 舊判定的「來源標記受害者位於臺灣」(`twLevel` 第 3 列)只可能來自 `victimCountry = TW`,但這個值沒有寫進封存。
-  新版看不到國別,只剩暗網例外沿用的 `taiwan` 標籤(§7.2),落在 `twLevel` 第 6 列「含 `taiwan` 標籤 → 中」
-  (第 6 列與第 4 列共用說明文字「內文含臺灣關鍵字」;這三筆的內文其實沒有臺灣關鍵字,`collector.explain` 核對過)。
+  **M4-31 更正（2026-12-14）**：先前把三筆都歸為只有標籤，忽略了封存摘要。以舊庫 `30874a0` 封存的標題、摘要與受影響產品逐欄核對，
+  `095e028ed70cbc80`、`7c0e1eec07bc01a3` 的摘要命中臺灣關鍵字，屬 §6.7 第 4 列。
+  只有 `8b31bf3d64e11482` 三欄均未命中，依 §7.2 暗網例外沿用的 `taiwan` 標籤落在第 6 列。
+  上表保留原始回放輸出，修正後的理由見 [M4-31 回歸紀錄](m4-31-regression.md)。
 - `8b31bf3d64e11482` 的 `R-TW-RANSOM-CONTEXT` 條件是 `(taiwan_content OR sectors) AND ransomish`,`taiwan_content` 不看標籤(§6.5):
   內文沒有臺灣關鍵字、沒有產業字,原本靠的是國別,所以降回 `R-RESEARCH`。
 - 如果新系統收到同樣的即時項目(`ransomware_live`、`victimCountry = TW`),臺灣相關性會是「高」;差異來自封存的輸入,不是規則。

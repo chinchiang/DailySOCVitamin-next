@@ -188,16 +188,41 @@ class TwLevelTest(unittest.TestCase):
         self.assertEqual(self.tw(base(sourceKey="twcert"))[1:], ("臺灣官方(TWCERT/CC)通告", "Taiwan official (TWCERT/CC) advisory"))
         self.assertEqual(self.tw(base(victimCountry="TW")), ("高", "來源標記受害者位於臺灣", "Source tags victim located in Taiwan"))
         self.assertEqual(self.tw(base(summary="A Taiwanese manufacturer was probed")),
-                         ("中", "內文含臺灣關鍵字", "Content mentions Taiwan keywords"))
+                         ("中", "摘要含臺灣關鍵字", "Taiwan keyword in the summary"))
         self.assertEqual(self.tw(base(sourceKey="twcert_news")),
                          ("低", "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)",
                           "International news syndicated by TWCERT/CC (no Taiwan nexus in content)"))
         self.assertEqual(self.tw(base()), ("無", "", ""))
 
+    def test_taiwan_tag_does_not_imply_keyword_or_country(self):
+        tagged = base(sourceKey="ransomlook", tags=["darkweb", "taiwan"], victimCountry=None)
+        self.assertFalse(judgment.taiwan_content(tagged, CTX))
+        self.assertEqual(self.tw(tagged), ("中", "依據 taiwan 標籤", "Based on the taiwan tag"))
+        for field, zh, en in (("title", "標題", "the title"), ("summary", "摘要", "the summary"),
+                              ("assets", "受影響產品", "affected products")):
+            with self.subTest(field=field):
+                item = dict(tagged, **{field: "Taiwan"})
+                self.assertTrue(judgment.taiwan_content(item, CTX))
+                self.assertEqual(self.tw(item), ("中", zh + "含臺灣關鍵字", "Taiwan keyword in " + en))
+        self.assertEqual(self.tw(dict(tagged, title="Taiwan", summary="Taiwan")),
+                         ("中", "標題、摘要含臺灣關鍵字", "Taiwan keyword in the title and the summary"))
+        self.assertEqual(self.tw(dict(tagged, victimCountry="TW", title="Taiwan")),
+                         ("高", "來源標記受害者位於臺灣", "Source tags victim located in Taiwan"))
+
+    def test_cross_field_keyword_is_not_attributed_to_one_field(self):
+        data = copy.deepcopy(CTX.watchlist.data)
+        data["keywords"]["taiwan"] = ["island nexus"]
+        ctx = judgment.JudgmentContext(Watchlist(data), Ledger({}))
+        item = base(title="island", summary="nexus")
+        self.assertTrue(judgment.taiwan_content(item, ctx))
+        a = assessment.assess(judgment.judge_tags(item, ctx), ctx, {})["assessment"]
+        self.assertEqual((a["twLevel"], a["twNoteZh"], a["twNoteEn"]),
+                         ("中", "合併文字含臺灣關鍵字", "Taiwan keyword in the combined text"))
+
     def test_the_taiwan_tag_and_sectors_rows(self):
         j = judgment.judge_tags(base(), CTX)
         self.assertEqual(assessment.tw_level(dict(j, tags=["taiwan"])), (6, "中"))
-        self.assertEqual(assessment.tw_note(6, j), ("內文含臺灣關鍵字", "Content mentions Taiwan keywords"))
+        self.assertEqual(assessment.tw_note(6, j), ("依據 taiwan 標籤", "Based on the taiwan tag"))
         self.assertEqual(assessment.tw_level(dict(j, sectors=["semiconductor"])), (7, "低"))
         self.assertEqual(assessment.tw_note(7, j), ("涉及監控中之臺灣產業別", "Touches monitored Taiwan industry sectors"))
         self.assertEqual(assessment.tw_level(dict(j, tags=["taiwan"], sectors=["semiconductor"]))[0], 6)

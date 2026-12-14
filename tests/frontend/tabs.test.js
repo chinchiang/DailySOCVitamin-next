@@ -490,7 +490,7 @@ test('renderView overview:hero 用主值班圖,副值班 avatar 為裝飾', () =
 
 test('renderView overview:營運概況磚', () => {
   const text = textContent(view('overview'));
-  for (const s of ['P0 2', 'P1 5', 'P3 1', '已證實 2', '可能 4', '未核實 2', '本輪新增 3', '正常 3', '失敗 1', '未設定 1']) assert.ok(text.includes(s), s);
+  for (const s of ['P0 2', 'P1 5', 'P3 1', '已證實 2', '可能 4', '未核實 2', '本輪新增 3', '正常 2', '資料逾期 1', '失敗 1', '未設定 1']) assert.ok(text.includes(s), s);
   const mix = textContent(view('overview', { health: ['ok', 'unconfigured', 'unconfigured', 'derived', 'error', 'error', 'error', null]
     .map((status) => (status ? { key: status, status } : null)) }));
   for (const s of ['正常 1', '失敗 3', '未設定 2']) assert.ok(mix.includes(s), s);
@@ -652,7 +652,7 @@ test('renderView sources:健康表如實顯示各狀態、截斷、過期與衍�
   const text = textContent(html);
   for (const s of ['來源 ok_src', '正常', '失敗', 'AllUrlsFailed: 連線失敗', '未設定', '尚未實作介接(M4)', '衍生',
     '截斷 300 筆', '已 4 天無新資料', 'mystery', '2026-11-14']) assert.ok(text.includes(s), s);
-  for (const [cls, n] of [['ok', 3], ['err', 1], ['unc', 1], ['der', 1], ['unk', 1]]) {
+  for (const [cls, n] of [['ok', 2], ['stale', 1], ['err', 1], ['unc', 1], ['der', 1], ['unk', 1]]) {
     assert.equal((html.match(new RegExp(`class="status ${cls}"`, 'g')) || []).length, n, cls);
   }
   assert.ok(text.includes('Admiralty'));
@@ -1071,6 +1071,7 @@ test('renderView ot:健康表的來源狀態是 ok(含降級)才標「自動收�
     { key: 'research_team82', status: 'unconfigured' },
     { key: 'research_nozomi', status: 'derived' },
     { key: 'research_sansics', status: 'OK' },
+    { key: 'research_team82', status: 'ok', staleDays: 15 },
     { key: 'ot_securityweek' },
     { status: 'ok' },                                                 // 沒有 key:不能讓沒有對應來源的三個連結被標
     { key: ['research_nozomi'], status: 'ok' },
@@ -3264,4 +3265,165 @@ test('封存的按鈕(onEachClick)放回焦點時照舊會捲到按鈕:「顯示
   more.ls.click();
   const last = win.focusLog.at(-1);
   assert.deepEqual([last.node.className.split(/\s+/)[0], last.opts], ['arch-more', undefined]);
+});
+
+test('M4-28 同一瞬間不重繪，舊資料不能取代目前資料，之後仍可更新', async () => {
+  const routes = liveRoutes(), win = liveWin(routes);
+  app.start(win);
+  await settle();
+  const before = win.draws;
+  assert.ok(win.el.innerHTML.includes('2026-11-24 08:41'));
+  for (const stamp of ['2026-11-24T00:41:35Z', '2026-11-24T09:40:00+09:00']) {
+    routes['data/latest.json'] = dataAt({ generatedAt: stamp, rulesVersion: 'rejected' });
+    await win.poll();
+    assert.equal(win.draws, before);
+    assert.ok(!win.el.innerHTML.includes('rejected'));
+    assert.equal(count(win, 'data/run-status.json'), 1);
+  }
+  await win.poll();
+  assert.equal(ledOf(win), 'offline', '連續兩次收到過舊資料');
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-24T00:42:00Z' });
+  await win.poll();
+  assert.ok(win.el.innerHTML.includes('2026-11-24 08:42'));
+  assert.equal(count(win, 'data/run-status.json'), 2);
+});
+
+test('M4-28 拒絕缺少時區、不存在的日期及缺失的時間', async () => {
+  const routes = liveRoutes(), win = liveWin(routes);
+  app.start(win);
+  await settle();
+  for (const generatedAt of ['2026-11-25T12:00:00', '2026-11-31T08:00:00Z', 'bad', undefined]) {
+    routes['data/latest.json'] = dataAt({ generatedAt });
+    await win.poll();
+    assert.ok(win.el.innerHTML.includes('2026-11-24 08:41'));
+  }
+  assert.equal(ledOf(win), 'offline');
+  assert.equal(count(win, 'data/run-status.json'), 1);
+});
+
+test('M4-29 首次拒絕不完整資料，仍允許重試及合法零筆', async () => {
+  const empty = dataAt({ items: [], prioCounts: { P0: 0, P1: 0, P2: 0, P3: 0 },
+    confCounts: { confirmed: 0, credible: 0, unverified: 0 }, newCounts: { P0: 0, P1: 0, total: 0 } });
+  let response = { items: [], generatedAt: GEN };
+  const win = fakeWin(() => ok(response)());
+  app.start(win);
+  await settle();
+  assert.ok(isError(win.el.innerHTML));
+  response = empty;
+  win.retry.ls.click();
+  await settle();
+  assert.ok(!isError(win.el.innerHTML));
+  assert.ok(win.el.innerHTML.includes('2026-11-24 08:41'));
+});
+
+test('M4-29 拒絕各種破損回應，只更新警示，復原後清除', async () => {
+  const routes = liveRoutes(), win = liveWin(routes);
+  const notice = { textContent: '' }, query = win.el.querySelector;
+  win.el.querySelector = (sel) => sel === '.poll-warning' ? notice : query(sel);
+  app.start(win);
+  await settle();
+  assert.match(win.el.innerHTML, /class="poll-warning" role="status"/);
+  const good = dataAt({ generatedAt: '2026-11-24T08:42:00+08:00' });
+  routes['data/latest.json'] = { items: [] };
+  await win.poll();
+  assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+  assert.equal(notice.textContent, '更新失敗，仍顯示上次成功載入的資料。');
+  routes['data/latest.json'] = LATEST();
+  await win.poll();
+  assert.equal(notice.textContent, '');
+  for (const bad of [{ schemaVersion: 2 }, { rulesVersion: ' ' }, { items: {} },
+    { health: null }, { prioCounts: {} }, { confCounts: [] }, { kpis: { ransomLeak: 0 } },
+    { kpis: { ...FIX.kpis, semi: -1 } }, { newCounts: { ...FIX.newCounts, total: '3' } }]) {
+    routes['data/latest.json'] = { ...good, ...bad };
+    const draws = win.draws;
+    await win.poll();
+    assert.equal(win.draws, draws);
+    assert.equal(notice.textContent, '更新失敗，仍顯示上次成功載入的資料。');
+    assert.ok(win.el.innerHTML.includes('data-id="fire0"'));
+    routes['data/latest.json'] = LATEST();
+    await win.poll();
+    assert.equal(notice.textContent, '');
+  }
+  assert.equal(count(win, 'data/run-status.json'), 1);
+  routes['data/latest.json'] = good;
+  await win.poll();
+  assert.ok(win.el.innerHTML.includes('2026-11-24 08:42'));
+});
+
+test('M4-32 每個優先序與規則組合都有雙語依據，矛盾或未知組合不補猜測', () => {
+  const { priorityRules } = require('../golden/rules-table.json');
+  for (const lang of ['zh', 'en']) {
+    const seen = new Set();
+    for (const { id, priority } of priorityRules) {
+      const reason = (p, rule) => app.renderCard(cardItem({ priority: p, priorityRule: rule }), lang)
+        .match(/<p class="meta priority-reason">([^<]+)<\/p>/)?.[1];
+      const shown = reason(priority, id);
+      assert.ok(shown, id);
+      assert.equal(CJK.test(shown), lang === 'zh');
+      seen.add(shown);
+      assert.equal(reason(priority === 'P0' ? 'P1' : 'P0', id), undefined);
+      assert.equal(reason(priority, 'constructor'), undefined);
+      assert.equal(reason(priority, [id]), undefined);
+    }
+    assert.equal(seen.size, new Set(priorityRules.map(r => r.id)).size);
+  }
+  assert.match(card({ priority: 'P2', priorityRule: 'R-TW-RANSOM-CONTEXT' }), /臺灣.*或.*產業/);
+  assert.match(card({ priority: 'P1', priorityRule: 'R-COMPANY-VERIFY' }), /尚未獨立確認/);
+  assert.match(card({ priority: 'P0', priorityRule: 'R-KEV-RANSOM' }), /勒索軟體利用/);
+});
+
+test('M4-32 共用 SOP 不推定邊界暴露、供應鏈入侵或已執行封鎖', () => {
+  for (const lang of ['zh', 'en']) {
+    const action = code => textContent(app.renderCard(cardItem({ action: code }), lang));
+    assert.doesNotMatch(action('T-01'), /對外邊界設備|exposed edge device/);
+    assert.match(action('T-01'), /受影響資產|affected assets/);
+    assert.match(action('T-05'), /先核實|Verify/);
+    for (const code of ['T-04', 'T-06']) assert.match(action(code), /未執行封鎖|no blocking performed/);
+    assert.doesNotMatch(action('T-06'), /15 分鐘|15-minute/);
+  }
+});
+
+test('M4-32 T-05 依現有證據區分監控公司、臺灣勒索標籤與暗網人工複核', () => {
+  const cases = [
+    [{ matchedCompanies: [{ id: 'example' }], tags: ['darkweb'] }, '監控名單命中', 'Watchlist match'],
+    [{ tags: ['ransom', 'taiwan', 'darkweb'] }, '勒索與臺灣標籤', 'Ransomware and Taiwan tags'],
+    [{ tags: ['darkweb'] }, '暗網訊號待複核', 'Dark web signal for review'],
+  ];
+  for (const [fields, zh, en] of cases) {
+    assert.ok(card(fields).includes(zh));
+    assert.ok(app.renderCard(cardItem(fields), 'en').includes(en));
+    assert.ok(!card({ ...fields, action: 'HUNT' }).includes(zh));
+  }
+  for (const tags of [[], ['ransom'], ['taiwan']]) assert.ok(!card({ tags }).includes('class="sop-basis"'));
+  assert.ok(!card({ priority: ['P1'] }).includes('priority-reason'));
+  assert.ok(!card({ matchedCompanies: [null, {}] }).includes('class="sop-basis"'));
+});
+
+test('M4-32 卡片允許過長且無斷點的摘要與理由換行', () => {
+  assert.match(CSS, /(?:^|\})\s*\.card\s*\{[^}]*overflow-wrap:\s*anywhere\s*;/);
+});
+
+test('M4-33 逾期來源不列為正常，來源頁區分重播和零筆，其他狀態不覆蓋', () => {
+  const data = { ...FIX, health: [
+    { key: 'live', status: 'ok', items: 2, staleDays: null },
+    { key: 'quiet', status: 'ok', items: 0, staleDays: 6 },
+    { key: 'frozen', status: 'ok', items: 2, staleDays: 6 },
+    { key: 'down', status: 'error', staleDays: 6 },
+  ] };
+  for (const lang of ['zh', 'en']) {
+    const overview = textContent(app.renderView('overview', data, DUTY, lang));
+    const sources = app.renderView('sources', data, DUTY, lang);
+    for (const part of lang === 'zh' ? ['正常 1', '資料逾期 2', '失敗 1'] : ['OK 1', 'Stale data 2', 'Error 1']) {
+      assert.ok(overview.includes(part), part);
+    }
+    assert.equal((sources.match(/class="status stale"/g) || []).length, 2);
+    assert.equal((sources.match(/class="status ok"/g) || []).length, 1);
+    assert.match(sources, lang === 'zh' ? /保留內容未變/ : /Retained content unchanged/);
+    assert.match(sources, lang === 'zh' ? /已 6 天無新資料/ : /No new data for 6 days/);
+  }
+});
+
+test('M4-34 總覽分清本輪卡片與跨輪事件，未核實宣稱另計', () => {
+  assert.match(textContent(view('overview')), /本輪顯示的卡片.*歷史.*未核實宣稱另計/);
+  assert.match(textContent(app.renderView('overview', FIX, DUTY, 'en')), /cards shown this run.*history.*Unverified claims count separately/);
 });

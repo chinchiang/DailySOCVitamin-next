@@ -327,6 +327,13 @@ def history_violations(docs, latest=None):
 
 
 class CommittedDataTest(unittest.TestCase):
+    def test_cross_file_statistics(self):
+        from collector.statistics_check import violations
+        snapshots = [json.loads((DATA / name).read_text(encoding="utf-8"))
+                     for name in ("latest.json", "history.json", "run-status.json")]
+        self.assertEqual(violations(*snapshots), [])
+
+
     def test_the_committed_data_satisfies_the_contract(self):
         text = (DATA / "latest.json").read_text(encoding="utf-8")
         status_path = DATA / "run-status.json"

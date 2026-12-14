@@ -37,9 +37,9 @@ def record(rec, judge):
         # 封存項目不在本輪:本輪的來源健康與它無關,保留寫入當時的 srcHealth(決議 R3)
         stored = rec.get("assessment") if isinstance(rec.get("assessment"), dict) else {}
         out["assessment"] = {**fresh["assessment"], "srcHealth": stored.get("srcHealth", fresh["assessment"].get("srcHealth"))}
-    old_basis, new_basis = rec.get("admiraltyBasis"), fresh.get("admiraltyBasis")
-    if isinstance(new_basis, dict) and _grades(old_basis) != _grades(new_basis):
-        out["admiraltyBasis"] = new_basis          # 理由文字含每輪變動的來源帳統計:等級變了才換(決議 R3)
+    # 公開理由不含每輪來源帳統計。同分也可能換了佐證或命中列，兩軸需同步更新。
+    if isinstance(fresh.get("admiraltyBasis"), dict):
+        out["admiraltyBasis"] = fresh["admiraltyBasis"]
     if out == rec:
         return rec, False
     return out, True
@@ -50,10 +50,6 @@ def _same(key, old, new):
     if key in ("tags", "sourceTags"):
         return set(old or []) == set(new or [])
     return (not old and not new) or old == new
-
-
-def _grades(basis):
-    return (basis.get("rel"), basis.get("cred")) if isinstance(basis, dict) else None
 
 
 def archive(stored, current_ids, judge, now):

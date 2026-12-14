@@ -318,3 +318,36 @@ class TrendTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StatisticsOrderTest(unittest.TestCase):
+    def test_absorbed_archive_item_cannot_return_after_its_owner(self):
+        card = judged(news("Quanta hit by ransomware attack"))
+        owner = dict(card, mergedIds=["alias"])
+        alias = dict(card, id="alias", mergedIds=["older"])
+        older = dict(card, id="older")
+        for rows in ([owner, alias, older], [older, alias, owner]):
+            self.assertEqual(list(events.update({}, rows, CTX, NOW)), [card["id"]])
+
+    def test_reversed_archive_merge_keeps_one_owner_and_current_card_wins(self):
+        a = dict(judged(news("Quanta hit by ransomware attack")), id="a", mergedIds=["b"])
+        b = dict(a, id="b", mergedIds=["a"])
+        for rows in ([a, b], [b, a]):
+            self.assertEqual(list(events.update({}, rows, CTX, NOW)), ["a"])
+            self.assertEqual(list(events.update({}, rows, CTX, NOW, current_ids={"b"})), ["b"])
+
+    def test_company_and_kind_sets(self):
+        self.assertEqual(count(ev("2026-11-01", companies=["a", "b"]),
+                               ev("2026-11-02", companies=["b", "a", "a"]),
+                               ev("2026-11-03", ["big5", "big5"], []))["big5"], 2)
+
+    def test_same_day_ties_do_not_depend_on_history_order(self):
+        def claim(day, group):
+            return ev("2026-11-" + day, ["unverified"], group=group)
+        first, a, b, last = claim("01", ""), claim("02", "a"), claim("02", "b"), claim("09", "a")
+        for rows in ([first, a, b, last], [first, b, a, last]):
+            self.assertEqual(count(*rows)["unverified"], 3)
+
+    def test_non_string_group_is_legacy_even_on_a_tied_day(self):
+        self.assertEqual(count(ev("2026-11-01", ["unverified"], group=1),
+                               ev("2026-11-01", ["unverified"], group="qilin"))["unverified"], 2)

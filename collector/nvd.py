@@ -148,6 +148,7 @@ def collect(ctx, fetch, now, watchlist, *, environ=None, sleep=time.sleep):
         ctx.note(f"命中邊界設備/OT/監控名單的重大漏洞超過上限 {CAP} 筆,只列最新的 {CAP} 筆(另有 {ctx.truncated} 筆只計入彙總)")
     items = [_item(cve, score, when, now) for cve, score, when in matched[:CAP]]
     if critical:
+        ctx.progress = [(cve["id"], score, cve.get("published")) for cve, score, _ in critical]
         items.append(_summary_card(len(critical), now))
     return items
 

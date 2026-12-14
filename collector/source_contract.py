@@ -10,13 +10,14 @@
   全部失敗才拋 `AllUrlsFailed`(來源記 `error`)。
 - S-5:`finalize_items()` 先依日期排序、過濾視窗與條件,之後才截斷;`raw` 是過濾前的原始筆數,
   `truncated` 是超出上限的筆數。
-- S-10:`stale_threshold()` 與 `update_stale()`:狀態 ok 但連續 N 天「保留 0 筆」記「已 N 天無新資料」。
+- S-10:`stale_threshold()` 與 `update_stale()`:狀態 ok 但連續 N 天「保留 0 筆或內容未變」記「已 N 天無新資料」。
 - S-11:`summarize()` 彙總關鍵來源的 `error`(`criticalErrors`)與逾 stale(`criticalStale`),
   供之後寫入 `run-status.json`。
 - 整輪 540 秒與逐來源時間預算(`Budget`、`Run`):用盡後後續來源不再執行並標示降級,已收集的保留。
 
 時鐘一律可注入(`monotonic`、`now`),測試不需要真的等待。本檔不寫檔。
 """
+import hashlib
 import json
 import time
 from dataclasses import dataclass, field
@@ -67,6 +68,7 @@ REASON_LABELS = {
     "no_parseable_dates": "有資料列但沒有任何可解析的日期",
     "bad_json": "JSON 無法解析",
     "bad_shape": "JSON 結構不符",
+    "bad_entries": "feed 沒有任何具標題及識別碼的項目",
     "timeout": "連線逾時",
     "network": "連線失敗",
     "http": "HTTP 錯誤",
@@ -127,6 +129,8 @@ class Health:
     category: str = None
     stale_days: int = None
     last_data: str = None
+    outage_days: int = None   # 逾期後仍失敗，供告警判斷，維持 error 狀態
+    digest: str = None        # 私有進度指紋，不進 to_dict
 
     def to_dict(self):
         return {
@@ -185,6 +189,7 @@ class SourceContext:
         self.budget = budget
         self.secrets = list(secrets)
         self.notes = []
+        self.progress = None   # 可由來源提供不含本輪產生值的進度證據
         self.raw = None
         self.truncated = None
         self.http = None
@@ -269,12 +274,14 @@ class Run:
             return []
         ctx = SourceContext(spec, Budget(spec.key, run_deadline=deadline, monotonic=self._mono), secrets)
         start = self._mono()
-        status, error, items = "ok", "", []
+        status, error, items, digest = "ok", "", [], None
         try:
             out = fn(ctx)
             items = [] if out is None else out
             if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
                 raise TypeError("來源必須回傳項目(dict)的清單")
+            if items and not ctx.derived:
+                digest = progress_digest(items, ctx.progress)
             if ctx.derived:
                 status = "derived"
         except http_fetch.MissingSecret as exc:
@@ -294,6 +301,7 @@ class Run:
             ctx.note("整輪預算在此來源執行中用盡,後續來源不再執行")
         self._record(spec, status, items, ms, error=error, ctx=ctx)
         if status == "ok":           # 失敗的來源即使設過涵蓋期也不採用:它的缺席屬未知(§7.3)
+            self.health[spec.key].digest = digest
             self.coverage[spec.key] = ctx.coverage
         return items
 
@@ -393,7 +401,14 @@ def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
     備援回空的 feed(`.items` 為空)算該網址失敗(M4 第 23 張)。"""
     get = tracked(fetch, ctx, expect="feed")
     parse = parse or (lambda body: parse_feed_body(body, note=ctx.note))
-    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), parse, note=ctx.note,
+
+    def checked(body):
+        feed = parse(body)
+        if feed.items and not any(e["title"] and (e["link"] or e["id"]) for e in feed.items):
+            raise SourceFailure("bad_entries")
+        return feed
+
+    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), checked, note=ctx.note,
                                accept_backup=_reject_empty_feed)
 
 
@@ -511,28 +526,58 @@ def _parse_iso(text):
     return d if d.tzinfo else datetime(d.year, d.month, d.day, d.hour, d.minute, d.second, tzinfo=dates.TAIPEI)
 
 
+def progress_digest(items, evidence=None):
+    """只比對本輪來源的有效內容，排除排序、重複、合成卡每日 id 和推定日期。"""
+    if evidence is None:
+        def fields(item):
+            summary = "summary" in (item.get("tags") or [])
+            return (None if summary else item.get("id"),
+                    None if summary or item.get("dateInferred") else item.get("date"),
+                    *(item.get(k) for k in ("title", "summary", "cve", "cvss", "kevRansom", "iocStats")))
+        evidence = map(fields, items)
+    rows = sorted({json.dumps(row, sort_keys=True, default=str) for row in evidence})
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
 def update_stale(state, healths, now):
     """更新 `state`(`lastKept`、`firstSeen`)並在 `Health` 上標 `stale_days`。回傳逾門檻者清單。
 
-    以「保留筆數」而非原始筆數判定:feed 凍結或查詢失效時原始筆數仍大於 0。從未保留過資料的來源
-    自首次出現日起算。只有狀態 `ok` 才可能被標 stale。
+    零筆及連續重播相同內容不推進時鐘。無舊指紋時以本輪建立基準。
     """
     last_kept = state.setdefault("lastKept", {})
     first_seen = state.setdefault("firstSeen", {})
+    digests = state.get("sourceDigests", {})
     stale = []
     for h in healths:
-        if _parse_iso(first_seen.get(h.key)) is None:
-            first_seen[h.key] = now.isoformat()
-        if h.status in ("ok", "derived") and h.items > 0:
-            last_kept[h.key] = now.isoformat()
+        h.stale_days = h.outage_days = None
         h.last_data = last_kept.get(h.key)
-        h.stale_days = None
-        if h.status != "ok":
+        if h.status == "unconfigured":
+            first_seen.pop(h.key, None)
+            last_kept.pop(h.key, None)
+            digests.pop(h.key, None)
+            h.last_data = None
             continue
+        if h.key == "epss" and h.raw == 0:
+            continue  # 這輪沒有 CVE 可查
+        first = _parse_iso(first_seen.get(h.key))
+        if first is None or first > now:
+            first_seen[h.key] = now.isoformat()
+        last = _parse_iso(h.last_data)
+        if last is None or last > now:
+            last_kept.pop(h.key, None)
+        if h.status in ("ok", "derived") and h.items > 0:
+            if not h.digest or digests.get(h.key) != h.digest or h.key not in last_kept:
+                last_kept[h.key] = now.isoformat()
+            if h.digest:
+                digests[h.key] = h.digest
+                state["sourceDigests"] = digests
+        h.last_data = last_kept.get(h.key)
         base = _parse_iso(last_kept.get(h.key)) or _parse_iso(first_seen[h.key])
         days = (now - base).days
         threshold = stale_threshold(h.key, h.category)
-        if days > threshold:
+        if days > threshold and h.status == "error":
+            h.outage_days = days
+        if days > threshold and h.status == "ok":
             h.stale_days = days
             stale.append({"key": h.key, "staleDays": days, "threshold": threshold})
     return stale
@@ -544,10 +589,19 @@ def summarize(run, stale):
     """彙總本輪結果,欄位對應 `run-status.json`(§5.5;公開化與寫檔在之後的票)。"""
     healths = list(run.health.values())
     warnings = [f"{h.key}: {' ; '.join(h.notes)}"[:200] for h in healths if h.notes]
+    overdue = {row["key"]: row["staleDays"] for row in stale}
+    for h in healths:
+        if h.outage_days and h.key not in CRITICAL_SOURCES:
+            warnings.append(f"source-stale: {h.key} 已 {h.outage_days} 天無新資料，本輪收集失敗")
+        elif h.status == "error" and type(h.http) is int and 200 <= h.http < 300:
+            warnings.append(f"source-invalid: {h.key} 收到 HTTP {h.http} 但來源處理失敗")
+        if h.key in overdue:
+            reason = "保留內容未變" if h.items else f"原始 {h.raw if h.raw is not None else '未知'} 筆，保留 0 筆"
+            warnings.append(f"source-stale: {h.key} 已 {overdue[h.key]} 天無新資料（{reason}）")
     if run.degraded:
         warnings.append("整輪時間預算用盡,部分來源未執行或降級"[:200])
     return {
-        "sourcesOk": sum(1 for h in healths if h.status in ("ok", "derived")),
+        "sourcesOk": sum(1 for h in healths if h.status in ("ok", "derived") and h.key not in overdue),
         "sourcesTotal": len(healths),
         "sourcesUnconfigured": sum(1 for h in healths if h.status == "unconfigured"),
         "criticalErrors": sorted(h.key for h in healths if h.status == "error" and h.key in CRITICAL_SOURCES),

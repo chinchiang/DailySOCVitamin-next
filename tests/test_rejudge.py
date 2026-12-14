@@ -48,6 +48,24 @@ class RecordTest(unittest.TestCase):
         self.assertEqual((out["priority"], out["priorityRule"]), ("P1", "R-WATCH-HIT"))   # 監控名單公司遭勒索(§6.5 #6)
         self.assertEqual((out["firstSeen"], out["lastSeen"]), (rec["firstSeen"], rec["lastSeen"]), "封存欄位不動")
 
+    def test_legacy_keyword_notes_require_a_real_text_match(self):
+        old = {"twNoteZh": "內文含臺灣關鍵字", "twNoteEn": "Content mentions Taiwan keywords"}
+        rec = archived("Taiwan report")
+        rec["assessment"].update(old)
+        self.assertEqual(rejudge.record(rec, judge), (rec, False))
+        stale = dict(rec, title="Neutral report", tags=["taiwan"], sourceTags=["taiwan"])
+        out, changed = rejudge.record(stale, judge)
+        self.assertTrue(changed)
+        a = out["assessment"]
+        self.assertEqual((a["twLevel"], a["twNoteZh"], a["twNoteEn"]),
+                         ("中", "依據 taiwan 標籤", "Based on the taiwan tag"))
+        self.assertEqual(rejudge.record(out, judge), (out, False))
+        product = rejudge.record(dict(stale, assets="Taiwan"), judge)[0]
+        self.assertEqual(product["assessment"]["twNoteZh"], "受影響產品含臺灣關鍵字")
+        changed_note = dict(rec, assessment={**rec["assessment"], "twNoteEn": "stale"})
+        self.assertEqual(rejudge.record(changed_note, judge)[0]["assessment"]["twNoteEn"],
+                         "Taiwan keyword in the title")
+
     def test_the_assessment_is_refreshed_but_the_stored_source_health_is_kept(self):   # 決議 R3
         rec = archived("Quanta hit by ransomware attack")
         stale = {**rec, "assessment": {**rec["assessment"], "action": "舊動作", "srcHealth": "上次的健康狀態"}}
@@ -55,10 +73,19 @@ class RecordTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(out["assessment"], {**rec["assessment"], "srcHealth": "上次的健康狀態"})
 
-    def test_the_admiralty_basis_is_replaced_only_when_its_grades_change(self):   # 決議 R3:理由文字含每輪變動的統計
+    def test_same_grade_changed_evidence_refreshes_both_languages_once(self):
+        rec = archived("Neutral item")
+        updated, changed = rejudge.record({**rec, "corroboration": 3}, judge)
+        self.assertTrue(changed)
+        self.assertEqual(updated["admiralty"], rec["admiralty"])
+        self.assertIn("3 個來源", updated["admiraltyBasis"]["credZh"])
+        self.assertIn("3 feeds", updated["admiraltyBasis"]["credEn"])
+        self.assertEqual(rejudge.record(updated, judge), (updated, False))
+
+    def test_refresh_stale_basis_even_with_same_grade(self):
         rec = archived("Quanta hit by ransomware attack")
         reworded = {**rec, "admiraltyBasis": {**rec["admiraltyBasis"], "relZh": "上次的理由文字"}}
-        self.assertEqual(rejudge.record(reworded, judge), (reworded, False))
+        self.assertEqual(rejudge.record(reworded, judge), (rec, True))
         for axis, grade in (("rel", "F"), ("cred", 6)):
             with self.subTest(axis):
                 regraded = {**rec, "admiraltyBasis": {**rec["admiraltyBasis"], axis: grade}}

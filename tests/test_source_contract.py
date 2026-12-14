@@ -1190,7 +1190,7 @@ class SummaryTest(unittest.TestCase):
         s = sc.summarize(run, stale)
         self.assertEqual(s["criticalErrors"], ["cisa_kev"])
         self.assertEqual(s["criticalStale"], ["ransomware_live"])               # news_x 逾期但非關鍵
-        self.assertEqual((s["sourcesTotal"], s["sourcesOk"], s["sourcesUnconfigured"]), (8, 5, 1))
+        self.assertEqual((s["sourcesTotal"], s["sourcesOk"], s["sourcesUnconfigured"]), (8, 3, 1))
         self.assertFalse(s["degraded"])
         self.assertEqual(s["skipped"], [])
 

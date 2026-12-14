@@ -31,6 +31,7 @@ import os
 import subprocess
 import sys
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -213,10 +214,18 @@ def fetch_jobs(gh, repo, now, days=WINDOW_DAYS, *, clock=time.monotonic, must_in
                           "這一輪不量,把額度留給收集與告警")
         jobs = []
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-            for found, error in pool.map(jobs_of, wanted):
-                if error:                              # 提早離開時,pool.map 會取消還沒開始的請求,不把幾百個查完
+            # Python 3.12 的 pool.map 先排入整份清單，首筆錯誤可能到最後才被讀到。
+            # 依原順序取回，每成功一筆才補一筆，最多只有 WORKERS 筆尚未檢查。
+            pending = deque(pool.submit(jobs_of, run_id) for run_id in wanted[:WORKERS])
+            remaining = iter(wanted[WORKERS:])
+            while pending:
+                found, error = pending.popleft().result()
+                if error:
                     return None, error
                 jobs += found
+                run_id = next(remaining, None)
+                if run_id is not None:
+                    pending.append(pool.submit(jobs_of, run_id))
         return jobs, None
     except UsageError as exc:
         return None, str(exc)

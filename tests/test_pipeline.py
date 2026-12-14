@@ -158,7 +158,7 @@ class BuildRunStatusTest(unittest.TestCase):
                             ("news_bleeping", "error", []))
         stale = [{"key": "twcert", "staleDays": 31, "threshold": 30}]
         status = pipeline.build_run_status(run, stale, "g")
-        self.assertEqual((status["sourcesOk"], status["sourcesTotal"], status["sourcesUnconfigured"]), (1, 4, 1))
+        self.assertEqual((status["sourcesOk"], status["sourcesTotal"], status["sourcesUnconfigured"]), (0, 4, 1))
         self.assertEqual((status["criticalErrors"], status["criticalStale"]), (["cisa_kev"], ["twcert"]))
 
     def test_warnings_drop_tlp_markings_and_are_capped(self):
@@ -1266,6 +1266,7 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
     def test_html_failures_are_written_with_the_rounds_timestamp(self):
         result = self.repo.run(world(**{self.URL: self.html(self.mark(), self.mark(1, "browser"))}))
         diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertIn("cisa_kev", diag.pop("sourceDigests"))
         self.assertEqual(diag, {"schemaVersion": 1, "generatedAt": result.latest["generatedAt"], "truncated": 0,
                                 "htmlResponses": [{**self.mark(), "source": "twcert_news"},
                                                   {**self.mark(1, "browser"), "source": "twcert_news"}]})
@@ -1864,6 +1865,12 @@ class KpiRoundTest(unittest.TestCase):
         feed = one_item_feed(title, "https://example.com/quanta", pub or "Mon, 09 Nov 2026 08:00:00 GMT")
         return world(**{news_rss.SOURCES[0].urls[0]: feed}, **overrides)
 
+    def test_a_lost_event_stops_publication_even_if_the_kpis_and_trend_agree(self):
+        with mock.patch.object(pipeline.events, "update", return_value={}):
+            with self.assertRaisesRegex(pipeline.Abort, "events"):
+                self.repo.run(self.news_world("Quanta hit by ransomware attack"))
+        self.assertEqual(self.repo.writes, [])
+
     def test_a_watchlist_incident_is_counted_recorded_and_summarised(self):
         self.repo.run(self.news_world("Quanta hit by ransomware attack"))
         latest = self.repo.read("docs/data/latest.json")
@@ -2197,12 +2204,15 @@ class UniqueIdRoundTest(unittest.TestCase):
         return rlive.build_item({"victim": "Acme Corp", "group": "Storm", "url": url, "description": "x", "country": "us"}, posted)
 
     def test_the_premise_two_items_with_one_id_survive_the_cross_source_dedupe(self):
-        """前提:沒有這道保護時,這兩筆真的會一起落地(否則下面的測試什麼都沒驗到)。"""
+        """停用同 id 去重時，兩筆都進入顯示清單，統計核對須在寫檔前攔下。"""
         self.assertEqual(self.a["id"], self.b["id"])
-        with mock.patch.object(pipeline, "_unique_by_id", lambda items: (items, [])):
-            self.run_with_live_items(self.a, self.b)
-        ids = [i["id"] for i in self.repo.read("docs/data/latest.json")["items"]]
+        with mock.patch.object(pipeline, "_unique_by_id", lambda items: (items, [])), \
+                mock.patch.object(pipeline.statistics_check, "violations", wraps=pipeline.statistics_check.violations) as check:
+            with self.assertRaisesRegex(pipeline.Abort, "items"):
+                self.run_with_live_items(self.a, self.b)
+        ids = [i["id"] for i in check.call_args.args[0]["items"]]
         self.assertEqual(ids.count(self.a["id"]), 2)
+        self.assertEqual(self.repo.writes, [])
 
     def test_two_items_with_one_id_land_as_one_and_the_data_contract_holds(self):
         import test_committed_data as contract
