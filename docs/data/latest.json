@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T08:57:39+08:00",
+  "generatedAt": "2026-12-14T19:34:49+08:00",
   "timezone": "Asia/Taipei",
   "rulesVersion": "2026-12-01",
   "kevCatalogTotal": 1826,
@@ -210,48 +210,20 @@
   "prioCounts": {
     "P0": 3,
     "P1": 80,
-    "P2": 32,
-    "P3": 160
+    "P2": 31,
+    "P3": 161
   },
   "confCounts": {
-    "confirmed": 164,
-    "credible": 88,
-    "unverified": 23
+    "confirmed": 165,
+    "credible": 89,
+    "unverified": 21
   },
   "newCounts": {
     "P0": 0,
     "P1": 0,
-    "total": 27
+    "total": 15
   },
   "runsSummary": [
-    {
-      "ts": "2026-12-09T08:46:11+08:00",
-      "kpis": {
-        "ransomLeak": 1,
-        "unverified": 3,
-        "big5": 0,
-        "semi": 0,
-        "ems": 1
-      },
-      "newCounts": {
-        "P0": 1,
-        "P1": 0,
-        "total": 85
-      },
-      "prioCounts": {
-        "P0": 2,
-        "P1": 80,
-        "P2": 29,
-        "P3": 125
-      },
-      "confCounts": {
-        "confirmed": 138,
-        "credible": 77,
-        "unverified": 21
-      },
-      "ok": 31,
-      "total": 34
-    },
     {
       "ts": "2026-12-09T19:33:37+08:00",
       "kpis": {
@@ -556,6 +528,34 @@
         "confirmed": 164,
         "credible": 88,
         "unverified": 23
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-14T19:34:49+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 15
+      },
+      "prioCounts": {
+        "P0": 3,
+        "P1": 80,
+        "P2": 31,
+        "P3": 161
+      },
+      "confCounts": {
+        "confirmed": 165,
+        "credible": 89,
+        "unverified": 21
       },
       "ok": 31,
       "total": 34
@@ -7658,81 +7658,6 @@
     },
     {
       "corroboration": 1,
-      "id": "f1fd110d5b12df33",
-      "date": "2026-12-07T08:29:00+00:00",
-      "dateInferred": false,
-      "title": "傑印資訊｜機關電子公布欄系統 - 存在2個漏洞",
-      "summary": "TVN-202612002 | CVE:CVE-2026-146462, CVE-2026-146463 | CVSS 最高 9.8(CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H、CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H) | 【CVE-2026-146462(SQL Injection)】 未經身分鑑別之遠端攻擊者可注入任意SQL指令讀取、修改及刪除資料庫內容。 【CVE-2026-146463(Arbitrary File Upload)】 未經身分鑑別之遠端攻擊者可上傳並執行網頁後門程式，進而於伺服器端執行任意程式碼。 | 解決方法:廠商已完成修補並提供修補程式，請聯繫廠商進行確認。",
-      "url": "https://www.twcert.org.tw/tw/cp-132-11515-6de3d-1.html",
-      "tier": 1,
-      "sourceKey": "twcert",
-      "sources": [
-        {
-          "name": "TWCERT/CC TVN 漏洞公告",
-          "url": "https://www.twcert.org.tw/tw/cp-132-11515-6de3d-1.html"
-        }
-      ],
-      "tags": [
-        "taiwan",
-        "vuln"
-      ],
-      "cve": "CVE-2026-146462",
-      "cvss": 9.8,
-      "assets": "機關電子公布欄系統 2026.04.24_v2(含)以前版本",
-      "epss": 0.008,
-      "epssMeta": {
-        "scoreDate": "2026-12-13",
-        "modelVersion": "未取得",
-        "source": "FIRST EPSS API"
-      },
-      "sourceTags": [
-        "taiwan",
-        "vuln"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "A2",
-      "admiraltyBasis": {
-        "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
-        "cred": 2,
-        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
-        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
-      },
-      "confidence": "confirmed",
-      "priority": "P2",
-      "priorityRule": "R-TVN-CRITICAL",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "高",
-        "verify": "已核實",
-        "twLevel": "高",
-        "twNoteZh": "臺灣官方(TWCERT/CC)通告",
-        "twNoteEn": "Taiwan official (TWCERT/CC) advisory",
-        "action": "建議納入日報",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P2",
-        "toPriority": "P2",
-        "fromConfidence": "confirmed",
-        "toConfidence": "confirmed",
-        "changedAt": "2026-12-08T19:28:32+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
       "id": "966b806ab6a47ddd",
       "date": "2026-12-12T17:19:29.920000+00:00",
       "dateInferred": false,
@@ -9624,27 +9549,36 @@
     },
     {
       "corroboration": 1,
-      "id": "b34c89b122bce25e",
-      "date": "2026-12-11T04:57:00+00:00",
+      "id": "1eb911c2a2331db1",
+      "date": "2026-12-11T09:20:00+00:00",
       "dateInferred": false,
-      "title": "微軟IIS相關元件修補3個資安漏洞，其中2個已遭攻擊利用，籲儘速完成更新",
-      "summary": "微軟於2026年12月8日例行安全性更新中，修補網站伺服器IIS相關之CVE-2026-142748（NemesIIS）及CVE-2026-145705（IIS2Bleed）漏洞，並於12月10日發布頻外（out-of-band）安全性更新，修補CVE-2026-105519漏洞。其中CVE-2026-142748及CVE-2026-105519已遭攻擊利用，並列入美國網路安全暨基礎設施安全局（CISA）已知遭利用漏洞（KEV）目錄。由於修補涉及Windows及.NET Framework兩類安全性更新，籲請相關單位儘速確認並完成更新。\n漏洞說明\nCVE編號\n受影響元件\n漏洞類型\n修補發布日期\nCVSS 3.1\n微軟評等\nCISA KEV\nCVE-2026-142748\n（NemesIIS）\nASP.NET\n（.NET Framework）\n遠端程式碼執行\n12月8日\n9.8\n重大\n是（1",
-      "url": "https://www.twcert.org.tw/tw/cp-104-11575-fc726-1.html",
-      "tier": 6,
-      "sourceKey": "twcert_news",
+      "title": "臺南市政府教育局資訊中心｜XOOPS輕鬆架評鑑檔案管理 - OS Command Injection",
+      "summary": "TVN-202612007 | CVE:CVE-2026-150086 | CVSS 最高 8.6(CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) | 臺南市政府教育局資訊中心開發之XOOPS輕鬆架評鑑檔案管理存在OS Command Injection漏洞，已取得管理權限之遠端攻擊者可注入作業系統指令，進而於伺服器上執行任意系統指令。 | 解決方法:更新至3.1(含)以後版本",
+      "url": "https://www.twcert.org.tw/tw/cp-132-11578-c88b7-1.html",
+      "tier": 1,
+      "sourceKey": "twcert",
       "sources": [
         {
-          "name": "TWCERT/CC 資安新聞",
-          "url": "https://www.twcert.org.tw/tw/cp-104-11575-fc726-1.html"
+          "name": "TWCERT/CC TVN 漏洞公告",
+          "url": "https://www.twcert.org.tw/tw/cp-132-11578-c88b7-1.html"
         }
       ],
       "tags": [
         "taiwan",
-        "msft",
         "vuln"
       ],
+      "cve": "CVE-2026-150086",
+      "cvss": 8.6,
+      "assets": "tad_evaluation 3 正式版",
+      "epss": 0.0152,
+      "epssMeta": {
+        "scoreDate": "2026-12-13",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
       "sourceTags": [
-        "taiwan"
+        "taiwan",
+        "vuln"
       ],
       "matchedCompanies": [],
       "sectors": [],
@@ -9653,16 +9587,16 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "C3",
+      "admiralty": "A2",
       "admiraltyBasis": {
-        "rel": "C",
-        "relZh": "一般媒體或經聚合器之二手轉載",
-        "relEn": "General media / second-hand via aggregator",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 2,
+        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
+        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
       },
-      "confidence": "credible",
+      "confidence": "confirmed",
       "priority": "P3",
       "priorityRule": "R-RESEARCH",
       "unverifiedClaim": false,
@@ -9670,38 +9604,113 @@
       "owner": "SOC L2(Detection Queue)",
       "sla": "本週",
       "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "低",
-        "twNoteZh": "TWCERT/CC 轉載之國際資訊(內文未涉臺灣)",
-        "twNoteEn": "International news syndicated by TWCERT/CC (no Taiwan nexus in content)",
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "高",
+        "twNoteZh": "臺灣官方(TWCERT/CC)通告",
+        "twNoteEn": "Taiwan official (TWCERT/CC) advisory",
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "NEW",
       "transition": {
-        "fromPriority": "P3",
+        "fromPriority": null,
         "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-12-14T19:34:49+08:00"
       },
-      "isNew": false
+      "isNew": true
     },
     {
       "corroboration": 1,
-      "id": "aea87ff3912ec493",
-      "date": "2026-12-10T12:00:00+00:00",
+      "id": "3eee6c3bea85a144",
+      "date": "2026-12-11T09:16:00+00:00",
       "dateInferred": false,
-      "title": "因應微軟IIS/ASP.NET重大遠端程式碼執行漏洞(CVE-2026-142748)，資安院呼籲各界儘速盤點並完成安全性更新",
-      "summary": "國家資通安全研究院(以下簡稱資安院)持續關注重大資安漏洞，微軟(Microsoft)於115年12月8日公布一項影響於Microsoft IIS上部署ASP.NET應用程式(.NET Framework)環境之遠端程式碼執行(Remote Code Execution, RCE)嚴重漏洞(CVE-2026-142748，CVSS v3.1 9.8分，亦稱NemesIIS)，未經身分鑑別之遠端攻擊者可於未取得帳號與通行碼之情況下，透過網路發送特製之HTTP請求，即可於伺服器端執行任意程式碼。受影響範圍包含執行於Windows Server(包含2012至2025等版本)與Windows 10及Windows 11等作業系統上之傳統ASP.NET(.NET Framework 3.5、4.6.2、4.7、4.7.1、4.7.2、4.8及4.8.1)版本，採用ASP.NET Core、.NET ",
-      "url": "https://www.twcert.org.tw/tw/cp-104-11573-5a952-1.html",
+      "title": "臺南市政府教育局資訊中心｜XOOPS輕鬆架作業上傳展示模組 - Code Injection",
+      "summary": "TVN-202612006 | CVE:CVE-2026-150085 | CVSS 最高 8.6(CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N、CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H) | 臺南市政府教育局資訊中心開發之XOOPS輕鬆架作業上傳展示模組存在Code Injection漏洞，已取得管理權限之遠端攻擊者可注入PHP程式碼，進而於伺服器上執行任意程式碼。 | 解決方法:更新至3.3(含)以後版本",
+      "url": "https://www.twcert.org.tw/tw/cp-132-11576-86225-1.html",
+      "tier": 1,
+      "sourceKey": "twcert",
+      "sources": [
+        {
+          "name": "TWCERT/CC TVN 漏洞公告",
+          "url": "https://www.twcert.org.tw/tw/cp-132-11576-86225-1.html"
+        }
+      ],
+      "tags": [
+        "taiwan",
+        "vuln"
+      ],
+      "cve": "CVE-2026-150085",
+      "cvss": 8.6,
+      "assets": "tad_assignment 3.2正式版",
+      "epss": 0.0118,
+      "epssMeta": {
+        "scoreDate": "2026-12-13",
+        "modelVersion": "未取得",
+        "source": "FIRST EPSS API"
+      },
+      "sourceTags": [
+        "taiwan",
+        "vuln"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A2",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 2,
+        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
+        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
+      },
+      "confidence": "confirmed",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "高",
+        "twNoteZh": "臺灣官方(TWCERT/CC)通告",
+        "twNoteEn": "Taiwan official (TWCERT/CC) advisory",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "4edb003f223d28a7",
+      "date": "2026-12-11T06:00:14+00:00",
+      "dateInferred": false,
+      "title": "微軟IIS相關元件修補3個資安漏洞，其中2個已遭攻擊利用，籲儘速完成更新",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBpaWVBWjdjYWd5MGpDNm56NWRQaUpFaWNoUjlqXzU0SXcyOGNmVFNHUkZmMWp5ZUptT1NzWkFxQ0twU0l3ZGozSVJZaGMwMVowQmVjVlIxRE5aOUpVRGdMNWJPaEk?oc=5",
       "tier": 6,
       "sourceKey": "twcert_news",
       "sources": [
         {
           "name": "TWCERT/CC 資安新聞",
-          "url": "https://www.twcert.org.tw/tw/cp-104-11573-5a952-1.html"
+          "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBpaWVBWjdjYWd5MGpDNm56NWRQaUpFaWNoUjlqXzU0SXcyOGNmVFNHUkZmMWp5ZUptT1NzWkFxQ0twU0l3ZGozSVJZaGMwMVowQmVjVlIxRE5aOUpVRGdMNWJPaEk?oc=5"
         }
       ],
       "tags": [
@@ -9744,15 +9753,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "NEW",
       "transition": {
-        "fromPriority": "P3",
+        "fromPriority": null,
         "toPriority": "P3",
-        "fromConfidence": "credible",
+        "fromConfidence": null,
         "toConfidence": "credible",
-        "changedAt": "2026-12-11T09:29:34+08:00"
+        "changedAt": "2026-12-14T19:34:49+08:00"
       },
-      "isNew": false
+      "isNew": true
     },
     {
       "corroboration": 1,
@@ -9906,82 +9915,10 @@
     },
     {
       "corroboration": 1,
-      "id": "97f52aff3728cb18",
-      "date": "2026-11-30T08:26:44.756839+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#5229b6] — 遭 thegentlemen 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak",
-        "taiwan"
-      ],
-      "victimName": "[受害者 已遮蔽#5229b6]",
-      "victimCountry": "TW",
-      "group": "thegentlemen",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "高",
-        "twNoteZh": "來源標記受害者位於臺灣",
-        "twNoteEn": "Source tags victim located in Taiwan",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2026-11-25T19:28:55+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
       "id": "fabc04c0972f66dd",
-      "date": "2026-12-14T00:57:39.214750+00:00",
+      "date": "2026-12-14T11:34:49.337409+00:00",
       "dateInferred": false,
-      "title": "NVD:近 3 日新增 75 筆 CVSS≥9.0 重大漏洞",
+      "title": "NVD:近 3 日新增 76 筆 CVSS≥9.0 重大漏洞",
       "summary": "彙總項。個別列出者為命中邊界設備/OT/監控名單關鍵字之項目;其餘請至 NVD 查詢。",
       "url": "https://nvd.nist.gov/vuln/search",
       "tier": 1,
@@ -10032,22 +9969,22 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
-      "id": "9179c57912ff0f29",
-      "date": "2026-12-13T23:15:12.537205+00:00",
+      "id": "f0184eff9af3a4e6",
+      "date": "2026-12-14T11:14:06.074642+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#9466bd] — 遭 whitearmor 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#c17ea4] — 遭 azur group 勒索集團公布於 leak site",
       "summary": "",
       "url": "https://www.ransomlook.io/recent",
       "tier": 5,
@@ -10063,7 +10000,769 @@
         "ransom",
         "leak"
       ],
+      "victimName": "[受害者 已遮蔽#c17ea4]",
+      "group": "azur",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "ff28bf8961a2e6d0",
+      "date": "2026-12-14T11:03:06+00:00",
+      "dateInferred": false,
+      "title": "US Government Servers Hacked via NemesIIS Flaw in AI-Driven Attacks",
+      "summary": "A Chinese-speaking actor likely leveraged Artex to plant webshells as ransomware groups started exploiting NemesIIS.\nThe post US Government Servers Hacked via NemesIIS Flaw in AI-Driven Attacks appeared first on SecurityWeek.",
+      "url": "https://www.securityweek.com/us-government-servers-hacked-via-nemesiis-flaw-in-ai-driven-attacks/",
+      "tier": 6,
+      "sourceKey": "news_securityweek",
+      "sources": [
+        {
+          "name": "SecurityWeek",
+          "url": "https://www.securityweek.com/us-government-servers-hacked-via-nemesiis-flaw-in-ai-driven-attacks/"
+        }
+      ],
+      "tags": [
+        "ransom",
+        "vuln"
+      ],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "B3",
+      "admiraltyBasis": {
+        "rel": "B",
+        "relZh": "編輯標準完善之資安專業媒體",
+        "relEn": "Security media with strong editorial standards",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "1cab64c1c0fbbea5",
+      "date": "2026-12-14T10:40:07+00:00",
+      "dateInferred": false,
+      "title": "Deloitte discloses data breach affecting employee payroll info",
+      "summary": "Accounting and consulting giant Deloitte is notifying employees that attackers accessed their payroll records and personal information in September. [...]",
+      "url": "https://www.bleepingcomputer.com/news/security/deloitte-discloses-data-breach-affecting-employee-payroll-info/",
+      "tier": 6,
+      "sourceKey": "news_bleeping",
+      "sources": [
+        {
+          "name": "BleepingComputer",
+          "url": "https://www.bleepingcomputer.com/news/security/deloitte-discloses-data-breach-affecting-employee-payroll-info/"
+        }
+      ],
+      "tags": [
+        "ransom"
+      ],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "B3",
+      "admiraltyBasis": {
+        "rel": "B",
+        "relZh": "編輯標準完善之資安專業媒體",
+        "relEn": "Security media with strong editorial standards",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "be78d3e692eb7df2",
+      "date": "2026-12-14T09:14:08.993422+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#7c71f8] — 遭 nightspire 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#7c71f8]",
+      "group": "nightspire",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "193f34656f97a95a",
+      "date": "2026-12-14T09:14:07.940170+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#318816] — 遭 nightspire 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#318816]",
+      "group": "nightspire",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "6ec97e7bc5f4f7c2",
+      "date": "2026-12-14T09:14:06.840931+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#86a473] — 遭 nightspire 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#86a473]",
+      "group": "nightspire",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 4,
+        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
+        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "d706cfa669d4cbc2",
+      "date": "2026-12-14T09:06:31+00:00",
+      "dateInferred": false,
+      "title": "Hackers Exploit Critical Microsoft IIS Flaw on 3,395 Servers as Ransomware Attacks Emerge",
+      "summary": "Hackers exploited a critical Microsoft Internet Information Services (IIS) vulnerability on at least 3,395 servers across about 3,066 organizations, according to a December 12 tally. The flaw, known as NemesIIS and tracked as CVE-2026-142748, lets attackers run code on vulnerable servers without signing in. Ransomware appeared in a limited number of incidents; the total reflects […]\nThe post Hacke",
+      "url": "https://cybersecuritynews.com/microsoft-iis-flaw/",
+      "tier": 6,
+      "sourceKey": "news_csn",
+      "sources": [
+        {
+          "name": "Cyber Security News",
+          "url": "https://cybersecuritynews.com/microsoft-iis-flaw/"
+        }
+      ],
+      "tags": [
+        "msft",
+        "ransom",
+        "vuln"
+      ],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "C3",
+      "admiraltyBasis": {
+        "rel": "C",
+        "relZh": "一般媒體或經聚合器之二手轉載",
+        "relEn": "General media / second-hand via aggregator",
+        "cred": 3,
+        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
+        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 1,
+      "id": "56a071bd9de7cd28",
+      "date": "2026-12-14T07:54:57+00:00",
+      "dateInferred": false,
+      "title": "Stanovisko ředitele NÚKIB k aktuální veřejné debatě o kybernetické bezpečnosti",
+      "summary": "Ředitel Národního úřadu pro kybernetickou a informační bezpečnost (NÚKIB) Lukáš Kintr se důrazně ohrazuje proti veřejným vyjádřením, která v souvislosti s kybernetickým incidentem na Ministerstvu vnitra zpochybňují činnost úřadu a vedení ze strany jeho ředitele. Tato vyjádření považuje za věcně nepřesná a zavádějící. Zvláště znepokojivá jsou v situaci, kdy by společnou prioritou všech odpovědných",
+      "url": "https://nukib.gov.cz/cs/infoservis/aktuality/2497-stanovisko-reditele-nukib-k-aktualni-verejne-debate-o-kyberneticke-bezpecnosti",
+      "tier": 1,
+      "sourceKey": "cert_nukib",
+      "sources": [
+        {
+          "name": "NÚKIB",
+          "url": "https://nukib.gov.cz/cs/infoservis/aktuality/2497-stanovisko-reditele-nukib-k-aktualni-verejne-debate-o-kyberneticke-bezpecnosti"
+        }
+      ],
+      "tags": [],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A2",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方政府/CERT/國家級漏洞資料庫",
+        "relEn": "Official government / CERT / national vuln database",
+        "cred": 2,
+        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
+        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
+      },
+      "confidence": "confirmed",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "c6a69006c64b19fd",
+      "date": "2026-12-14T05:22:36.924798+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#5aa896] — 遭 HYFLOCK 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#5aa896]",
+      "victimCountry": "US",
+      "group": "hyflock",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "512529e7d33c35d2",
+      "date": "2026-12-14T02:58:52.688451+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#8e0917] — 遭 spacebears 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#8e0917]",
+      "victimCountry": "AE",
+      "group": "spacebears",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "251ffb5efa29a794",
+      "date": "2026-12-14T01:20:07.719343+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#1dc7ee] — 遭 Alduin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#1dc7ee]",
+      "victimCountry": "FR",
+      "group": "alduin",
+      "mergedIds": [
+        "d2b4d7a62582428e"
+      ],
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": true
+    },
+    {
+      "corroboration": 2,
+      "id": "9179c57912ff0f29",
+      "date": "2026-12-13T23:32:38.262566+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#9466bd] — 遭 Whitearmor 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
       "victimName": "[受害者 已遮蔽#9466bd]",
+      "victimCountry": "CN",
       "group": "whitearmor",
       "sourceTags": [
         "darkweb",
@@ -10077,262 +10776,56 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ESCALATED",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-12-14T08:57:39+08:00"
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
-      "corroboration": 1,
-      "id": "26b9f05f47ef06c7",
-      "date": "2026-12-13T22:19:40.854089+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#3672d0] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#3672d0]",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-12-14T08:57:39+08:00"
-      },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
-      "id": "ca679a18fb24ba6a",
-      "date": "2026-12-13T22:19:39.772636+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#ed8f28] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#ed8f28]",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-12-14T08:57:39+08:00"
-      },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
-      "id": "9ec4cc965ed3afe7",
-      "date": "2026-12-13T22:19:38.691309+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#7c5072] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomlook.io/recent",
-      "tier": 5,
-      "sourceKey": "ransomlook",
-      "sources": [
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#7c5072]",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D4",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
-      },
-      "confidence": "unverified",
-      "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "未核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "需交叉驗證",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "NEW",
-      "transition": {
-        "fromPriority": null,
-        "toPriority": "P3",
-        "fromConfidence": null,
-        "toConfidence": "unverified",
-        "changedAt": "2026-12-14T08:57:39+08:00"
-      },
-      "isNew": true
-    },
-    {
-      "corroboration": 1,
+      "corroboration": 2,
       "id": "dc1262be944361a6",
-      "date": "2026-12-13T22:19:37.569202+00:00",
+      "date": "2026-12-13T22:49:30.277915+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#787ee9] — 遭 qilin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomlook.io/recent",
+      "url": "https://www.ransomware.live",
       "tier": 5,
-      "sourceKey": "ransomlook",
+      "sourceKey": "ransomware_live",
       "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
@@ -10344,7 +10837,304 @@
         "leak"
       ],
       "victimName": "[受害者 已遮蔽#787ee9]",
+      "victimCountry": "US",
       "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 2,
+      "id": "26b9f05f47ef06c7",
+      "date": "2026-12-13T22:13:19.282180+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#3672d0] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#3672d0]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 2,
+      "id": "ca679a18fb24ba6a",
+      "date": "2026-12-13T22:12:19.347573+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ed8f28] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ed8f28]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 2,
+      "id": "9ec4cc965ed3afe7",
+      "date": "2026-12-13T22:11:38.290906+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#7c5072] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#7c5072]",
+      "victimCountry": "CA",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
+        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "ESCALATED",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "unverified",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
+      },
+      "isNew": false
+    },
+    {
+      "corroboration": 1,
+      "id": "c5c57fcf34f02bc2",
+      "date": "2026-12-13T21:26:35.717899+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#cfa209] — 遭 Shard 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#cfa209]",
+      "victimCountry": "US",
+      "group": "shard",
       "sourceTags": [
         "darkweb",
         "ransom",
@@ -10388,7 +11178,7 @@
         "toPriority": "P3",
         "fromConfidence": null,
         "toConfidence": "unverified",
-        "changedAt": "2026-12-14T08:57:39+08:00"
+        "changedAt": "2026-12-14T19:34:49+08:00"
       },
       "isNew": true
     },
@@ -10457,15 +11247,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10532,15 +11322,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -10603,15 +11393,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10678,15 +11468,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10753,15 +11543,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10828,15 +11618,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10903,15 +11693,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -10978,15 +11768,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11048,15 +11838,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -11123,15 +11913,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -11198,15 +11988,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -11273,15 +12063,15 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 2,
@@ -11348,11 +12138,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
@@ -11423,11 +12213,11 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
@@ -11494,15 +12284,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11565,15 +12355,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11636,15 +12426,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11707,15 +12497,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11778,15 +12568,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11849,15 +12639,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11920,15 +12710,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -11991,15 +12781,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -12062,15 +12852,15 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-14T08:57:39+08:00"
       },
-      "isNew": true
+      "isNew": false
     },
     {
       "corroboration": 1,
@@ -12428,16 +13218,20 @@
       "isNew": false
     },
     {
-      "corroboration": 1,
+      "corroboration": 2,
       "id": "43ea81aa365db4c5",
-      "date": "2026-12-13T07:15:03.499135+00:00",
+      "date": "2026-12-13T07:13:24.914935+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#098882] — 遭 pear 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomlook.io/recent",
+      "url": "https://www.ransomware.live",
       "tier": 5,
-      "sourceKey": "ransomlook",
+      "sourceKey": "ransomware_live",
       "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
@@ -12449,6 +13243,7 @@
         "leak"
       ],
       "victimName": "[受害者 已遮蔽#098882]",
+      "victimCountry": "US",
       "group": "pear",
       "sourceTags": [
         "darkweb",
@@ -12462,38 +13257,38 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
         "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 4,
-        "credZh": "未經證實之單一宣稱;犯罪來源具欺騙動機(MISP g 值風險),且無其他資訊可供比對——存疑",
-        "credEn": "Unconfirmed single claim; criminal source has deception incentive (MISP 'g' risk) and nothing else to compare against — doubtful"
+        "cred": 3,
+        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
+        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2026-12-13T19:31:27+08:00"
+        "toConfidence": "credible",
+        "changedAt": "2026-12-14T19:34:49+08:00"
       },
       "isNew": false
     },
@@ -13830,593 +14625,6 @@
       "isNew": false
     },
     {
-      "corroboration": 2,
-      "id": "2a9bbd8f3aa31736",
-      "date": "2026-12-12T16:53:59.370130+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#9f1e8a] — 遭 Orova 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#9f1e8a]",
-      "victimCountry": "AE",
-      "group": "orova",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "78f70a7b7ab62574",
-      "date": "2026-12-12T16:53:12.558923+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#b1de22] — 遭 Orova 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#b1de22]",
-      "victimCountry": "IN",
-      "group": "orova",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "d26cafd51054099c",
-      "date": "2026-12-12T16:52:24.525685+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#d7798d] — 遭 Orova 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#d7798d]",
-      "victimCountry": "US",
-      "group": "orova",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "c2ebf9d291124870",
-      "date": "2026-12-12T15:52:58.627768+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#b04478] — 遭 Orova 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#b04478]",
-      "victimCountry": "US",
-      "group": "orova",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "49c2d7176df587ca",
-      "date": "2026-12-12T15:14:42.370183+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#72a51c] — 遭 qilin 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#72a51c]",
-      "victimCountry": "DE",
-      "group": "qilin",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "8ec5792b6ad936a0",
-      "date": "2026-12-12T15:11:50.934979+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#66d23a] — 遭 interlock 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#66d23a]",
-      "victimCountry": "US",
-      "group": "interlock",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 2,
-      "id": "ea87d6cab6fa05bb",
-      "date": "2026-12-12T15:11:18.514796+00:00",
-      "dateInferred": false,
-      "title": "[受害者 已遮蔽#cabbea] — 遭 interlock 勒索集團公布於 leak site",
-      "summary": "",
-      "url": "https://www.ransomware.live",
-      "tier": 5,
-      "sourceKey": "ransomware_live",
-      "sources": [
-        {
-          "name": "Ransomware.live",
-          "url": "https://www.ransomware.live"
-        },
-        {
-          "name": "RansomLook",
-          "url": "https://www.ransomlook.io/recent"
-        }
-      ],
-      "tags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "victimName": "[受害者 已遮蔽#cabbea]",
-      "victimCountry": "GB",
-      "group": "interlock",
-      "sourceTags": [
-        "darkweb",
-        "ransom",
-        "leak"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "D3",
-      "admiraltyBasis": {
-        "rel": "D",
-        "relZh": "聚合犯罪集團 leak site 宣稱——主張源頭本質不可靠",
-        "relEn": "Aggregates criminal leak-site claims — origin inherently unreliable",
-        "cred": 3,
-        "credZh": "雙聚合器僅證實「確有此貼文」,兩者同溯源自集團原始貼文——有佐證但未達獨立確認,落 3",
-        "credEn": "Two trackers only confirm the post exists; both trace to the gang's original post — corroborated but not independently confirmed, hence 3"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": true,
-      "action": "T-05",
-      "owner": "CSIRT(人工複核)",
-      "sla": "24h",
-      "assessment": {
-        "confLevel": "低",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-13T08:57:12+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
-      "id": "ac73fb720cfdf71b",
-      "date": "2026-12-12T04:32:40+00:00",
-      "dateInferred": false,
-      "title": "Ryanair Confirms Data Breach Exposing Personal Information of 500,000 Passengers",
-      "summary": "Ryanair confirmed on Friday, December 11, that a data breach at payment provider APEXX exposed personal information belonging to approximately 500,000 passengers. The Irish airline said the affected data included names, contact details and booking reference numbers. No payment information was accessed, and the breach occurred within APEXX’s systems, not Ryanair’s own IT systems. Ryanair […]\nThe po",
-      "url": "https://cybersecuritynews.com/ryanair-confirms-data-breach/",
-      "tier": 6,
-      "sourceKey": "news_csn",
-      "sources": [
-        {
-          "name": "Cyber Security News",
-          "url": "https://cybersecuritynews.com/ryanair-confirms-data-breach/"
-        }
-      ],
-      "tags": [
-        "ransom"
-      ],
-      "sourceTags": [],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "C3",
-      "admiraltyBasis": {
-        "rel": "C",
-        "relZh": "一般媒體或經聚合器之二手轉載",
-        "relEn": "General media / second-hand via aggregator",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-12T19:30:26+08:00"
-      },
-      "isNew": false
-    },
-    {
       "corroboration": 1,
       "id": "117cdd53e776bc69",
       "date": "2026-12-12T03:44:54+00:00",
@@ -14451,68 +14659,6 @@
         "rel": "B",
         "relZh": "編輯標準完善之資安專業媒體",
         "relEn": "Security media with strong editorial standards",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-12T19:30:26+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
-      "id": "923d26ac8170cb65",
-      "date": "2026-12-12T03:42:18+00:00",
-      "dateInferred": false,
-      "title": "Deloitte Confirms Data Breach Exposing US Employee Payroll Records",
-      "summary": "Deloitte confirmed on December 11 that an unauthorized third party accessed internal data tied to US employee payroll records, exposing personal information belonging to some staff. The accounting and consulting firm said no clients or client systems were affected. Deloitte did not say how many employees were affected or identify the specific information exposed. The […]\nThe post Deloitte Confirms",
-      "url": "https://cybersecuritynews.com/deloitte-confirms-data-breach/",
-      "tier": 6,
-      "sourceKey": "news_csn",
-      "sources": [
-        {
-          "name": "Cyber Security News",
-          "url": "https://cybersecuritynews.com/deloitte-confirms-data-breach/"
-        }
-      ],
-      "tags": [
-        "ransom"
-      ],
-      "sourceTags": [],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "C3",
-      "admiraltyBasis": {
-        "rel": "C",
-        "relZh": "一般媒體或經聚合器之二手轉載",
-        "relEn": "General media / second-hand via aggregator",
         "cred": 3,
         "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
         "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
@@ -16984,18 +17130,18 @@
     },
     {
       "corroboration": 1,
-      "id": "efdb5e525b9758db",
+      "id": "d37f7b2ea08e6220",
       "date": "2026-12-09T07:00:00+00:00",
       "dateInferred": false,
-      "title": "Improper limitation of a pathname to a restricted directory in clusterd (FG-IR-26-295)",
-      "summary": "CVSSv3 Score:\n9.8\nAn Improper Limitation of a Pathname to a Restricted Directory [CWE-22] in FortiManager, FortiAnalyzer, FortiManager Cloud and FortiAnalyzer Cloud may allow an unauthenticated attacker to execute arbitrary code or commands via specially crafted packets.\nRevised on 2026-12-09 00:00:00",
-      "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-295",
+      "title": "Path confusion vulnerability in GUI (FG-IR-26-280)",
+      "summary": "CVSSv3 Score:\n9.8\nAn Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal') [CWE-22] in the GUI may allow a remote unauthenticated attacker to bypass the authentication and execute any requests as an administrator.\nRevised on 2026-12-14 00:00:00",
+      "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
       "tier": 2,
       "sourceKey": "psirt_fortinet",
       "sources": [
         {
           "name": "Fortinet PSIRT",
-          "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-295"
+          "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-280"
         }
       ],
       "tags": [
@@ -17049,18 +17195,18 @@
     },
     {
       "corroboration": 1,
-      "id": "d37f7b2ea08e6220",
+      "id": "efdb5e525b9758db",
       "date": "2026-12-09T07:00:00+00:00",
       "dateInferred": false,
-      "title": "Path confusion vulnerability in GUI (FG-IR-26-280)",
-      "summary": "CVSSv3 Score:\n9.8\nAn Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal') [CWE-22] in the GUI may allow a remote unauthenticated attacker to bypass the authentication and execute any requests as an administrator.\nRevised on 2026-12-09 00:00:00",
-      "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-280",
+      "title": "Improper limitation of a pathname to a restricted directory in clusterd (FG-IR-26-295)",
+      "summary": "CVSSv3 Score:\n9.8\nAn Improper Limitation of a Pathname to a Restricted Directory [CWE-22] in FortiManager, FortiAnalyzer, FortiManager Cloud and FortiAnalyzer Cloud may allow an unauthenticated attacker to execute arbitrary code or commands via specially crafted packets.\nRevised on 2026-12-09 00:00:00",
+      "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-295",
       "tier": 2,
       "sourceKey": "psirt_fortinet",
       "sources": [
         {
           "name": "Fortinet PSIRT",
-          "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-280"
+          "url": "https://fortiguard.fortinet.com/psirt/FG-IR-26-295"
         }
       ],
       "tags": [
@@ -19181,70 +19327,6 @@
     },
     {
       "corroboration": 1,
-      "id": "074c8b93a980c435",
-      "date": "2026-12-04T21:02:25+00:00",
-      "dateInferred": false,
-      "title": "Millions of PLCs at Risk From 40 New CODESYS Bugs",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPUEVVbzZGSi16MUNXZjZMME9lVUJMcXpmVlExYTBCdm1INW5XbnN5SE1qaURtcGYzUmZTM0ljb2pjdXpFc0Z4ZHpYcVNXM3FBVnhKel9GeVViUV83ZzhuVjJPcm1nSm1yQUN2aTJPNDZNWHJha2JFaXRiR0E1RGEwNjlIVGg?oc=5",
-      "tier": 4,
-      "sourceKey": "ot_darkreading",
-      "sources": [
-        {
-          "name": "Dark Reading",
-          "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPUEVVbzZGSi16MUNXZjZMME9lVUJMcXpmVlExYTBCdm1INW5XbnN5SE1qaURtcGYzUmZTM0ljb2pjdXpFc0Z4ZHpYcVNXM3FBVnhKel9GeVViUV83ZzhuVjJPcm1nSm1yQUN2aTJPNDZNWHJha2JFaXRiR0E1RGEwNjlIVGg?oc=5"
-        }
-      ],
-      "tags": [
-        "ot"
-      ],
-      "sourceTags": [
-        "ot"
-      ],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "B3",
-      "admiraltyBasis": {
-        "rel": "B",
-        "relZh": "編輯標準完善之資安專業媒體",
-        "relEn": "Security media with strong editorial standards",
-        "cred": 3,
-        "credZh": "未經獨立證實;內容合理且與主題既有資訊部分相符——評分屬暫時性,待升降級",
-        "credEn": "Not independently confirmed; plausible and partially consistent with known info — provisional rating"
-      },
-      "confidence": "credible",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "T-02",
-      "owner": "OT 據點資安窗口",
-      "sla": "24h 評估 / 72h 落地",
-      "assessment": {
-        "confLevel": "中",
-        "verify": "需人工覆核",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "credible",
-        "toConfidence": "credible",
-        "changedAt": "2026-12-05T08:45:20+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
       "id": "098b88c931d06b9e",
       "date": "2026-12-03T23:16:38+00:00",
       "dateInferred": false,
@@ -20181,66 +20263,6 @@
     },
     {
       "corroboration": 1,
-      "id": "e0b71dbeb49e8ab2",
-      "date": "2026-11-24T13:58:19+00:00",
-      "dateInferred": false,
-      "title": "NÚKIB a CZ.NIC podepsaly smlouvu o provozování národního CERT",
-      "summary": "Ředitel Národního úřadu pro kybernetickou a informační bezpečnost (NÚKIB) Lukáš Kintr a výkonný ředitel sdružení CZ.NIC Ondřej Filip podepsali novou veřejnoprávní smlouvu o zajišťování činnosti národního týmu koordinace a zvládání kybernetických bezpečnostních incidentů, událostí a hrozeb (tzv. národní CERT), na jejímž základě bude CZ.NIC zajišťovat tuto činnosti prostřednictvím svého týmu CSIRT.C",
-      "url": "https://nukib.gov.cz/cs/infoservis/aktuality/2491-nukib-a-cz-nic-podepsaly-smlouvu-o-provozovani-narodniho-cert",
-      "tier": 1,
-      "sourceKey": "cert_nukib",
-      "sources": [
-        {
-          "name": "NÚKIB",
-          "url": "https://nukib.gov.cz/cs/infoservis/aktuality/2491-nukib-a-cz-nic-podepsaly-smlouvu-o-provozovani-narodniho-cert"
-        }
-      ],
-      "tags": [],
-      "sourceTags": [],
-      "matchedCompanies": [],
-      "sectors": [],
-      "claimGroup": null,
-      "independentConfirmation": false,
-      "confirmationSources": [],
-      "claimStatus": null,
-      "confirmationRetractions": [],
-      "admiralty": "A2",
-      "admiraltyBasis": {
-        "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
-        "cred": 2,
-        "credZh": "未經獨立證實,但為第一手官方文件:自洽且與既有資訊一致(2 不需佐證)",
-        "credEn": "Unconfirmed but primary official document: self-consistent and consistent with known info (2 needs no corroboration)"
-      },
-      "confidence": "confirmed",
-      "priority": "P3",
-      "priorityRule": "R-RESEARCH",
-      "unverifiedClaim": false,
-      "action": "HUNT",
-      "owner": "SOC L2(Detection Queue)",
-      "sla": "本週",
-      "assessment": {
-        "confLevel": "高",
-        "verify": "已核實",
-        "twLevel": "無",
-        "twNoteZh": "",
-        "twNoteEn": "",
-        "action": "僅記錄",
-        "srcHealth": "OK"
-      },
-      "transitionStatus": "ONGOING",
-      "transition": {
-        "fromPriority": "P3",
-        "toPriority": "P3",
-        "fromConfidence": "confirmed",
-        "toConfidence": "confirmed",
-        "changedAt": "2026-11-30T19:29:15+08:00"
-      },
-      "isNew": false
-    },
-    {
-      "corroboration": 1,
       "id": "8222160fd48e5d7c",
       "date": "2026-11-19T08:00:00+00:00",
       "dateInferred": false,
@@ -20502,12 +20524,12 @@
       "items": 81,
       "raw": 1826,
       "truncated": null,
-      "ms": 208,
+      "ms": 239,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "twcert",
@@ -20515,15 +20537,15 @@
       "name_zh": "TWCERT/CC 漏洞公告(TVN)",
       "name_en": "TWCERT/CC vulnerability advisories (TVN)",
       "status": "ok",
-      "items": 4,
+      "items": 5,
       "raw": 20,
       "truncated": null,
-      "ms": 6193,
+      "ms": 6946,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "nvd",
@@ -20532,14 +20554,14 @@
       "name_en": "NVD critical CVEs (CVSS≥9)",
       "status": "ok",
       "items": 3,
-      "raw": 780,
+      "raw": 768,
       "truncated": null,
-      "ms": 610,
+      "ms": 797,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "ransomware_live",
@@ -20547,15 +20569,15 @@
       "name_zh": "Ransomware.live 勒索受害者監控",
       "name_en": "Ransomware.live leak-site monitor",
       "status": "ok",
-      "items": 102,
-      "raw": 103,
+      "items": 101,
+      "raw": 102,
       "truncated": null,
-      "ms": 1955,
+      "ms": 2091,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "ransomlook",
@@ -20566,12 +20588,12 @@
       "items": 200,
       "raw": 200,
       "truncated": null,
-      "ms": 1213,
+      "ms": 1186,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "twcert_news",
@@ -20579,15 +20601,15 @@
       "name_zh": "TWCERT/CC 資安新聞(轉載)",
       "name_en": "TWCERT/CC security news (syndicated)",
       "status": "ok",
-      "items": 2,
-      "raw": 20,
+      "items": 1,
+      "raw": 1,
       "truncated": null,
-      "ms": 1539,
+      "ms": 1822,
       "http": 200,
       "error": "",
-      "degraded": "改用瀏覽器標頭備援:https://www.twcert.org.tw/tw/rss-104-1.xml",
+      "degraded": "改用備援網址 #1:主網址失敗,原因:回應是 HTML 頁面而非預期格式",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "cisa_ics",
@@ -20598,12 +20620,12 @@
       "items": 24,
       "raw": 24,
       "truncated": null,
-      "ms": 3897,
+      "ms": 2896,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "psirt_msrc",
@@ -20612,14 +20634,14 @@
       "name_en": "Microsoft MSRC advisories",
       "status": "ok",
       "items": 16,
-      "raw": 1564,
+      "raw": 1560,
       "truncated": 1320,
-      "ms": 1750,
+      "ms": 2382,
       "http": 200,
       "error": "",
-      "degraded": "6 則資訊性修訂不列出 ; 207 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1335 筆通告,個別列出 15 筆,其餘見彙總卡",
+      "degraded": "6 則資訊性修訂不列出 ; 203 則非微軟產品的 CVE(Chromium、第三方元件)不列出 ; 視窗內 1335 筆通告,個別列出 15 筆,其餘見彙總卡",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "psirt_fortinet",
@@ -20630,12 +20652,12 @@
       "items": 16,
       "raw": 17,
       "truncated": 2,
-      "ms": 399,
+      "ms": 229,
       "http": 200,
       "error": "",
       "degraded": "視窗內 17 筆通告,個別列出 15 筆,其餘見彙總卡",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "euvd",
@@ -20646,12 +20668,12 @@
       "items": 32,
       "raw": 32,
       "truncated": null,
-      "ms": 3768,
+      "ms": 4197,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "greynoise",
@@ -20675,15 +20697,15 @@
       "name_zh": "BleepingComputer 資安新聞",
       "name_en": "BleepingComputer security news",
       "status": "ok",
-      "items": 3,
+      "items": 4,
       "raw": 15,
       "truncated": null,
-      "ms": 183,
+      "ms": 102,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "news_therecord",
@@ -20694,7 +20716,7 @@
       "items": 0,
       "raw": 5,
       "truncated": null,
-      "ms": 311,
+      "ms": 127,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -20710,7 +20732,7 @@
       "items": 0,
       "raw": 50,
       "truncated": null,
-      "ms": 254,
+      "ms": 263,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -20723,15 +20745,15 @@
       "name_zh": "SecurityWeek 資安新聞",
       "name_en": "SecurityWeek",
       "status": "ok",
-      "items": 2,
+      "items": 3,
       "raw": 10,
       "truncated": null,
-      "ms": 136,
+      "ms": 66,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "news_databreaches",
@@ -20742,12 +20764,12 @@
       "items": 4,
       "raw": 10,
       "truncated": null,
-      "ms": 108,
+      "ms": 99,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "news_csn",
@@ -20755,15 +20777,15 @@
       "name_zh": "Cyber Security News 資安新聞",
       "name_en": "Cyber Security News",
       "status": "ok",
-      "items": 2,
+      "items": 1,
       "raw": 10,
       "truncated": null,
-      "ms": 185,
+      "ms": 223,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_unit42",
@@ -20774,12 +20796,12 @@
       "items": 9,
       "raw": 15,
       "truncated": null,
-      "ms": 103,
+      "ms": 111,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_mandiant",
@@ -20790,12 +20812,12 @@
       "items": 1,
       "raw": 20,
       "truncated": null,
-      "ms": 1561,
+      "ms": 1719,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "ot_securityweek",
@@ -20806,12 +20828,12 @@
       "items": 3,
       "raw": 10,
       "truncated": null,
-      "ms": 74,
+      "ms": 89,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "ot_industrialcyber",
@@ -20822,12 +20844,12 @@
       "items": 8,
       "raw": 9,
       "truncated": 1,
-      "ms": 1629,
+      "ms": 1722,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "cert_jpcert",
@@ -20838,12 +20860,12 @@
       "items": 4,
       "raw": 17,
       "truncated": null,
-      "ms": 230,
+      "ms": 551,
       "http": 200,
       "error": "",
       "degraded": "視窗內 11 則 Weekly Report 不收",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "cert_certeu",
@@ -20854,12 +20876,12 @@
       "items": 5,
       "raw": 10,
       "truncated": null,
-      "ms": 732,
+      "ms": 870,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "cert_nukib",
@@ -20870,12 +20892,12 @@
       "items": 5,
       "raw": 15,
       "truncated": null,
-      "ms": 758,
+      "ms": 866,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "cert_enisa",
@@ -20886,12 +20908,12 @@
       "items": 3,
       "raw": 100,
       "truncated": null,
-      "ms": 534,
+      "ms": 359,
       "http": 200,
       "error": "",
       "degraded": "視窗內 95 則被行銷頁過濾濾掉",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_dragos",
@@ -20902,12 +20924,12 @@
       "items": 1,
       "raw": 18,
       "truncated": null,
-      "ms": 315,
+      "ms": 201,
       "http": 200,
       "error": "",
       "degraded": "視窗內 1 則被行銷頁過濾濾掉",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_nozomi",
@@ -20918,12 +20940,12 @@
       "items": 7,
       "raw": 7,
       "truncated": null,
-      "ms": 277,
+      "ms": 175,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_sansics",
@@ -20934,12 +20956,12 @@
       "items": 5,
       "raw": 12,
       "truncated": null,
-      "ms": 273,
+      "ms": 234,
       "http": 200,
       "error": "",
       "degraded": "視窗內 7 則被行銷頁過濾濾掉",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "research_team82",
@@ -20950,7 +20972,7 @@
       "items": 0,
       "raw": 0,
       "truncated": null,
-      "ms": 217,
+      "ms": 173,
       "http": 200,
       "error": "",
       "degraded": "",
@@ -20963,15 +20985,15 @@
       "name_zh": "Dark Reading ICS/OT 專區",
       "name_en": "Dark Reading ICS/OT",
       "status": "ok",
-      "items": 3,
-      "raw": 5,
+      "items": 2,
+      "raw": 4,
       "truncated": null,
-      "ms": 245,
+      "ms": 183,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "epss",
@@ -20979,15 +21001,15 @@
       "name_zh": "FIRST EPSS 利用機率",
       "name_en": "FIRST EPSS Exploit Prediction",
       "status": "ok",
-      "items": 119,
-      "raw": 120,
+      "items": 120,
+      "raw": 121,
       "truncated": null,
-      "ms": 1492,
+      "ms": 1254,
       "http": 200,
       "error": "",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     },
     {
       "key": "threatfox",
@@ -21027,7 +21049,7 @@
       "name_zh": "社群/未驗證訊號(人工複核佇列)",
       "name_en": "Community / unverified signals",
       "status": "derived",
-      "items": 215,
+      "items": 214,
       "raw": null,
       "truncated": null,
       "ms": 0,
@@ -21035,7 +21057,7 @@
       "error": "單一來源未核實宣稱自動轉入本層人工複核",
       "degraded": "",
       "staleDays": null,
-      "lastData": "2026-12-14T00:57:39.214750+00:00"
+      "lastData": "2026-12-14T11:34:49.337409+00:00"
     }
   ],
   "nextRuns": [],
