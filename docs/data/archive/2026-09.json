@@ -39,11 +39,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -111,11 +111,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -183,11 +183,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -255,11 +255,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -327,11 +327,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -400,11 +400,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -472,11 +472,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -544,11 +544,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -616,11 +616,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -688,11 +688,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -760,11 +760,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -832,11 +832,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -904,11 +904,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
@@ -976,11 +976,11 @@
       "admiralty": "A1",
       "admiraltyBasis": {
         "rel": "A",
-        "relZh": "官方政府/CERT/國家級漏洞資料庫",
-        "relEn": "Official government / CERT / national vuln database",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
         "cred": 1,
-        "credZh": "KEV 收錄門檻即要求原廠確認+多方獨立遙測證實在野利用(非循環轉載)",
-        "credEn": "KEV listing requires vendor confirmation plus independent telemetry — truly independent, not circular"
+        "credZh": "含 KEV 標籤，依已知遭利用漏洞清單評級",
+        "credEn": "KEV tag indicates a known exploited vulnerability"
       },
       "confidence": "confirmed",
       "priority": "P1",
