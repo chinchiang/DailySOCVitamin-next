@@ -1,0 +1,65 @@
+name: Team82 live verification
+on:
+  push:
+    branches: [fix/293-team82]
+    paths: [.github/workflows/team82-live.yml]
+
+permissions: {}
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify Team82 live in temporary repository
+        run: |
+          PYTHONPATH=tests python -B - <<'PY'
+          import json, shutil
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from collector import data_quality, http_fetch, pipeline
+          from test_pipeline import Repo, serving, world
+          from test_team82 import PRIMARY, BACKUP, KEY
+          now = datetime.now(timezone.utc)
+          print("Team82 UTC", now.isoformat())
+          repo = Repo()
+          other = serving(world())
+          calls = []
+          def fetch(url, **kw):
+              if url not in (PRIMARY, BACKUP):
+                  return other(url, **kw)
+              label = "primary" if url == PRIMARY else "backup"
+              calls.append(label)
+              response = http_fetch.fetch(url, **kw)
+              from collector.source_contract import parse_feed_body
+              print("Team82", label, response.status, "bytes", len(response.body),
+                    "entries", len(parse_feed_body(response.body).items))
+              return response
+          try:
+              for rel in (pipeline.HISTORY, pipeline.SOURCE_DIAGNOSTICS):
+                  dest = repo.root / rel
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copyfile(rel, dest)
+              result = pipeline.run_round(repo.root, fetch, now)
+              row = next(h for h in result.latest["health"] if h["key"] == KEY)
+              cards = [i for i in result.latest["items"] if i["sourceKey"] == KEY]
+              issues = [w for w in data_quality.problems(result.latest, result.run_status) if KEY in w]
+              print("Team82 health", json.dumps(row, ensure_ascii=False))
+              print("Team82 calls", calls, "cards", len(cards), "alerts", issues)
+              for i in cards:
+                  print("Team82 publisher", json.dumps(i["sources"][0]["name"]), i["date"])
+              assert calls in (["primary"], ["primary", "backup"])
+              assert row["status"] == "ok" and row["items"] > 0 and cards and not issues
+              assert row["lastData"] and not row["staleDays"]
+          finally:
+              repo.close()
+          PY
+          git diff --exit-code -- docs state
