@@ -68,7 +68,7 @@ def explain(title, summary="", date=None, *, watchlist=None, now=None):
         "companies": [{"id": c["id"], "zh": c.get("zh"), "en": c.get("en"), "sector": c.get("sector")}
                       for c in watchlist.match(text)],
         "victims": [c["id"] for c in judgment.victim_companies(item, ctx)],
-        "news_relevant": judgment.news_relevant(text, watchlist),
+        "news_relevant": judgment.news_relevant(text, watchlist, title=title),
         "is_marketing": news_rss.is_marketing(title),
         "is_incident": judgment.is_incident(item, ctx),
         "date": _date(date, now),

@@ -41,7 +41,7 @@ SUMMARY_MAX = 400
 
 # 標題具威脅語意:一般行銷字樣遇到這些字不算行銷
 THREAT_TITLE_PAT = (
-    r"phish|hack|breach|ransom|malware|spyware|stealer|trojan|botnet|backdoor|exploit|vulnerab|\bCVE-\d"
+    r"unauthori[sz]ed access|data exfiltration|資料外泄|phish|hack(?!athons?\b)|breach|ransom|malware|spyware|stealer|trojan|botnet|backdoor|exploit|vulnerab|\bCVE-\d"
     r"|zero[- ]day|0-day|\bAPT ?\d+|espionage|threat actor|attack|intrusion|compromis|\bleak|\bstole"
     r"|scam|fraud|impersonat|extort|wiper|\bDDoS|cyber-?crim|釣魚|駭|攻擊|入侵|外洩|勒索|詐騙|惡意")
 _SOFT_MARKETING = (r"open position|we'?re hiring|\bcareers?\b|job openings?|partner of the year|\bawards?\b"
@@ -220,7 +220,11 @@ def collect(source, ctx, fetch, now, watchlist, *, team82=None):
             return False
         if _skipped(source, e) or is_marketing(e["title"], research=source.research):
             return False
-        return not source.relevance or judgment.news_relevant(f"{e['title']} {e['summary']}", watchlist)
+        if not source.relevance:
+            return True
+        # 只把可見文字交給初篩，連結網址與 HTML 屬性不構成資安證據。
+        summary = html_text.html_to_text(e["summary"])
+        return judgment.news_relevant(f"{e['title']} {summary}", watchlist, title=e["title"])
 
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff, keep=keep, cap=source.cap)
     if skipped:

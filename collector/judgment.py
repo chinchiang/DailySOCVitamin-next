@@ -34,21 +34,26 @@ class JudgmentContext:
 # ── 資安語意與新聞預先過濾 ────────────────────────────────────────────────
 
 SECURITY_SEMANTIC_PAT = re.compile(
-    r"cyber|hack|breach|ransom|malware|spyware|stalkerware|infostealer|stealer\b|trojan|botnet|backdoor"
+    r"cyber|(?<!life )hack(?!athons?\b)|breach|ransom|malware|spyware|stalkerware|infostealer|stealer\b|trojan|botnet|backdoor"
     r"|rootkit|\bwiper\b|phish|smish|vish|exploit|vulnerab|\bCVE-\d|zero[- ]day|0-day|\bDDoS\b"
     r"|denial[- ]of[- ]service|\bAPT ?\d*\b|espionage|threat actor|intrusion|compromis|data leak|leak site"
     r"|leaked data|stolen data|data theft|infosec|security (?:flaw|bug|incident|update|patch|advisory"
     r"|breach|researchers?|teams?|guidance)|\b(?:OT|ICS|IoT) security|dark ?web|darknet|extort|malicious"
     r"|credential|\bspy(?:ware|ing)\b"
     r"|資安|駭|網攻|網路攻擊|勒索|惡意程式|惡意軟體|漏洞|入侵|資料外洩|個資外洩|網路釣魚|釣魚郵件|零時差"
+    r"|unauthori[sz]ed access|data exfiltration|資料外泄"
     r"|個資|竊取|後門|殭屍網路|阻斷服務|網路間諜|資通安全", re.I)
 
 
-def news_relevant(text, watchlist):
+def news_relevant(text, watchlist, *, title=None):
     """經相關性過濾的新聞:須具資安語意,且命中監控名單/臺灣/OT/勒索關鍵字其一。
 
     `watchlist` 必須是判定所用的同一個物件(`ctx.watchlist`)。"""
-    return bool(SECURITY_SEMANTIC_PAT.search(text)) and bool(
+    # 「LockBit claims attack on Foxconn」只有宣稱措辭與團體名，仍須交給 §6.3 複查。
+    if not SECURITY_SEMANTIC_PAT.search(text):
+        headline = text if title is None else title
+        return claims.reports_group_attack(headline) and bool(watchlist.match(headline))
+    return bool(
         watchlist.match(text) or watchlist.kw_hit(text, "taiwan")
         or watchlist.kw_hit(text, "ot") or watchlist.kw_hit(text, "ransom"))
 
@@ -60,7 +65,8 @@ VULN_TITLE_PAT = re.compile(r"CVE-\d{4}-\d+|vulnerabilit|漏洞|improper |buffer
 # 標題層「具名對象遭害」語意,用於推翻 VULN_TITLE_PAT 的誤判(事件報導常一併點名被利用的漏洞)。
 # 刻意收斂於「受害」措辭,不含 exploited/under attack 等漏洞情報用語。
 BREACH_TITLE_PAT = re.compile(
-    r"遭(?:到)?[^,。;、!?\n]{0,12}?(?:勒索|入侵|加密|竊取|外洩|駭|攻破|公布|網攻|攻擊|感染)"
+    r"資料外泄|data exfiltration"
+    r"|遭(?:到)?[^,。;、!?\n]{0,12}?(?:勒索|入侵|加密|竊取|外洩|駭|攻破|公布|網攻|攻擊|感染)"
     # 「被」須緊接加害動作,或「被 <某集團/駭客> … 攻擊」:「英業達被列為勒索集團潛在目標」不是事件
     r"|被(?:駭|入侵|加密|竊|勒索|網攻|攻擊|攻破)"
     r"|被[^,。;、!?\n]{0,10}?(?:集團|駭客|組織)[^,。;、!?\n]{0,6}?(?:攻擊|網攻|入侵|勒索|加密|竊|駭|攻破)"
@@ -69,8 +75,8 @@ BREACH_TITLE_PAT = re.compile(
     r"|(?:資料|個資|客戶資料|營業秘密)(?:遭|被)?外洩|外洩事件|遭駭事件"
     r"|hit (?:by|with)|struck (?:by|with)|attacked by|crippled by|breached by"
     r"|(?:data|security)\s+breach|data (?:leak|theft|stolen)"
-    r"|\bbreach(?:es|ed)?\b|\bhack(?:ed|s)?\b|\bstole\b|\bstolen\b|\bsteals?\b|\bextort"
-    r"|cyber-?attack|ransomware attack|(?:cyber)?security incident|\bcyber[- ]?incident|\bintrusion\b|\bcompromised\b"
+    r"|\bbreach(?:es|ed)?\b|(?<!life )\bhack(?:ed|s)?\b|\bstole\b|\bstolen\b|\bsteals?\b|\bextort"
+    r"|cyber[- ]?attack|ransomware attack|(?:cyber)?security incident|\bcyber[- ]?incident|\bintrusion\b|\bcompromised\b"
     r"|(?:ransomware|malware) infection|infected (?:with|by) (?:ransomware|malware)"
     r"|\b(?:hackers?|attackers?|threat actors?|intruders?|cybercriminals?)\s+(?:\w+\s+){0,2}?"
     r"(?:accessed|gained (?:unauthori[sz]ed )?access|broke into|infiltrated)|unauthori[sz]ed access"
@@ -109,11 +115,29 @@ BREACH_TITLE_EXCLUDE = re.compile(
     r"|" + PRODUCT_COMPROMISE_PAT.pattern, re.I)
 
 
+# 否認與預防僅作用於同一子句，後續另有證實時仍可成立。未核實的集團宣稱先由 §6.3 處理。
+_NO_INCIDENT = re.compile(
+    r"\b(?:denies|deny|denied|no evidence of|no (?=(?:data |security )?breach)"
+    r"|not (?:suffer|experience|have suffered|(?:been )?(?:hacked|breached|compromised))"
+    r"|prevent(?:s|ed|ing)?|avoid(?:s|ed|ing)?|block(?:s|ed|ing)?(?= (?:a |an )?(?:ransomware|cyber)))\b"
+    r"|否認|未遭|並未被|沒有遭|成功攔截|" + claims.UNCONFIRMED_PAT.pattern, re.I)
+_NEGATED_SUFFIX = re.compile(r"\s+(?:(?:was|is) )?(?:denied by|not confirmed|prevention\b)", re.I)
+_CLAUSE = re.compile(r"[，,。.;；!?！？\n]|\b(?:but|however|yet|after|following)\b|但(?:是)?|然而", re.I)
+
+
 def victim_semantics(text):
     """text 有「具名對象遭害」的措辭,且至少一處不在漏洞情報/假設語氣片語之內。"""
     spans = [m.span() for m in BREACH_TITLE_EXCLUDE.finditer(text)]
-    return any(not any(s <= m.start() and m.end() <= e for s, e in spans)
-               for m in BREACH_TITLE_PAT.finditer(text))
+    for denial in _NO_INCIDENT.finditer(text):
+        boundary = _CLAUSE.search(text, denial.end())
+        spans.append((denial.start(), boundary.start() if boundary else len(text)))
+    for match in BREACH_TITLE_PAT.finditer(text):
+        if any(s <= match.start() and match.end() <= e for s, e in spans):
+            continue
+        if _NEGATED_SUFFIX.match(text, match.end()):
+            continue
+        return True
+    return False
 
 
 # ── 臺灣關聯 ──────────────────────────────────────────────────────────────
@@ -170,7 +194,10 @@ def is_incident(item, ctx):
     if victim_semantics(title):
         return named or not item.get("matchedCompanies") or bool(ctx.watchlist.sector_match(title, tw=True))
     summary = item.get("summary") or ""
-    return named and bool(BREACH_TITLE_PAT.search(summary)) and not BREACH_TITLE_EXCLUDE.search(summary)
+    return (named and not _NO_INCIDENT.search(title) and not _NEGATED_SUFFIX.search(title)
+            and not VULN_TITLE_PAT.search(summary)
+            and not _NO_INCIDENT.search(summary) and not BREACH_TITLE_EXCLUDE.search(summary)
+            and victim_semantics(summary))
 
 
 # ── 歸屬與標籤 ────────────────────────────────────────────────────────────

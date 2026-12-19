@@ -126,6 +126,11 @@ _NEWS_CLAIM_PAT = re.compile(
     r"|\bsays? it (?:hacked|breached|stole|attacked)"
     r"|宣稱|聲稱|自稱|揚言|點名|公布於|貼出|列入[^,。;]{0,6}?(?:受害|名單)|列為受害"
     r"|登上[^,。;]{0,10}?(?:暗網|外洩網站|洩密網站|leak site)", re.I)
+# 否定式的「證實」不能把攻擊者單方宣稱提升為事件報導。
+UNCONFIRMED_PAT = re.compile(
+    r"\b(?:not|never|no|hasn['’]t|haven['’]t|didn['’]t|won['’]t|cannot|yet to)\s+"
+    r"(?:(?:yet|been|officially|independently)\s+)*(?:confirm|disclos|acknowledg)\w*"
+    r"|(?:未|沒有|無法|不)(?:獲得?|被|經|能|予以|正式|公司|官方)*(?:證實|承認|坦承)", re.I)
 _VICTIM_STATEMENT_PAT = re.compile(
     r"\b(?:confirm|disclos|acknowledg)\w*|\bsays (?:hackers|attackers|it was|it has been)"
     r"|\breports? (?:a |an )?(?:cyber|ransomware|security|data)|證實|坦承|承認|重訊|重大訊息", re.I)
@@ -149,6 +154,11 @@ def news_claim_group(title):
     return norm_group(m.group(1) or m.group(2)) if m else ""
 
 
+def reports_group_attack(title):
+    """初篩的資安語意。即使同一標題也有受害者證實，仍應收錄。"""
+    return bool(_NEWS_CLAIM_PAT.search(title) and POSSIBLE_INCIDENT_PAT.search(title) and news_claim_group(title))
+
+
 def is_news_claim(item, match_watchlist):
     """非 leak-site 管道(新聞)轉述加害者的宣稱,且標題點名監控名單公司、無受害者證實措辭。
 
@@ -157,7 +167,7 @@ def is_news_claim(item, match_watchlist):
     if "darkweb" in tags:
         return False
     title = item.get("title") or ""
-    if not _NEWS_CLAIM_PAT.search(title) or _VICTIM_STATEMENT_PAT.search(title):
+    if not _NEWS_CLAIM_PAT.search(title) or _VICTIM_STATEMENT_PAT.search(UNCONFIRMED_PAT.sub(" ", title)):
         return False
     if not ({"ransom", "leak"} & tags or POSSIBLE_INCIDENT_PAT.search(title)):
         return False                             # 「Inventec claims patent win」不是攻擊宣稱
