@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T19:30:19+08:00",
+  "generatedAt": "2026-12-19T08:40:51+08:00",
   "sourcesOk": 30,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
@@ -9,10 +9,10 @@
   "warnings": [
     "twcert_news: 改用備援網址 #1:主網址失敗,原因:回應是 HTML 頁面而非預期格式",
     "cisa_ics: 視窗內的通告超過上限 40 則,只取最新的 40 則(另有 4 則未列)",
-    "psirt_msrc: 40 則資訊性修訂不列出 ; 266 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
+    "psirt_msrc: 8 則的日期讀不到或在未來,略過 ; 38 則資訊性修訂不列出 ; 484 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
     "cert_jpcert: 視窗內 24 則 Weekly Report 不收",
     "cert_enisa: 視窗內 96 則被行銷頁過濾濾掉",
-    "research_sansics: 視窗內 5 則被行銷頁過濾濾掉",
-    "source-stale: research_team82 已 16 天無新資料(原始 0 筆,保留 0 筆)"
+    "research_sansics: 視窗內 6 則被行銷頁過濾濾掉",
+    "source-stale: research_team82 已 17 天無新資料(原始 0 筆,保留 0 筆)"
   ]
 }
