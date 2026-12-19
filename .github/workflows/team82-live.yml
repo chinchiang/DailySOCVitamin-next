@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      result: ${{ steps.check.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,6 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify Team82 live in temporary repository
+        id: check
         run: |
           PYTHONPATH=tests python -B - <<'PY'
           import json, shutil
@@ -33,6 +36,7 @@ jobs:
           repo = Repo()
           other = serving(world())
           calls = []
+          counts = {}
           def fetch(url, **kw):
               if url not in (PRIMARY, BACKUP):
                   return other(url, **kw)
@@ -40,6 +44,7 @@ jobs:
               calls.append(label)
               response = http_fetch.fetch(url, **kw)
               from collector.source_contract import parse_feed_body
+              counts[label] = len(parse_feed_body(response.body).items)
               print("Team82", label, response.status, "bytes", len(response.body),
                     "entries", len(parse_feed_body(response.body).items))
               return response
@@ -59,7 +64,21 @@ jobs:
               assert calls in (["primary"], ["primary", "backup"])
               assert row["status"] == "ok" and row["items"] > 0 and cards and not issues
               assert row["lastData"] and not row["staleDays"]
+              import os
+              evidence = (f"primary={counts.get('primary','N/A')} backup={counts.get('backup','N/A')} "
+                          f"raw={row['raw']} kept={row['items']} cards={len(cards)} alerts={len(issues)}")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("result=" + evidence, file=out)
+              print("::notice::Team82 " + evidence)
           finally:
               repo.close()
           PY
           git diff --exit-code -- docs state
+  evidence:
+    needs: live
+    name: Team82 ${{ needs.live.outputs.result }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - run: echo "Team82 collection verified"
