@@ -25,7 +25,7 @@ M4 第 09 張加入六個**只靠 Google News 鏡像**的來源(官方沒有 fee
 擁有者 2026-12-01 裁示:
   - **鏡像排在表的最後**:收集照這張表的順序,整輪時間不夠時先被略過的是鏡像(`source_contract.ENRICH_RESERVE_SEC`)。
   - **不收 Reuters**(SPEC §4.2 的鍵仍保留在可靠度表):鏡像查詢回的是 Reuters 的一般新聞,過相關性濾網後 0 則。
-  - **Team82 的第二種查詢(關鍵字)只在第一種失敗時用**;第一種回 0 則是正常的空結果。
+  - Team82 主查詢失敗或長期無進度且回空時試關鍵字備援(#293)。
 """
 import re
 from dataclasses import dataclass
@@ -178,7 +178,7 @@ SOURCES = (
             [_gnews("site:sans.org%20(%22ics%22%20OR%20%22operational%20technology%22)%20when:30d")],
             tags=("ot",), relevance=False, research=True),
     _source("research_team82", 4, "Claroty Team82 研究", "Claroty Team82 research", "Claroty Team82",
-            # 第二種(關鍵字)回的多半是別家媒體對 Team82 的報導,只在第一種失敗時用
+            # 第二種(關鍵字)回的多半是別家媒體對 Team82 的報導,短期空窗不啟用
             [_gnews("site:claroty.com/team82%20when:30d"), _gnews("%22team82%22%20claroty%20when:30d")],
             tags=("ot",), relevance=False, research=True),
     _source("ot_darkreading", 4, "Dark Reading ICS/OT 專區", "Dark Reading ICS/OT", "Dark Reading ICS/OT",
@@ -187,9 +187,26 @@ SOURCES = (
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 
-def collect(source, ctx, fetch, now, watchlist):
+@dataclass
+class Team82Fallback:
+    """#293 逾 S-10 門檻後持續嘗試備援，直到主查詢重新收錄資料。"""
+    active: bool
+    overdue: bool
+
+
+def collect(source, ctx, fetch, now, watchlist, *, team82=None):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
-    feed, _ = sc.fetch_feed(source.urls, fetch, ctx)
+    feed, index = sc.fetch_feed(source.urls, fetch, ctx)
+    if source.spec.key != "research_team82":
+        team82 = None
+    if team82 is not None and (team82.active or team82.overdue):
+        if index > 0 or not feed.items:
+            team82.active = True
+        if index == 0 and not feed.items:
+            ctx.note("Team82 主查詢長期無資料，本輪 0 筆，嘗試關鍵字備援")
+            # 主查詢有效，兩邊都空仍交由 S-10 記逾期。主查詢失敗則由上方 S-4 拒絕空備援。
+            feed, _ = sc.fetch_feed(source.urls[1:], fetch, ctx)
+            index = 1
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     cutoff = now - timedelta(days=source.window_days)
     in_window = [e for e, posted in entries if posted is None or posted >= cutoff]
@@ -210,7 +227,10 @@ def collect(source, ctx, fetch, now, watchlist):
         ctx.note(f"視窗內 {skipped} 則 {source.skip_label} 不收")
     if marketing:                                             # 研究類的過濾較嚴,短標題的研究報告也可能被丟:寫出來才看得見
         ctx.note(f"視窗內 {marketing} 則被行銷頁過濾濾掉")
-    return [_build_item(source, e, posted, now) for e, posted in ctx.apply(result)]
+    items = [_build_item(source, e, posted, now, backup=index > 0) for e, posted in ctx.apply(result)]
+    if team82 is not None and index == 0 and items:
+        team82.active = False
+    return items
 
 
 def _skipped(source, e):
@@ -223,7 +243,8 @@ def _key_of(e):
     return e["link"] or e["id"]
 
 
-def _build_item(source, e, posted, now):
+def _build_item(source, e, posted, now, *, backup=False):
+    label = "Google News" if backup and source.spec.key == "research_team82" else source.label
     link = e["link"]
     return {
         "id": make_id("rss", source.spec.key, _key_of(e)),
@@ -235,6 +256,6 @@ def _build_item(source, e, posted, now):
         "url": link,
         "tier": source.spec.tier,
         "sourceKey": source.spec.key,
-        "sources": [{"name": (e["source"] if source.mirror else "") or source.label, "url": link}],
+        "sources": [{"name": (e["source"] if source.mirror else "") or label, "url": link}],
         "tags": list(source.tags),
     }

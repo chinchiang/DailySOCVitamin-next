@@ -292,7 +292,7 @@
 | `cisa_ics` | CISA CSAF（`cisagov/CSAF` 的 `csaf_files/OT/white/`；先讀 `changes.csv`,再逐份抓通告 JSON）。**不做備援 feed**（M4 第 03 張：cisa.gov 對 runner 回 403、Google News 鏡像只有標題；抓不到就記為該來源失敗） | **7 天**、上限 40（`params.cisaIcsWindowDays`、`cisaIcsCap`；舊系統 14 天,發布集中的週會截斷）；預算 120 秒 | A | 通告頁為正規網址：`…/ics-advisories/icsa-yy-ddd-nn`,醫療器材為 `…/ics-medical-advisories/icsma-…`；id 沿用舊系統（ICSMA 因網址區段不同而與舊系統不同）。取 `cve`（第一個）、`cvss`（最高分）、`assets`（廠商與產品）,全部 CVE 寫在摘要開頭（舊系統只取標題與摘要）。**標題附通告編號**（`… (ICSA-26-328-03)`；CISA 會同日發出標題相同的不同通告,不區分會被 §6.10 的同標題規則併掉）。帶了 CVSS 與產品後,命中邊界設備關鍵字且 CVSS ≥ 9 者落在 `R-CVSS-EDGE`（同為 P2）,產品含 Microsoft 產品名者多 `msft` 標籤。`changes.csv` 一列通告都認不出來即失敗；個別通告失敗只略過那一則,全部失敗、或清單取得後預算即用盡（一則都沒讀到）才算來源失敗。**撤銷**：`tracking.status` 仍是 `final`,實際以摘要裡「通告被撤銷」的句型（advisory is revoked／has been withdrawn）或最新修訂說明的「Revoked advisory」判定（2026-09 的 ICSA-26-209-02：CVE 遭駁回）；內文提到被撤銷的憑證、撤下的產品不算。被撤銷的通告不列出、備註記編號。**只有格式修訂的不算新**（擁有者 2026-11-29 裁示）：最新修訂說明以「Revision -」開頭時,改以前一筆實質修訂的日期判斷視窗——不在視窗內就不列、備註記編號（2026-11-18 有 24 則舊通告因編碼修正被整批重發）；在視窗內的照常列出,日期用實質修訂的 |
 | `research_dragos` | Google News 鏡像（`site:dragos.com inurl:blog`） | 10 筆／14 天 | B | 官方無可用 feed；固定標籤 `ot`；鏡像項目的共同處理見 T6 表「Google News 鏡像來源」列 |
 | `research_nozomi` | Google News 鏡像（`site:nozominetworks.com/blog`） | 8／30 | B | 同上 |
-| `research_team82` | Google News 鏡像（`site:claroty.com/team82`；備援：關鍵字 `"team82" claroty`） | 10／30 | B | 同上。**備援只在第一種查詢失敗時用**（M4 第 09 張,擁有者裁示；備援回的多半是別家媒體對 Team82 的報導）；第一種回 0 則是正常的空結果。第一種失敗、備援又回 0 則時記 `error`（S-4、M4 第 23 張；原本記 `ok` 0 筆） |
+| `research_team82` | Google News 鏡像（`site:claroty.com/team82`；備援：關鍵字 `"team82" claroty`） | 10／30 | B | 同上。主查詢失敗時用關鍵字備援。短期回空照常記 0 筆（M4 第 09 張）。#293 例外為輪初已逾 S-10 門檻且主查詢回空或失敗，啟用持續備援。每輪先查主查詢，回空才補查，主查詢有保留項目即退出。兩者皆空保留逾期，補查失敗記 error。備援缺站名標為 Google News。第一種失敗、備援又回 0 則時記 `error`（S-4、M4 第 23 張；原本記 `ok` 0 筆） |
 | `research_sansics` | Google News 鏡像（`site:sans.org` 加 `"ics" OR "operational technology"`） | 6／30 | B | 同 `research_dragos`；課程、活動、電子報由研究類的行銷頁過濾濾掉（實測視窗內約七成）,健康表備註濾掉幾則 |
 | `ot_securityweek` | 官方分類 feed，備援 Google News | 8／14 | B | 固定標籤 `ot`；不過相關性濾網。官方 feed 對一般的請求回 403,要靠換瀏覽器標頭重試才取得到 |
 | `ot_industrialcyber` | 官方 feed | 8／14 | **C**（二手） | 固定標籤 `ot`；不過相關性濾網 |
@@ -364,7 +364,7 @@
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
-| `state/source-diagnostics.json` | 否 | 各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
+| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
 | `state/source-freshness.json` | 否 | **已不再寫入**：M1 暫存的各來源上次保留項目與首次出現時間（S-10 的計算依據）；M2 起併入 `history.json` 的來源新鮮度,收集器讀到舊檔時遷入歷史後刪除 | — |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
