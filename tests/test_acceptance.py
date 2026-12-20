@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from publisher import acceptance as ac
+from tools import acceptance as ac
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -52,25 +52,27 @@ class AcceptanceTest(unittest.TestCase):
 
     def test_workflow_preserves_evidence_on_failure(self):
         text = (ROOT / ".github/workflows/deploy-pages.yml").read_text()
-        self.assertIn("python3 -m publisher.acceptance", text)
+        self.assertIn("python3 -m tools.acceptance", text)
         self.assertIn("needs.deploy.outputs.manifest", text)
         self.assertRegex(text, r"if: always\(\)\s+uses: actions/upload-artifact@[a-f0-9]{40}")
 
     def test_summary_and_evidence_survive_timeout_mismatch_and_quality_warning(self):
-        import tempfile
+        from contextlib import redirect_stdout
+        from io import StringIO
         from unittest.mock import patch
-        with tempfile.TemporaryDirectory() as tmp:
-            summary = Path(tmp) / "summary"
-            env = dict(PAGE_URL="https://example.org/", MANIFEST="{}", EXPECTED_GENERATED_AT="stamp",
-                       DEPLOY_REVISION="abc", GITHUB_RUN_ID="123", GITHUB_STEP_SUMMARY=str(summary), RUNNER_TEMP=tmp)
-            for live, errors, quality, rc, state in [
-                    ("timeout", [], [], 0, "未通過"), ("matched", ["ot"], [], 1, "未通過"),
-                    ("matched", [], ["source-stale"], 0, "有資料品質告警"), ("matched", [], [], 0, "通過")]:
-                with self.subTest(state=state), patch.dict(ac.os.environ, env, LIVE=live), \
-                        patch.object(ac, "verify", return_value=dict(errors=errors, quality=quality)) as verify, \
-                        patch.object(ac.time, "sleep"):
+        env = dict(PAGE_URL="https://example.org/", MANIFEST="{}", EXPECTED_GENERATED_AT="stamp",
+                   DEPLOY_REVISION="abc", GITHUB_RUN_ID="123")
+        for live, errors, quality, rc, state in [
+                ("timeout", [], [], 0, "未通過"), ("matched", ["ot"], [], 1, "未通過"),
+                ("matched", [], ["source-stale"], 0, "有資料品質告警"), ("matched", [], [], 0, "通過")]:
+            with self.subTest(state=state), patch.dict(ac.os.environ, env, LIVE=live), \
+                    patch.object(ac, "verify", return_value=dict(errors=errors, quality=quality)) as verify, \
+                    patch.object(ac.time, "sleep"):
+                with redirect_stdout(StringIO()) as output:
                     self.assertEqual(ac.main(), rc)
-                    evidence = json.loads((Path(tmp) / "acceptance.json").read_text())
-                    self.assertEqual((evidence["result"], evidence["revision"]), (state, "abc"))
-                    self.assertEqual(verify.call_count, 0 if live == "timeout" else 2 if errors else 1)
-                    self.assertIn("正式站驗收　" + state, summary.read_text())
+                evidence = json.loads(output.getvalue())
+                with redirect_stdout(StringIO()) as summary:
+                    ac.summary(evidence)
+                self.assertEqual((evidence["result"], evidence["revision"]), (state, "abc"))
+                self.assertEqual(verify.call_count, 0 if live == "timeout" else 2 if errors else 1)
+                self.assertIn("正式站驗收　" + state, summary.getvalue())

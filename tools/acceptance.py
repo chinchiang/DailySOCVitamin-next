@@ -9,7 +9,7 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from pathlib import Path
+import sys
 from urllib.parse import urlsplit
 
 from collector import data_quality, statistics_check
@@ -153,18 +153,24 @@ def main():
     failed = report["errors"]
     state = "未通過" if failed else "有資料品質告警" if report["quality"] else "通過"
     report["result"] = state
-    path = Path(env["RUNNER_TEMP"]) / "acceptance.json"
-    path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-        print(f"## 正式站驗收　{state}", file=f)
-        print(f"版本 `{report['revision']}`，資料時間 `{report['expected']}`\n", file=f)
-        print(f"卡片 {report.get('cards', '—')}，Team82 {report.get('team82Cards', '—')}，"
-              f"來源 {len(report.get('sources', {}))}，品質告警 {len(report.get('quality', []))}", file=f)
-        if failed:
-            print("\n核對異常 " + ", ".join(failed), file=f)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     # 既有逾時由 deploy-quality 處理，來源告警由 watchdog 另管。
     return int(bool(failed) and env.get("LIVE") == "matched")
 
 
+def summary(report):
+    sources = len(report["sources"]) if "sources" in report else "—"
+    issues = len(report["quality"]) if "quality" in report else "—"
+    print(f"## 正式站驗收　{report['result']}")
+    print(f"版本 `{report['revision']}`，資料時間 `{report['expected']}`\n")
+    print(f"卡片 {report.get('cards', '—')}，Team82 {report.get('team82Cards', '—')}，"
+          f"來源 {sources}，品質告警 {issues}")
+    if report["errors"]:
+        print("\n核對異常 " + ", ".join(report["errors"]))
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    if sys.argv[1:] == ["--summary"]:
+        summary(json.load(sys.stdin))
+    else:
+        raise SystemExit(main())

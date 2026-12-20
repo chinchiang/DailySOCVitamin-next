@@ -115,7 +115,10 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
           EXPECTED_GENERATED_AT: ${{ needs.deploy.outputs.generated_at }}
           LIVE: ${{ steps.live.outputs.live }}
-        run: python3 -m publisher.acceptance
+        run: python3 -m tools.acceptance > "$RUNNER_TEMP/acceptance.json"
+      - name: Summarize acceptance
+        if: always()
+        run: python3 -m tools.acceptance --summary < "$RUNNER_TEMP/acceptance.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Archive acceptance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
