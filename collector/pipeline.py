@@ -501,7 +501,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     active_keys = [k for k, mode in fallbacks.items() if mode.active]
     if "research_team82" in active_keys:
         diagnostics["team82Fallback"] = True
-        active_keys.remove("research_team82")
+        active_keys = [k for k in active_keys if k != "research_team82"]
     if active_keys:
         diagnostics["rssFallbacks"] = active_keys
     write(root / SOURCE_DIAGNOSTICS, diagnostics)
