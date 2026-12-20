@@ -131,6 +131,7 @@ class Health:
     last_data: str = None
     outage_days: int = None   # 逾期後仍失敗，供告警判斷，維持 error 狀態
     digest: str = None        # 私有進度指紋，不進 to_dict
+    prior_format_digest: str = None   # 鏡像進度格式升級時，供舊指紋比對
 
     def to_dict(self):
         return {
@@ -198,6 +199,7 @@ class SourceContext:
         self.notes = []
         self.fallback = None
         self.used_backup = False
+        self.prior_format_digest = None
         self.progress = None   # 可由來源提供不含本輪產生值的進度證據
         self.raw = None
         self.truncated = None
@@ -315,6 +317,7 @@ class Run:
         self._record(spec, status, items, ms, error=error, ctx=ctx)
         if status == "ok":           # 失敗的來源即使設過涵蓋期也不採用:它的缺席屬未知(§7.3)
             self.health[spec.key].digest = digest
+            self.health[spec.key].prior_format_digest = ctx.prior_format_digest
             self.coverage[spec.key] = ctx.coverage
         return items
 
@@ -607,7 +610,9 @@ def update_stale(state, healths, now):
         if last is None or last > now:
             last_kept.pop(h.key, None)
         if h.status in ("ok", "derived") and h.items > 0:
-            if not h.digest or digests.get(h.key) != h.digest or h.key not in last_kept:
+            previous = digests.get(h.key)
+            unchanged = previous and previous in (h.digest, h.prior_format_digest)
+            if not h.digest or not unchanged or h.key not in last_kept:
                 last_kept[h.key] = now.isoformat()
             if h.digest:
                 digests[h.key] = h.digest

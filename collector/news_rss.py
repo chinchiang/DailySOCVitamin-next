@@ -237,6 +237,7 @@ def collect(source, ctx, fetch, now, watchlist, *, known=()):
     items = [_build_item(source, e, posted, now, backup=index > 0) for e, posted, _ in ctx.apply(result)]
     if source.mirror:
         # Google News 的包裝網址會輪換。保留卡片 id，只在進度判定排除網址。
+        ctx.prior_format_digest = sc.progress_digest(items)
         ctx.progress = [(i["sources"][0]["name"], i["title"], None if i["dateInferred"] else i["date"])
                         for i in items]
     return items

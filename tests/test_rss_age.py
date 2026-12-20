@@ -42,3 +42,16 @@ class AgeTest(unittest.TestCase):
                                                "2026-11-30", publisher))})[0].digest
         self.assertEqual(digest("a", "Press"), digest("b", "Press"))
         self.assertNotEqual(digest("a", "Press"), digest("a", "Other"))
+
+    def test_mirror_digest_upgrade_does_not_reset_an_existing_alarm(self):
+        from collector import source_contract as sc
+        key = "research_team82"
+        url = news_rss.SOURCES_BY_KEY[key].urls[0]
+        health, items = one_round(key, {url: mirror(("Team82 threat research", "https://news.google.com/a",
+                                                    "2026-11-30", "Press"))})
+        start = NOW - timedelta(days=16)
+        state = {"lastKept": {key: start.isoformat()}, "sourceDigests": {key: sc.progress_digest(items)}}
+        sc.update_stale(state, [health], NOW)
+        self.assertEqual(health.stale_days, 16)
+        self.assertEqual(state["sourceDigests"][key], health.digest)
+        self.assertEqual(state["lastKept"][key], start.isoformat())
