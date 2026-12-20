@@ -526,6 +526,13 @@ def _parse_iso(text):
     return d if d.tzinfo else datetime(d.year, d.month, d.day, d.hour, d.minute, d.second, tzinfo=dates.TAIPEI)
 
 
+def overdue_before_round(spec, history, now):
+    """以 S-10 同一基準判斷本輪開始時是否已逾期。"""
+    last = _parse_iso(history["sourceLastKept"].get(spec.key))
+    base = last if last and last <= now else _parse_iso(history["sourceFirstSeen"].get(spec.key))
+    return base is not None and (now - base).days > stale_threshold(spec.key, spec.category)
+
+
 def progress_digest(items, evidence=None):
     """只比對本輪來源的有效內容，排除排序、重複、合成卡每日 id 和推定日期。"""
     if evidence is None:

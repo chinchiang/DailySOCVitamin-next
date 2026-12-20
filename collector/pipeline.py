@@ -400,8 +400,13 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 不產生項目,所以不接回傳值;日後實作富化時要改成 `items += …`
     run.collect(greynoise.SPEC, lambda ctx: greynoise.collect(ctx, sc.budgeted(fetch, ctx), environ=environ),
                 secrets=greynoise.secrets(environ))
+    diagnostics = _read_state(root / SOURCE_DIAGNOSTICS)
+    team82 = news_rss.Team82Fallback(
+        active=diagnostics.get("team82Fallback") is True,
+        overdue=sc.overdue_before_round(news_rss.SOURCES_BY_KEY["research_team82"].spec, hist, now))
     for src in news_rss.SOURCES:
-        items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
+        items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(
+            src, ctx, sc.budgeted(fetch, ctx), now, watchlist, team82=team82))
     # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留
     # 本輪沒查成的 CVE 沿用上一輪的分數:查詢失敗的那一輪,靠 EPSS 撐住 P2 的卡才不會假降級
     run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, sc.budgeted(fetch, ctx), items, now=now, sleep=sleep,
@@ -438,7 +443,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
     # S-10 新鮮度改讀歷史檔(M2 第 04 張);`update_stale` 的介面不改,在這裡換成它吃的 `{lastKept, firstSeen}` 再寫回
     state = {"lastKept": dict(hist["sourceLastKept"]), "firstSeen": dict(hist["sourceFirstSeen"])}
-    progress = _read_state(root / SOURCE_DIAGNOSTICS).get("sourceDigests", {})
+    progress = diagnostics.get("sourceDigests", {})
     if isinstance(progress, dict):
         state["sourceDigests"] = {k: v for k, v in progress.items()
                                   if k in run.health and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)}
@@ -485,7 +490,10 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
         run_status["warnings"].append(public_warning(warnings[-1]))
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
-    write(root / SOURCE_DIAGNOSTICS, source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {})))
+    diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}))
+    if team82.active:
+        diagnostics["team82Fallback"] = True
+    write(root / SOURCE_DIAGNOSTICS, diagnostics)
     write(root / LEDGER_AUTO, next_ledger_auto)        # 與當輪資料同一次提交;人工檔只由分析師經 PR 改,這裡永不寫它
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
