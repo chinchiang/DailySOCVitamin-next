@@ -413,7 +413,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
                 secrets=greynoise.secrets(environ))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(
-            src, ctx, sc.budgeted(fetch, ctx), now, watchlist))
+            src, ctx, sc.budgeted(fetch, ctx), now, watchlist, known=(previous.by_id, archived)))
     # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留
     # 本輪沒查成的 CVE 沿用上一輪的分數:查詢失敗的那一輪,靠 EPSS 撐住 P2 的卡才不會假降級
     run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, sc.budgeted(fetch, ctx), items, now=now, sleep=sleep,

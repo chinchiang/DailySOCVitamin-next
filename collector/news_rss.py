@@ -187,34 +187,58 @@ SOURCES = (
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 
-def collect(source, ctx, fetch, now, watchlist):
+def collect(source, ctx, fetch, now, watchlist, *, known=()):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
     feed, index = sc.fetch_feed(source.urls, fetch, ctx)
-    entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
+    entries = [(e, *dates.parse_date_detail(e["published"], now=now)) for e in feed.items]
+    future = sum(reason == "future" for _, _, reason in entries)
+    if future:
+        ctx.note(f"排除 {future} 則未來日期")
     cutoff = now - timedelta(days=source.window_days)
-    in_window = [e for e, posted in entries if posted is None or posted >= cutoff]
+    in_window = [e for e, posted, reason in entries if reason != "future" and (posted is None or posted >= cutoff)]
     skipped = sum(1 for e in in_window if _skipped(source, e))
     marketing = sum(1 for e in in_window if source.research and not _skipped(source, e) and e["title"]
                     and is_marketing(e["title"], research=True))
 
+    seen = set()
+
     def keep(entry_):
-        e = entry_[0]
+        e, posted, reason = entry_
+        if reason == "future":
+            return False
         if not e["title"] or not _key_of(e):                  # 沒有標題或沒有任何識別碼:不成項目(仍計入 raw)
             return False
         if _skipped(source, e) or is_marketing(e["title"], research=source.research):
             return False
-        if not source.relevance:
-            return True
         # 只把可見文字交給初篩，連結網址與 HTML 屬性不構成資安證據。
-        summary = html_text.html_to_text(e["summary"])
-        return judgment.news_relevant(f"{e['title']} {summary}", watchlist, title=e["title"])
+        if source.relevance:
+            summary = html_text.html_to_text(e["summary"])
+            if not judgment.news_relevant(f"{e['title']} {summary}", watchlist, title=e["title"]):
+                return False
+        # finalize_items 已按日期降冪排序，同一識別碼只讓最新合格的一則占額度。
+        key = _key_of(e)
+        if key in seen:
+            return False
+        if posted is None:
+            item_id = make_id("rss", source.spec.key, key)
+            for records in known:
+                prior = records.get(item_id)
+                when = dates.parse_date(prior.get("date"), now=now) if prior else None
+                if when and when < cutoff:
+                    return False
+        seen.add(key)
+        return True
 
     result = sc.finalize_items(entries, date_of=lambda e: e[1], cutoff=cutoff, keep=keep, cap=source.cap)
     if skipped:
         ctx.note(f"視窗內 {skipped} 則 {source.skip_label} 不收")
     if marketing:                                             # 研究類的過濾較嚴,短標題的研究報告也可能被丟:寫出來才看得見
         ctx.note(f"視窗內 {marketing} 則被行銷頁過濾濾掉")
-    items = [_build_item(source, e, posted, now, backup=index > 0) for e, posted in ctx.apply(result)]
+    items = [_build_item(source, e, posted, now, backup=index > 0) for e, posted, _ in ctx.apply(result)]
+    if source.mirror:
+        # Google News 的包裝網址會輪換。保留卡片 id，只在進度判定排除網址。
+        ctx.progress = [(i["sources"][0]["name"], i["title"], None if i["dateInferred"] else i["date"])
+                        for i in items]
     return items
 
 
