@@ -187,26 +187,9 @@ SOURCES = (
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 
 
-@dataclass
-class Team82Fallback:
-    """#293 逾 S-10 門檻後持續嘗試備援，直到主查詢重新收錄資料。"""
-    active: bool
-    overdue: bool
-
-
-def collect(source, ctx, fetch, now, watchlist, *, team82=None):
+def collect(source, ctx, fetch, now, watchlist):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
     feed, index = sc.fetch_feed(source.urls, fetch, ctx)
-    if source.spec.key != "research_team82":
-        team82 = None
-    if team82 is not None and (team82.active or team82.overdue):
-        if index > 0 or not feed.items:
-            team82.active = True
-        if index == 0 and not feed.items:
-            ctx.note("Team82 主查詢長期無資料，本輪 0 筆，嘗試關鍵字備援")
-            # 主查詢有效，兩邊都空仍交由 S-10 記逾期。主查詢失敗則由上方 S-4 拒絕空備援。
-            feed, _ = sc.fetch_feed(source.urls[1:], fetch, ctx)
-            index = 1
     entries = [(e, dates.parse_date(e["published"], now=now)) for e in feed.items]
     cutoff = now - timedelta(days=source.window_days)
     in_window = [e for e, posted in entries if posted is None or posted >= cutoff]
@@ -232,8 +215,6 @@ def collect(source, ctx, fetch, now, watchlist, *, team82=None):
     if marketing:                                             # 研究類的過濾較嚴,短標題的研究報告也可能被丟:寫出來才看得見
         ctx.note(f"視窗內 {marketing} 則被行銷頁過濾濾掉")
     items = [_build_item(source, e, posted, now, backup=index > 0) for e, posted in ctx.apply(result)]
-    if team82 is not None and index == 0 and items:
-        team82.active = False
     return items
 
 
