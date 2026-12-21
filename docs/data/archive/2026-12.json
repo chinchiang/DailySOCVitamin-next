@@ -3355,7 +3355,7 @@
         "changedAt": "2026-12-01T19:35:37+08:00"
       },
       "firstSeen": "2026-12-01T19:35:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "dd878d84cff659ed": {
       "corroboration": 1,
@@ -7377,7 +7377,7 @@
         "changedAt": "2026-12-02T08:59:14+08:00"
       },
       "firstSeen": "2026-12-02T08:59:14+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "65adbd2d26111d3c": {
       "corroboration": 1,
@@ -17525,7 +17525,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ac4561802d35802a": {
       "corroboration": 2,
@@ -21340,7 +21340,7 @@
         "changedAt": "2026-12-03T09:01:30+08:00"
       },
       "firstSeen": "2026-12-03T09:01:30+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f735868fd3c7b2ab": {
       "corroboration": 1,
@@ -22984,10 +22984,10 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0485,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -23589,7 +23589,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "03bcc81550f02bd1": {
       "corroboration": 2,
@@ -31314,7 +31314,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "dc0494e6596feecc": {
       "corroboration": 1,
@@ -31349,7 +31349,7 @@
       "kevRansom": false,
       "epss": 0.1168,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -31403,7 +31403,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4c6335b84decbb91": {
       "corroboration": 1,
@@ -47945,7 +47945,7 @@
         "changedAt": "2026-12-07T19:30:04+08:00"
       },
       "firstSeen": "2026-12-07T19:30:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "033d84ea46f66604": {
       "corroboration": 1,
@@ -48033,10 +48033,10 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.3028,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -48116,7 +48116,7 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ed68a1f3139f8965": {
       "corroboration": 1,
@@ -48739,7 +48739,7 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f7da383496b3df08": {
       "corroboration": 2,
@@ -48880,7 +48880,7 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "43467a8cc081e736": {
       "corroboration": 2,
@@ -54161,7 +54161,7 @@
       },
       "epss": 0.9927,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -54210,7 +54210,7 @@
         "changedAt": "2026-12-09T08:46:11+08:00"
       },
       "firstSeen": "2026-12-09T08:46:11+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4f45db9ad6e14873": {
       "corroboration": 1,
@@ -58316,7 +58316,7 @@
         "changedAt": "2026-12-09T08:46:11+08:00"
       },
       "firstSeen": "2026-12-09T08:46:11+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e3186cea6a302035": {
       "corroboration": 1,
@@ -59544,7 +59544,7 @@
         "changedAt": "2026-12-09T08:46:11+08:00"
       },
       "firstSeen": "2026-12-09T08:46:11+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2573bfb04055f39a": {
       "corroboration": 2,
@@ -64402,7 +64402,7 @@
         "changedAt": "2026-12-09T19:33:37+08:00"
       },
       "firstSeen": "2026-12-09T19:33:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "cd95789c1147c080": {
       "corroboration": 1,
@@ -64463,7 +64463,7 @@
         "changedAt": "2026-12-09T19:33:37+08:00"
       },
       "firstSeen": "2026-12-09T19:33:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "90a21562933ba2c3": {
       "corroboration": 2,
@@ -64573,7 +64573,7 @@
       "kevRansom": false,
       "epss": 0.0266,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64627,7 +64627,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "dfa93a0756211de1": {
       "corroboration": 1,
@@ -64661,7 +64661,7 @@
       "kevRansom": false,
       "epss": 0.0067,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64715,7 +64715,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "15dce2c50c7b6a79": {
       "corroboration": 1,
@@ -64750,7 +64750,7 @@
       "kevRansom": true,
       "epss": 0.9984,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64804,7 +64804,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "kevRansomFlip": {
         "detectedAt": "2026-12-11T00:52:27.709140+00:00",
         "dateAdded": "2026-12-09"
@@ -64888,10 +64888,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.1386,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -64976,10 +64976,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.051,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -65064,10 +65064,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.1018,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -66004,7 +66004,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "76945e77e79de047": {
       "corroboration": 2,
@@ -69999,7 +69999,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4486a432d75f4036": {
       "corroboration": 1,
@@ -70660,7 +70660,7 @@
       "id": "ac4db302bf6186be",
       "date": "2026-12-09T08:00:00+00:00",
       "dateInferred": false,
-      "title": "TURNTAG ICS Malware: What Dragos Recommends Asset Owners Look For and Do",
+      "title": "TURNTAG ICS Malware: What Asset Owners Should Do",
       "summary": "",
       "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE03NlhwZU9aRXBoQWdxZVY4YTZsTXNNNjgwb2I0TWxQa1ZtZmFCeHdwb1NiNXJqUWhPX2l0X0h1dmgzenVZNnNHeVJLZG5lS21QblVhUHdubG5yb2YyckdCVmROZmJEQXc?oc=5",
       "tier": 4,
@@ -70718,7 +70718,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9103fe52e493be4c": {
       "corroboration": 1,
@@ -71271,7 +71271,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "76a875b98bd9071c": {
       "corroboration": 1,
@@ -77156,7 +77156,7 @@
         "changedAt": "2026-12-10T19:33:45+08:00"
       },
       "firstSeen": "2026-12-10T19:33:45+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "16e33c7dc6079952": {
       "corroboration": 2,
@@ -78374,7 +78374,7 @@
       "kevRansom": false,
       "epss": 0.685,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78428,7 +78428,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "83f2f774f4fe6efe": {
       "corroboration": 1,
@@ -78462,7 +78462,7 @@
       "kevRansom": false,
       "epss": 0.1061,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78516,7 +78516,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e45b8a6517899064": {
       "corroboration": 1,
@@ -78550,7 +78550,7 @@
       "kevRansom": false,
       "epss": 0.0434,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78604,7 +78604,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2415da2eb1309497": {
       "corroboration": 1,
@@ -78687,10 +78687,10 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.9918,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -81594,7 +81594,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0a10ec8132d0b764": {
       "corroboration": 2,
@@ -84240,7 +84240,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "acc320fbb7b76d27": {
       "corroboration": 1,
@@ -85656,7 +85656,7 @@
         "changedAt": "2026-12-11T19:33:22+08:00"
       },
       "firstSeen": "2026-12-11T19:33:22+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "7d70694e63552ef0": {
       "corroboration": 2,
@@ -86057,7 +86057,7 @@
       "kevRansom": false,
       "epss": 0.5948,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -86111,7 +86111,7 @@
         "changedAt": "2026-12-12T08:53:21+08:00"
       },
       "firstSeen": "2026-12-12T08:53:21+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "953542b9df3ab186": {
       "corroboration": 1,
@@ -86181,10 +86181,10 @@
         "changedAt": "2026-12-12T08:53:21+08:00"
       },
       "firstSeen": "2026-12-12T08:53:21+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0146,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -86264,7 +86264,7 @@
         "changedAt": "2026-12-12T08:53:21+08:00"
       },
       "firstSeen": "2026-12-12T08:53:21+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5099eb6e13879dee": {
       "corroboration": 1,
@@ -90393,7 +90393,7 @@
         "changedAt": "2026-12-12T08:53:21+08:00"
       },
       "firstSeen": "2026-12-12T08:53:21+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0d8d621da675b311": {
       "corroboration": 2,
@@ -94211,7 +94211,7 @@
         "changedAt": "2026-12-13T08:57:12+08:00"
       },
       "firstSeen": "2026-12-13T08:57:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "d427817a4a5881cc": {
       "corroboration": 2,
@@ -97810,7 +97810,7 @@
         "changedAt": "2026-12-14T19:34:49+08:00"
       },
       "firstSeen": "2026-12-14T19:34:49+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c6a69006c64b19fd": {
       "corroboration": 2,
@@ -98216,7 +98216,7 @@
       "cvss": 8.1,
       "epss": 0.8963,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -98264,7 +98264,7 @@
         "changedAt": "2026-12-15T08:52:54+08:00"
       },
       "firstSeen": "2026-12-15T08:52:54+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "224b1fe3e568bfc1": {
       "corroboration": 1,
@@ -98394,7 +98394,7 @@
         "changedAt": "2026-12-15T08:52:54+08:00"
       },
       "firstSeen": "2026-12-15T08:52:54+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2bed91569e65ee85": {
       "corroboration": 2,
@@ -104118,7 +104118,7 @@
         "changedAt": "2026-12-15T19:32:32+08:00"
       },
       "firstSeen": "2026-12-15T19:32:32+08:00",
-      "lastSeen": "2026-12-17T08:42:05+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1b4fc157e0ed920a": {
       "corroboration": 1,
@@ -106075,9 +106075,9 @@
         "detectedAt": "2026-12-16T00:45:04.188819+00:00",
         "dateAdded": "2023-06-23"
       },
-      "epss": 0.1364,
+      "epss": 0.1635,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106126,7 +106126,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ad9a5673c33adafc": {
       "corroboration": 1,
@@ -106160,7 +106160,7 @@
       },
       "epss": 0.9231,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106209,7 +106209,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "7ca30019934ef120": {
       "corroboration": 1,
@@ -106243,7 +106243,7 @@
       "kevRansom": false,
       "epss": 0.3244,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106297,7 +106297,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "03392a992c56858c": {
       "corroboration": 1,
@@ -106331,7 +106331,7 @@
       "kevRansom": false,
       "epss": 0.8556,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106385,7 +106385,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4a20f4f1170f11e9": {
       "corroboration": 1,
@@ -106411,7 +106411,7 @@
       "assets": "Siemens debsbom",
       "epss": 0.0019,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106459,7 +106459,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "739be8a294feae57": {
       "corroboration": 1,
@@ -106485,7 +106485,7 @@
       "assets": "Siemens SIMATIC PCS neo V5.0; Siemens SIMATIC PCS neo V6.0; Siemens SIMATIC PCS neo V7.0; Siemens SIMATIC WinCC OA V3.19; Siemens SIMATIC WinCC OA V3.20; Siemens SIMATIC WinCC OA V3.21",
       "epss": 0.0013,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106533,7 +106533,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "3a397230f6444d1a": {
       "corroboration": 1,
@@ -106559,7 +106559,7 @@
       "assets": "Siemens Tecnomatix Plant Simulation V2504; Siemens Tecnomatix Plant Simulation V2606",
       "epss": 0.0021,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106607,7 +106607,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c1d63934697d231e": {
       "corroboration": 1,
@@ -106633,7 +106633,7 @@
       "assets": "Siemens SIMATIC Drive Controller CPU 1504D TF (6ES7615-4DF10-0AB0); Siemens SIMATIC Drive Controller CPU 1507D TF (6ES7615-7DF10-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ00-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SK03-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DJ00-0AB0)",
       "epss": 0.0057,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106681,7 +106681,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "af28eded90e17bbb": {
       "corroboration": 1,
@@ -106707,7 +106707,7 @@
       "assets": "Siemens SIMATIC Drive Controller CPU 1504D TF (6ES7615-4DF10-0AB0); Siemens SIMATIC Drive Controller CPU 1507D TF (6ES7615-7DF10-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ00-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SK03-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DJ00-0AB0)",
       "epss": 0.0046,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106755,7 +106755,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c336b58f3903cdaa": {
       "corroboration": 1,
@@ -106781,7 +106781,7 @@
       "assets": "Siemens SIMATIC Drive Controller CPU 1504D TF (6ES7615-4DF10-0AB0); Siemens SIMATIC Drive Controller CPU 1507D TF (6ES7615-7DF10-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ00-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SK03-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DJ00-0AB0)",
       "epss": 0.0074,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106829,7 +106829,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c691080992a69645": {
       "corroboration": 1,
@@ -106855,7 +106855,7 @@
       "assets": "Siemens SICAM FCM Configurator",
       "epss": 0.0103,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106903,7 +106903,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0394bb3f67e531d9": {
       "corroboration": 1,
@@ -106929,7 +106929,7 @@
       "assets": "Siemens SENTRON 7KT PAC1261 Data Manager",
       "epss": 0.8511,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106977,7 +106977,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "d0f18c7daf8bd6af": {
       "corroboration": 1,
@@ -107003,7 +107003,7 @@
       "assets": "Siemens SCALANCE LPE9403 (6GK5998-3GS00-2AC2); Siemens SCALANCE LPE9423 (6GK5998-3GS10-2AC2)",
       "epss": 0.0033,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107051,7 +107051,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "aafdefd09006d21b": {
       "corroboration": 1,
@@ -107077,7 +107077,7 @@
       "assets": "Siemens Private Mendix Platform V1.24; Siemens Private Mendix Platform V2.8.0; Siemens Private Mendix Platform V2.8.1",
       "epss": 0.7274,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107125,7 +107125,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ed6ea0ebe48e078a": {
       "corroboration": 1,
@@ -107151,7 +107151,7 @@
       "assets": "Siemens Polarion V2506",
       "epss": 0.0055,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107199,7 +107199,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "cf79d52506d7cb13": {
       "corroboration": 1,
@@ -107225,7 +107225,7 @@
       "assets": "Siemens COMOS",
       "epss": 0.0061,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107273,7 +107273,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "a31fbb4468095406": {
       "corroboration": 1,
@@ -107299,7 +107299,7 @@
       "assets": "Siemens Building X Access for Android; Siemens Building X Access for iOS",
       "epss": 0.0056,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107347,7 +107347,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "850970ce3e21f9b0": {
       "corroboration": 1,
@@ -107373,7 +107373,7 @@
       "assets": "Schneider Electric PowerLogic Engineering Suite (PLES)",
       "epss": 0.0016,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107421,7 +107421,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "fa250fb4f504c214": {
       "corroboration": 1,
@@ -107447,7 +107447,7 @@
       "assets": "Schneider Electric Modicon M241; Schneider Electric Modicon M251; Schneider Electric Modicon M262; Schneider Electric Modicon M660; Schneider Electric PacDrive 3 LMC Eco/Pro/Pro2; Schneider Electric EcoStruxure Microgrid Operations - Medium (EMO-M) System",
       "epss": 0.025,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107495,7 +107495,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "fc53ab7e67ce05cd": {
       "corroboration": 1,
@@ -107522,7 +107522,7 @@
       "assets": "Schneider Electric CIPOptimize; Schneider Electric Easy Modicon M310; Schneider Electric Modicon Device Manager; Schneider Electric EcoStruxure™ Automation Expert Platform; Schneider Electric EcoStruxure™ Automation Expert; Schneider Electric EcoStruxure™ Machine Expert",
       "epss": 1.0,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107570,7 +107570,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "27ee09c6441db8dd": {
       "corroboration": 1,
@@ -107596,7 +107596,7 @@
       "assets": "Mitsubishi Electric GX Works3",
       "epss": 0.0034,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107644,7 +107644,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "888c96725dd3ea8c": {
       "corroboration": 1,
@@ -107670,7 +107670,7 @@
       "assets": "Siemens Fortinet FortiOS; Siemens RUGGEDCOM APE1808",
       "epss": 0.0014,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107718,7 +107718,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1978a665020d5e64": {
       "corroboration": 1,
@@ -107744,7 +107744,7 @@
       "assets": "Siemens Nozomi Guardian/CMC; Siemens RUGGEDCOM APE1808",
       "epss": 0.0019,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107792,7 +107792,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "78f914a6358609d8": {
       "corroboration": 1,
@@ -107818,7 +107818,7 @@
       "assets": "Siemens SIMATIC S7-1500 TM MFP - GNU/Linux subsystem",
       "epss": 0.0032,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107866,7 +107866,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "33694a08bb185e35": {
       "corroboration": 1,
@@ -107892,7 +107892,7 @@
       "assets": "Siemens SIMATIC Drive Controller CPU 1504D TF (6ES7615-4DF10-0AB0); Siemens SIMATIC Drive Controller CPU 1507D TF (6ES7615-7DF10-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SK03-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DK03-0AB0)",
       "epss": 0.0034,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -107940,7 +107940,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "308e6396f9dcb1c5": {
       "corroboration": 1,
@@ -107966,7 +107966,7 @@
       "assets": "Siemens SIMATIC S7-1500 CPU 1518-4 PN/DP MFP (6ES7518-4AX00-1AB0); Siemens SIMATIC S7-1500 CPU 1518-4 PN/DP MFP (6ES7518-4AX00-1AC0); Siemens SIMATIC S7-1500 CPU 1518F-4 PN/DP MFP (6ES7518-4FX00-1AB0); Siemens SIMATIC S7-1500 CPU 1518F-4 PN/DP MFP (6ES7518-4FX00-1AC0); Siemens SIPLUS S7-1500 CPU 1518-4 PN/DP MFP (6AG1518-4AX00-4AC0)",
       "epss": 0.0361,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108014,7 +108014,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b0012aa05001775a": {
       "corroboration": 1,
@@ -108040,7 +108040,7 @@
       "assets": "Siemens SIMATIC CN 4100; Siemens SIMATIC HMI MTP1000 Unified Basic (6AV2123-3KB32-0AW0); Siemens SIMATIC HMI MTP1000 Unified Comfort Panel (6AV2128-3KB06-0AX1); Siemens SIMATIC HMI MTP1000 Unified Comfort Panel hygienic (6AV2128-3KB40-0AX0); Siemens SIMATIC HMI MTP1000 Unified Comfort Panel hygienic neutral design (6AV2128-3KB70-0AX0); Siemens SIMATIC HMI MTP1000, Unified Comfort Panel neutral (6AV2128-3KB36-0AX1)",
       "epss": 1.0,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108088,7 +108088,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "3e6ddd0f1a96acb9": {
       "corroboration": 1,
@@ -108114,7 +108114,7 @@
       "assets": "Siemens Desigo DXR2; Siemens Desigo PXC3; Siemens Desigo PXC4; Siemens Desigo PXC4.E16.A; Siemens Desigo PXC5.E003; Siemens Desigo PXC5.E24",
       "epss": 0.0017,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108162,7 +108162,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "96ab79c48b71d5f3": {
       "corroboration": 1,
@@ -108188,7 +108188,7 @@
       "assets": "Siemens SIMATIC S7-PLCSIM Advanced",
       "epss": 0.0016,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108236,7 +108236,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "3d64bffae8564a28": {
       "corroboration": 1,
@@ -108262,7 +108262,7 @@
       "assets": "Siemens CADRA",
       "epss": 0.0558,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108310,7 +108310,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5b762761207a7fd1": {
       "corroboration": 1,
@@ -108336,7 +108336,7 @@
       "assets": "Siemens RUGGEDCOM APE1808",
       "epss": 0.0014,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108384,7 +108384,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4773c6bb0f29a40f": {
       "corroboration": 1,
@@ -108411,7 +108411,7 @@
       "assets": "Siemens AI Lightweight Inference Server; Siemens Connector for Azure; Siemens Databus; Siemens HiMed Cockpit; Siemens RUGGEDCOM RM1224 LTE(4G) EU (6GK6108-4AM00-2BA2); Siemens RUGGEDCOM RM1224 LTE(4G) NAM (6GK6108-4AM00-2DA2)",
       "epss": 0.7479,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108459,7 +108459,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "72084405e4b63413": {
       "corroboration": 1,
@@ -108485,7 +108485,7 @@
       "assets": "Siemens SIMATIC Drive Controller CPU 1504D TF (6ES7615-4DF10-0AB0); Siemens SIMATIC Drive Controller CPU 1507D TF (6ES7615-7DF10-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP F-1 PN (6ES7510-1SK03-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DJ01-0AB0); Siemens SIMATIC ET 200SP CPU 1510SP-1 PN (6ES7510-1DK03-0AB0)",
       "epss": 0.0056,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -108533,7 +108533,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "a8531bd339eecd7a": {
       "corroboration": 1,
@@ -110618,7 +110618,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1a12de8c0a4e3562": {
       "corroboration": 2,
@@ -112919,7 +112919,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "8e6d719a1a05a2f9": {
       "corroboration": 2,
@@ -113265,7 +113265,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e7b40a7953cd7f05": {
       "corroboration": 1,
@@ -114409,10 +114409,10 @@
         "changedAt": "2026-12-16T19:29:13+08:00"
       },
       "firstSeen": "2026-12-16T19:29:13+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0077,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -116869,7 +116869,7 @@
       "kevRansom": false,
       "epss": 0.0225,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -116923,7 +116923,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "bdb0f739031a8559": {
       "corroboration": 1,
@@ -116957,7 +116957,7 @@
       "kevRansom": false,
       "epss": 0.028,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117011,7 +117011,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b8eca90a2da3136f": {
       "corroboration": 1,
@@ -117046,7 +117046,7 @@
       "kevRansom": false,
       "epss": 0.0189,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117100,7 +117100,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b91b5798f09c34d5": {
       "corroboration": 1,
@@ -117134,7 +117134,7 @@
       "kevRansom": false,
       "epss": 0.013,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117188,7 +117188,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "cfed20f192f3f000": {
       "corroboration": 1,
@@ -117220,9 +117220,9 @@
       "kevDueDate": "2026-12-19",
       "kevRequiredAction": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
       "kevRansom": false,
-      "epss": 0.9948,
+      "epss": 0.997,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117272,7 +117272,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 9.1,
       "mergedIds": [
         "604c54ca14e818ff"
@@ -117308,9 +117308,9 @@
       "kevDueDate": "2026-12-19",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.1048,
+      "epss": 0.1049,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117360,7 +117360,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 9.1,
       "mergedIds": [
         "7f8d8628f7bf02d9"
@@ -117398,7 +117398,7 @@
       "kevRansom": false,
       "epss": 0.0144,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117448,7 +117448,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 9.0,
       "mergedIds": [
         "12a139aff0c8d603"
@@ -117486,7 +117486,7 @@
       "kevRansom": false,
       "epss": 0.0163,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117536,7 +117536,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 9.5,
       "mergedIds": [
         "6d58038cc2daa572"
@@ -117574,7 +117574,7 @@
       "kevRansom": false,
       "epss": 0.0086,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117624,7 +117624,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 8.6,
       "mergedIds": [
         "3815c8ae5de655af"
@@ -117662,7 +117662,7 @@
       "kevRansom": false,
       "epss": 0.2579,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117712,7 +117712,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 6.5,
       "mergedIds": [
         "6a0127b78c859359"
@@ -117750,7 +117750,7 @@
       "kevRansom": false,
       "epss": 0.0351,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117800,7 +117800,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 6.9,
       "mergedIds": [
         "2f934a5755255e12"
@@ -117836,9 +117836,9 @@
       "kevDueDate": "2026-12-30",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.987,
+      "epss": 0.9881,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117888,7 +117888,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 7.6,
       "mergedIds": [
         "20b1cf9c6bcd8539"
@@ -117926,7 +117926,7 @@
       "kevRansom": false,
       "epss": 0.1714,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117976,7 +117976,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 6.9,
       "mergedIds": [
         "01c065b921e6785c"
@@ -118014,7 +118014,7 @@
       "kevRansom": false,
       "epss": 0.016,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118064,7 +118064,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 10.0,
       "mergedIds": [
         "0b84a377ac4da45d"
@@ -118102,7 +118102,7 @@
       "kevRansom": false,
       "epss": 0.0445,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118152,7 +118152,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 8.1,
       "mergedIds": [
         "5a3b47364d2b390b"
@@ -118190,7 +118190,7 @@
       "kevRansom": false,
       "epss": 0.0206,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118240,7 +118240,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 6.1,
       "mergedIds": [
         "a2a1a46da8a2bfc9"
@@ -118278,7 +118278,7 @@
       "kevRansom": false,
       "epss": 0.2001,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118328,7 +118328,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 5.3,
       "mergedIds": [
         "5326a12936cf464b"
@@ -118366,7 +118366,7 @@
       "kevRansom": false,
       "epss": 0.2781,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118416,7 +118416,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 5.3,
       "mergedIds": [
         "794457a2cdabec61"
@@ -118452,9 +118452,9 @@
       "kevDueDate": "2026-12-19",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.9978,
+      "epss": 0.9984,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118504,7 +118504,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "cvss": 9.8,
       "mergedIds": [
         "9b5c0e8fb297ba89"
@@ -118542,7 +118542,7 @@
       "kevRansom": false,
       "epss": 0.7592,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118596,7 +118596,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "8bb8713e14f15985": {
       "corroboration": 1,
@@ -118683,10 +118683,10 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0985,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -118724,7 +118724,7 @@
       "kevRansom": false,
       "epss": 0.8079,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118778,7 +118778,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ddd90a5429292d01": {
       "corroboration": 1,
@@ -118805,7 +118805,7 @@
       "assets": "Trellix HX Console",
       "epss": 0.007,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118854,7 +118854,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0db221367884e14d": {
       "corroboration": 1,
@@ -119007,7 +119007,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ab5867083d9f7f3a": {
       "corroboration": 1,
@@ -119144,10 +119144,10 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0104,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -119278,7 +119278,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ebaef5ef2ce56224": {
       "corroboration": 1,
@@ -128929,7 +128929,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "527b7217318edcd4": {
       "corroboration": 1,
@@ -128954,7 +128954,7 @@
       "cve": "CVE-2026-118740",
       "epss": 0.0092,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -129002,7 +129002,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "17196b442c0d04b6": {
       "corroboration": 1,
@@ -130529,7 +130529,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0013540043be6c50": {
       "corroboration": 1,
@@ -130556,7 +130556,7 @@
       "assets": "Trellix HX Console",
       "epss": 0.0068,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -130605,7 +130605,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "02a526418b8b1a05": {
       "corroboration": 1,
@@ -130632,7 +130632,7 @@
       "assets": "Trellix HX Console",
       "epss": 0.007,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -130681,7 +130681,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "26f7f463b83d2a2c": {
       "corroboration": 1,
@@ -132773,7 +132773,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "6f218183aea7725a": {
       "corroboration": 1,
@@ -132838,7 +132838,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5412c1197761343d": {
       "corroboration": 1,
@@ -132904,7 +132904,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "6ecf65da4bde72d9": {
       "corroboration": 1,
@@ -133236,7 +133236,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "35664c09338f000a": {
       "corroboration": 1,
@@ -133299,7 +133299,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2f614bfe78acbc4f": {
       "corroboration": 2,
@@ -133375,7 +133375,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "a2156fb65758b0a2": {
       "corroboration": 2,
@@ -133451,7 +133451,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "8d7a9644ba9cf369": {
       "corroboration": 2,
@@ -133527,7 +133527,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c8a149ea36416157": {
       "corroboration": 2,
@@ -133604,7 +133604,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e476e3c42842dd1e": {
       "corroboration": 2,
@@ -133680,7 +133680,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2cb2f209b69777e0": {
       "corroboration": 2,
@@ -133756,7 +133756,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "00317c75d65f4263": {
       "corroboration": 1,
@@ -134359,7 +134359,7 @@
       "kevRansom": false,
       "epss": 0.0278,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -134414,7 +134414,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "337e8c203f29fc33": {
       "corroboration": 1,
@@ -134496,10 +134496,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
-      "epss": 0.0158,
+      "lastSeen": "2026-12-21T08:49:52+08:00",
+      "epss": 0.0169,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -134584,10 +134584,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
-      "epss": 0.0239,
+      "lastSeen": "2026-12-21T08:49:52+08:00",
+      "epss": 0.0271,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -134667,7 +134667,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "807075cd2daba932": {
       "corroboration": 1,
@@ -134808,10 +134808,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0098,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135029,10 +135029,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0025,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135249,10 +135249,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0044,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135323,10 +135323,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0218,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135397,10 +135397,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.01,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135471,10 +135471,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0137,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135545,10 +135545,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0105,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135619,10 +135619,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0091,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135693,10 +135693,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0061,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135767,10 +135767,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0043,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -135841,10 +135841,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0083,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -136491,7 +136491,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "DE"
     },
     "44522b92f52af880": {
@@ -136567,7 +136567,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": null
     },
     "c664176cad187add": {
@@ -136643,7 +136643,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "US"
     },
     "b4a35b27afd4042d": {
@@ -136719,7 +136719,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "GB"
     },
     "6177cc7ee95fca01": {
@@ -136854,7 +136854,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f76d6689f8d9dc33": {
       "corroboration": 2,
@@ -136929,7 +136929,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "US"
     },
     "63b62f3eedead390": {
@@ -137005,7 +137005,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "SG"
     },
     "70e781a76608be5f": {
@@ -137157,7 +137157,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "US"
     },
     "2bf7bb2eb417060a": {
@@ -137233,7 +137233,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "IN"
     },
     "efb3d85b92f1ef01": {
@@ -137371,7 +137371,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b9e23ff1ee1687fe": {
       "corroboration": 1,
@@ -137518,7 +137518,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "df8457722e08d965": {
       "corroboration": 2,
@@ -137594,7 +137594,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b7ddbe1bbc7d1091": {
       "corroboration": 1,
@@ -137666,7 +137666,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "6e3e18283994a074": {
       "corroboration": 1,
@@ -137813,7 +137813,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b6ac56e7918405c2": {
       "corroboration": 2,
@@ -137889,7 +137889,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "446d12b229a1ad27": {
       "corroboration": 1,
@@ -137956,10 +137956,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0102,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138029,10 +138029,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0082,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138102,10 +138102,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0141,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138175,10 +138175,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0075,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138248,10 +138248,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0129,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138321,10 +138321,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0099,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138394,10 +138394,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0182,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138467,10 +138467,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0059,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138540,10 +138540,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.012,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -138622,7 +138622,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "bce33f85948d5abb": {
       "corroboration": 2,
@@ -138900,7 +138900,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "24a96fa6fd5a607f": {
       "corroboration": 1,
@@ -139171,7 +139171,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1a38c2d0a54e4dee": {
       "corroboration": 2,
@@ -139247,7 +139247,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "992ef52fa9c61e4e": {
       "corroboration": 2,
@@ -145079,7 +145079,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "30b3fa64968035cf": {
       "corroboration": 2,
@@ -145155,7 +145155,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5a44c220904c9dd1": {
       "corroboration": 2,
@@ -145303,7 +145303,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "bac6b7cec52e1358": {
       "corroboration": 1,
@@ -145441,7 +145441,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "008ebd41003cba78": {
       "corroboration": 1,
@@ -145587,7 +145587,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "US"
     },
     "a8280bf23c45c41a": {
@@ -146006,7 +146006,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5c16c6f24cffc739": {
       "corroboration": 1,
@@ -146142,7 +146142,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4852d49b45015071": {
       "corroboration": 1,
@@ -146207,7 +146207,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "3ceda495dcae8c3e": {
       "corroboration": 1,
@@ -146272,7 +146272,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1a42890c1b53524a": {
       "corroboration": 1,
@@ -146337,7 +146337,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c8fbfbd6c4a390cb": {
       "corroboration": 1,
@@ -146402,7 +146402,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "70f072744ed6206c": {
       "corroboration": 1,
@@ -146541,7 +146541,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "BR"
     },
     "58f0a2e61180ec2f": {
@@ -151647,7 +151647,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4d58f967268a9da5": {
       "corroboration": 2,
@@ -151723,7 +151723,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f38ba8d3780363c4": {
       "corroboration": 2,
@@ -151799,7 +151799,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "8c0d2cb8b741e924": {
       "corroboration": 1,
@@ -151871,7 +151871,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c330148f7f9905a2": {
       "corroboration": 1,
@@ -151943,7 +151943,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "22cd905e72a886aa": {
       "corroboration": 1,
@@ -152094,7 +152094,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "77d9c641ad65d420": {
       "corroboration": 1,
@@ -152166,7 +152166,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "103fbfaf824758f3": {
       "corroboration": 2,
@@ -152242,7 +152242,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b1b1ed34941e79fd": {
       "corroboration": 1,
@@ -152811,7 +152811,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b85118f0da5b212e": {
       "corroboration": 1,
@@ -152883,7 +152883,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "d95b01ed86ee7326": {
       "corroboration": 1,
@@ -153021,7 +153021,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "aaafef97f643bb11": {
       "corroboration": 1,
@@ -153093,7 +153093,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "244e751f69239b8b": {
       "corroboration": 1,
@@ -153165,7 +153165,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9066066c34dd30cd": {
       "corroboration": 1,
@@ -153237,7 +153237,7 @@
         "changedAt": "2026-12-18T19:30:19+08:00"
       },
       "firstSeen": "2026-12-18T19:30:19+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9d7d25a59a1613df": {
       "corroboration": 1,
@@ -153271,7 +153271,7 @@
       "kevRansom": false,
       "epss": 0.008,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -153325,7 +153325,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c12b478691922d75": {
       "corroboration": 1,
@@ -153359,7 +153359,7 @@
       "kevRansom": false,
       "epss": 0.035,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -153413,7 +153413,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e3952f14b0e95280": {
       "corroboration": 1,
@@ -153495,10 +153495,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0307,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153583,10 +153583,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0157,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153671,10 +153671,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0209,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153759,10 +153759,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.034,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153847,10 +153847,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0165,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153935,10 +153935,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.006,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154023,10 +154023,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0164,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154111,10 +154111,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "epss": 0.0321,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154144,7 +154144,7 @@
       "assets": "Ping Identity PingIDM",
       "epss": 0.012,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -154193,7 +154193,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2217d8caa6219429": {
       "corroboration": 1,
@@ -154220,7 +154220,7 @@
       "assets": "Ping Identity PingIDM",
       "epss": 0.0768,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -154269,7 +154269,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "828b1b5c18cb8f4b": {
       "corroboration": 1,
@@ -154336,10 +154336,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
-      "epss": 0.0454,
+      "lastSeen": "2026-12-21T08:49:52+08:00",
+      "epss": 0.0446,
       "epssMeta": {
-        "scoreDate": "2026-12-19",
+        "scoreDate": "2026-12-20",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154472,7 +154472,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "4bc0e2dcdd4ab410": {
       "corroboration": 2,
@@ -154547,7 +154547,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "PH"
     },
     "a999fac2dbbc70e2": {
@@ -158315,7 +158315,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": null
     },
     "20b838aaf631a939": {
@@ -158391,7 +158391,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CA"
     },
     "bff2de6b7b74c067": {
@@ -158681,7 +158681,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b27986d3c774b0e0": {
       "corroboration": 1,
@@ -158744,7 +158744,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "eba01a8dcc31bcd7": {
       "corroboration": 1,
@@ -158807,7 +158807,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9849d228597be194": {
       "corroboration": 1,
@@ -158871,7 +158871,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f981876688579b4e": {
       "corroboration": 1,
@@ -158934,7 +158934,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "041beee4087213a1": {
       "corroboration": 1,
@@ -158995,7 +158995,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c4b17e359ecdfd83": {
       "corroboration": 2,
@@ -159071,7 +159071,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "06715db231744c7e": {
       "corroboration": 1,
@@ -159132,7 +159132,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9efc1de9ff47ccb8": {
       "corroboration": 1,
@@ -159195,7 +159195,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "72d120e90a5467a8": {
       "corroboration": 1,
@@ -159267,7 +159267,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "13e31db98c28db77": {
       "corroboration": 2,
@@ -159343,7 +159343,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "608e43b90982fe4b": {
       "corroboration": 1,
@@ -159415,7 +159415,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "260badc20378666f": {
       "corroboration": 2,
@@ -159494,7 +159494,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "7024a6cf3bfb7290": {
       "corroboration": 1,
@@ -159566,7 +159566,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "62bcb4c989cecfc0": {
       "corroboration": 1,
@@ -159638,7 +159638,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "7a0ff7ce22d85744": {
       "corroboration": 1,
@@ -159710,7 +159710,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "18dfc5b41ff34f9a": {
       "corroboration": 1,
@@ -159782,7 +159782,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "f83cee0d79dc8412": {
       "corroboration": 1,
@@ -159854,7 +159854,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "8692493ac84ff853": {
       "corroboration": 2,
@@ -159929,7 +159929,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "e28589c35c2d66d9": {
@@ -161212,7 +161212,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "US"
     },
     "edb2a9ea9ad7544f": {
@@ -162567,7 +162567,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e42884a61079a418": {
       "corroboration": 2,
@@ -162643,7 +162643,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c6ebd69a6e8c49bb": {
       "corroboration": 2,
@@ -162719,7 +162719,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "16e6d7dbe05d43d6": {
       "corroboration": 1,
@@ -162870,7 +162870,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "a3c8fabd1af13677": {
       "corroboration": 2,
@@ -162946,7 +162946,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "fbbaebc24de9c7fc": {
       "corroboration": 1,
@@ -163007,7 +163007,7 @@
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "659e125b9a2189fc": {
       "corroboration": 1,
@@ -163216,16 +163216,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "227b099aca5cd80f": {
@@ -163292,16 +163292,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "beabfc20d0d51e17": {
@@ -163368,16 +163368,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "4e773d3c2195b948": {
@@ -163444,16 +163444,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "ab7541b725b31481": {
@@ -163520,16 +163520,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "CH"
     },
     "119b1d1bb39a5c06": {
@@ -163596,16 +163596,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": null
     },
     "3c7da274779f80eb": {
@@ -163672,17 +163672,17 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
-      "victimCountry": null
+      "lastSeen": "2026-12-21T08:49:52+08:00",
+      "victimCountry": "AE"
     },
     "c3950782ff6609af": {
       "corroboration": 2,
@@ -163748,16 +163748,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "ES"
     },
     "095c4a91e533f2eb": {
@@ -163824,16 +163824,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00",
       "victimCountry": "FR"
     },
     "9cab2dd86e34dada": {
@@ -163906,7 +163906,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e6dfa5d250e31508": {
       "corroboration": 1,
@@ -164033,7 +164033,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "9341a5ac57f226d1": {
       "corroboration": 1,
@@ -164180,7 +164180,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "003ff6a14a1cc272": {
       "corroboration": 2,
@@ -164256,7 +164256,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "db52be93627826e1": {
       "corroboration": 2,
@@ -164332,7 +164332,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b4e18f5d01516ca2": {
       "corroboration": 1,
@@ -164398,7 +164398,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "86d5069e316d67a6": {
       "corroboration": 1,
@@ -164464,7 +164464,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5d019a292a0375d3": {
       "corroboration": 1,
@@ -164532,7 +164532,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "5c8cbdf1019caa1b": {
       "corroboration": 1,
@@ -164750,7 +164750,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e3dd63b71c425fb1": {
       "corroboration": 2,
@@ -164826,7 +164826,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "2c37ec3349078874": {
       "corroboration": 2,
@@ -164902,7 +164902,7 @@
         "changedAt": "2026-12-20T08:42:20+08:00"
       },
       "firstSeen": "2026-12-20T08:42:20+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "e0d7c37ab8c8cbb1": {
       "corroboration": 1,
@@ -164954,16 +164954,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "confirmed",
         "toConfidence": "confirmed",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "0d41d3f221a048fc": {
       "corroboration": 1,
@@ -165026,16 +165026,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "1bbd390d95e736db": {
       "corroboration": 1,
@@ -165098,16 +165098,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "ee6cdc432507e680": {
       "corroboration": 1,
@@ -165170,16 +165170,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "7720cedecfe589e6": {
       "corroboration": 2,
@@ -165246,16 +165246,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "c6640ad1f22f5447": {
       "corroboration": 1,
@@ -165312,16 +165312,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "6eb78365a4e7e05d": {
       "corroboration": 2,
@@ -165388,16 +165388,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "dbf76e9cbc88d575": {
       "corroboration": 1,
@@ -165453,16 +165453,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "b8ddfcd64296a316": {
       "corroboration": 1,
@@ -165518,16 +165518,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "88410dd98815bbc8": {
       "corroboration": 1,
@@ -165583,16 +165583,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     },
     "a955d5f88d80ace8": {
       "corroboration": 1,
@@ -165649,16 +165649,1092 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
+      "transitionStatus": "ONGOING",
+      "transition": {
+        "fromPriority": "P3",
+        "toPriority": "P3",
+        "fromConfidence": "credible",
+        "toConfidence": "credible",
+        "changedAt": "2026-12-20T19:29:31+08:00"
+      },
+      "firstSeen": "2026-12-20T19:29:31+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "5aa61c162f382929": {
+      "corroboration": 1,
+      "id": "5aa61c162f382929",
+      "date": "2026-12-20T18:29:40.699542+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#82895c] — 遭 Wallstreet 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak",
+        "taiwan"
+      ],
+      "victimName": "[受害者 已遮蔽#82895c]",
+      "victimCountry": "TW",
+      "group": "wallstreet",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "高",
+        "twNoteZh": "來源標記受害者位於臺灣",
+        "twNoteEn": "Source tags victim located in Taiwan",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
       "transitionStatus": "NEW",
       "transition": {
         "fromPriority": null,
         "toPriority": "P3",
         "fromConfidence": null,
-        "toConfidence": "credible",
-        "changedAt": "2026-12-20T19:29:31+08:00"
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
       },
-      "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2026-12-20T19:29:31+08:00"
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "7248eeed09a909f9": {
+      "corroboration": 1,
+      "id": "7248eeed09a909f9",
+      "date": "2026-12-21T00:49:52.484789+00:00",
+      "dateInferred": false,
+      "title": "NVD:近 3 日新增 108 筆 CVSS≥9.0 重大漏洞",
+      "summary": "彙總項。個別列出者為命中邊界設備/OT/監控名單關鍵字之項目;其餘請至 NVD 查詢。",
+      "url": "https://nvd.nist.gov/vuln/search",
+      "tier": 1,
+      "sourceKey": "nvd",
+      "sources": [
+        {
+          "name": "NVD",
+          "url": "https://nvd.nist.gov/vuln/search"
+        }
+      ],
+      "tags": [
+        "vuln",
+        "summary"
+      ],
+      "sourceTags": [
+        "vuln",
+        "summary"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A2",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
+        "cred": 2,
+        "credZh": "依官方或原廠通告來源評為 2，無須額外佐證",
+        "credEn": "Rated 2 based on an official or vendor source without requiring additional corroboration"
+      },
+      "confidence": "confirmed",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "4b566d48b1c45639": {
+      "corroboration": 1,
+      "id": "4b566d48b1c45639",
+      "date": "2026-12-20T18:58:21.436625+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#7f0e31] — 遭 Wallstreet 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#7f0e31]",
+      "victimCountry": "PL",
+      "group": "wallstreet",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "78404bda1d4f47db": {
+      "corroboration": 1,
+      "id": "78404bda1d4f47db",
+      "date": "2026-12-20T18:52:54.754544+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#1a3f03] — 遭 Eclipse 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#1a3f03]",
+      "victimCountry": "US",
+      "group": "eclipse",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "06690ad3a6b004a2": {
+      "corroboration": 1,
+      "id": "06690ad3a6b004a2",
+      "date": "2026-12-20T17:50:19.777081+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#8c6800] — 遭 Alduin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#8c6800]",
+      "victimCountry": "FR",
+      "group": "alduin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "add92f0b671d04ab": {
+      "corroboration": 1,
+      "id": "add92f0b671d04ab",
+      "date": "2026-12-20T15:16:39.295641+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#3e4f7e] — 遭 rhysida 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#3e4f7e]",
+      "victimCountry": null,
+      "group": "rhysida",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "9367686ac11dd274": {
+      "corroboration": 1,
+      "id": "9367686ac11dd274",
+      "date": "2026-12-20T15:15:43.086340+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#45779b] — 遭 qilin 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#45779b]",
+      "victimCountry": "US",
+      "group": "qilin",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "403a92d1f5b606a6": {
+      "corroboration": 1,
+      "id": "403a92d1f5b606a6",
+      "date": "2026-12-20T14:19:16.154049+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#e1fb68] — 遭 rhysida 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#e1fb68]",
+      "victimCountry": "US",
+      "group": "rhysida",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "3d10105e9cb47c2c": {
+      "corroboration": 1,
+      "id": "3d10105e9cb47c2c",
+      "date": "2026-12-20T13:51:57.905543+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#4bbaf2] — 遭 Barracuda 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#4bbaf2]",
+      "victimCountry": "CA",
+      "group": "barracuda",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "b74d4ff809676678": {
+      "corroboration": 1,
+      "id": "b74d4ff809676678",
+      "date": "2026-12-20T13:51:25.923506+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#d8cdfd] — 遭 Barracuda 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#d8cdfd]",
+      "victimCountry": "US",
+      "group": "barracuda",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "6b5427d53f7f7cb4": {
+      "corroboration": 1,
+      "id": "6b5427d53f7f7cb4",
+      "date": "2026-12-20T13:50:54.519266+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#494914] — 遭 Barracuda 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#494914]",
+      "victimCountry": "US",
+      "group": "barracuda",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "a7300fe69524f0f7": {
+      "corroboration": 1,
+      "id": "a7300fe69524f0f7",
+      "date": "2026-12-20T13:39:05.684010+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#c961f5] — 遭 kazu 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#c961f5]",
+      "victimCountry": "ES",
+      "group": "kazu",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "2513845bf94a50e9": {
+      "corroboration": 1,
+      "id": "2513845bf94a50e9",
+      "date": "2026-12-20T11:46:59.375735+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#025e80] — 遭 lockbit5 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#025e80]",
+      "victimCountry": null,
+      "group": "lockbit",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "5586d15ed066ece2": {
+      "corroboration": 1,
+      "id": "5586d15ed066ece2",
+      "date": "2026-12-20T11:14:37.894827+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a6663f] — 遭 pear 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a6663f]",
+      "victimCountry": "US",
+      "group": "pear",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
+    },
+    "c5f6a7e66d3c47e6": {
+      "corroboration": 1,
+      "id": "c5f6a7e66d3c47e6",
+      "date": "2026-12-20T10:09:50.406573+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ebfbd5] — 遭 rhysida 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ebfbd5]",
+      "victimCountry": "AT",
+      "group": "rhysida",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2026-12-21T08:49:52+08:00"
+      },
+      "firstSeen": "2026-12-21T08:49:52+08:00",
+      "lastSeen": "2026-12-21T08:49:52+08:00"
     }
   }
 }
