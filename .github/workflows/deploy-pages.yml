@@ -36,6 +36,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     outputs:
       generated_at: ${{ steps.stage.outputs.generated_at }}
+      manifest: ${{ steps.evidence.outputs.manifest }}
+      revision: ${{ steps.evidence.outputs.revision }}
       page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # 每次都從 main 取最新內容,不沿用先前步驟或 collect 當下的產物(INV-46)。
@@ -65,6 +67,11 @@ jobs:
       - name: Verify staged artifact equals the gated tree
         run: python3 -m publisher verify --dir "$RUNNER_TEMP/site" --manifest "$RUNNER_TEMP/manifest.json"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Record gated release
+        id: evidence
+        run: |
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json,sys; print("manifest=" + json.dumps(json.load(open(sys.argv[1]))))' "$RUNNER_TEMP/manifest.json" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
@@ -77,7 +84,7 @@ jobs:
   verify:
     needs: deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     # 核對的結果(matched / timeout)給 alert job;逾時仍不使本 job 失敗(AC-G12)
@@ -99,6 +106,26 @@ jobs:
         run: >-
           python3 -m publisher await-live --url "${PAGE_URL}data/latest.json" --expected "$EXPECTED_GENERATED_AT"
           --github-output "$GITHUB_OUTPUT"
+
+      - name: Verify live files, cards, KPI and sources
+        if: always()
+        env:
+          MANIFEST: ${{ needs.deploy.outputs.manifest }}
+          DEPLOY_REVISION: ${{ needs.deploy.outputs.revision }}
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_GENERATED_AT: ${{ needs.deploy.outputs.generated_at }}
+          LIVE: ${{ steps.live.outputs.live }}
+        run: python3 -m tools.acceptance > "$RUNNER_TEMP/acceptance.json"
+      - name: Summarize acceptance
+        if: always()
+        run: python3 -m tools.acceptance --summary < "$RUNNER_TEMP/acceptance.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Archive acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/acceptance.json
+          if-no-files-found: error
 
   # 部署告警(M3 第 11 張;SPEC §11 data-quality、§7.4 第 3 步):部署失敗、或部署後公開站台沒有變成剛部署的那一份時
   # 開 data-quality 單(標題與資料品質的單不同,各管各的);下一次部署正常時關單。不影響部署本身的結果。

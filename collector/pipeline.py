@@ -373,6 +373,17 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     hist = {**hist, "events": migrated.events}
     archived = archive.last_judgements(stored)                            # 合併前的封存:日期回填、升降級與 isNew 的基準
 
+    diagnostics = _read_state(root / SOURCE_DIAGNOSTICS)
+    saved = diagnostics.get("rssFallbacks")
+    saved = saved if isinstance(saved, list) else []
+    fallbacks = {}
+    for src in (*news_rss.SOURCES, *twcert.SOURCES, *psirt.SOURCES):
+        key = src.spec.key
+        if len(src.urls) > 1:
+            active = diagnostics.get("team82Fallback") is True if key == "research_team82" else key in saved
+            fallbacks[key] = sc.EmptyFeedFallback(active, sc.overdue_before_round(src.spec, hist, now))
+    run.feed_fallbacks = fallbacks
+
     kev_round = cisa_kev.KevFlagRound(*kev_flags.read(root / KEV_FLAGS), archived)    # §6.5.1:快照讀回(損毀當首次)
     items = list(run.collect(cisa_kev.SPEC, lambda ctx: cisa_kev.collect(ctx, sc.budgeted(fetch, ctx), now, flags=kev_round)))   # 第 6 步
     if kev_round.snapshot is None:                   # KEV 取得失敗:快照不動,已知翻轉自上一輪帶回,損毀警示改記整輪
@@ -400,13 +411,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     # 不產生項目,所以不接回傳值;日後實作富化時要改成 `items += …`
     run.collect(greynoise.SPEC, lambda ctx: greynoise.collect(ctx, sc.budgeted(fetch, ctx), environ=environ),
                 secrets=greynoise.secrets(environ))
-    diagnostics = _read_state(root / SOURCE_DIAGNOSTICS)
-    team82 = news_rss.Team82Fallback(
-        active=diagnostics.get("team82Fallback") is True,
-        overdue=sc.overdue_before_round(news_rss.SOURCES_BY_KEY["research_team82"].spec, hist, now))
     for src in news_rss.SOURCES:
         items += run.collect(src.spec, lambda ctx, src=src: news_rss.collect(
-            src, ctx, sc.budgeted(fetch, ctx), now, watchlist, team82=team82))
+            src, ctx, sc.budgeted(fetch, ctx), now, watchlist, known=(previous.by_id, archived)))
     # 第 8 步:EPSS 富化(關鍵來源)。要先知道本輪有哪些 CVE,所以排在所有來源之後、判定之前;它的時間由 `reserve_sec` 保留
     # 本輪沒查成的 CVE 沿用上一輪的分數:查詢失敗的那一輪,靠 EPSS 撐住 P2 的卡才不會假降級
     run.collect(epss.SPEC, lambda ctx: epss.enrich(ctx, sc.budgeted(fetch, ctx), items, now=now, sleep=sleep,
@@ -491,8 +498,12 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         run_status["warnings"].append(public_warning(warnings[-1]))
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
     diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}))
-    if team82.active:
+    active_keys = [k for k, mode in fallbacks.items() if mode.active]
+    if "research_team82" in active_keys:
         diagnostics["team82Fallback"] = True
+        active_keys = [k for k in active_keys if k != "research_team82"]
+    if active_keys:
+        diagnostics["rssFallbacks"] = active_keys
     write(root / SOURCE_DIAGNOSTICS, diagnostics)
     write(root / LEDGER_AUTO, next_ledger_auto)        # 與當輪資料同一次提交;人工檔只由分析師經 PR 改,這裡永不寫它
     write(root / RUN_STATUS, run_status)                                  # 第 23 步:最後

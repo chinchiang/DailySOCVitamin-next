@@ -131,6 +131,7 @@ class Health:
     last_data: str = None
     outage_days: int = None   # 逾期後仍失敗，供告警判斷，維持 error 狀態
     digest: str = None        # 私有進度指紋，不進 to_dict
+    prior_format_digest: str = None   # 鏡像進度格式升級時，供舊指紋比對
 
     def to_dict(self):
         return {
@@ -181,6 +182,13 @@ class Budget:
         return lambda: deadline - self._mono()
 
 
+@dataclass
+class EmptyFeedFallback:
+    """#293 逾 S-10 門檻後持續嘗試備援，直到主查詢重新收錄資料。"""
+    active: bool
+    overdue: bool
+
+
 class SourceContext:
     """傳給來源函式的上下文:預算、備註與計數。來源不直接記健康列。"""
 
@@ -189,6 +197,9 @@ class SourceContext:
         self.budget = budget
         self.secrets = list(secrets)
         self.notes = []
+        self.fallback = None
+        self.used_backup = False
+        self.prior_format_digest = None
         self.progress = None   # 可由來源提供不含本輪產生值的進度證據
         self.raw = None
         self.truncated = None
@@ -227,6 +238,7 @@ class Run:
         self.budget_sec = budget_sec
         self.deadline = self.started + budget_sec
         self.reserve_sec = reserve_sec           # 留給判定前富化的秒數:非關鍵來源不得用到(M4 第 06 張)
+        self.feed_fallbacks = {}
         self.health = {}
         self.degraded = False
         self.skipped = []
@@ -273,6 +285,7 @@ class Run:
                          notes=["整輪預算只剩保留給富化的部分,未執行" if reserved else "整輪預算用盡,未執行"])
             return []
         ctx = SourceContext(spec, Budget(spec.key, run_deadline=deadline, monotonic=self._mono), secrets)
+        ctx.fallback = self.feed_fallbacks.get(spec.key)
         start = self._mono()
         status, error, items, digest = "ok", "", [], None
         try:
@@ -282,6 +295,8 @@ class Run:
                 raise TypeError("來源必須回傳項目(dict)的清單")
             if items and not ctx.derived:
                 digest = progress_digest(items, ctx.progress)
+                if ctx.fallback and not ctx.used_backup:
+                    ctx.fallback.active = False
             if ctx.derived:
                 status = "derived"
         except http_fetch.MissingSecret as exc:
@@ -302,6 +317,7 @@ class Run:
         self._record(spec, status, items, ms, error=error, ctx=ctx)
         if status == "ok":           # 失敗的來源即使設過涵蓋期也不採用:它的缺席屬未知(§7.3)
             self.health[spec.key].digest = digest
+            self.health[spec.key].prior_format_digest = ctx.prior_format_digest
             self.coverage[spec.key] = ctx.coverage
         return items
 
@@ -408,8 +424,29 @@ def fetch_feed(urls, fetch, ctx, *, parse=None, **fetch_kw):
             raise SourceFailure("bad_entries")
         return feed
 
-    return fetch_with_fallback(list(urls), lambda url: get(url, **fetch_kw), checked, note=ctx.note,
-                               accept_backup=_reject_empty_feed)
+    urls = list(urls)
+    request = lambda url: get(url, **fetch_kw)
+    feed, index = fetch_with_fallback(urls, request, checked, note=ctx.note, accept_backup=_reject_empty_feed)
+    mode = ctx.fallback
+    if mode and (mode.active or mode.overdue) and len(urls) > 1:
+        if index or not feed.items:
+            mode.active = True
+        if not index and not feed.items:
+            ctx.note("主查詢長期無資料，本輪 0 筆，嘗試備援")
+            # 主查詢有效時，備援也空仍交給 S-10。主查詢失敗仍由 S-4 拒絕空備援。
+            for index, url in enumerate(urls[1:], start=1):
+                try:
+                    feed, _ = fetch_with_fallback([url], request, checked)
+                except AllUrlsFailed:
+                    if index == len(urls) - 1:
+                        raise
+                    ctx.note(f"備援 #{index} 失敗，續查")
+                    continue
+                if feed.items:
+                    ctx.note(f"採用備援 #{index}")
+                    break
+    ctx.used_backup = index > 0
+    return feed, index
 
 
 def _reject_empty_feed(feed):
@@ -573,7 +610,9 @@ def update_stale(state, healths, now):
         if last is None or last > now:
             last_kept.pop(h.key, None)
         if h.status in ("ok", "derived") and h.items > 0:
-            if not h.digest or digests.get(h.key) != h.digest or h.key not in last_kept:
+            previous = digests.get(h.key)
+            unchanged = previous and previous in (h.digest, h.prior_format_digest)
+            if not h.digest or not unchanged or h.key not in last_kept:
                 last_kept[h.key] = now.isoformat()
             if h.digest:
                 digests[h.key] = h.digest
