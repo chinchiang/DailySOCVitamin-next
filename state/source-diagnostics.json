@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T08:43:31+08:00",
+  "generatedAt": "2026-12-25T19:29:03+08:00",
   "sourceDigests": {
     "cisa_kev": "f654fb0774c35e152e0ddbb7db2c75b298f40308ad6bf4c0774c4eb5e481486b",
     "twcert": "14d96187fb8e7095937e4ecce320a303d3df3eb2ef86f4a1974008faea6705f5",
-    "nvd": "058cde1827f0fec3a62a34b361be9ba1320256e6be9c376d07b238b12478e42f",
-    "ransomware_live": "a80deccd4859c1850c0b18a5f721ca1ff356eb3ab19c7f470effb14ac24362a3",
-    "ransomlook": "a8b08ce2b1c24f9a7f2642c18e758a5d071313649885f1295353392be125d9ee",
-    "twcert_news": "bce839dd9c5141c07dbe3f96c7bcf05214e60bdd8655d3b6dc106cce2a3851fc",
+    "nvd": "b1c876d681630554522339ebd25bc09948b506c9e03fccb9e2a0b393a656f8c2",
+    "ransomware_live": "65a12e431f0d494731aa3420ba3c2d09829b123f0a4554ef66fb64806ddb2686",
+    "ransomlook": "0c99faef5aa9d3fddb419003bb65de301839f919e4d90ee0a147e2073c7fc82d",
+    "twcert_news": "91d129980241d113a1df4ee9233ba4f43b6dbb5cdfaa805fc212e2ffd299a8fd",
     "cisa_ics": "e3fd8cba60b6f05e75390b8d069c1705cca69d1e546aea85fda73272cdc622b5",
     "psirt_msrc": "49c714dd002a92c9eab3309ed439a298bd27c67305285ab751f88a5b17d029c7",
     "psirt_fortinet": "26e96253aa8925638b8910df130e7ffa33586ecb844645d021602d6d4d987ce5",
@@ -34,35 +34,6 @@
     "research_team82": "841ff22e7fb9cc5f4fbe080dab908f57dd05c9038977b88dfecbcf447f5298c6"
   },
   "truncated": 0,
-  "htmlResponses": [
-    {
-      "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
-      "via": "default",
-      "status": 200,
-      "ms": 1148,
-      "bytes": 730,
-      "server": "",
-      "contentType": "text/html; charset=UTF-8",
-      "cfRay": false,
-      "cfMitigated": null,
-      "cookieNames": [],
-      "title": "Error",
-      "source": "twcert_news"
-    },
-    {
-      "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
-      "via": "browser",
-      "status": 200,
-      "ms": 1145,
-      "bytes": 730,
-      "server": "",
-      "contentType": "text/html; charset=UTF-8",
-      "cfRay": false,
-      "cfMitigated": null,
-      "cookieNames": [],
-      "title": "Error",
-      "source": "twcert_news"
-    }
-  ],
+  "htmlResponses": [],
   "team82Fallback": true
 }
