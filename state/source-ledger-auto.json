@@ -2,157 +2,157 @@
   "schemaVersion": 1,
   "sources": {
     "cert_certeu": {
-      "runs_observed": 47,
+      "runs_observed": 48,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "cert_enisa": {
-      "runs_observed": 49,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "cert_jpcert": {
-      "runs_observed": 51,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "cert_nukib": {
-      "runs_observed": 51,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "cisa_ics": {
-      "runs_observed": 53,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "cisa_kev": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "community": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "epss": {
-      "runs_observed": 52,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "euvd": {
-      "runs_observed": 52,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_bleeping": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_csn": {
-      "runs_observed": 51,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_databreaches": {
-      "runs_observed": 56,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_hackernews": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_securityweek": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "news_therecord": {
-      "runs_observed": 59,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "nvd": {
-      "runs_observed": 52,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "ot_darkreading": {
-      "runs_observed": 49,
-      "confirmed_claims": 0,
-      "confirmed_claim_ids": {}
-    },
-    "ot_industrialcyber": {
       "runs_observed": 50,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
-    "ot_securityweek": {
+    "cert_jpcert": {
+      "runs_observed": 52,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "cert_nukib": {
+      "runs_observed": 52,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "cisa_ics": {
+      "runs_observed": 54,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "cisa_kev": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "community": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "epss": {
+      "runs_observed": 53,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "euvd": {
+      "runs_observed": 53,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_bleeping": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_csn": {
+      "runs_observed": 52,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_databreaches": {
+      "runs_observed": 57,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_hackernews": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_securityweek": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "news_therecord": {
+      "runs_observed": 60,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "nvd": {
+      "runs_observed": 53,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "ot_darkreading": {
+      "runs_observed": 50,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "ot_industrialcyber": {
       "runs_observed": 51,
+      "confirmed_claims": 0,
+      "confirmed_claim_ids": {}
+    },
+    "ot_securityweek": {
+      "runs_observed": 52,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "psirt_fortinet": {
-      "runs_observed": 53,
+      "runs_observed": 54,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "psirt_msrc": {
-      "runs_observed": 53,
+      "runs_observed": 54,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomlook": {
-      "runs_observed": 58,
+      "runs_observed": 59,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "ransomware_live": {
-      "runs_observed": 59,
+      "runs_observed": 60,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_dragos": {
-      "runs_observed": 49,
+      "runs_observed": 50,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_mandiant": {
-      "runs_observed": 51,
+      "runs_observed": 52,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_nozomi": {
-      "runs_observed": 49,
+      "runs_observed": 50,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_sansics": {
-      "runs_observed": 49,
+      "runs_observed": 50,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_team82": {
-      "runs_observed": 49,
+      "runs_observed": 50,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "research_unit42": {
-      "runs_observed": 51,
+      "runs_observed": 52,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert": {
-      "runs_observed": 59,
+      "runs_observed": 60,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     },
     "twcert_news": {
-      "runs_observed": 44,
+      "runs_observed": 45,
       "confirmed_claims": 0,
       "confirmed_claim_ids": {}
     }
