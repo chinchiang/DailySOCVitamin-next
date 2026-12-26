@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T19:29:03+08:00",
+  "generatedAt": "2026-12-26T08:42:57+08:00",
   "sourcesOk": 31,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
   "criticalErrors": [],
   "criticalStale": [],
   "warnings": [
-    "psirt_msrc: 2 則資訊性修訂不列出 ; 268 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
+    "psirt_msrc: 2 則資訊性修訂不列出 ; 49 則非微軟產品的 CVE(Chromium、第三方元件)不列出",
     "cert_jpcert: 視窗內 23 則 Weekly Report 不收",
-    "cert_enisa: 視窗內 95 則被行銷頁過濾濾掉",
+    "cert_enisa: 視窗內 94 則被行銷頁過濾濾掉",
     "research_sansics: 視窗內 6 則被行銷頁過濾濾掉",
     "research_team82: Team82 主查詢長期無資料,本輪 0 筆,嘗試關鍵字備援"
   ]
