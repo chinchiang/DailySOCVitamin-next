@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T08:42:57+08:00",
+  "generatedAt": "2026-12-26T19:28:59+08:00",
   "sourceDigests": {
     "cisa_kev": "e32c05c6148cb1ed9345b850a6e296a10298a71effed3e9f83e7331b0ef233ca",
     "twcert": "14d96187fb8e7095937e4ecce320a303d3df3eb2ef86f4a1974008faea6705f5",
-    "nvd": "4f527eb04bf4bc9342558dbe80f6c188a1e0e2d3bb1d3b081bb64a06c069ea5a",
-    "ransomware_live": "7d6284cffc5b4a2cccaa300919adfc5fbba0fa0a43b22d0b16fd4294a47c5b16",
-    "ransomlook": "52c24b405a6635e0e605efe26d0d3fc688407ae7c5fa30fe568687a4855ee229",
+    "nvd": "cfbe05e0e8e75dfe15ef5ed7273a6892f311941afd8ab57b116f653309126cc0",
+    "ransomware_live": "865b57170a62363768ea64c8e50876179071c5d52755dcb84b4240ddcdf97332",
+    "ransomlook": "171381fdff35f1fe4cca35a1edb72c3f7f0b9aed41ee22dfeda582ab62855bfa",
     "twcert_news": "91d129980241d113a1df4ee9233ba4f43b6dbb5cdfaa805fc212e2ffd299a8fd",
     "cisa_ics": "e3fd8cba60b6f05e75390b8d069c1705cca69d1e546aea85fda73272cdc622b5",
     "psirt_msrc": "49c714dd002a92c9eab3309ed439a298bd27c67305285ab751f88a5b17d029c7",
@@ -34,6 +34,21 @@
     "research_team82": "841ff22e7fb9cc5f4fbe080dab908f57dd05c9038977b88dfecbcf447f5298c6"
   },
   "truncated": 0,
-  "htmlResponses": [],
+  "htmlResponses": [
+    {
+      "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
+      "via": "default",
+      "status": 200,
+      "ms": 776,
+      "bytes": 730,
+      "server": "",
+      "contentType": "text/html; charset=UTF-8",
+      "cfRay": false,
+      "cfMitigated": null,
+      "cookieNames": [],
+      "title": "Error",
+      "source": "twcert_news"
+    }
+  ],
   "team82Fallback": true
 }
