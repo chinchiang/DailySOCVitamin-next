@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T08:45:21+08:00",
+  "generatedAt": "2026-12-27T19:29:12+08:00",
   "sourceDigests": {
     "cisa_kev": "70e480db76d4e934edf01911caaa1e9e1d84bdd20a927afe2465d06e9601e4a3",
     "twcert": "14d96187fb8e7095937e4ecce320a303d3df3eb2ef86f4a1974008faea6705f5",
-    "nvd": "4d87ba05a3a3e5380d10daa9a9e6def7c769cd3f29cefe1ba99c55c7ff7f2386",
-    "ransomware_live": "3a1b280d4ab2bcb9c52524b75eab3d112e2e2db11ee2577ecc269939714d6dc4",
-    "ransomlook": "9bf96f7d082c354f0d51f5db593647445ff63fae915659f6d7f67caa00c10f88",
+    "nvd": "f61c721842745236e2d3f8daffae2bc0603bc99fa6a04a548cec887ab0eb32e9",
+    "ransomware_live": "3ccec3380caabef3321fc0a6631ee24130b693d7eac8a02d2364506268ac6e08",
+    "ransomlook": "904eb51d041fe5f98ce6e3f3e8ef9d73b978f5d0aec7531d1bae86386514800b",
     "twcert_news": "91d129980241d113a1df4ee9233ba4f43b6dbb5cdfaa805fc212e2ffd299a8fd",
     "cisa_ics": "e3fd8cba60b6f05e75390b8d069c1705cca69d1e546aea85fda73272cdc622b5",
     "psirt_msrc": "49c714dd002a92c9eab3309ed439a298bd27c67305285ab751f88a5b17d029c7",
@@ -25,7 +25,7 @@
     "cert_jpcert": "82a5218c34b05109bcfea971537563372e282b94ace4bf9f4f95e4110deb7577",
     "cert_certeu": "65b9c17eab06bebf64563eb2083a87146acea6ed4fbdeca1b80e3d42a3931d3b",
     "cert_nukib": "3bf29eb758e34bc03628154ba4e6068d8b9401309dee1f11cebea41f7e4f2ba7",
-    "cert_enisa": "0d1afbd232045bc3784f55ed86fa132c86dee4f7972661e2a8c43154d94482c5",
+    "cert_enisa": "434e686a6c9ada890e8c7fbcae551a5f1796c7ae6f18a001d24278a179bbbd9f",
     "research_dragos": "e6a9080049da995936dbdee6638a0fe20a5fcf08223c588b7a564edee07a8cd7",
     "research_nozomi": "9aca3daedc096e55bbc4468fa9567e7ef575e1f46ed4a7060b556fe4d62e8a5e",
     "research_sansics": "855e512481148c9d13adec1dc45e0b1875e2bc9b1c6c73b617d4733bfd6d560a",
@@ -34,6 +34,21 @@
     "research_team82": "841ff22e7fb9cc5f4fbe080dab908f57dd05c9038977b88dfecbcf447f5298c6"
   },
   "truncated": 0,
-  "htmlResponses": [],
+  "htmlResponses": [
+    {
+      "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
+      "via": "default",
+      "status": 200,
+      "ms": 1468,
+      "bytes": 730,
+      "server": "",
+      "contentType": "text/html; charset=UTF-8",
+      "cfRay": false,
+      "cfMitigated": null,
+      "cookieNames": [],
+      "title": "Error",
+      "source": "twcert_news"
+    }
+  ],
   "team82Fallback": true
 }
