@@ -62,7 +62,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-27T19:29:12+08:00",
+      "lastSeen": "2026-12-28T08:47:02+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -73,7 +73,7 @@
       },
       "epss": 0.1003,
       "epssMeta": {
-        "scoreDate": "2026-12-26",
+        "scoreDate": "2026-12-27",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -140,7 +140,7 @@
         "srcHealth": "OK"
       },
       "firstSeen": "2026-11-18T19:28:09+08:00",
-      "lastSeen": "2026-12-27T19:29:12+08:00",
+      "lastSeen": "2026-12-28T08:47:02+08:00",
       "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P1",
@@ -151,7 +151,7 @@
       },
       "epss": 0.01,
       "epssMeta": {
-        "scoreDate": "2026-12-26",
+        "scoreDate": "2026-12-27",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
