@@ -7,8 +7,8 @@
 **Status:** ready-for-agent
 
 - [x] 規格:§0 決議 3/N-2/N-6、§3.1、§3.5(站台與庫內兩層)、§5.1、§5.6、§10.2(公開庫的防護)、§11、INV-40、INV-43、AC-P06 撤銷、AC-G11、AC-O09、§15(新庫 #328;`tests/test_acceptance_coverage.py` 的 `M1ScopeTest`:AC-P06 撤銷後 M1 範圍 137)
-- [x] 移除可見性檢查:`repo_guard` 的 `visibility` 模式、`watchdog.yml` 的兩個步驟、`alert_issue.sh` 的 `repo-visibility` 種類;移除後不會回來(新庫 #328;`test_repo_guard.RemovedVisibilityTest`、`test_alert_issue.RepoGuardKindsTest.test_repo_visibility_is_no_longer_a_kind`、`test_watchdog_workflow` 的 `RETIRED`;變異 7 項殺死。線上:合併後的看門狗排程還沒跑到)
-- [x] Actions 用量只量測、不開單(公開庫的標準執行機不計費);量測步驟仍排在最後(新庫 #328;`test_watchdog_workflow.CheckerCatchesViolationsTest.test_repo_job`;變異 5 項殺死。線上:同上,還沒跑到)
+- [ ] 移除可見性檢查:`repo_guard` 的 `visibility` 模式、`watchdog.yml` 的兩個步驟、`alert_issue.sh` 的 `repo-visibility` 種類;移除後不會回來(待補:實作與測試已在新庫 #328(`test_repo_guard.RemovedVisibilityTest`、`test_alert_issue.RepoGuardKindsTest.test_repo_visibility_is_no_longer_a_kind`、`test_watchdog_workflow` 的 `RETIRED`,變異 7 項殺死);等合併後的看門狗排程跑過一輪、核對 `repo` job 的步驟與日誌再勾,擁有者 2026-12-29 裁示,見新庫 #329)
+- [ ] Actions 用量只量測、不開單(公開庫的標準執行機不計費);量測步驟仍排在最後(待補:實作與測試已在新庫 #328(`test_watchdog_workflow.CheckerCatchesViolationsTest.test_repo_job`,變異 5 項殺死);等合併後的看門狗排程跑過一輪、核對 `repo` job 的步驟與日誌再勾,擁有者 2026-12-29 裁示,見新庫 #329)
 - [x] 刪除 `probe-ioc-samples.yml`(公開庫的 artifact 任何登入者都能下載);第 10 張的樣本改由擁有者在本機取得(新庫 #328;`test_workflow_hygiene` 對現存工作流程全綠;第 10 張的盤點項同步改寫)
 - [x] 文件:`README.md`、`SECURITY.md`;`CODING_STANDARDS.md` 的去向表;確認清單範本、工具檔頭、緊急手冊的措辭(新庫 #328)
 - [ ] 擁有者:開啟 secret scanning、push protection、Dependabot alerts 與 security updates、private vulnerability reporting;fork PR 一律核准才執行;手動關 #304(待補:儲存庫設定與關單只有擁有者能做,見新庫 #328 合併風險)
