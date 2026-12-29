@@ -9,9 +9,11 @@
   - 資料品質(M3 第 11 張;SPEC §11 `data-quality`):同一個 job 接著判公開站台的資料品質(collector.data_quality site)
     再開關單(tools/alert_issue.sh data-quality);兩個判定用同一個站台網址;前一組步驟失敗時這一組仍要執行(各判各的);
   - token 只在執行 tools/alert_issue.sh 的步驟;`run:` 不得直接內插 `${{ }}`(說明文字含站台回應的內容,只能經 env)。
-  - 另一個 job `repo`(M3 第 08 張;SPEC §10.2;AC-P06、AC-G11):逾時 5 分鐘;權限恰為 contents: read、issues: write、pages: read、actions: read(Actions 用量量測,M3 第 14 張);
-    三組「判定(collector.repo_guard <模式>)→ 開關單(tools/alert_issue.sh <種類>)」依序是可見性、規則集、Pages 來源,
+  - 另一個 job `repo`(M3 第 08 張;SPEC §10.2;AC-G11):逾時 5 分鐘;權限恰為 contents: read、issues: write、pages: read、actions: read(Actions 用量量測,M3 第 14 張);
+    兩組「判定(collector.repo_guard <模式>)→ 開關單(tools/alert_issue.sh <種類>)」依序是規則集、Pages 來源,
     各自的輸出接到各自的開單步驟;第一步以外都 if: always();`secrets.RULESET_READ_TOKEN` 只綁在規則集的判定步驟。
+    儲存庫已公開(M4 第 39 張;SPEC §3.5):不得再有可見性的判定與 `repo-visibility` 單;Actions 用量只量測、
+    排在最後、不得接開單腳本(公開庫的標準執行機不計費)。
 衛生檢查(SHA 固定、頂層 permissions: {}、persist-credentials: false、不得 workflow_run…)由 test_workflow_hygiene 對所有工作流程套用。
 只用標準函式庫(INV-70):以文字比對檢查。每項檢查都有「應失敗」的測試。
 """
@@ -100,11 +102,11 @@ def violations(text):
 # actions: read 給 Actions 用量量測讀本庫的執行與 job(M3 第 14 張);只讀
 REPO_PERMISSIONS = {"contents: read", "issues: write", "pages: read", "actions: read"}
 # (判定執行的模組與模式, 步驟 id, 開單的種類, 說法)
-REPO_CHECKS = (("collector.repo_guard visibility", "visibility", "repo-visibility", "可見性"),
-               ("collector.repo_guard ruleset", "ruleset", "ruleset-drift", "規則集"),
-               ("collector.repo_guard pages", "pages", "pages-source", "Pages 來源"),
-               ("collector.actions_usage", "usage", "actions-usage", "Actions 用量"))
-LAST_CHECK = "usage"
+REPO_CHECKS = (("collector.repo_guard ruleset", "ruleset", "ruleset-drift", "規則集"),
+               ("collector.repo_guard pages", "pages", "pages-source", "Pages 來源"))
+# 儲存庫公開後移除的告警(M4 第 39 張):這些字樣不得再出現在工作流程裡
+RETIRED = ("collector.repo_guard visibility", "alert_issue.sh repo-visibility", "alert_issue.sh actions-usage")
+USAGE_COMMAND = 'python3 -m collector.actions_usage >> "$GITHUB_OUTPUT"'
 READ_TOKEN = "secrets.RULESET_READ_TOKEN"
 
 
@@ -121,16 +123,14 @@ def repo_violations(body):
     if entries != REPO_PERMISSIONS:
         v.append(f"repo 的權限必須恰為 {sorted(REPO_PERMISSIONS)},實際 {sorted(entries)}")
     steps = re.split(r"^      - ", block, flags=re.M)[1:]
-    order, late = [], []                 # late:排在確認清單覆核之後的檢查(Actions 用量:量得慢也擠不掉前面的告警)
+    order = []
     for command, step_id, kind, label in REPO_CHECKS:
         decide = next((n for n, s in enumerate(steps) if f"{command} " in s), -1)
         alert = next((n for n, s in enumerate(steps) if f"tools/alert_issue.sh {kind} " in s), -1)
         if decide < 0 or alert < 0:
             v.append(f"repo 缺少{label}的判定或開單步驟")
             continue
-        (late if step_id == LAST_CHECK else order).extend([decide, alert])
-        if step_id == LAST_CHECK and not re.search(r"^\s+FP_KEY: \$\{\{ steps\.usage\.outputs\.level \}\}\s*$", steps[alert], re.M):
-            v.append("Actions 用量的開單步驟必須以 env 給 FP_KEY: steps.usage.outputs.level(級別改變才留言)")
+        order.extend([decide, alert])
         if not re.search(rf"^\s+id: {step_id}\s*$", steps[decide], re.M) or '>> "$GITHUB_OUTPUT"' not in steps[decide]:
             v.append(f"{label}的判定步驟必須是 id: {step_id} 並把輸出導向 $GITHUB_OUTPUT")
         for name in ("state", "detail"):
@@ -168,9 +168,20 @@ def repo_violations(body):
             v.append("明細不得經步驟輸出或環境變數傳遞(會印在日誌裡)")
         if re.search(r"\bcat\b|\becho\b|\btee\b", decide_run + alert_run):
             v.append("確認清單覆核的步驟不得把明細印到日誌")
-    order += late
+    # Actions 用量(M3 第 14 張;M4 第 39 張改為只量測):排在最後(量得慢也擠不掉前面的告警),不接開單腳本
+    usage = next((n for n, s in enumerate(steps) if "collector.actions_usage" in s), -1)
+    if usage < 0 or USAGE_COMMAND not in steps[usage] or not re.search(r"^\s+id: usage\s*$", steps[usage], re.M):
+        v.append("repo 缺少 Actions 用量的量測步驟(id: usage,輸出導向 $GITHUB_OUTPUT)")
+    else:
+        order.append(usage)
+        for name, ref in (("GH_REPO", "github.repository"), ("GH_TOKEN", "github.token")):
+            if not re.search(rf"^\s+{name}: \$\{{\{{ {re.escape(ref)} \}}\}}\s*$", steps[usage], re.M):
+                v.append(f"Actions 用量的量測步驟必須以 env 給 {name}")
+    for gone in RETIRED:
+        if gone in block:
+            v.append(f"儲存庫已公開,不得再有這個告警:{gone}")
     if order != sorted(order):
-        v.append("repo 的步驟順序必須是 可見性 → 規則集 → Pages 來源 → 確認清單覆核 → Actions 用量,每項先判定再開關單")
+        v.append("repo 的步驟順序必須是 規則集 → Pages 來源 → 確認清單覆核 → Actions 用量,每項先判定再開關單")
     for n in order[1:]:
         if not re.search(r"^        if: always\(\)\s*$", steps[n], re.M):
             v.append("repo 第一步以外的步驟必須 if: always()(前一項失敗時後面的仍要判)")
@@ -281,9 +292,19 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("      pages: read\n", "      pages: write\n", "repo 的權限必須恰為")
         in_repo("      actions: read\n", "      actions: write\n", "repo 的權限必須恰為")
         in_repo("      actions: read\n", "", "repo 的權限必須恰為")
-        in_repo("          FP_KEY: ${{ steps.usage.outputs.level }}\n", "", "Actions 用量的開單步驟必須以 env 給 FP_KEY")
-        in_repo("          FP_KEY: ${{ steps.usage.outputs.level }}\n", "          FP_KEY: ${{ steps.usage.outputs.detail }}\n",
-                "Actions 用量的開單步驟必須以 env 給 FP_KEY")
+        in_repo(USAGE_COMMAND, "true", "repo 缺少 Actions 用量的量測步驟")
+        in_repo("        id: usage\n", "", "repo 缺少 Actions 用量的量測步驟")
+        # 儲存庫已公開(M4 第 39 張):移除的告警不得回來
+        usage_alert = ("      - name: Open or close the Actions-usage issue\n        if: always()\n        env:\n"
+                       "          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}\n"
+                       "          STATE: ${{ steps.usage.outputs.state }}\n          DETAIL: ${{ steps.usage.outputs.detail }}\n"
+                       '        run: bash tools/alert_issue.sh actions-usage "$STATE" "$DETAIL"\n')
+        found = violations(self.text.rstrip("\n") + "\n" + usage_alert)
+        self.assertTrue(any("alert_issue.sh actions-usage" in f for f in found), found)
+        in_repo("python3 -m collector.repo_guard pages ", "python3 -m collector.repo_guard visibility ",
+                "不得再有這個告警:collector.repo_guard visibility")
+        in_repo("bash tools/alert_issue.sh pages-source ", "bash tools/alert_issue.sh repo-visibility ",
+                "不得再有這個告警:alert_issue.sh repo-visibility")
         usage_at = self.text.index("      # Actions 用量(M3 第 14 張;")
         review_at = self.text.index("      # 確認清單覆核(M3 第 09 張;")
         moved = self.text[:review_at] + self.text[usage_at:].rstrip("\n") + "\n" + self.text[review_at:usage_at]
@@ -302,9 +323,10 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
         in_repo("          GH_REPO: ${{ github.repository }}\n", "", "的步驟必須以 env 給 GH_REPO")
         in_repo("          GH_TOKEN: ${{ github.token }}\n", "", "的步驟必須以 env 給 GH_TOKEN")
         in_repo("        if: always()\n", "", "repo 第一步以外的步驟必須 if: always()")
-        in_repo('"$DETAIL"', '"${{ steps.visibility.outputs.detail }}"', "repo 的 run: 不得直接內插")
+        in_repo('"$DETAIL"', '"${{ steps.ruleset.outputs.detail }}"', "repo 的 run: 不得直接內插")
         in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n", "", "規則集的判定步驟必須以 env 綁 RULESET_READ_TOKEN")
-        in_repo("          GH_TOKEN: ${{ github.token }}\n", "          GH_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
+        pages_step = "        id: pages\n        if: always()\n        env:\n          GH_TOKEN: ${{ github.token }}\n"   # 規則集以外的步驟
+        in_repo(pages_step, pages_step.replace("github.token", "secrets.RULESET_READ_TOKEN"),
                 "RULESET_READ_TOKEN 只能綁在規則集的判定步驟")
         in_repo("          RULESET_READ_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}\n",
                 "          RULESET_READ_TOKEN: ${{ secrets['RULESET_READ_TOKEN'] }}\n", "不得以 secrets[...]")
@@ -341,11 +363,11 @@ class CheckerCatchesViolationsTest(unittest.TestCase):
             at = self.text.index(f"      - name: {step_name}")
             no_always = self.text[:at] + self.text[at:].replace("        if: always()\n", "", 1)
             self.assertTrue(any("if: always()" in f for f in violations(no_always)), (step_name, violations(no_always)))
-        # 順序:把規則集那一組搬到最前面
+        # 順序:把 Pages 來源那一組搬到規則集之前
         ruleset_at = self.text.index("      - name: Decide ruleset drift")
         pages_at = self.text.index("      - name: Decide Pages source")
-        vis_at = self.text.index("      - name: Decide repository visibility")
-        moved = self.text[:vis_at] + self.text[ruleset_at:pages_at] + self.text[vis_at:ruleset_at] + self.text[pages_at:]
+        review_step_at = self.text.index("      # 確認清單覆核(M3 第 09 張;")
+        moved = self.text[:ruleset_at] + self.text[pages_at:review_step_at] + self.text[ruleset_at:pages_at] + self.text[review_step_at:]
         self.assertTrue(any("步驟順序必須是" in f for f in violations(moved)), violations(moved))
 
     def test_site_url(self):
