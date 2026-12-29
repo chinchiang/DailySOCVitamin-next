@@ -2352,6 +2352,34 @@
       },
       "ok": 29,
       "total": 34
+    },
+    {
+      "ts": "2026-12-29T08:52:41+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 5,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 5,
+        "total": 41
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 109,
+        "P2": 12,
+        "P3": 107
+      },
+      "confCounts": {
+        "confirmed": 136,
+        "credible": 53,
+        "unverified": 44
+      },
+      "ok": 29,
+      "total": 34
     }
   ],
   "events": {
@@ -2436,26 +2464,60 @@
         "advantech"
       ],
       "group": "thegentlemen"
+    },
+    "8b51f764485e37bf": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#17b7a4] — 遭 the gentlemen 勒索集團公布於 leak site",
+      "priority": "P1",
+      "companies": [
+        "tsmc"
+      ],
+      "group": "thegentlemen"
+    },
+    "0e6ef38d8cd2d100": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#e5444d] — 遭 the gentlemen 勒索集團公布於 leak site",
+      "priority": "P1",
+      "companies": [
+        "ase"
+      ],
+      "group": "thegentlemen"
+    },
+    "b5f6ba075e8fc988": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#d85f1c] — 遭 the gentlemen 勒索集團公布於 leak site",
+      "priority": "P3",
+      "companies": [],
+      "group": "thegentlemen"
     }
   },
   "sourceLastKept": {
-    "cisa_kev": "2026-12-28T00:47:02.096890+00:00",
+    "cisa_kev": "2026-12-29T00:52:41.327589+00:00",
     "twcert_news": "2026-12-25T11:29:03.818486+00:00",
-    "ransomware_live": "2026-12-28T11:29:52.465355+00:00",
-    "ransomlook": "2026-12-28T11:29:52.465355+00:00",
-    "news_bleeping": "2026-12-28T00:47:02.096890+00:00",
+    "ransomware_live": "2026-12-29T00:52:41.327589+00:00",
+    "ransomlook": "2026-12-29T00:52:41.327589+00:00",
+    "news_bleeping": "2026-12-29T00:52:41.327589+00:00",
     "news_hackernews": "2026-12-22T11:29:04.612470+00:00",
-    "news_databreaches": "2026-12-28T00:47:02.096890+00:00",
-    "community": "2026-12-28T11:29:52.465355+00:00",
+    "news_databreaches": "2026-12-29T00:52:41.327589+00:00",
+    "community": "2026-12-29T00:52:41.327589+00:00",
     "news_securityweek": "2026-12-28T11:29:52.465355+00:00",
-    "news_therecord": "2026-12-24T00:42:39.223423+00:00",
+    "news_therecord": "2026-12-29T00:52:41.327589+00:00",
     "twcert": "2026-12-28T11:29:52.465355+00:00",
     "cisa_ics": "2026-12-25T00:43:31.636985+00:00",
-    "nvd": "2026-12-28T11:29:52.465355+00:00",
-    "euvd": "2026-12-28T00:47:02.096890+00:00",
-    "epss": "2026-12-28T00:47:02.096890+00:00",
-    "news_csn": "2026-12-28T11:29:52.465355+00:00",
-    "research_unit42": "2026-12-26T00:42:57.174862+00:00",
+    "nvd": "2026-12-29T00:52:41.327589+00:00",
+    "euvd": "2026-12-29T00:52:41.327589+00:00",
+    "epss": "2026-12-29T00:52:41.327589+00:00",
+    "news_csn": "2026-12-29T00:52:41.327589+00:00",
+    "research_unit42": "2026-12-29T00:52:41.327589+00:00",
     "research_mandiant": "2026-12-15T00:52:54.623090+00:00",
     "ot_securityweek": "2026-12-25T00:43:31.636985+00:00",
     "ot_industrialcyber": "2026-12-22T00:42:29.679829+00:00",
