@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 適用儲存庫 | `chinchiang/DailySOCVitamin-next`(私有) |
+| 適用儲存庫 | `chinchiang/DailySOCVitamin-next`(2026-12 起公開;SPEC §3.5) |
 | 規則集 | `main-require-pr-and-ci`,id `26299446` |
 | 依據 | `SPEC.md` 決議 N-8、§10.2、`INV-45`、`AC-P08`/`AC-P12` |
 | 實測證據 | `reports/evidence/l02-pull-request-bypass-probe.md`、`reports/evidence/inv45-direct-push-probe.md` |

@@ -1,6 +1,7 @@
-"""儲存庫看門狗的判定(M3 第 08 張;SPEC §10.2、§11;AC-P06、AC-G11)。
+"""儲存庫看門狗的判定(M3 第 08 張;SPEC §10.2、§11;AC-G11)。
 
-三項:儲存庫可見性(`repo-visibility`)、`main` 規則集與定義檔是否一致(`ruleset-drift`)、Pages 來源是否為 GitHub Actions。
+兩項:`main` 規則集與定義檔是否一致(`ruleset-drift`)、Pages 來源是否為 GitHub Actions。
+可見性那一項隨儲存庫公開而移除(M4 第 39 張;`RemovedVisibilityTest` 鎖住它不會回來)。
 判定是純函式;對 GitHub 的查詢經由注入的 `gh`(測試不連網、不執行 gh)。比對邏輯沿用舊庫 `alert_state.ruleset_drift`,
 案例取自舊庫 `tests/test_alert_routing.py`,依新庫的定義檔(旁路模式 `pull_request`,決議 N-8)與擁有者 2026-11-26 的裁示調整。
 """
@@ -22,23 +23,18 @@ DEFINITION = json.loads(DEFINITION_PATH.read_text(encoding="utf-8"))
 REPO = "o/r"
 
 
-class VisibilityTest(unittest.TestCase):                                     # AC-P06、INV-43(非 Private 即告警)
-    def test_private_is_healthy_and_public_is_failing(self):
-        self.assertEqual(repo_guard.decide_visibility(True, None)[0], "healthy")
-        state, detail = repo_guard.decide_visibility(False, None)
-        self.assertEqual(state, "failing")
-        self.assertIn("不是 Private", detail)
+class RemovedVisibilityTest(unittest.TestCase):
+    """M4 第 39 張:儲存庫已公開(SPEC §3.5),不再判可見性;留著它只會每 6 小時對一個既定事實告警。"""
 
-    def test_anything_else_cannot_be_judged(self):
-        """查詢失敗不等於公開:不開也不關單,只留警示(舊庫 2026-10 的教訓:暫時查不到時開過「不是 Private」的單)。"""
-        for value, error in ((None, "HTTP 502"), (None, None), ("true", None), ("false", None), (0, None), (1, None), ({}, None)):
-            with self.subTest(value=value, error=error):
-                state, detail = repo_guard.decide_visibility(value, error)
-                self.assertEqual(state, "noop")
-                self.assertIn("無法確認", detail)
-        self.assertIn("HTTP 502", repo_guard.decide_visibility(None, "HTTP 502")[1])
-        self.assertEqual(repo_guard.decide_visibility(False, "HTTP 502")[0], "noop", "有錯誤時不採用值")
-        self.assertEqual(repo_guard.decide_visibility(True, "HTTP 502")[0], "noop", "有錯誤時不採用值(不得因此關單)")
+    def test_visibility_is_no_longer_a_mode(self):
+        self.assertEqual(repo_guard.MODES, ("ruleset", "pages"))
+        self.assertFalse(hasattr(repo_guard, "decide_visibility"))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = repo_guard.main(["visibility"], env={"GH_REPO": REPO}, gh=lambda path: ({"private": False}, None),
+                                   definition_path=DEFINITION_PATH)
+        self.assertEqual((code, out.getvalue()), (2, ""), "不認得的模式:用法錯誤,不輸出任何判定")
+        self.assertIn("ruleset|pages", err.getvalue())
 
 
 class RulesetDriftTest(unittest.TestCase):                                   # AC-G11
@@ -307,15 +303,6 @@ class MainTest(unittest.TestCase):
                 f"repos/{REPO}/rules/branches/main": [{"type": "deletion", "ruleset_id": 1}],
                 f"repos/{REPO}/rulesets/1": live}
 
-    def test_visibility(self):
-        code, out, err = self.run_main("visibility", {f"repos/{REPO}": {"private": True, "name": "r"}})
-        self.assertEqual((code, out["state"], err), (0, "healthy", ""))
-        code, out, _ = self.run_main("visibility", {f"repos/{REPO}": {"private": False}})
-        self.assertEqual(out["state"], "failing")
-        code, out, err = self.run_main("visibility", {})
-        self.assertEqual((code, out["state"]), (0, "noop"))
-        self.assertIn("::warning title=無法判定::", err)
-
     def test_pages(self):
         code, out, _ = self.run_main("pages", {f"repos/{REPO}/pages": {"build_type": "workflow"}})
         self.assertEqual(out["state"], "healthy")
@@ -440,13 +427,13 @@ class MainTest(unittest.TestCase):
         self.assertIn("生效規則查詢失敗", err)
 
     def test_the_read_token_is_used_only_for_the_ruleset_queries_and_never_printed(self):
-        """讀旁路名單的權杖只交給查規則集的 gh 子程序(經環境變數,不上指令列);其他兩項用工作流程自己的權杖。"""
+        """讀旁路名單的權杖只交給查規則集的 gh 子程序(經環境變數,不上指令列);Pages 來源用工作流程自己的權杖。"""
         seen = []
 
         def run(cmd, **kw):
             seen.append((cmd, (kw.get("env") or {}).get("GH_TOKEN")))
             return GhTest.Done(1, "", "HTTP 500")
-        for mode, expected in (("visibility", None), ("pages", None), ("ruleset", "pat-123")):
+        for mode, expected in (("pages", None), ("ruleset", "pat-123")):
             seen.clear()
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -463,12 +450,12 @@ class MainTest(unittest.TestCase):
         self.assertEqual({tok for _, tok in seen}, {None}, "沒設讀取權杖:沿用環境的 GH_TOKEN,不另外傳")
 
     def test_every_output_is_two_single_lines(self):
-        code, out, _ = self.run_main("visibility", {f"repos/{REPO}": RuntimeError("line1\nline2\rline3")})
+        code, out, _ = self.run_main("pages", {f"repos/{REPO}/pages": RuntimeError("line1\nline2\rline3")})
         self.assertEqual(set(out), {"state", "detail"})
         self.assertNotIn("\n", out["detail"])
 
     def test_setup_errors_are_not_silent(self):
-        for argv, env in (([], {}), (["nope"], {}), (["visibility"], {"GH_REPO": ""}), (["visibility", "x"], {})):
+        for argv, env in (([], {}), (["nope"], {}), (["pages"], {"GH_REPO": ""}), (["pages", "x"], {})):
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 code = repo_guard.main(argv, env={"GH_REPO": REPO, **env}, gh=fake_gh({}), definition_path=DEFINITION_PATH)
@@ -488,7 +475,7 @@ class MainTest(unittest.TestCase):
             raise RuntimeError("kaboom")
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = repo_guard.main(["visibility"], env={"GH_REPO": REPO}, gh=boom, definition_path=DEFINITION_PATH)
+            code = repo_guard.main(["pages"], env={"GH_REPO": REPO}, gh=boom, definition_path=DEFINITION_PATH)
         self.assertEqual(code, 0)
         self.assertIn("state=noop", out.getvalue())
 

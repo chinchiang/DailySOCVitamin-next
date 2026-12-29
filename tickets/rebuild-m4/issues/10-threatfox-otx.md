@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 盤點:以 ThreatFox、OTX 的**實際回應**建立固定資料(SPEC §15.3);需要金鑰才取得到的樣本由擁有者提供或以 Actions 探測取得,做法先給擁有者確認
+- [ ] 盤點:以 ThreatFox、OTX 的**實際回應**建立固定資料(SPEC §15.3);需要金鑰才取得到的樣本由擁有者在本機取得後提供(原本的 Actions 探測 `probe-ioc-samples.yml` 已於第 39 張刪除:公開庫的 artifact 任何登入者都能下載),做法先給擁有者確認
 - [ ] 缺金鑰 → `unconfigured`,其餘來源照常(AC-S06);金鑰不進日誌與任何輸出;跨來源重新導向不轉送認證標頭(AC-S07)
 - [ ] `c2HighConfidence` 的邊界:`botnet_cc` 的 74 不計、75 與 90 計;`cc_skimming` 的 90 不計(AC-S15)
 - [ ] 彙總卡的 id 以日期固定、同一天重跑不產生第二張

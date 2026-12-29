@@ -1,22 +1,24 @@
-"""儲存庫看門狗(M3 第 08 張;SPEC §10.2、§11;AC-P06、AC-G11)。
+"""儲存庫看門狗(M3 第 08 張;SPEC §10.2、§11;AC-G11)。
 
 由 watchdog.yml 的 `repo` job 執行,一次判一項:
 
-  visibility  儲存庫必須是 Private(它含程式、確認清單與來源帳;改為 Public 等同公開全部內容與 git 歷史)→ `repo-visibility` 單
   ruleset     線上的 `main` 規則集必須與 `.github/rulesets/main-require-pr-and-ci.json` 一致 → `ruleset-drift` 單
   pages       Pages 的來源必須是 GitHub Actions(否則發布會繞過公開守門)→ `ruleset-drift` 標籤下另一張單
 
 輸出兩行給 GITHUB_OUTPUT:`state=failing|healthy|noop`、`detail=<單行說明>`;開單與關單由 tools/alert_issue.sh 做。
 查詢失敗或回應看不懂時保留已知差異；沒有確認差異才回 `noop`（不開也不關單），另以 `::warning::` 寫到 stderr。
-這與站台看門狗相反(那邊讀不到算 failing):這裡查的是設定,查不到多半是權杖或 API 的事,開一張「庫被公開了」的單會是誤報
+這與站台看門狗相反(那邊讀不到算 failing):這裡查的是設定,查不到多半是權杖或 API 的事,據此開單會是誤報
 (舊庫 2026-10 發生過)。
+
+沒有「可見性」這一項(M4 第 39 張):儲存庫自 2026-12 起是公開的(擁有者 2026-12-29 裁示,SPEC §3.5),
+原本的 `visibility` 模式與 `repo-visibility` 單一併移除。
 
 旁路名單只回給有 Administration 讀取權限的權杖;`GITHUB_TOKEN` 拿不到。擁有者 2026-11-26 裁示:
 沒設 `RULESET_READ_TOKEN` 時其餘項目照常判,說明註明「本輪未比對旁路名單」並留警示;有設卻讀不到旁路名單時，已確認的差異仍告警，否則 `noop`。
 
 比對邏輯沿用舊庫 `collector/alert_state.py` 的 `ruleset_drift`。本模組不參與項目的判定、回放不載入它。
 環境變數:GH_REPO(必填)、GH_TOKEN(工作流程自己的權杖)、RULESET_READ_TOKEN(可空;有設時查規則集改用它)。
-測試:tests/test_repo_guard.py。執行:GH_REPO=owner/repo GH_TOKEN=… python -m collector.repo_guard visibility|ruleset|pages
+測試:tests/test_repo_guard.py。執行:GH_REPO=owner/repo GH_TOKEN=… python -m collector.repo_guard ruleset|pages
 """
 import json
 import os
@@ -25,8 +27,8 @@ import sys
 from pathlib import Path
 
 DEFINITION = Path(__file__).resolve().parents[1] / ".github" / "rulesets" / "main-require-pr-and-ci.json"
-MODES = ("visibility", "ruleset", "pages")
-GH_TIMEOUT_SEC = 30                    # job 逾時 5 分鐘;三項最多 5 次查詢
+MODES = ("ruleset", "pages")
+GH_TIMEOUT_SEC = 30                    # job 逾時 5 分鐘;兩項最多 4 次查詢
 MAX_ERROR_CHARS = 300                  # 說明會進告警單與警示,不讓一段很長的錯誤撐爆
 MAX_DIFFS = 10
 NO_BYPASS = "本輪未比對旁路名單"
@@ -54,18 +56,6 @@ def gh_api(path, *, run=subprocess.run, token=None):
         return json.loads(done.stdout), None
     except ValueError:
         return None, "回應不是 JSON"
-
-
-# ── 可見性(AC-P06)──────────────────────────────────────────────────────────
-
-def decide_visibility(private, error):
-    """`private` 是 GET repos/{repo} 的 `private` 欄位。只有明確的 True/False 才下判斷。"""
-    if error is None and private is True:
-        return "healthy", "儲存庫是 Private"
-    if error is None and private is False:
-        return "failing", ("儲存庫不是 Private:程式、確認清單、來源帳與全部 git 歷史已可被公開存取。"
-                           "請立即改回 Private,並評估這段期間可能外流的內容")
-    return "noop", f"無法確認儲存庫是否為 Private({error or '回應沒有 private 欄位'}),本輪不開也不關單"
 
 
 # ── 規則集(AC-G11)──────────────────────────────────────────────────────────
@@ -221,8 +211,6 @@ def _field(reply, error, key):
 
 
 def _judge(mode, repo, env, gh, definition_path):
-    if mode == "visibility":
-        return decide_visibility(*_field(*gh(f"repos/{repo}"), "private"))
     if mode == "pages":
         return decide_pages(*_field(*gh(f"repos/{repo}/pages"), "build_type"))
     try:
@@ -246,7 +234,7 @@ def main(argv=None, *, env=None, gh=None, run=subprocess.run, definition_path=DE
         print(f"用法: GH_REPO=owner/repo python -m collector.repo_guard {'|'.join(MODES)}", file=sys.stderr)
         return 2
     if gh is None:
-        # 讀旁路名單的權杖只用在查規則集;另外兩項一律用工作流程自己的權杖(目前環境的 GH_TOKEN)
+        # 讀旁路名單的權杖只用在查規則集;Pages 來源用工作流程自己的權杖(目前環境的 GH_TOKEN)
         token = _read_token(env) if argv[0] == "ruleset" else ""
         def gh(path):
             return gh_api(path, run=run, token=token or None)

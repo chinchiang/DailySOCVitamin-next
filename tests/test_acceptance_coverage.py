@@ -85,11 +85,15 @@ def phase_codes(spec, phase):
 
 
 class M1ScopeTest(unittest.TestCase):
-    """T1:從 SPEC §15.1 M1 列展開範圍。總數 138 取自 M1 驗收報告與舊庫票 28(獨立來源)。"""
+    """T1:從 SPEC §15.1 M1 列展開範圍。M1 驗收報告與舊庫票 28(獨立來源)的總數是 138;
+    M4 第 39 張撤銷 AC-P06(儲存庫公開,不再檢查可見性),現行範圍是 137。"""
 
-    def test_the_m1_row_expands_to_the_138_codes_of_the_acceptance_report(self):
+    def test_the_m1_row_expands_to_the_138_codes_of_the_acceptance_report_minus_the_withdrawn_one(self):
         codes = m1_codes(SPEC)
-        self.assertEqual(len(codes), 138)
+        self.assertEqual(len(codes), 138 - 1)
+        self.assertNotIn("AC-P06", codes, "AC-P06 已撤銷:SPEC §13 的那一列加了刪除線,不再算進 AC-P 這一族")
+        self.assertIn("AC-P05", codes)
+        self.assertIn("AC-P07", codes)
         for code in ("INV-01", "INV-13", "INV-40", "INV-71", "AC-R35", "AC-A10", "AC-A17", "AC-G13", "AC-C01", "AC-C03",
                      "AC-C09", "AC-S01", "AC-S14", "AC-Z04", "AC-P14", "AC-N08"):
             self.assertIn(code, codes)

@@ -1,7 +1,7 @@
 """公開站台查核(M4 第 14 張;SPEC §13.11 第 5 點、§10.1):把站台提供的每個檔案抓下,確認與部署 artifact 位元組相同、
 沒有私有特徵,且已知的私有路徑都回 404。
 
-用法(兩步;第一步需要私有庫的讀取權限,所以放在工具外,工具本身只讀公開站台):
+用法(兩步;第一步下載 artifact 需要登入 GitHub,所以放在工具外,工具本身只讀公開站台):
     gh run download <最近一次部署的執行編號> -n github-pages -D <目錄>      # 得到 <目錄>/artifact.tar
     python3 -B -m tools.audit_pages --artifact <目錄>/artifact.tar
   部署執行編號:`gh run list -w deploy-pages.yml -L 1`。artifact 只保留 1 天;每天兩輪收集都會重新部署。

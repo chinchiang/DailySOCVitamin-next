@@ -270,11 +270,11 @@ class DataQualityKindsTest(AlertIssueCase):
 
 
 class RepoGuardKindsTest(AlertIssueCase):
-    """M3 第 08 張:儲存庫可見性自己一個標籤 `repo-visibility`;規則集漂移與 Pages 來源共用 `ruleset-drift` 標籤
-    (SPEC AC-G11 把 Pages 來源歸在 ruleset-drift),各管各的單。三種都由看門狗每 6 小時重判,已有單時不重複留言。"""
+    """M3 第 08 張:規則集漂移與 Pages 來源共用 `ruleset-drift` 標籤(SPEC AC-G11 把 Pages 來源歸在 ruleset-drift),
+    各管各的單。兩種都由看門狗每 6 小時重判,已有單時不重複留言。
+    `repo-visibility` 隨儲存庫公開而移除(M4 第 39 張):它不再是合法的種類。"""
 
-    KINDS = {"repo-visibility": ("repo-visibility", "儲存庫不是 Private:內容與 git 歷史已公開"),
-             "ruleset-drift": ("ruleset-drift", "main 的規則集與定義檔不一致"),
+    KINDS = {"ruleset-drift": ("ruleset-drift", "main 的規則集與定義檔不一致"),
              "pages-source": ("ruleset-drift", "Pages 的來源不是 GitHub Actions")}
 
     def test_each_kind_opens_its_own_issue_under_its_label(self):
@@ -292,6 +292,16 @@ class RepoGuardKindsTest(AlertIssueCase):
                 self.assertIn(f"--label {label}", create)
                 self.assertIn(f"--title {title}", create)
                 self.assertTrue(any("watchdog.yml 的 repo job" in line for line in self.gh_calls()), "單尾說明來源(內文換行後在紀錄的下一行)")
+
+    def test_repo_visibility_is_no_longer_a_kind(self):
+        """儲存庫已公開(SPEC §3.5):誤接回來時以用法錯誤結束,不開、不留言、不關任何單。"""
+        self.rules(open_issues=rows((304, "儲存庫不是 Private:內容與 git 歷史已公開")))
+        for state in ("failing", "healthy"):
+            with self.subTest(state=state):
+                code, out = self.run_script(state, label="repo-visibility")
+                self.assertEqual(code, 2, out)
+                self.assertIn("沒有定義的告警種類", out)
+        self.assertEqual(self.gh_calls(), [])
 
     def test_ruleset_drift_and_pages_source_do_not_close_each_other(self):
         both = rows((40, self.KINDS["ruleset-drift"][1]), (41, self.KINDS["pages-source"][1]))
@@ -321,7 +331,7 @@ class RepoGuardKindsTest(AlertIssueCase):
     def test_every_title_is_different_from_every_other_kind(self):
         titles = [t for _, t in self.KINDS.values()] + [TITLE, STALE_TITLE, DataQualityKindsTest.DQ_TITLE, DataQualityKindsTest.DEPLOY_TITLE,
                                                           ActionsUsageKindTest.TITLE, ConfirmationReviewKindTest.TITLE_CR]
-        self.assertEqual(len(set(titles)), 9)
+        self.assertEqual(len(set(titles)), 8)
 
 
 class ActionsUsageKindTest(AlertIssueCase):
