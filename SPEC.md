@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.8.2（草案；**2026-12-29 修訂（M4 第 39 張）：儲存庫改為公開**——§0 決議 3／N-2／N-6、§3.1、§3.5、§5.1、§5.6、§10.2、§11（移除 `repo-visibility`、Actions 用量只量測）、INV-40、INV-43、AC-P06（撤銷）、AC-G11、AC-O09、§15；版本號待 M4 驗收時一併升版。**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
+| 文件版本 | 0.8.2（草案；**2026-12-30 修訂**：§5.1 `source-diagnostics.json` 增加抓取去向的紀錄（M4 第 42 張第一階段，只記錄不拒絕）；對照現況更正 §5.1／§6.6／附錄 F（`collector/sop.json` 尚未實作）、§5.3（補 `schemaVersion`、`rulesVersion`）、§5.4（健康列實際欄位）、§10.2（平台防護的現況）、§14、§15.2（封存規模的實測）。**2026-12-29 修訂（M4 第 39 張）：儲存庫改為公開**——§0 決議 3／N-2／N-6、§3.1、§3.5、§5.1、§5.6、§10.2、§11（移除 `repo-visibility`、Actions 用量只量測）、INV-40、INV-43、AC-P06（撤銷）、AC-G11、AC-O09、§15；版本號待 M4 驗收時一併升版。**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -369,7 +369,7 @@
 | `docs/data/preempt-latest.json`、`preempt/YYYY-MM-DD.json`、`preempt/index.json` | 是 | 先制簡報（M5） | 日檔 120 天 |
 | `docs/index.html`、`style.css`、`app.js`、`assets/**` | 是 | 前端；**不放 `.nojekyll`**（見 §3.5 R-1） | — |
 | `collector/watchlist.json` | 否 | 監控名單來源檔（§5.8） | 永久 |
-| `collector/sop.json` | 否 | 處置對映組態（§6.6），可選 | 永久 |
+| `collector/sop.json` | 否 | 處置對映組態（§6.6），可選。**尚未實作**：現行沒有這個檔，也沒有讀它的程式；處置對映只有 `collector/sop.py` 與規則表裡的預設值 | 永久 |
 | `confirmations/confirmed_incidents.json` | 否（僅 §10.4 白名單欄位出現在卡片） | 確認清單 | 永久（含撤回） |
 | `state/kev-ransom-flags.json` | 否 | 上一輪 KEV 勒索旗標快照；與當輪資料同一次提交 | 覆寫 |
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
@@ -418,7 +418,7 @@
 
 ### 5.3 `latest.json` 頂層
 
-`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`staleAfterHours`（18；取自 `params.siteStaleHours`，前端新鮮度燈號的門檻，F-2）、`watchlistMeta`。
+`schemaVersion`、`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`rulesVersion`（§6.13）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`staleAfterHours`（18；取自 `params.siteStaleHours`，前端新鮮度燈號的門檻，F-2）、`watchlistMeta`。
 
 `items` 只含**顯示清單**（暗網項目有上限 60 筆，`DARKWEB_LIMIT`）；封存、歷史、先制簡報一律用**完整清單**。
 
@@ -428,7 +428,7 @@
 
 ### 5.4 健康列（`health[]`）
 
-最小欄位：`key`、`tier`、`name_zh`、`name_en`、`status`（§4.1 S-3）、`items`（保留筆數）、`raw`（截斷前筆數）、`ms`、`error`（說明）、`http`。另可有 `truncated`、stale 標記與備註。
+最小欄位：`key`、`tier`、`name_zh`、`name_en`、`status`（§4.1 S-3）、`items`（保留筆數）、`raw`（截斷前筆數）、`ms`、`error`（說明）、`http`。另有 `truncated`、`degraded`（備註文字：走備援、被過濾的筆數等；沒有時為空字串）、`staleDays`（逾期天數，未逾期為空；§4.1 S-10）、`lastData`（最後收到有變化的有效內容的時間）。
 
 ### 5.5 `run-status.json`
 
@@ -679,7 +679,7 @@
 >
 > **本系統不執行阻擋**：`T-04`、`T-06` 只是處置建議與責任歸屬，卡片不攜帶逐筆 IOC。
 >
-> 本表為預設值：處置代號、Owner 與 SLA 的文字可由組態覆寫（`collector/sop.json`），**條件的順序不可變**。
+> 本表為預設值：處置代號、Owner 與 SLA 的文字可由組態覆寫（`collector/sop.json`），**條件的順序不可變**。（組態覆寫尚未實作，現行一律是預設值；見 §5.1。）
 
 ### 6.7 評估欄位（`assessment`，皆由評鑑與既有欄位決定性導出，不推論）
 
@@ -948,7 +948,7 @@
 
 - 儲存庫是**公開**的（§3.5；M4 第 39 張）。不再檢查可見性，`repo-visibility` 告警已移除。公開庫的防護：
   - **庫內不放非公開資訊**（§3.5 的表）；機密只放 Secrets，且只綁在用到它的步驟（INV-47）。
-  - **平台防護必須開啟**（儲存庫設定，由擁有者做）：secret scanning、push protection、Dependabot alerts 與 security updates、private vulnerability reporting。`tools/secret_scan.py` 的合併前掃描照舊，作為第二道。
+  - **平台防護必須開啟**（儲存庫設定，由擁有者做）：secret scanning、push protection、Dependabot alerts 與 security updates、private vulnerability reporting。`tools/secret_scan.py` 的合併前掃描照舊，作為第二道。**現況（2026-12-30 以 API 查得）**：secret scanning、push protection、Dependabot security updates、private vulnerability reporting 都還沒開啟（M4 第 39 張的待補項）；在開啟之前，`tools/secret_scan.py` 是唯一一道，`SECURITY.md` 另寫了私下回報按鈕不存在時的做法。
   - **外部貢獻**：fork 來的 PR 必須經核准才執行工作流程（儲存庫設定）；PR 驗證不使用任何機密、沒有寫入權限（INV-53）；不得使用 `pull_request_target` 與 `workflow_run`（`tests/workflow_lint.py`）。
   - **artifact 與日誌是公開的**：不得上傳或印出機密、帳號專屬的 API 回應。
 - `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，由看門狗每 6 小時與線上比對漂移（§11）。
@@ -1376,7 +1376,7 @@
 | 可存取 | 不得只靠顏色表達狀態；尊重減少動態效果；鍵盤可操作 |
 | 國際化 | 正體中文為主、英文為輔；時間一律臺北時區 |
 | 安全 | 最小權限；發布 job 不持跨儲存庫憑證；部署 artifact 只含 `docs/`；固定第三方 Actions 版本；輸入視為不受信任 |
-| 容量 | 封存單月檔可達約 1,800 筆；項目 120 天、每日檔 120 天、輪次 180 筆為上限 |
+| 容量 | 封存單月檔原估約 1,800 筆；**實測已超過**：`2026-12.json` 在 2026-12-30 是 3,011 筆、6.9 MB，目前沒有大小或筆數的上限與告警（M4 第 44 張）；項目 120 天、每日檔 120 天、輪次 180 筆為上限 |
 | 規模 | 預期讀者為內部 SOC 數十人（決議 7）；Pages 靜態站台足夠；讀者超過數百人或需要正式 SLA 時須重新評估（§15.2） |
 | 可用性 | 盡力而為，無 SLA；新鮮度目標：資料以 `generatedAt` 計不超過 18 小時（兩輪排程加觸發延遲） |
 | Actions 用量 | 每月 ≤ 3,000 分鐘（決議 N-4）；M3 起每月實測並記錄，超過 80% 時提醒 |
@@ -1408,7 +1408,7 @@
 | 看門狗與收集器同庫 | 沒有「不同庫」的獨立性 | 以公開站台 `generatedAt` 為判準，並把外部 dead-man's switch 升為「應」（§11） |
 | 站台揭露判定概要 | 規則代號與 Admiralty 理由在站台上可見 | 刻意透明（§0 N-1）；若日後想隱藏，需改前端顯示，但卡片仍須能被分析師稽核 |
 | 規則變更不需第二人核准 | 決議 6：擁有者自行合併 | 回放報告與還原方式是唯一的制衡；若團隊擴大，改為 CODEOWNERS 要求第二人核准 |
-| 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
+| 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（原估單月約 1,800 筆，2026-12 實測 3,011 筆；M4 第 44 張） |
 | 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算已重寫（M3 第 10 張，`source_ledger.next_auto`） |
 | 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
 | 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 已決議保留（見 F-13） |
@@ -3284,7 +3284,7 @@
 
 `rulesVersion` 的遞增規則見 §6.13(AC-C03、AC-C08):黃金檔內容有改動就必須遞增,反之亦然。本附錄的內嵌內容曾停在 `2026-11-01`,於 0.8.0 版同步為現行黃金檔。
 
-## 附錄 F：SOP 處置代號表（`collector/sop.json` 的預設內容）
+## 附錄 F：SOP 處置代號表（預設內容；`collector/sop.json` 的覆寫尚未實作）
 
 文字取自既有前端字典；Owner 與 SLA 取自既有 `assign_action`，`T-04`、`T-06` 為決議 D-2 新增並經 D-6 確認。實際輸出的字串以附錄 E 黃金檔為準。
 
