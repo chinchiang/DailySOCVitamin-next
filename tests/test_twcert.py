@@ -147,11 +147,16 @@ def tvn(n=0, age=timedelta(days=1), title=TVN_TITLE, **kw):
     return {"title": title, "link": f"https://www.twcert.org.tw/tw/cp-132-{n}-x-1.html", "date": NOW - age, **kw}
 
 
-def collected(key, table, log=None, monotonic=None, fetch=None):
+def collected_run(key, table, log=None, monotonic=None, fetch=None):
     src = twcert.SOURCES_BY_KEY[key]
     run = sc.Run() if monotonic is None else sc.Run(monotonic=monotonic)
     fetch = fetch or serving(table, log)
     items = run.collect(src.spec, lambda ctx: twcert.collect(src, ctx, fetch, NOW))
+    return run, items
+
+
+def collected(key, table, log=None, monotonic=None, fetch=None):
+    run, items = collected_run(key, table, log, monotonic, fetch)
     return run.health[key], items
 
 
@@ -398,6 +403,62 @@ class CollectTvnTest(unittest.TestCase):
         page = REAL_PAGE.replace("2026-11-04", "不詳")
         _, items = collected("twcert", {FEED["twcert"]: rss({**e, "date": None}), e["link"]: page})
         self.assertEqual((items[0]["date"], items[0]["dateInferred"]), (NOW.isoformat(), True))
+
+
+class ForeignAdvisoryLinkTest(unittest.TestCase):
+    """公告頁的網址取自 feed 的 `<link>`:不在原站的先記下來(M4 第 42 張第一階段:只記錄,照樣抓)。"""
+
+    def run_with(self, *links):
+        entries = [tvn(n, link=link) for n, link in enumerate(links)]
+        log = []
+        table = {FEED["twcert"]: rss(*entries), **{e["link"]: REAL_PAGE for e in entries}}
+        run, items = collected_run("twcert", table, log)
+        return run, items, log
+
+    def test_links_on_the_original_site_are_not_recorded(self):
+        run, items, _ = self.run_with("https://www.twcert.org.tw/tw/cp-132-1-x-1.html")
+        self.assertEqual((run.foreign_links, len(items)), ([], 1))
+
+    def test_a_link_on_another_host_is_recorded_and_still_fetched(self):
+        link = "https://evil.example/tw/cp-132-1-x-1.html?k=SECRET"
+        run, items, log = self.run_with(link)
+        self.assertEqual(run.foreign_links, [{"source": "twcert", "scheme": "https", "host": "evil.example", "port": None}])
+        self.assertIn(link, log)
+        self.assertEqual((run.health["twcert"].notes, items[0]["cve"]), ([], "CVE-2026-121817"))
+
+    def test_plain_http_on_the_original_host_is_recorded(self):
+        run, _, _ = self.run_with("http://www.twcert.org.tw/tw/cp-132-1-x-1.html")
+        self.assertEqual(run.foreign_links, [{"source": "twcert", "scheme": "http", "host": "www.twcert.org.tw", "port": None}])
+
+    def test_another_port_on_the_original_host_is_recorded(self):
+        run, _, _ = self.run_with("https://www.twcert.org.tw:8443/tw/cp-132-1-x-1.html")
+        self.assertEqual(run.foreign_links, [{"source": "twcert", "scheme": "https", "host": "www.twcert.org.tw", "port": 8443}])
+
+    def test_the_default_port_written_out_is_fine(self):
+        run, _, _ = self.run_with("https://www.twcert.org.tw:443/tw/cp-132-1-x-1.html")
+        self.assertEqual(run.foreign_links, [])
+
+    def test_an_unreadable_port_is_recorded_without_failing(self):
+        run, items, _ = self.run_with("https://www.twcert.org.tw:99999999/x")
+        self.assertEqual((run.foreign_links, len(items)), ([{"source": "twcert", "scheme": "", "host": "", "port": None}], 1))
+
+    def test_a_look_alike_host_is_recorded(self):
+        for host in ("twcert.org.tw", "www.twcert.org.tw.evil.example", "evilwww.twcert.org.tw", "WWW.TWCERT.ORG.TW."):
+            with self.subTest(host=host):
+                run, _, _ = self.run_with(f"https://{host}/tw/cp-132-1-x-1.html")
+                self.assertEqual([r["host"] for r in run.foreign_links], [host.lower()])
+
+    def test_upper_case_host_of_the_original_site_is_fine(self):
+        run, _, _ = self.run_with("https://WWW.TWCERT.ORG.TW/tw/cp-132-1-x-1.html")
+        self.assertEqual(run.foreign_links, [])
+
+    def test_the_same_host_is_recorded_once(self):
+        run, _, _ = self.run_with("https://evil.example/a", "https://evil.example/b", "https://other.example/c")
+        self.assertEqual([r["host"] for r in run.foreign_links], ["evil.example", "other.example"])
+
+    def test_the_news_channel_fetches_no_pages_and_records_nothing(self):
+        run, _ = collected_run("twcert_news", {FEED["twcert_news"]: rss({**NEWS, "link": "https://evil.example/n"})})
+        self.assertEqual(run.foreign_links, [])
 
 
 class CollectNewsTest(unittest.TestCase):

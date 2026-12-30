@@ -25,6 +25,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     flaky = {}
     peer = None  # 另一台伺服器的 base url
+    dead = None  # 沒有人在聽的 base url
     seen_agents = []
 
     def log_message(self, *a):
@@ -136,6 +137,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(302, b"", extra={"Location": Handler.peer + "/echo"})
         elif path == "/redir-loop":
             self.send(302, b"", extra={"Location": "/redir-loop"})
+        elif path == "/redir-dead":      # 導向沒有人在聽的埠
+            self.send(302, b"", extra={"Location": Handler.dead + "/x"})
+        elif path == "/redir-404":
+            self.send(302, b"", extra={"Location": "/missing"})
         elif path == "/redir-file":
             self.send(302, b"", extra={"Location": "file:///etc/passwd"})
         else:
@@ -295,7 +300,7 @@ class HtmlFingerprintTest(FetchTestBase):
     def test_a_budget_stop_after_an_html_attempt_keeps_its_fingerprint(self):
         left = iter([5.0, 0.0])
         with self.assertRaises(hf.FetchError) as cm:
-            self.fetch("/captcha", expect="feed", time_left=lambda: next(left))
+            self.fetch("/captcha", expect="feed", time_left=lambda: next(left, 0))
         self.assertEqual((cm.exception.kind, [s["via"] for s in cm.exception.html_seen]), ("budget", ["default"]))
 
     def test_other_failures_carry_no_fingerprints(self):
@@ -426,6 +431,93 @@ class AuthRedirectTest(FetchTestBase):
             with self.subTest(path=path), self.assertRaises(hf.FetchError) as cm:
                 self.fetch(path, retries=0, browser_retry=False)
             self.assertEqual(cm.exception.kind, "redirect")
+
+
+class FetchRoutesTest(FetchTestBase):
+    """真的走本機伺服器:測試伺服器在 127.0.0.1,所以每一跳的位址類別都是 loopback。"""
+
+    def test_direct_fetch_reports_the_peer_class(self):
+        r = self.fetch("/json?k=1")
+        self.assertEqual(r.routes, [{"url": self.a + "/json", "final": self.a + "/json", "via": "default",
+                                     "redirects": 0, "hosts": ["127.0.0.1"], "downgraded": False,
+                                     "peers": ["loopback"]}])
+
+    def test_redirect_is_reported_with_every_hop(self):
+        r = self.fetch("/redir-cross")
+        self.assertEqual(r.routes, [{"url": self.a + "/redir-cross", "final": self.b + "/echo", "via": "default",
+                                     "redirects": 1, "hosts": ["127.0.0.1"], "downgraded": False,
+                                     "peers": ["loopback", "loopback"]}])
+
+    def test_failed_fetch_carries_its_routes(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/redir-loop", retries=0, browser_retry=False)
+        (mark,) = cm.exception.routes
+        self.assertEqual(mark["redirects"], hf.MAX_REDIRECTS)
+        self.assertEqual(mark["peers"], ["loopback"] * (hf.MAX_REDIRECTS + 1))
+
+    def test_http_error_after_a_redirect_carries_the_route(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/redir-404", retries=0, browser_retry=False)
+        (mark,) = cm.exception.routes
+        self.assertEqual((mark["redirects"], mark["final"]), (1, self.a + "/missing"))
+
+    def test_identical_routes_from_retries_are_kept_once(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/always503", retries=2, browser_retry=False)
+        self.assertEqual(len(cm.exception.routes), 1)
+
+    def test_each_strategy_that_took_a_different_route_is_kept(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/always503", retries=0, browser_retry=True)
+        self.assertEqual([m["via"] for m in cm.exception.routes], ["default", "browser"])
+
+    def test_connection_refused_leaves_no_route(self):
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        with self.assertRaises(hf.FetchError) as cm:
+            hf.fetch(f"http://127.0.0.1:{port}/", retries=0, browser_retry=False)
+        self.assertEqual(cm.exception.routes, [])
+
+    def test_redirect_to_a_host_that_does_not_answer_still_shows_the_redirect(self):
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        Handler.dead = f"http://127.0.0.1:{s.getsockname()[1]}"
+        s.close()
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/redir-dead", retries=0, browser_retry=False)
+        (mark,) = cm.exception.routes
+        self.assertEqual((mark["redirects"], mark["final"], mark["peers"]),
+                         (1, Handler.dead + "/x", ["loopback", "unknown"]))
+
+    def test_redirect_to_an_unsupported_address_is_recorded(self):
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/redir-file", retries=0, browser_retry=False)
+        self.assertEqual(cm.exception.kind, "redirect")
+        (mark,) = cm.exception.routes
+        self.assertEqual((mark["redirects"], mark["final"], mark["hosts"], mark["peers"]),
+                         (1, "file:///etc/passwd", ["127.0.0.1", ""], ["loopback", "unknown"]))
+
+    def test_a_broken_record_never_breaks_the_fetch(self):
+        with mock.patch.object(hf, "route_mark", side_effect=RuntimeError("boom")):
+            r = self.fetch("/redir-same")
+        self.assertEqual((r.status, r.routes), (200, []))
+        with mock.patch.object(hf, "route_mark", side_effect=RuntimeError("boom")), \
+                self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/always503", retries=0, browser_retry=False)
+        self.assertEqual((cm.exception.kind, cm.exception.routes), ("http", []))
+
+    def test_running_out_of_budget_keeps_the_routes_seen_so_far(self):
+        left = iter([10, 10])      # 第一次嘗試前、退避時各問一次;之後就是用完
+        with self.assertRaises(hf.FetchError) as cm:
+            self.fetch("/always503", retries=1, browser_retry=False, time_left=lambda: next(left, 0))
+        self.assertEqual(cm.exception.kind, "budget")
+        self.assertEqual([m["final"] for m in cm.exception.routes], [self.a + "/always503"])
+
+    def test_fake_opener_without_hops_gives_no_routes(self):
+        with mock.patch.object(hf, "_open_once", lambda *a: (200, {}, b"{}", a[0])):
+            self.assertEqual(hf.fetch("https://a.example/x").routes, [])
 
 
 class SecretHygieneTest(FetchTestBase):

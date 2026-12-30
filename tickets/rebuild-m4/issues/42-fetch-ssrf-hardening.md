@@ -6,6 +6,13 @@
 
 **Status:** ready-for-agent
 
+**決議(擁有者 2026-12-30;盤點見說明內文):** (D1) https 起始的請求被導向 http 一律拒絕。(D2) 起始網址是 http,線上一律拒絕;測試走注入的縫。
+(D3) 拒絕範圍:loopback、RFC 1918、link-local、CGNAT `100.64.0.0/10`、`0.0.0.0/8`、多播與保留、IPv6 的對應範圍,IPv4-mapped 依內含的 IPv4 判
+(`http_fetch.address_class`)。(D4) 自己解析 → 全部位址通過 → 對通過的位址連線。(D5) `twcert` 公告頁只准 `https://www.twcert.org.tw`;不符的那一則照收、
+不逐頁抓、健康列加註。(D6) curl 子行程不再自己追重新導向;路徑不刪(線上沒有呼叫端開啟它)。(D7) **分兩階段**:線上有哪些來源實際經過重新導向查不到
+(最終網址沒有留下紀錄),所以第一階段只記錄、不拒絕(`state/source-diagnostics.json` 的 `destinations`、`foreignLinks`),跑幾輪有證據後第二階段才開擋。
+(D8) `publisher/pages_artifact.py`、`tools/audit_pages.py` 的 `urlopen` 目的地是自己的站台,這張票不動。
+
 - [ ] 盤點:(1) 所有進抓取層的網址來源——寫死在程式的、從 feed 或 API 回應取出的(已知 `twcert.py` 的 `e["link"]`;`euvd.py`、`epss.py`、PSIRT、鏡像等逐一確認)、來自設定或環境變數的;(2) 目前線上有哪些來源實際經過重新導向、有沒有 https→http 的(列出每個來源最終的網址;沒有線上紀錄可查時,以本機實抓一輪或在收集日誌加一次性的統計,做法先給擁有者確認);(3) `publisher/pages_artifact.py` 與 `tools/audit_pages.py` 自己呼叫 `urllib.request.urlopen`、不經抓取層:目的地是寫死的還是可被輸入影響;(4) 兩條抓取路徑(`http.client` 與 curl 子行程)各自能做到哪些檢查
 - [ ] 做法給擁有者裁示(寫進 `.scratch/m4-42/decisions.md`)。要定的事:(A) https 起始的請求不得降到 http(建議:一律拒絕);(B) 目的地位址的拒絕範圍(建議:loopback、RFC 1918 私有網段、link-local、IPv6 的 unique-local 與 link-local、`0.0.0.0/8`、IPv4-mapped IPv6);(C) 檢查的時機——解析一次、對解析到的位址連線,避免檢查之後 DNS 換位址(DNS rebinding);https 連到位址時憑證仍以主機名稱驗證;(D) 從 feed 取出的網址要不要限制在該來源的主機名稱(建議:`twcert` 的公告頁只允許 `www.twcert.org.tw`);(E) curl 備援做不到 (C) 時怎麼辦(候選:`--resolve` 釘住位址;或這條路徑不追重新導向,由 Python 逐跳檢查後再交給 curl)
 - [ ] 規格:§4.3 S-7 增列目的地規則,§12 增列對應的 AC(新代碼的範圍歸屬依 §15.1,`tests/test_acceptance_coverage.py` 的筆數同步)

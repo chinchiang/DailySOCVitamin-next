@@ -5,7 +5,7 @@
 (例:`git worktree add --detach <暫存目錄> origin/main`,在那裡執行,用完 `git worktree remove`)。
 
 用法(在本庫根目錄執行):
-    python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--fingerprints] [--json] <來源鍵>…
+    python3 -B tools/health_history.py [--since 日期] [--until 日期] [--all-fields] [--fingerprints] [--destinations] [--json] <來源鍵>…
 
 `--since`、`--until` 原樣交給 `git log`(以提交時間篩選;例如 `2026-12-01` 或 `2026-12-01T09:00+08:00`)。
 `--json` 改印一個 JSON 物件:`columns`、`rounds`(每輪每個來源一筆:`commit`、`time`、`source`,
@@ -15,6 +15,13 @@
 指紋一行 `	指紋	via	status	title	cfMitigated	ms`;這個提交沒有指紋檔時印 `	(這輪沒有指紋檔)`,讀不懂印
 `	(讀不懂這輪的指紋檔)`;有指紋檔但該來源沒有指紋(這輪沒回 HTML)時不印。`--json` 時每筆多 `fingerprints`(清單;
 沒有或讀不懂指紋檔時是 null)與 `fingerprintNote`(上面兩種說明之一,或 null)。
+
+`--destinations`(M4 第 42 張,同一個檔的 `destinations`、`foreignLinks`、`destinationsChecked`):該來源那一行(與它的指紋)之後,
+先一行 `	去向檢查	本輪抓取 N 次`(整輪的次數;有紀錄因超過上限沒留時加註筆數),再每筆去向一行
+`	去向	via	重新導向次數	降到 http 或 -	經過的主機(以 > 相連)	每一跳的位址類別	最終網址`,
+最後每筆外部連結一行 `	外部連結	協定	主機`(有寫埠時是 `主機:埠`)。這個提交沒有檔、或檔裡還沒有去向欄(較早的輪)時印 `	(這輪沒有去向紀錄)`,
+讀不懂印 `	(讀不懂這輪的去向紀錄)`。`--json` 時每筆多 `destinations`、`foreignLinks`(清單;沒有或讀不懂時是 null)、
+`destinationsChecked`、`destinationsTruncated` 與 `destinationNote`。
 
 結束碼: 0 完成(有讀不懂的輪也照樣完成,該輪標明);2 用法錯誤或讀不了 git 歷史(不在 git 儲存庫裡);
 3 指定的來源在範圍內一輪都沒有列(來源鍵打錯,或範圍內沒有資料提交),stderr 寫出是哪些鍵。
@@ -86,6 +93,44 @@ def fingerprints_by_source(text):
         return None, "讀不懂這輪的指紋檔"
 
 
+def destinations_by_source(text):
+    """診斷檔 → `({"checked", "truncated", "routes": {來源鍵: […]}, "links": {來源鍵: […]}}, 說明)`;
+    沒有檔、檔裡沒有去向欄(較早的輪)或讀不懂時前者是 None,說明寫原因。"""
+    if text is None:
+        return None, "這輪沒有去向紀錄"
+    try:
+        data = json.loads(text)
+        if "destinations" not in data:
+            return None, "這輪沒有去向紀錄"
+        checked, truncated = data["destinationsChecked"], data.get("destinationsTruncated", 0)
+        if type(checked) is not int or type(truncated) is not int:
+            raise TypeError
+        routes, links = {}, {}
+        for mark in data["destinations"]:
+            mark = {**mark, "hosts": [str(h) for h in mark["hosts"]], "peers": [str(c) for c in mark["peers"]]}
+            routes.setdefault(mark["source"], []).append(mark)
+        for mark in data.get("foreignLinks", []):
+            links.setdefault(mark["source"], []).append(mark)
+        return {"checked": checked, "truncated": truncated, "routes": routes, "links": links}, None
+    except (ValueError, KeyError, TypeError):
+        return None, "讀不懂這輪的去向紀錄"
+
+
+def destination_lines(rec):
+    if rec["destinationNote"]:
+        return [f"\t({rec['destinationNote']})"]
+    cut = rec["destinationsTruncated"]
+    lines = [f"\t去向檢查\t本輪抓取 {rec['destinationsChecked']} 次" + (f"(另有 {cut} 筆去向紀錄因超過上限未留)" if cut else "")]
+    for mark in rec["destinations"]:
+        lines.append("\t去向\t" + "\t".join([cell(mark.get("via")), cell(mark.get("redirects")),
+                                            "降到 http" if mark.get("downgraded") else "-",
+                                            " > ".join(mark["hosts"]), ",".join(mark["peers"]), cell(mark.get("final"))]))
+    for mark in rec["foreignLinks"]:
+        port = f":{mark['port']}" if mark.get("port") is not None else ""
+        lines.append(f"\t外部連結\t{cell(mark.get('scheme'))}\t{cell(mark.get('host'))}{port}")
+    return lines
+
+
 def taipei(text):
     return dates.to_taipei(datetime.fromisoformat(text)).strftime("%Y-%m-%d %H:%M")
 
@@ -144,6 +189,7 @@ def parse_args(argv):
     parser.add_argument("--since", help="原樣交給 git log --since")
     parser.add_argument("--until", help="原樣交給 git log --until")
     parser.add_argument("--fingerprints", action="store_true", help="一併列出同一個提交的 HTML 指紋(state/source-diagnostics.json)")
+    parser.add_argument("--destinations", action="store_true", help="一併列出同一個提交的抓取去向紀錄(state/source-diagnostics.json)")
     parser.add_argument("--json", action="store_true", help="印 JSON(給程式讀)")
     return parser.parse_args(argv)
 
@@ -165,11 +211,20 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
     recs = []
     for commit, text in history:
         found = records(commit, text, args.keys, columns)
+        diagnostics = show_if_present(cwd, commit, FINGERPRINTS) if args.fingerprints or args.destinations else None
         if args.fingerprints:
-            grouped, note = fingerprints_by_source(show_if_present(cwd, commit, FINGERPRINTS))
+            grouped, note = fingerprints_by_source(diagnostics)
             for rec in found:
                 rec["fingerprints"] = None if grouped is None else grouped.get(rec["source"], [])
                 rec["fingerprintNote"] = note
+        if args.destinations:
+            went, note = destinations_by_source(diagnostics)
+            for rec in found:
+                rec["destinations"] = None if went is None else went["routes"].get(rec["source"], [])
+                rec["foreignLinks"] = None if went is None else went["links"].get(rec["source"], [])
+                rec["destinationsChecked"] = None if went is None else went["checked"]
+                rec["destinationsTruncated"] = None if went is None else went["truncated"]
+                rec["destinationNote"] = note
         recs.extend(found)
     totals = [summary(key, [r["health"] for r in recs if r["source"] == key and r["health"] is not None])
               for key in args.keys]
@@ -183,6 +238,8 @@ def main(argv=None, *, cwd=None, stdout=sys.stdout, stderr=sys.stderr):
         for rec in recs:
             print(text_line(rec, columns), file=stdout)
             for line in fingerprint_lines(rec) if args.fingerprints else ():
+                print(line, file=stdout)
+            for line in destination_lines(rec) if args.destinations else ():
                 print(line, file=stdout)
         print("", file=stdout)
         print("彙總", file=stdout)
