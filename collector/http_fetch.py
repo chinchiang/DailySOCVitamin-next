@@ -12,6 +12,7 @@
 本模組不寫檔(唯一寫檔出口是 `collector/write_gate.py`)。
 """
 import http.client
+import ipaddress
 import logging
 import os
 import re
@@ -46,11 +47,12 @@ BROWSER_HEADERS = {
 class FetchError(Exception):
     """抓取失敗。`kind` 為 timeout/network/http/too_large/html/redirect/config/budget 之一。訊息保證不含金鑰。"""
 
-    def __init__(self, kind, message, status=None, html_seen=None):
+    def __init__(self, kind, message, status=None, html_seen=None, routes=None):
         super().__init__(message)
         self.kind = kind
         self.status = status
         self.html_seen = list(html_seen or [])    # 這次抓取中每個回 HTML 的嘗試的指紋(M4 第 17 張)
+        self.routes = list(routes or [])          # 這次抓取中值得看的去向(`route_mark`;M4 第 42 張)
 
 
 class MissingSecret(FetchError):
@@ -71,6 +73,7 @@ class Response:
     attempts: int = 1
     notes: list = field(default_factory=list)
     html_seen: list = field(default_factory=list)   # 成功之前回 HTML 的嘗試的指紋(例如預設標頭拿到挑戰頁)
+    routes: list = field(default_factory=list)      # 各次嘗試中值得看的去向(`route_mark`;M4 第 42 張)
 
 
 class _Headers(dict):
@@ -101,6 +104,75 @@ def html_fingerprint(url, via, status, headers, body, ms):
             "cfRay": "cf-ray" in lowered, "cfMitigated": None if mitigated is None else mitigated[:HEADER_VALUE_MAX],
             "cookieNames": [n[:HEADER_VALUE_MAX] for n in getattr(headers, "cookie_names", ())][:COOKIE_NAMES_MAX],
             "title": title}
+
+
+def route_mark(via, hops):
+    """一次嘗試的去向紀錄(私有診斷,M4 第 42 張第一階段:只記錄、不拒絕)。`hops` 是依序的 `(網址, 連到的位址類別)`。
+
+    不值得看的回 `None`:沒有重新導向,而且連到的是公開位址(或沒連上、不知道位址)。
+    網址去掉帳密與查詢字串;只記位址的類別(`address_class`),不記位址本身。`downgraded` 是途中由 https 變成 http。
+    外部子程序(curl)自己追重新導向,看不到每一跳:那條路徑沒有紀錄。
+    """
+    hops = list(hops)
+    peers = [peer or "unknown" for _, peer in hops]
+    if not hops or (len(hops) == 1 and peers[0] in ("public", "unknown")):
+        return None
+    parts = [urllib.parse.urlsplit(url) for url, _ in hops]
+    hosts = []
+    for p in parts:
+        host = p.hostname or ""                    # `hostname` 已是小寫
+        if host not in hosts:
+            hosts.append(host)
+    return {"url": safe_url(hops[0][0]), "final": safe_url(hops[-1][0]), "via": via, "redirects": len(hops) - 1,
+            "hosts": hosts,
+            "downgraded": any(a.scheme == "https" and b.scheme == "http" for a, b in zip(parts, parts[1:])),
+            "peers": peers}
+
+
+_PRIVATE_NETS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"))
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_THIS_NET = ipaddress.ip_network("0.0.0.0/8")
+_NAT64_NET = ipaddress.ip_network("64:ff9b::/96")
+_V4_COMPATIBLE_NET = ipaddress.ip_network("::/96")
+
+
+def _embedded_ipv4(addr):
+    """IPv6 位址裡內嵌的 IPv4(實際會被送去的地方);沒有內嵌時是 `None`。
+    IPv4-mapped(`::ffff:a.b.c.d`)、6to4(`2002::/16`)、NAT64(`64:ff9b::/96`)、IPv4-compatible(`::a.b.c.d`;`::1` 不算)。"""
+    if addr.version != 6:
+        return None
+    if addr.ipv4_mapped or addr.sixtofour:
+        return addr.ipv4_mapped or addr.sixtofour
+    if addr in _NAT64_NET or (addr in _V4_COMPATIBLE_NET and not addr.is_loopback):   # `::` 當成 0.0.0.0,結果相同
+        return ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF)
+    return None
+
+
+def address_class(text):
+    """位址的類別(M4 第 42 張,擁有者 2026-12-30 裁示的範圍):`public` 以外都是抓取不該連到的目的地。
+
+    public / loopback / private(RFC 1918、IPv6 unique-local)/ link_local(含雲端 metadata 的 169.254.169.254)/
+    cgnat(100.64.0.0/10)/ unspecified(0.0.0.0/8、`::`)/ multicast / reserved(其餘非全域位址:保留、文件用、基準測試用)/
+    invalid(不是位址:主機名稱、十進位或八進位寫法的 IPv4 一律不當成位址)。內嵌 IPv4 的 IPv6(`_embedded_ipv4`)依內含的 IPv4 判。
+    """
+    try:
+        addr = ipaddress.ip_address(str(text).strip("[]"))      # 帶 `%介面` 的 IPv6 由 ipaddress 自己處理
+    except ValueError:
+        return "invalid"
+    addr = _embedded_ipv4(addr) or addr
+    if addr.is_loopback:
+        return "loopback"
+    if addr.is_link_local:
+        return "link_local"
+    if addr.is_multicast:
+        return "multicast"
+    if addr.is_unspecified or (addr.version == 4 and addr in _THIS_NET):
+        return "unspecified"
+    if addr.version == 4 and addr in _CGNAT_NET:
+        return "cgnat"
+    if any(addr.version == net.version and addr in net for net in _PRIVATE_NETS):
+        return "private"
+    return "public" if addr.is_global else "reserved"
 
 
 def auth_from_env(header, env_var, *, prefix="", environ=None):
@@ -151,10 +223,32 @@ def looks_like_html(body, content_type=""):
 
 
 def _open_once(url, headers, timeout, max_bytes, strip_names):
-    """單次抓取(手動追蹤重新導向以便控制認證標頭)。回傳 (status, headers, body, final_url)。"""
+    """單次抓取(手動追蹤重新導向以便控制認證標頭)。回傳 (status, headers, body, final_url)。
+
+    經過的每一跳 `(網址, 連到的位址類別)` 放在回傳標頭的 `hops`;失敗時放在拋出的例外的 `hops`(M4 第 42 張)。"""
+    hops = []
+    try:
+        status, headers, body, final = _follow(url, headers, timeout, max_bytes, strip_names, hops)
+    except Exception as exc:
+        exc.hops = hops
+        raise
+    headers.hops = hops
+    return status, headers, body, final
+
+
+def _peer_class(conn):
+    """這條連線實際連到的位址的類別;拿不到(還沒連上)時是 `None`。"""
+    try:
+        return address_class(conn.sock.getpeername()[0])
+    except (AttributeError, OSError, IndexError):
+        return None
+
+
+def _follow(url, headers, timeout, max_bytes, strip_names, hops):
     current = url
     sent = dict(headers)
     for _ in range(MAX_REDIRECTS + 1):
+        hops.append((current, None))          # 先記這一跳:被拒絕(協定不支援)或連不上時,也看得到被導向哪裡
         p = urllib.parse.urlsplit(current)
         if p.scheme not in ("http", "https") or not p.hostname:
             raise FetchError("redirect", f"不支援的網址:{safe_url(current)}")
@@ -163,6 +257,7 @@ def _open_once(url, headers, timeout, max_bytes, strip_names):
         try:
             target = (p.path or "/") + (f"?{p.query}" if p.query else "")
             conn.request("GET", target, headers=sent)
+            hops[-1] = (current, _peer_class(conn))
             resp = conn.getresponse()
             if resp.status in (301, 302, 303, 307, 308) and resp.getheader("Location"):
                 nxt = urllib.parse.urljoin(current, resp.getheader("Location"))
@@ -282,14 +377,24 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
     if subprocess_fallback:
         strategies.append(("subprocess", {**base, **BROWSER_HEADERS}))
 
-    last, attempts, notes, seen = None, 0, [], []
+    last, attempts, notes, seen, routes = None, 0, [], [], []
+
+    def went(hops):
+        try:
+            mark = route_mark(via, hops)
+        except Exception:  # noqa: BLE001 —— 去向只是診斷紀錄,記不下來不得讓抓取失敗
+            log.debug("route mark failed for %s", safe_url(url))
+            return
+        if mark and mark not in routes:
+            routes.append(mark)
+
     for via, hdrs in strategies:
         for n in range(retries + 1):
             if time_left is not None:
                 left = time_left()
                 if left <= 0:
                     raise FetchError("budget", f"這次抓取的時間額度用盡,停止抓取:{safe_url(url)}"
-                                     + (f"(最後一次失敗:{last})" if last else ""), html_seen=seen)
+                                     + (f"(最後一次失敗:{last})" if last else ""), html_seen=seen, routes=routes)
                 attempt_timeout = min(timeout, max(MIN_TIMEOUT, left))    # 呼叫端要的更短逾時照舊
             else:
                 attempt_timeout = timeout
@@ -302,20 +407,25 @@ def fetch(url, *, headers=None, auth_headers=None, timeout=DEFAULT_TIMEOUT, retr
                                                                 subprocess_runner)
                 else:
                     status, rh, body, final = _open_once(url, {**hdrs, **auth}, attempt_timeout, max_bytes, strip_names)
+                    went(getattr(rh, "hops", ()))
                 if expect in ("feed", "json") and looks_like_html(body, rh.get("Content-Type", "")):
                     mark = html_fingerprint(url, via, status, rh, body, round((monotonic() - started) * 1000))
                     seen.append({**mark, "title": _scrub(mark["title"], secrets)})
                     raise FetchError("html", f"預期 {expect} 卻收到 HTML 頁面:{safe_url(url)}", status)
                 if via != "default":
                     notes.append(f"改用{ '瀏覽器標頭' if via == 'browser' else '外部子程序' }備援")
-                return Response(safe_url(final), status, rh, body, via, attempts, notes, html_seen=list(seen))
+                return Response(safe_url(final), status, rh, body, via, attempts, notes, html_seen=list(seen),
+                                routes=list(routes))
             except FetchError as err:
+                went(getattr(err, "hops", ()))
                 last = err
             except (OSError, http.client.HTTPException) as exc:
+                went(getattr(exc, "hops", ()))
                 last = _translate(exc, url)
-            except ValueError:                      # 例外文字可能含金鑰,一律不轉述
+            except ValueError as exc:               # 例外文字可能含金鑰,一律不轉述
+                went(getattr(exc, "hops", ()))
                 last = FetchError("config", f"請求參數不合法:{safe_url(url)}")
-            last = FetchError(last.kind, _scrub(str(last), secrets), last.status, html_seen=seen)
+            last = FetchError(last.kind, _scrub(str(last), secrets), last.status, html_seen=seen, routes=routes)
             log.debug("fetch failed kind=%s: %s", last.kind, last)
             if last.kind in ("too_large", "config", "redirect"):
                 raise last

@@ -8,6 +8,7 @@ import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1267,9 +1268,11 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
         result = self.repo.run(world(**{self.URL: self.html(self.mark(), self.mark(1, "browser"))}))
         diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
         self.assertIn("cisa_kev", diag.pop("sourceDigests"))
+        self.assertGreater(diag.pop("destinationsChecked"), 0)
         self.assertEqual(diag, {"schemaVersion": 1, "generatedAt": result.latest["generatedAt"], "truncated": 0,
                                 "htmlResponses": [{**self.mark(), "source": "twcert_news"},
-                                                  {**self.mark(1, "browser"), "source": "twcert_news"}]})
+                                                  {**self.mark(1, "browser"), "source": "twcert_news"}],
+                                "destinations": [], "destinationsTruncated": 0, "foreignLinks": []})
 
     def test_a_round_without_html_failures_writes_an_empty_list(self):
         self.repo.run()
@@ -1292,6 +1295,50 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
         self.assertEqual(pipeline.SOURCE_DIAGNOSTICS_MAX, 50)
         self.assertEqual(([r["ms"] for r in diag["htmlResponses"]], diag["truncated"]),
                          ([600 + n for n in range(50)], 3))
+
+    # ── 抓取的去向(M4 第 42 張第一階段:只記錄) ──
+
+    def route(self, n=0):
+        return {"url": self.URL, "final": f"https://elsewhere.example/landing-{n}", "via": "default", "redirects": 1,
+                "hosts": ["www.twcert.org.tw", "elsewhere.example"], "downgraded": False, "peers": ["public", "public"]}
+
+    def routed(self, *routes):
+        return http_fetch.FetchError("http", f"HTTP 503:{self.URL}", 503, routes=list(routes))
+
+    def test_routes_are_written_with_their_source(self):
+        self.repo.run(world(**{self.URL: self.routed(self.route())}))
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual((diag["destinations"], diag["destinationsTruncated"]),
+                         ([{**self.route(), "source": "twcert_news"}], 0))
+
+    def test_more_than_50_routes_are_cut_and_counted(self):
+        self.repo.run(world(**{self.URL: self.routed(*(self.route(n) for n in range(53)))}))
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        self.assertEqual(([r["final"] for r in diag["destinations"]], diag["destinationsTruncated"]),
+                         ([self.route(n)["final"] for n in range(50)], 3))
+
+    def test_more_than_50_foreign_links_are_cut(self):
+        links = [{"source": "twcert", "scheme": "https", "host": f"h{n}.example"} for n in range(53)]
+        run = types.SimpleNamespace(html_fingerprints=[], destinations=[], fetches=1, foreign_links=links)
+        self.assertEqual(pipeline.source_diagnostics(run, "t", {})["foreignLinks"], links[:50])
+
+    def test_the_shape_from_a_run(self):
+        run = types.SimpleNamespace(html_fingerprints=[], destinations=[{"source": "a"}, {"source": "b"}], fetches=7,
+                                    foreign_links=[{"source": "twcert", "scheme": "https", "host": "x.example"}])
+        self.assertEqual(pipeline.source_diagnostics(run, "2026-12-30T00:00:00+00:00", {"a": "d"}),
+                         {"schemaVersion": 1, "generatedAt": "2026-12-30T00:00:00+00:00", "sourceDigests": {"a": "d"},
+                          "truncated": 0, "htmlResponses": [],
+                          "destinationsChecked": 7, "destinationsTruncated": 0,
+                          "destinations": [{"source": "a"}, {"source": "b"}],
+                          "foreignLinks": [{"source": "twcert", "scheme": "https", "host": "x.example"}]})
+
+    def test_nothing_of_the_routes_reaches_the_public_files(self):
+        self.repo.run(world(**{self.URL: self.routed(self.route())}))
+        self.assertTrue(self.repo.read(pipeline.SOURCE_DIAGNOSTICS)["destinations"])       # 前提:確實收到
+        public = "\n".join(p.read_text(encoding="utf-8") for p in sorted((self.repo.root / "docs").rglob("*"))
+                           if p.is_file())
+        for marker in ("elsewhere.example", "destinations", "destinationsChecked", "downgraded"):
+            self.assertNotIn(marker, public)
 
     def test_nothing_of_the_fingerprints_reaches_the_public_files(self):
         self.repo.run(world(**{self.URL: self.html(self.mark())}))

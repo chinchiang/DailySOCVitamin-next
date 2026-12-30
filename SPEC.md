@@ -375,7 +375,7 @@
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
-| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
+| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張）。另記抓取的去向（M4 第 42 張第一階段，**只記錄、不拒絕**）：`destinations` 是本輪值得看的抓取（經過重新導向，或連到的位址不是公開位址），每筆含來源、起始與最終網址（去帳密與查詢字串、清掉本輪金鑰）、抓取方式、重新導向次數、經過的主機名稱、途中是否由 https 降到 http、每一跳連到的位址類別（內嵌 IPv4 的 IPv6 依內含的位址判；被拒絕或連不上的那一跳也記，類別為 unknown；public／loopback／private／link_local／cgnat／unspecified／multicast／reserved／unknown；不記位址本身），同一來源相同的只留一筆，每輪最多 50 筆，`destinationsTruncated` 記捨去的筆數；`destinationsChecked` 是本輪的抓取次數（清單為空時據以分辨「沒有異常」與「沒有量到」）；`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址（只記來源、協定、主機名稱與埠；目前只有 `twcert` 的公告頁，預期 `https://www.twcert.org.tw`，埠沒寫或 443），每輪最多 50 筆。外部子程序（curl）自己追重新導向，沒有去向紀錄 | 覆寫 |
 | `state/source-freshness.json` | 否 | **已不再寫入**：M1 暫存的各來源上次保留項目與首次出現時間（S-10 的計算依據）；M2 起併入 `history.json` 的來源新鮮度,收集器讀到舊檔時遷入歷史後刪除 | — |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 

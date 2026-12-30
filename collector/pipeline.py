@@ -501,12 +501,22 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
 
 def source_diagnostics(run, generated_at, digests):
     """各來源最後的內容摘要值及本輪回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
-    超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。"""
+    超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。
+
+    `destinations` 是本輪值得看的抓取去向(經過重新導向、或連到的不是公開位址;M4 第 42 張第一階段,只記錄不拒絕),
+    同樣的上限,捨去的筆數在 `destinationsTruncated`;`destinationsChecked` 是本輪的抓取次數——清單是空的時候,
+    靠它分辨「都沒有異常」與「沒有量到」。`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址(只有來源、協定、
+    主機名稱;目前只有 `twcert` 的公告頁),同樣的上限。"""
     marks = run.html_fingerprints
+    routes = run.destinations
     return {"schemaVersion": 1, "generatedAt": generated_at,
             "sourceDigests": digests,
             "truncated": max(0, len(marks) - SOURCE_DIAGNOSTICS_MAX),
-            "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX]}
+            "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX],
+            "destinationsChecked": run.fetches,
+            "destinationsTruncated": max(0, len(routes) - SOURCE_DIAGNOSTICS_MAX),
+            "destinations": routes[:SOURCE_DIAGNOSTICS_MAX],
+            "foreignLinks": run.foreign_links[:SOURCE_DIAGNOSTICS_MAX]}
 
 
 # ── 命令列 ────────────────────────────────────────────────────────────────
