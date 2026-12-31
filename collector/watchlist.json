@@ -736,10 +736,10 @@
             "gigabyte"
           ],
           "en_exclude_regex": [
-            "\\d[\\d,.]*\\s*gigabytes?",
+            "\\d[\\d,.]*[\\s‐‑-]*gigabytes?\\b",
             "gigabytes?\\s+of\\b",
             "\\bgigabytes\\b",
-            "per\\s+gigabyte"
+            "\\bper[\\s‐‑-]+gigabyte\\b"
           ],
           "domains": [
             "gigabyte.com",
@@ -1068,12 +1068,17 @@
       "勒索",
       "外洩",
       "資料外洩",
+      "資料外泄",
       "竊取"
     ],
     "ot": [
       "ics",
       "scada",
       "plcs",
+      "plc vulnerability",
+      "plc vulnerabilities",
+      "plc firmware",
+      "ot security",
       "programmable logic controller",
       "hmi",
       "dcs",
