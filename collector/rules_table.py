@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-12-01"
+RULES_VERSION = "2026-12-31"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -48,6 +48,7 @@ PARAMS = {
     "actionsBudgetMinutes": 3000,  # 決議 N-4:連續 actionsWindowDays 天的 Actions 用量預算(分鐘;只算本庫)
     "actionsAlertMinutes": 2400,   # AC-O09:用量嚴格大於此值即開 data-quality 標籤的用量提醒單(預算的 80%)
     "actionsWindowDays": 30,       # 用量的滑動視窗天數
+    "archiveMonthWarnBytes": 20_000_000,   # §11、§14:單一月封存檔的位元組嚴格大於此值即警示(`archive-size:`;M4 第 44 張)
     # 來源的時間視窗、數量上限與內容門檻(M3 第 15 張;原本寫死在各模組,黃金檔保護不到)
     "kevWindowDays": 60,           # §4.1:KEV 近期收錄的視窗(附錄 B KEV_WINDOW_DAYS)
     "ransomWindowDays": 14,        # 勒索受害者清單的視窗,兩個聚合器共用(附錄 B RANSOM_WINDOW_DAYS)

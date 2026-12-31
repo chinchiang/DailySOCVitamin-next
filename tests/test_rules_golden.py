@@ -429,6 +429,7 @@ SPEC_PARAMS = {
     "actionsBudgetMinutes": 3000,   # 決議 N-4(M3 第 14 張)
     "actionsAlertMinutes": 2400,    # AC-O09
     "actionsWindowDays": 30,
+    "archiveMonthWarnBytes": 20_000_000,
     # 原本散在各模組的門檻與天數(M3 第 15 張;L2-10)
     "kevWindowDays": 60,            # §4.1、附錄 B KEV_WINDOW_DAYS
     "ransomWindowDays": 14,         # 附錄 B RANSOM_WINDOW_DAYS
