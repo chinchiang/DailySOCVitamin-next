@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T08:41:41+08:00",
+  "generatedAt": "2026-12-31T19:29:42+08:00",
   "sourcesOk": 30,
   "sourcesTotal": 34,
   "sourcesUnconfigured": 3,
@@ -9,9 +9,9 @@
   "warnings": [
     "psirt_msrc: 91 則資訊性修訂不列出",
     "cert_jpcert: 視窗內 23 則 Weekly Report 不收",
-    "cert_enisa: 視窗內 94 則被行銷頁過濾濾掉",
-    "research_sansics: 視窗內 3 則被行銷頁過濾濾掉",
-    "research_team82: Team82 主查詢長期無資料,本輪 0 筆,嘗試關鍵字備援",
-    "source-stale: news_hackernews 已 8 天無新資料(原始 50 筆,保留 0 筆)"
+    "cert_enisa: 視窗內 96 則被行銷頁過濾濾掉",
+    "research_sansics: 視窗內 4 則被行銷頁過濾濾掉",
+    "research_team82: 主查詢長期無資料,本輪 0 筆,嘗試備援 ; 採用備援 #1",
+    "source-stale: news_hackernews 已 9 天無新資料(原始 50 筆,保留 0 筆)"
   ]
 }
