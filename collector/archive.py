@@ -14,6 +14,7 @@ from collector import dates, pii, public_gate, rules_table as rt
 RETENTION_DAYS = rt.PARAMS["eventRetentionDays"]   # §5.1:月封存的項目保留 120 天
 ARCHIVE_DIR = "data/archive"                       # 相對於 docs/
 INDEX_PATH = f"{ARCHIVE_DIR}/index.json"           # 相對於 docs/
+MONTH_WARN_BYTES = rt.PARAMS["archiveMonthWarnBytes"]   # §14:單一月檔超過這個位元組數就警示(M4 第 44 張)
 NOT_ARCHIVED = ("isNew",)                          # §6.9:每輪的流量旗標,只用於主儀表板(同舊系統封存)
 _MONTH_FILE = re.compile(rf"({public_gate.MONTH_PATTERN})\.json", re.ASCII)   # 樣式與公開守門同源;索引檔不算
 
@@ -227,3 +228,42 @@ def expired_months(months, now):
 def build_index(months, now):
     """`archive/index.json` 的內容(§7.2):`{months:[{month,count}], updatedAt}`,月份由舊到新。"""
     return {"months": [{"month": m, "count": len(months[m])} for m in sorted(months)], "updatedAt": _stamp(now)}
+
+
+def month_sizes(docs, months):
+    """`docs/data/archive/` 下每個月檔的筆數與位元組(M4 第 44 張;只量、不改):`[{month, count, bytes}]`,月份由舊到新。
+
+    `bytes` 是磁碟上檔案的大小,所以本輪沒有重寫的月份也量得到;`count` 取自 `months`(合併後各月的 `{id: 紀錄}`),
+    檔案在、`months` 裡卻沒有的月份(讀不了、本輪不改寫的)記 `None`。只算月檔:索引檔、暫存檔與同名的目錄都不算。
+
+    量測只供警示,不得讓整輪中止:目錄列不出來時回空清單,個別檔案量不到(被刪、權限、I/O 錯誤)就略過那一個。"""
+    folder = Path(docs) / ARCHIVE_DIR
+    try:
+        paths = sorted(folder.iterdir()) if folder.is_dir() else ()
+    except OSError:
+        return []
+    sizes = []
+    for path in paths:
+        match = _MONTH_FILE.fullmatch(path.name)
+        try:
+            if not match or not path.is_file():
+                continue
+            size = path.stat().st_size
+        except OSError:
+            continue
+        month = match.group(1)
+        sizes.append({"month": month, "count": len(months[month]) if month in months else None, "bytes": size})
+    return sizes
+
+
+def _megabytes(size):
+    return f"{size / 1_000_000:.1f} MB"
+
+
+def size_warnings(sizes, limit=None):
+    """月檔的位元組**嚴格大於** `limit`(預設 `MONTH_WARN_BYTES`)時各回一句公開警示(§11:`archive-size:` 前綴由資料品質
+    告警開單)。只含檔名、大小、門檻與筆數;不影響收集與發布。"""
+    limit = MONTH_WARN_BYTES if limit is None else limit
+    return [f"archive-size: {s['month']}.json {_megabytes(s['bytes'])},超過 {_megabytes(limit)}"
+            + (f"({s['count']} 筆)" if s["count"] is not None else "")
+            for s in sizes if s["bytes"] > limit]

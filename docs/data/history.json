@@ -1876,6 +1876,622 @@
       },
       "ok": 30,
       "total": 34
+    },
+    {
+      "ts": "2026-12-20T19:29:31+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 11
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 52,
+        "P3": 133
+      },
+      "confCounts": {
+        "confirmed": 193,
+        "credible": 73,
+        "unverified": 36
+      },
+      "ok": 30,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-21T08:49:52+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 15
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 47,
+        "P3": 133
+      },
+      "confCounts": {
+        "confirmed": 187,
+        "credible": 87,
+        "unverified": 23
+      },
+      "ok": 28,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-21T19:29:55+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 33
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 46,
+        "P3": 134
+      },
+      "confCounts": {
+        "confirmed": 193,
+        "credible": 93,
+        "unverified": 11
+      },
+      "ok": 29,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-22T08:42:29+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 74
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 110,
+        "P2": 45,
+        "P3": 148
+      },
+      "confCounts": {
+        "confirmed": 190,
+        "credible": 99,
+        "unverified": 19
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-22T19:29:04+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 22
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 110,
+        "P2": 19,
+        "P3": 143
+      },
+      "confCounts": {
+        "confirmed": 162,
+        "credible": 101,
+        "unverified": 14
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-23T08:43:39+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 2,
+        "total": 71
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 21,
+        "P3": 143
+      },
+      "confCounts": {
+        "confirmed": 166,
+        "credible": 69,
+        "unverified": 46
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-23T19:29:35+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 3,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 24
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 21,
+        "P3": 140
+      },
+      "confCounts": {
+        "confirmed": 165,
+        "credible": 65,
+        "unverified": 48
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-24T08:42:39+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 4,
+        "total": 71
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 116,
+        "P2": 24,
+        "P3": 140
+      },
+      "confCounts": {
+        "confirmed": 172,
+        "credible": 73,
+        "unverified": 40
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-24T19:29:30+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 18
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 116,
+        "P2": 15,
+        "P3": 135
+      },
+      "confCounts": {
+        "confirmed": 162,
+        "credible": 83,
+        "unverified": 26
+      },
+      "ok": 30,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-25T08:43:31+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 37
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 14,
+        "P3": 120
+      },
+      "confCounts": {
+        "confirmed": 144,
+        "credible": 87,
+        "unverified": 20
+      },
+      "ok": 30,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-25T19:29:03+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 9
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 112,
+        "P2": 13,
+        "P3": 122
+      },
+      "confCounts": {
+        "confirmed": 143,
+        "credible": 84,
+        "unverified": 25
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-26T08:42:57+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 38
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 110,
+        "P2": 11,
+        "P3": 118
+      },
+      "confCounts": {
+        "confirmed": 139,
+        "credible": 62,
+        "unverified": 43
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-26T19:28:59+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 12
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 110,
+        "P2": 11,
+        "P3": 115
+      },
+      "confCounts": {
+        "confirmed": 138,
+        "credible": 57,
+        "unverified": 46
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-27T08:45:21+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 43
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 108,
+        "P2": 11,
+        "P3": 114
+      },
+      "confCounts": {
+        "confirmed": 135,
+        "credible": 68,
+        "unverified": 35
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-27T19:29:12+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 11
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 108,
+        "P2": 11,
+        "P3": 114
+      },
+      "confCounts": {
+        "confirmed": 136,
+        "credible": 67,
+        "unverified": 35
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-28T08:47:02+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 21
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 106,
+        "P2": 10,
+        "P3": 112
+      },
+      "confCounts": {
+        "confirmed": 133,
+        "credible": 71,
+        "unverified": 29
+      },
+      "ok": 31,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-28T19:29:52+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 2,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 36
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 106,
+        "P2": 11,
+        "P3": 111
+      },
+      "confCounts": {
+        "confirmed": 134,
+        "credible": 59,
+        "unverified": 40
+      },
+      "ok": 29,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-29T08:52:41+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 5,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 5,
+        "total": 41
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 109,
+        "P2": 12,
+        "P3": 107
+      },
+      "confCounts": {
+        "confirmed": 136,
+        "credible": 53,
+        "unverified": 44
+      },
+      "ok": 29,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-29T19:30:10+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 5,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 0,
+        "total": 25
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 109,
+        "P2": 10,
+        "P3": 98
+      },
+      "confCounts": {
+        "confirmed": 132,
+        "credible": 55,
+        "unverified": 35
+      },
+      "ok": 29,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-30T08:44:36+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 4,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 4,
+        "total": 32
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 113,
+        "P2": 13,
+        "P3": 100
+      },
+      "confCounts": {
+        "confirmed": 135,
+        "credible": 84,
+        "unverified": 12
+      },
+      "ok": 30,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-30T19:29:55+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 4,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 1,
+        "total": 27
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 114,
+        "P2": 15,
+        "P3": 101
+      },
+      "confCounts": {
+        "confirmed": 138,
+        "credible": 75,
+        "unverified": 22
+      },
+      "ok": 30,
+      "total": 34
+    },
+    {
+      "ts": "2026-12-31T08:41:41+08:00",
+      "kpis": {
+        "ransomLeak": 1,
+        "unverified": 4,
+        "big5": 0,
+        "semi": 0,
+        "ems": 1
+      },
+      "newCounts": {
+        "P0": 0,
+        "P1": 7,
+        "total": 29
+      },
+      "prioCounts": {
+        "P0": 5,
+        "P1": 120,
+        "P2": 13,
+        "P3": 103
+      },
+      "confCounts": {
+        "confirmed": 143,
+        "credible": 79,
+        "unverified": 19
+      },
+      "ok": 30,
+      "total": 34
     }
   ],
   "events": {
@@ -1960,39 +2576,74 @@
         "advantech"
       ],
       "group": "thegentlemen"
+    },
+    "8b51f764485e37bf": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#17b7a4] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "priority": "P1",
+      "companies": [
+        "tsmc"
+      ],
+      "group": "thegentlemen"
+    },
+    "0e6ef38d8cd2d100": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#e5444d] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "priority": "P1",
+      "companies": [
+        "ase"
+      ],
+      "group": "thegentlemen"
+    },
+    "b5f6ba075e8fc988": {
+      "date": "2026-12-29",
+      "kinds": [
+        "unverified"
+      ],
+      "title": "[受害者 已遮蔽#d85f1c] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "priority": "P2",
+      "companies": [],
+      "group": "thegentlemen"
     }
   },
   "sourceLastKept": {
-    "cisa_kev": "2026-12-19T00:40:51.982406+00:00",
-    "twcert_news": "2026-12-18T00:42:37.695139+00:00",
-    "ransomware_live": "2026-12-20T00:42:20.874290+00:00",
-    "ransomlook": "2026-12-20T00:42:20.874290+00:00",
-    "news_bleeping": "2026-12-20T00:42:20.874290+00:00",
-    "news_hackernews": "2026-12-19T00:40:51.982406+00:00",
-    "news_databreaches": "2026-12-20T00:42:20.874290+00:00",
-    "community": "2026-12-20T00:42:20.874290+00:00",
-    "news_securityweek": "2026-12-20T00:42:20.874290+00:00",
-    "news_therecord": "2026-12-19T00:40:51.982406+00:00",
-    "twcert": "2026-12-18T11:30:19.513007+00:00",
-    "cisa_ics": "2026-12-18T00:42:37.695139+00:00",
-    "nvd": "2026-12-20T00:42:20.874290+00:00",
-    "euvd": "2026-12-19T00:40:51.982406+00:00",
-    "epss": "2026-12-20T00:42:20.874290+00:00",
-    "news_csn": "2026-12-19T00:40:51.982406+00:00",
-    "research_unit42": "2026-12-19T00:40:51.982406+00:00",
+    "cisa_kev": "2026-12-31T00:41:41.818136+00:00",
+    "twcert_news": "2026-12-30T11:29:55.044580+00:00",
+    "ransomware_live": "2026-12-31T00:41:41.818136+00:00",
+    "ransomlook": "2026-12-31T00:41:41.818136+00:00",
+    "news_bleeping": "2026-12-29T00:52:41.327589+00:00",
+    "news_hackernews": "2026-12-22T11:29:04.612470+00:00",
+    "news_databreaches": "2026-12-31T00:41:41.818136+00:00",
+    "community": "2026-12-31T00:41:41.818136+00:00",
+    "news_securityweek": "2026-12-30T11:29:55.044580+00:00",
+    "news_therecord": "2026-12-31T00:41:41.818136+00:00",
+    "twcert": "2026-12-30T11:29:55.044580+00:00",
+    "cisa_ics": "2026-12-25T00:43:31.636985+00:00",
+    "nvd": "2026-12-31T00:41:41.818136+00:00",
+    "euvd": "2026-12-31T00:41:41.818136+00:00",
+    "epss": "2026-12-31T00:41:41.818136+00:00",
+    "news_csn": "2026-12-29T00:52:41.327589+00:00",
+    "research_unit42": "2026-12-31T00:41:41.818136+00:00",
     "research_mandiant": "2026-12-15T00:52:54.623090+00:00",
-    "ot_securityweek": "2026-12-20T00:42:20.874290+00:00",
-    "ot_industrialcyber": "2026-12-18T11:30:19.513007+00:00",
-    "cert_jpcert": "2026-12-18T11:30:19.513007+00:00",
-    "cert_certeu": "2026-12-17T11:29:12.928103+00:00",
-    "cert_nukib": "2026-12-19T00:40:51.982406+00:00",
-    "cert_enisa": "2026-12-20T00:42:20.874290+00:00",
-    "research_dragos": "2026-12-19T11:30:23.867569+00:00",
-    "research_nozomi": "2026-12-19T11:30:23.867569+00:00",
-    "research_sansics": "2026-12-18T11:30:19.513007+00:00",
-    "ot_darkreading": "2026-12-18T11:30:19.513007+00:00",
-    "psirt_msrc": "2026-12-19T00:40:51.982406+00:00",
-    "psirt_fortinet": "2026-12-17T11:29:12.928103+00:00"
+    "ot_securityweek": "2026-12-29T11:30:10.154380+00:00",
+    "ot_industrialcyber": "2026-12-22T00:42:29.679829+00:00",
+    "cert_jpcert": "2026-12-29T11:30:10.154380+00:00",
+    "cert_certeu": "2026-12-25T00:43:31.636985+00:00",
+    "cert_nukib": "2026-12-21T11:29:55.194698+00:00",
+    "cert_enisa": "2026-12-30T00:44:36.273028+00:00",
+    "research_dragos": "2026-12-26T00:42:57.174862+00:00",
+    "research_nozomi": "2026-12-30T11:29:55.044580+00:00",
+    "research_sansics": "2026-12-26T00:42:57.174862+00:00",
+    "ot_darkreading": "2026-12-22T11:29:04.612470+00:00",
+    "psirt_msrc": "2026-12-25T00:43:31.636985+00:00",
+    "psirt_fortinet": "2026-12-17T11:29:12.928103+00:00",
+    "research_team82": "2026-12-22T11:29:04.612470+00:00"
   },
   "sourceFirstSeen": {
     "cisa_kev": "2026-11-11T07:38:01.742391+00:00",

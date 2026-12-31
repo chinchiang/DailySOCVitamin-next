@@ -350,6 +350,110 @@ class FingerprintsTest(unittest.TestCase):
         self.assertIn("\t(讀不懂這輪的指紋檔)", out.splitlines())
 
 
+def route(source, final="https://b.example/feed", redirects=1, downgraded=False, hosts=("a.example", "b.example"),
+          peers=("public", "public"), via="default"):
+    return {"source": source, "url": "https://a.example/feed", "final": final, "via": via, "redirects": redirects,
+            "hosts": list(hosts), "downgraded": downgraded, "peers": list(peers)}
+
+
+class DestinationsTest(unittest.TestCase):
+    """`--destinations`:抓取的去向紀錄(M4 第 42 張),取同一個提交的 `state/source-diagnostics.json`。"""
+
+    def setUp(self):
+        self.repo = HistoryRepo()
+        self.addCleanup(self.repo.close)
+        self.repo.commit(latest("2026-12-30T09:00:00+08:00", row("twcert")), "2026-12-30T01:00:00+00:00")          # 沒有檔
+        old = {"schemaVersion": 1, "htmlResponses": []}                                                           # 舊版:沒有去向欄
+        self.repo.commit(latest("2026-12-30T19:30:00+08:00", row("twcert")), "2026-12-30T11:30:00+00:00",
+                         extra={"state/source-diagnostics.json": old})
+        diag = {"schemaVersion": 1, "htmlResponses": [], "destinationsChecked": 61, "destinationsTruncated": 0,
+                "destinations": [route("news_csn"),
+                                 route("twcert", "http://c.example/x", 2, True, ("a.example", "c.example"),
+                                       ("public", "public", "private"), "browser"),
+                                 route("news_csn", "https://b.example/other")],
+                "foreignLinks": [{"source": "twcert", "scheme": "http", "host": "evil.example", "port": None},
+                                 {"source": "twcert", "scheme": "https", "host": "www.twcert.org.tw", "port": 8443},
+                                 {"source": "other", "scheme": "https", "host": "x.example", "port": None}]}
+        self.repo.commit(latest("2026-12-31T09:00:00+08:00", row("twcert"), row("news_csn"), row("nvd")),
+                         "2026-12-31T01:00:00+00:00", extra={"state/source-diagnostics.json": diag})
+
+    def test_each_sources_routes_and_foreign_links_follow_its_line(self):
+        code, out, err = self.repo.run("--destinations", "twcert", "news_csn", "nvd")
+        self.assertEqual(code, 0, err)
+        h = self.repo.hashes
+        body = out.splitlines()
+        self.assertEqual(body[1:body.index("")], [
+            f"{h[0]}\t2026-12-30 09:00\ttwcert\tok\t200\t100\t0\t-\t\t",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[0]}\t2026-12-30 09:00\tnews_csn\t(無此列)",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[0]}\t2026-12-30 09:00\tnvd\t(無此列)",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[1]}\t2026-12-30 19:30\ttwcert\tok\t200\t100\t0\t-\t\t",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[1]}\t2026-12-30 19:30\tnews_csn\t(無此列)",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[1]}\t2026-12-30 19:30\tnvd\t(無此列)",
+            "\t(這輪沒有去向紀錄)",
+            f"{h[2]}\t2026-12-31 09:00\ttwcert\tok\t200\t100\t0\t-\t\t",
+            "\t去向檢查\t本輪抓取 61 次",
+            "\t去向\tbrowser\t2\t降到 http\ta.example > c.example\tpublic,public,private\thttp://c.example/x",
+            "\t外部連結\thttp\tevil.example",
+            "\t外部連結\thttps\twww.twcert.org.tw:8443",
+            f"{h[2]}\t2026-12-31 09:00\tnews_csn\tok\t200\t100\t0\t-\t\t",
+            "\t去向檢查\t本輪抓取 61 次",
+            "\t去向\tdefault\t1\t-\ta.example > b.example\tpublic,public\thttps://b.example/feed",
+            "\t去向\tdefault\t1\t-\ta.example > b.example\tpublic,public\thttps://b.example/other",
+            f"{h[2]}\t2026-12-31 09:00\tnvd\tok\t200\t100\t0\t-\t\t",
+            "\t去向檢查\t本輪抓取 61 次",
+        ])
+
+    def test_without_the_flag_nothing_about_destinations_is_printed(self):
+        code, out, err = self.repo.run("twcert")
+        self.assertEqual(code, 0, err)
+        for word in ("去向", "外部連結"):
+            self.assertNotIn(word, out)
+
+    def test_json_carries_the_records_or_null(self):
+        code, out, err = self.repo.run("--json", "--destinations", "twcert")
+        self.assertEqual(code, 0, err)
+        rounds = json.loads(out)["rounds"]
+        self.assertEqual([(r["destinations"], r["destinationNote"]) for r in rounds[:2]],
+                         [(None, "這輪沒有去向紀錄")] * 2)
+        last = rounds[2]
+        self.assertEqual((last["destinationsChecked"], last["destinationNote"]), (61, None))
+        self.assertEqual([d["final"] for d in last["destinations"]], ["http://c.example/x"])
+        self.assertEqual([(m["host"], m["port"]) for m in last["foreignLinks"]],
+                         [("evil.example", None), ("www.twcert.org.tw", 8443)])
+
+    def test_truncated_records_are_announced(self):
+        diag = {"destinationsChecked": 9, "destinationsTruncated": 3, "destinations": [], "foreignLinks": []}
+        self.repo.commit(latest("2026-12-31T19:30:00+08:00", row("twcert")), "2026-12-31T11:30:00+00:00",
+                         extra={"state/source-diagnostics.json": diag})
+        _, out, _ = self.repo.run("--destinations", "twcert")
+        self.assertIn("\t去向檢查\t本輪抓取 9 次(另有 3 筆去向紀錄因超過上限未留)", out.splitlines())
+
+    def test_an_unreadable_file_or_field_is_marked(self):
+        for n, bad in enumerate(("{", '{"destinations": 5}', '{"destinations": [], "destinationsChecked": "x"}',
+                                 '{"destinations": [{"source": "twcert", "hosts": 3}], "destinationsChecked": 1}')):
+            with self.subTest(bad=bad):
+                (self.repo.root / "state/source-diagnostics.json").write_text(bad, encoding="utf-8")
+                self.repo.commit(latest(f"2027-01-0{n + 1}T09:00:00+08:00", row("twcert")), f"2027-01-0{n + 1}T01:00:00+00:00")
+                code, out, err = self.repo.run("--destinations", "twcert")
+                self.assertEqual(code, 0, err)
+                self.assertEqual(out.splitlines()[out.splitlines().index("") - 1], "\t(讀不懂這輪的去向紀錄)")
+
+    def test_both_flags_together_print_fingerprints_first(self):
+        diag = {"htmlResponses": [mark("twcert", "default", "Blocked")], "destinationsChecked": 2, "destinations": [],
+                "foreignLinks": []}
+        self.repo.commit(latest("2026-12-31T19:30:00+08:00", row("twcert")), "2026-12-31T11:30:00+00:00",
+                         extra={"state/source-diagnostics.json": diag})
+        _, out, _ = self.repo.run("--fingerprints", "--destinations", "twcert")
+        body = out.splitlines()
+        self.assertEqual(body[body.index("") - 2:body.index("")],
+                         ["\t指紋\tdefault\t200\tBlocked\t-\t600", "\t去向檢查\t本輪抓取 2 次"])
+
+
 class RobustnessTest(unittest.TestCase):
     """審查補的邊界:刪掉 latest.json 的提交、預設欄改名、缺 source 的指紋。"""
 

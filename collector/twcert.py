@@ -117,6 +117,7 @@ SOURCES = (
                  "資安新聞", ("https://www.twcert.org.tw/tw/rss-104-1.xml", NEWS_MIRROR), ("taiwan",), False),
 )
 SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
+PAGE_HOST = "www.twcert.org.tw"       # 公告頁該在的主機:網址取自 feed 的 `<link>`,不在這裡的要看得見(M4 第 42 張)
 
 
 def collect(source, ctx, fetch, now):
@@ -133,6 +134,7 @@ def collect(source, ctx, fetch, now):
         elif source.enrich:
             # 公告頁失敗只影響這一篇:沿用 feed 欄位,不讓整個來源失敗,但要留下降級紀錄
             tried += 1
+            ctx.foreign_link(e["link"], PAGE_HOST)     # 第一階段只記錄,照樣抓(M4 第 42 張)
             try:
                 extracted += _enrich(item, fetch(e["link"], timeout=ctx.budget.timeout(PAGE_TIMEOUT_SEC)), now)
             except Exception as exc:  # noqa: BLE001

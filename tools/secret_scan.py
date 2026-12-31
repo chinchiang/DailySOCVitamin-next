@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """機密樣式掃描(SPEC §10.2、INV-47;決議:自己寫掃描測試,不依賴平台的機密掃描)。
 
-為什麼自己寫:私有庫的平台機密掃描與推送保護需要付費授權(兩個私有庫的 API 回應都沒有
-security_and_analysis 欄位)。這支工具只用標準函式庫(INV-70),由 `tests/test_secret_patterns.py`
-在每次 PR 驗證時執行。
+為什麼自己寫:寫這支工具時本庫是私有庫,平台機密掃描與推送保護需要付費授權(兩個私有庫的 API 回應都沒有
+security_and_analysis 欄位)。儲存庫自 2026-12 起公開(SPEC §3.5、§10.2;M4 第 39 張),平台的 secret scanning 與
+push protection 免費且必須開啟;這支工具留作第二道(樣式含平台不認得的 healthchecks 回報網址)。
+只用標準函式庫(INV-70),由 `tests/test_secret_patterns.py` 在每次 PR 驗證時執行。
 
 限制(必須知道):
   - 這是「合併前」的把關,不是「推送前」的把關:含機密的提交仍會先出現在遠端的 PR 分支上。

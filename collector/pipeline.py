@@ -315,7 +315,8 @@ def _write_archive(stored, full, now, *, root, write, remove, rejudged=()):
     """第 17 步:本輪完整清單併入月封存(INV-24),寫出有變動的月份、刪除過期月份、寫出索引。
     `rejudged` 是封存重判(§7.2)改寫過的月份,即使沒有本輪項目進來也要寫出。
 
-    回傳寫出時因遮蔽失敗而丟棄的筆數(既有紀錄不經 `screen()`,寫出時才第一次遮蔽)。"""
+    回傳 `(丟棄筆數, 各月檔的大小)`:前者是寫出時因遮蔽失敗而丟棄的筆數(既有紀錄不經 `screen()`,寫出時才第一次遮蔽);
+    後者是寫完、刪完之後 `archive.month_sizes()` 量到的(M4 第 44 張;筆數與索引同源)。"""
     merged = archive.merge(stored, full, now)
     dropped = 0
     for month in sorted(merged.dirty | set(rejudged)):
@@ -330,7 +331,7 @@ def _write_archive(stored, full, now, *, root, write, remove, rejudged=()):
         remove(archive.month_path(month), root / DOCS)
     kept = {m: recs for m, recs in merged.months.items() if m not in expired}
     write(root / DOCS / archive.INDEX_PATH, archive.build_index(kept, now))
-    return dropped
+    return dropped, archive.month_sizes(root / DOCS, kept)
 
 
 def _write_history(hist, *, root, write, remove_state, legacy_freshness):
@@ -485,8 +486,11 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         problems.append("events")
     if problems:
         raise Abort("統計不一致 " + ", ".join(problems))
-    archive_dropped = _write_archive(stored, ranked.full, now, root=root, write=write, remove=remove,   # 第 17 步
-                                     rejudged=rejudged | migrated_months | unclean_months)
+    archive_dropped, archive_sizes = _write_archive(stored, ranked.full, now, root=root, write=write,   # 第 17 步
+                                                    remove=remove, rejudged=rejudged | migrated_months | unclean_months)
+    for oversize in archive.size_warnings(archive_sizes):                 # §11:只是警示,收集與發布照常(M4 第 44 張)
+        warnings.append(oversize)
+        run_status["warnings"].append(public_warning(oversize))
     report = write(root / LATEST, latest)                                 # 第 19 步
     _write_history(hist, root=root, write=write, remove_state=remove_state,   # 第 21 步
                    legacy_freshness=legacy_freshness)
@@ -497,7 +501,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
         run_status["warnings"].append(public_warning(warnings[-1]))
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
-    diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}))
+    diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}), archive_sizes)
     active_keys = [k for k, mode in fallbacks.items() if mode.active]
     if "research_team82" in active_keys:
         diagnostics["team82Fallback"] = True
@@ -510,14 +514,28 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
 
 
-def source_diagnostics(run, generated_at, digests):
+def source_diagnostics(run, generated_at, digests, archive_sizes):
     """各來源最後的內容摘要值及本輪回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
-    超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。"""
+    超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。
+
+    `destinations` 是本輪值得看的抓取去向(經過重新導向、或連到的不是公開位址;M4 第 42 張第一階段,只記錄不拒絕),
+    同樣的上限,捨去的筆數在 `destinationsTruncated`;`destinationsChecked` 是本輪的抓取次數——清單是空的時候,
+    靠它分辨「都沒有異常」與「沒有量到」。`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址(只有來源、協定、
+    主機名稱;目前只有 `twcert` 的公告頁),同樣的上限。
+
+    `archiveMonths` 是各月封存檔的筆數與位元組(`archive.month_sizes()`;M4 第 44 張),`archiveBytesTotal` 是位元組合計。"""
     marks = run.html_fingerprints
+    routes = run.destinations
     return {"schemaVersion": 1, "generatedAt": generated_at,
             "sourceDigests": digests,
             "truncated": max(0, len(marks) - SOURCE_DIAGNOSTICS_MAX),
-            "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX]}
+            "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX],
+            "destinationsChecked": run.fetches,
+            "destinationsTruncated": max(0, len(routes) - SOURCE_DIAGNOSTICS_MAX),
+            "destinations": routes[:SOURCE_DIAGNOSTICS_MAX],
+            "foreignLinks": run.foreign_links[:SOURCE_DIAGNOSTICS_MAX],
+            "archiveMonths": list(archive_sizes),
+            "archiveBytesTotal": sum(s["bytes"] for s in archive_sizes)}
 
 
 # ── 命令列 ────────────────────────────────────────────────────────────────

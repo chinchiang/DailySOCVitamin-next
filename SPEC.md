@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.8.2（草案；**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
+| 文件版本 | 0.8.2（草案；**2026-12-31 修訂（M4 第 44 張，做法 A）**：月封存檔的大小每輪量測並在超過門檻時警示——§5.1 `source-diagnostics.json`、§11 `data-quality`、§14、§15.2、附錄 B、附錄 E（新增 `params.archiveMonthWarnBytes`，`rulesVersion` 2026-12-31）、AC-O11～AC-O13。**2026-12-31 修訂（M4 第 43 張，做法 A）**：§9.1 `p1`、F-17、AC-F14、AC-F15（P1 的 KEV 分段呈現，不改優先序）。**2026-12-30 修訂**：§5.1 `source-diagnostics.json` 增加抓取去向的紀錄（M4 第 42 張第一階段，只記錄不拒絕）；對照現況更正 §5.1／§6.6／附錄 F（`collector/sop.json` 尚未實作）、§5.3（補 `schemaVersion`、`rulesVersion`）、§5.4（健康列實際欄位）、§10.2（平台防護的現況）、§14、§15.2（封存規模的實測）。**2026-12-29 修訂（M4 第 39 張）：儲存庫改為公開**——§0 決議 3／N-2／N-6、§3.1、§3.5、§5.1、§5.6、§10.2、§11（移除 `repo-visibility`、Actions 用量只量測）、INV-40、INV-43、AC-P06（撤銷）、AC-G11、AC-O09、§15；版本號待 M4 驗收時一併升版。**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -22,16 +22,16 @@
 |---|---|---|---|
 | 1 | 服務對象 | **通用臺灣 SOC**：監控名單、KPI 群組、處置對映皆為組態；預設資料集仍是電子五哥＋半導體＋電子製造，但規格不內建任何單一企業 | §1、§5.8、§6.6、§6.8 |
 | 2 | 實驗 II 與 PCS | **都不納入**：AI 每日日報、機械查核、PCS 引擎、企業資產脈絡、CRA／NIS2 時鐘全部移出，另立專案；僅保留接縫（§8.3） | §8、§9、§12、§13、§15 |
-| 3 | 儲存與託管 | 沿用 GitHub Actions＋Pages＋git 內 JSON；**單一私有庫**放所有程式、規則、狀態與工作流程，**由工作流程直接部署 Pages**（artifact 只含 `docs/`）。沒有公開儲存庫 | §3.5、§5.1、§7.4、§10、§11 |
+| 3 | 儲存與託管 | 沿用 GitHub Actions＋Pages＋git 內 JSON；**單一儲存庫**放所有程式、規則、狀態與工作流程，**由工作流程直接部署 Pages**（artifact 只含 `docs/`）。**儲存庫自 2026-12 起公開**（擁有者 2026-12-29 裁示，M4 第 39 張；原決議是私有庫），站台仍只發布通過守門的 `docs/` | §3.5、§5.1、§7.4、§10、§11 |
 | 4 | 後端相依 | **維持零第三方相依**（僅 Python 標準函式庫）；HTTP 抓取、feed 解析、日期處理自寫並以測試鎖住 | §3.3、§12.5、§13.12 |
 | 5 | 公開站台的混合邊界 | 已由第 3 題吸收 | — |
 | 6 | 規則變更裁定 | **PR 附回放驗收與還原方式**；擁有者可自行合併，不要求第二人核准 | §6.13、§12.5、§13.13 |
 | 7 | 使用規模 | **小型：內部 SOC 數十人**；Pages 靜態站台足夠，無 SLA，新鮮度目標 18 小時 | §14 |
 | N-1 | 原始碼公開與授權 | **不公開程式，只公開站台**：收集器、判定規則實作、確認流程、測試、工作流程都不出現在站台之外。站台本身（方法論頁、卡片上的 `priorityRule` 與 `admiraltyBasis`）仍會揭露判定概要，屬刻意透明，不算機密 | §1.2、§3.5、§10 |
-| N-2 | 私有輸入取得方式 | **無跨庫憑證**：收集器與私有輸入同在一個私有庫。（曾討論的「部署金鑰」只在日後拆庫時才會出現，見 §3.5 的接縫） | §3.5、§4.3、§10.2 |
+| N-2 | 私有輸入取得方式 | **無跨庫憑證**：收集器與人工輸入（確認清單、來源帳人工欄位）同在一個儲存庫。儲存庫公開後這些輸入在庫內可讀，只是不上站台（§3.5）。（曾討論的「部署金鑰」只在日後拆庫時才會出現，見 §3.5 的接縫） | §3.5、§4.3、§10.2 |
 | N-3 | 撤回原因是否公開 | **只公開「已撤回」狀態與時間，原因不公開**；原因只留在私有的確認清單供稽核 | §10.4 |
 | N-4 | Actions 用量 | **每月 ≤ 3,000 分鐘（Pro 額度）**，M3 起每月實測；超過 80% 時提醒 | §11、§14 |
-| N-6 | 是否需要獨立發布庫 | **先單庫、直接部署 Pages，保留日後拆庫的接縫**：發布抽象為「發布器」，現行實作是 Pages artifact；日後若方案或需求改變，可新增「推送到公開庫」的實作而不動收集層與判定層 | §3.5、§7.4、§10 |
+| N-6 | 是否需要獨立發布庫 | **先單庫、直接部署 Pages，保留日後拆庫的接縫**：發布抽象為「發布器」，現行實作是 Pages artifact；日後若方案或需求改變，可新增別的發布器實作而不動收集層與判定層（儲存庫公開後，接縫的用途改為「把人工輸入移到私有庫」，§3.5） | §3.5、§7.4、§10 |
 | N-7 | 受害者名稱的遮蔽方式與時機 | **受害者名稱整個換成帶短雜湊的遮罩**，不只遮蔽夾帶的個資；**判定在記憶體用原始名稱完成，遮蔽只發生在寫檔出口**。代價：落地檔案與公開站台看不到未命中監控名單的暗網受害者名稱；隔輪只能做完全相符比對（見 §10.3） | §6.3、§7.1、§10.3、§12 |
 | N-8 | 管理員對 `main` 規則集的旁路模式 | **`pull_request`**（只能在 PR 上旁路）。直推、強制推送、刪除 `main` 連管理員都被擋；平台故障（如 Actions 被帳務封鎖、`test` 無法回報）時，以**一個 PR** 旁路必要檢查後合併，旁路會記錄在 `rulesets/rule-suites`。不採 `always`（可直推、手滑也成功）、不採「無旁路」（平台故障時逼人停用整份規則集）、不採 `exempt`（規則不執行且不留紀錄）。需改寫 `main` 歷史時，暫時停用規則集、事後恢復。探針實測見 `reports/evidence/l02-pull-request-bypass-probe.md` | §10.2、INV-45 |
 | D-1 | 規則 8（未核實→P3）先於規則 9（EPSS≥0.5→P2） | **保留現行順序**。實測 5,694 筆封存中 945 筆未核實項目沒有任何一筆 EPSS≥0.5（它們是勒索宣稱、無 CVE），順序目前無實際影響；理由是 EPSS 描述的是 CVE 而非宣稱本身，不得替不可信的來源背書 | §6.5 |
@@ -119,7 +119,7 @@
 ### 3.1 元件
 
 ```
-【單一私有庫 Private】
+【單一儲存庫（公開）】
   排程器（GitHub Actions，臺北 08:23 / 19:23）
    └ 收集器 ── 判定層（純函式）── 發布層
         ├ 先制簡報（M5）
@@ -139,7 +139,7 @@
 |---|---|---|
 | 收集層 | 每個來源一個收集函式：抓取 → 標準化為項目 → 回報健康狀態 | 失敗隔離，見 §4.1 |
 | 判定層 | 純函式：輸入（項目＋判定脈絡），輸出（標籤、Admiralty、優先序、處置、評估） | 不得有 I/O、不得讀時鐘（時間由脈絡傳入） |
-| 狀態層 | 封存、歷史、上一輪、KEV 勒索旗標快照、確認清單、來源帳（source ledger）、診斷檔 | 皆為私有庫內的 JSON 檔 |
+| 狀態層 | 封存、歷史、上一輪、KEV 勒索旗標快照、確認清單、來源帳（source ledger）、診斷檔 | 皆為本庫內的 JSON 檔（庫內公開、不上站台） |
 | 發布層 | 寫出公開 JSON、通過公開守門（§10.1）、提交與部署 | |
 | 呈現層 | 只讀公開 JSON 的靜態前端 | |
 
@@ -150,8 +150,8 @@
 - 後端：Python 3.12，**僅標準函式庫、零第三方相依**（決議 4）。必須自寫並以單元測試與惡意輸入測試鎖住的元件：HTTP 抓取（逾時、重試與退避、大小上限、同源認證重新導向、瀏覽器標頭與子程序備援）、feed 解析（RSS／Atom／RDF、非法字元修復、DTD 拒絕、正規式備援）、日期解析（RFC 2822、ISO 8601、時區縮寫、AM／PM、無時區來源的指定時區）、HTML 轉文字、整輪與逐來源的時間預算。
 - 不使用 `requirements.txt`、`pyproject.toml` 等相依宣告；Dependabot 只管 GitHub Actions 版本。測試用 `unittest`；前端測試只用 Node 內建模組。
 - 前端：原生 HTML／CSS／JS，無框架、無建置步驟；Node 22 僅用於語法檢查與繪製煙霧測試。會跑前端測試的工作流程（PR 驗證、收集、部署）都以 `actions/setup-node` 固定 Node 22,不用執行機內建的版本。
-- 儲存：私有庫內的 JSON 檔（§3.5）。
-- 託管：GitHub Actions（排程、驗證、發布）與 GitHub Pages（站台，來源為 GitHub Actions 的 artifact），都在同一個私有庫。前提：帳號方案支援從私有庫發布公開的 Pages（現行系統即如此運作），M0 須驗證。
+- 儲存：本庫內的 JSON 檔（§3.5）。
+- 託管：GitHub Actions（排程、驗證、發布）與 GitHub Pages（站台，來源為 GitHub Actions 的 artifact），都在同一個儲存庫。（M0 當時驗證過「私有庫能發布公開的 Pages」；儲存庫公開後這個前提不再需要。）
 
 ### 3.4 排程
 
@@ -160,14 +160,23 @@
 | 收集排程 | cron `23 0 * * *` 與 `23 11 * * *`（UTC）＝ 臺北 08:23、19:23（避開整點） |
 | 實際延遲 | 觸發延遲不受保證（晨間中位約 46 分、夜間約 8 分，偶達 1–2 小時以上）；儀表板一律以資料內 `generatedAt` 為準，不得以排程時間顯示「最後更新」 |
 | 單輪時限 | 整輪 9 分鐘（`RUN_BUDGET_SEC = 540`）；每個來源另有各自的時間預算（明列者照表；關鍵來源預設 120 秒；其餘非關鍵來源——新聞、研究、鏡像類——30 秒,M4 第 01 張：它們正常不到 1 秒,五個同時卡到底不得吃光整輪；因為一次抓取最多用剩餘預算的一半,30 秒實際上是主網址最多 15 秒、第二個網址最多 7.5 秒,主網址超過 15 秒才回應時該來源這一輪記為失敗）；抓取用掉整輪預算的一半以上時,`run-status` 留一則 `fetch-slow` 警示（從這一輪開始到抓取結束用了幾秒、最慢的三個來源；它不觸發告警單）；**由抓取底層強制**：每次連線嘗試前檢查剩餘時間，單次逾時不超過剩餘（最短 5 秒），用完即停止重試（原因：抓取的時間額度用盡），不影響其他來源；一次抓取最多用掉來源剩餘預算的一半，主網址不回應時備援網址仍有時間。這是嘗試之間的檢查，不是牆上時鐘的硬上限：慢慢滴資料或一連串重新導向的單次嘗試仍可超過。整輪超過即截止並標示降級 |
-| 作業逾時 | 收集 job 40 分鐘；提交 job 45 分鐘；收集流程的告警 job 5 分鐘；部署 job 10 分鐘；部署後驗證（`verify`）15 分鐘；部署流程的告警與存活回報 job 各 5 分鐘；看門狗兩個 job 各 5 分鐘；PR 驗證（`test`）10 分鐘。臨時的 `probe-ioc-samples.yml`（M4 第 10 張，只能手動觸發，固定資料提交後刪除）5 分鐘 |
+| 作業逾時 | 收集 job 40 分鐘；提交 job 45 分鐘；收集流程的告警 job 5 分鐘；部署 job 10 分鐘；部署後驗證（`verify`）15 分鐘；部署流程的告警與存活回報 job 各 5 分鐘；看門狗兩個 job 各 5 分鐘；PR 驗證（`test`）10 分鐘。（臨時的 `probe-ioc-samples.yml` 已刪除：公開庫的 artifact 任何登入者都能下載，帳號專屬的回應不得上傳；M4 第 10 張的樣本改由擁有者在本機取得，M4 第 39 張） |
 | 併發 | 同一群組僅保留一個等待中的執行（`cancel-in-progress: false`）；被取代的執行不得開失敗單 |
-| 寫入 `main`（私有庫） | **不得直推**：推到 `intel/collect-<run>-<attempt>` 分支 → 開拉取請求（PR）→ 等該 PR 的驗證 → 通過後 squash 合併；合併須以 `--match-head-commit` 綁定已驗證的提交；最多重試 3 次（每次重定基底並重新驗證）。驗證被同一個 PR 較新的事件取消（例如有人改了說明內文，`edited` 觸發新一輪）不算失敗：改等同一個提交較新的那輪驗證，最多跟 2 輪；跟不到或跟滿仍被取消即停，PR 保留、告警寫明是「被取消」而不是「驗證失敗」 |
+| 寫入 `main` | **不得直推**：推到 `intel/collect-<run>-<attempt>` 分支 → 開拉取請求（PR）→ 等該 PR 的驗證 → 通過後 squash 合併；合併須以 `--match-head-commit` 綁定已驗證的提交；最多重試 3 次（每次重定基底並重新驗證）。驗證被同一個 PR 較新的事件取消（例如有人改了說明內文，`edited` 觸發新一輪）不算失敗：改等同一個提交較新的那輪驗證，最多跟 2 輪；跟不到或跟滿仍被取消即停，PR 保留、告警寫明是「被取消」而不是「驗證失敗」 |
 | 發布 | 見 §7.4：資料 PR 合併後，提交 job 以 `workflow_dispatch` 觸發發布工作流程；公開守門通過後，由發布器把 `docs/` 發布樹部署到 Pages；發布失敗不影響資料提交 |
 
-### 3.5 單一私有庫與日後拆庫的接縫【C】
+### 3.5 單一儲存庫（公開）與日後拆庫的接縫【C】
 
-**決議**：先用**單一私有庫**（程式、規則、狀態、確認清單、所有工作流程），由工作流程以 GitHub 的 Pages artifact 方式部署站台。公開面只有 Pages 站台，沒有公開儲存庫。
+**決議**：用**單一儲存庫**（程式、規則、狀態、確認清單、所有工作流程），由工作流程以 GitHub 的 Pages artifact 方式部署站台。
+
+**儲存庫是公開的**（擁有者 2026-12-29 裁示，M4 第 39 張；2026-12-20 之前是私有庫，原決議「公開面只有 Pages 站台」自此不成立）。公開面因此有兩層，要求不同：
+
+| 層 | 內容 | 要求 |
+|---|---|---|
+| **站台**（`docs/`） | 儀表板與資料檔 | 只發布通過公開守門的樹（§10.1）；暗網項目的個資與受害者名稱已遮蔽（§10.3） |
+| **庫內**（其餘全部） | 程式、規則、測試、工作流程、`state/`、`confirmations/`、票與報告、全部 git 歷史、議題與 PR、Actions 日誌與 artifact | 任何人可讀。**不得放入任何非公開資訊**：機密只放 Secrets；確認清單的 `note`、`retracted_reason`、來源帳的 `manual_basis` 只寫可公開的依據；告警單、日誌與 artifact 不得含機密或帳號專屬的回應 |
+
+下文的「私有目錄」「私有內容」沿用原名，指 `docs/` 以外、**不上站台**的檔案（`confirmations/`、`state/`）：它們在庫內公開，但站台不顯示；公開守門的檢查 4（§10.1）照舊，保證站台與庫內這一層的分界不被程式意外打破。
 
 **規則**
 
@@ -177,11 +186,13 @@
 - **R-3 發布失敗不影響資料**：資料提交與部署解耦。部署失敗時，下一輪部署完整樹（冪等）；站台落後由看門狗以公開站台的 `generatedAt` 偵測（INV-54）。
 - **R-4 回復**：重新部署 `main` 上最近一次通過守門的提交即可覆蓋站台（暴露窗口＝兩次部署之間）。
 - **R-5 公開不可逆**：已部署的內容可能被快取、截圖或被第三方封存，一律視為已公開（INV-44）。
-- **R-6 刻意透明**：前端原始碼本身就是站台資產，無法保密；站台上的方法論頁、`priorityRule`、`admiraltyBasis` 揭露判定概要。**不公開**的是：收集器與判定層的實作、確認流程的細節與清單、來源帳（含它的數值與分析師填的依據：`admiraltyBasis` 的理由不帶這兩者，§6.4.1）、測試與工作流程。
+- **R-6 刻意透明**：前端原始碼本身就是站台資產，無法保密；站台上的方法論頁、`priorityRule`、`admiraltyBasis` 揭露判定概要。**不上站台**的是：收集器與判定層的實作、確認流程的細節與清單、來源帳（含它的數值與分析師填的依據：`admiraltyBasis` 的理由不帶這兩者，§6.4.1）、測試與工作流程——儲存庫公開後這些在庫內可讀，站台仍不顯示。
 
 **日後拆庫的接縫（今日不實作）**
 
-若帳號方案不再支援私有庫發布公開 Pages，或需要把公開物與私有庫做儲存庫層級的隔離，只需新增一個發布器實作 `push-public-repo`，不動收集層與判定層：
+儲存庫公開後，接縫的方向反過來：若日後有**不能公開的人工輸入**（例如確認清單要記非公開的查證依據），把 `confirmations/` 與來源帳人工檔移到另一個私有庫，收集時以唯讀憑證取回；判定層與發布層不動。這會引入 N-2 原本避免的跨庫憑證，動手前須另行決議。
+
+以下是原本「私有庫 → 公開發布庫」的接縫，保留作為紀錄（儲存庫若改回私有時適用）：新增一個發布器實作 `push-public-repo`，不動收集層與判定層：
 
 1. 建立公開庫：只含發布樹、Actions 停用、無機密、Pages 來源為分支；唯一寫入者是**限單一儲存庫的 SSH 部署金鑰**（含寫入權），存於私有庫的 Environment `publish`。
 2. 每次發布以**單一提交強制覆蓋**整個樹，不累積歷史。
@@ -338,8 +349,8 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `OTX_API_KEY` | Secret | OTX | `unconfigured` |
 | `GREYNOISE_API_KEY` | Secret | GreyNoise | `unconfigured` |
 | `HEALTHCHECK_PING_URL` | Secret（repo） | healthchecks.io 的 ping 網址；發布 job 部署完成後回報（決議 D-5） | 略過並警示，不影響收集；§15.2 記為風險 |
-| `RULESET_READ_TOKEN` | Secret（私有庫） | 規則漂移比對旁路名單與模式 | 不比旁路並留警示 |
-| `ALERT_ASSIGNEE` | Variable（私有庫） | 告警單指派對象 | 指派給 repo 擁有者 |
+| `RULESET_READ_TOKEN` | Secret（repo） | 規則漂移比對旁路名單與模式 | 不比旁路並留警示 |
+| `ALERT_ASSIGNEE` | Variable（repo） | 告警單指派對象 | 指派給 repo 擁有者 |
 
 **來源金鑰只綁在收集步驟（白名單,M4 第 20 張,擁有者 2026-12-04 裁示）**：「種類」恰為 `Secret` 的四個（`NVD_API_KEY`、`ABUSECH_AUTH_KEY`、`OTX_API_KEY`、`GREYNOISE_API_KEY`）以步驟層級 `env:`、同名 `${{ secrets.<NAME> }}` 綁在 `collect.yml` 的收集步驟（`collector.collect_job`）,恰好這四個、不多不少；其他機密（含 `HEALTHCHECK_PING_URL`）與 token 不得進收集步驟,測試步驟仍不得取用任何機密（INV-53）。名單的單一來源是 `collector/http_fetch.py` 的 `SOURCE_KEY_ENVS`,`tests/test_collect_workflow.py` 核對它與本表、並鎖住工作流程。沒設的 Secret 展開為空字串,視同缺少（上表「缺少時」）。程式內的保護（INV-47）：錯誤訊息與備註遮掉金鑰、跨來源轉址不轉送認證標頭；curl 備援子程序**不繼承**這些環境變數（本次要送的認證走標準輸入設定檔）。
 
@@ -351,7 +362,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ### 5.1 檔案總覽
 
-**所有檔案都在私有庫**。「屬於發布樹」欄指該檔會被部署到站台（`docs/`）。
+**所有檔案都在本庫（公開，§3.5）**。「屬於發布樹」欄指該檔會被部署到站台（`docs/`）；不屬於發布樹的檔案在庫內可讀、站台不顯示。
 
 | 路徑 | 屬於發布樹 | 內容 | 保留 |
 |---|---|---|---|
@@ -362,13 +373,13 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `docs/data/preempt-latest.json`、`preempt/YYYY-MM-DD.json`、`preempt/index.json` | 是 | 先制簡報（M5） | 日檔 120 天 |
 | `docs/index.html`、`style.css`、`app.js`、`assets/**` | 是 | 前端；**不放 `.nojekyll`**（見 §3.5 R-1） | — |
 | `collector/watchlist.json` | 否 | 監控名單來源檔（§5.8） | 永久 |
-| `collector/sop.json` | 否 | 處置對映組態（§6.6），可選 | 永久 |
+| `collector/sop.json` | 否 | 處置對映組態（§6.6），可選。**尚未實作**：現行沒有這個檔，也沒有讀它的程式；處置對映只有 `collector/sop.py` 與規則表裡的預設值 | 永久 |
 | `confirmations/confirmed_incidents.json` | 否（僅 §10.4 白名單欄位出現在卡片） | 確認清單 | 永久（含撤回） |
 | `state/kev-ransom-flags.json` | 否 | 上一輪 KEV 勒索旗標快照；與當輪資料同一次提交 | 覆寫 |
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
-| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張） | 覆寫 |
+| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張）。另記抓取的去向（M4 第 42 張第一階段，**只記錄、不拒絕**）：`destinations` 是本輪值得看的抓取（經過重新導向，或連到的位址不是公開位址），每筆含來源、起始與最終網址（去帳密與查詢字串、清掉本輪金鑰）、抓取方式、重新導向次數、經過的主機名稱、途中是否由 https 降到 http、每一跳連到的位址類別（內嵌 IPv4 的 IPv6 依內含的位址判；被拒絕或連不上的那一跳也記，類別為 unknown；public／loopback／private／link_local／cgnat／unspecified／multicast／reserved／unknown；不記位址本身），同一來源相同的只留一筆，每輪最多 50 筆，`destinationsTruncated` 記捨去的筆數；`destinationsChecked` 是本輪的抓取次數（清單為空時據以分辨「沒有異常」與「沒有量到」）；`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址（只記來源、協定、主機名稱與埠；目前只有 `twcert` 的公告頁，預期 `https://www.twcert.org.tw`，埠沒寫或 443），每輪最多 50 筆。外部子程序（curl）自己追重新導向，沒有去向紀錄 | 覆寫；各月封存檔的筆數與位元組（`archiveMonths`：`[{month, count, bytes}]`，位元組是磁碟上檔案的大小，讀不了的月份 `count` 為 `null`）與位元組合計（`archiveBytesTotal`）（M4 第 44 張） |
 | `state/source-freshness.json` | 否 | **已不再寫入**：M1 暫存的各來源上次保留項目與首次出現時間（S-10 的計算依據）；M2 起併入 `history.json` 的來源新鮮度,收集器讀到舊檔時遷入歷史後刪除 | — |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
@@ -411,7 +422,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ### 5.3 `latest.json` 頂層
 
-`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`staleAfterHours`（18；取自 `params.siteStaleHours`，前端新鮮度燈號的門檻，F-2）、`watchlistMeta`。
+`schemaVersion`、`generatedAt`、`timezone`（固定 `Asia/Taipei`）、`rulesVersion`（§6.13）、`kevCatalogTotal`、`kpis`、`trend{days[],series{kind:int[]}}`、`prioCounts{P0..P3}`、`confCounts`、`newCounts{P0,P1,total}`、`runsSummary`（最近 12 輪）、`items[]`、`health[]`、`nextRuns[]`、`kpiWindowDays`（30）、`staleAfterHours`（18；取自 `params.siteStaleHours`，前端新鮮度燈號的門檻，F-2）、`watchlistMeta`。
 
 `items` 只含**顯示清單**（暗網項目有上限 60 筆，`DARKWEB_LIMIT`）；封存、歷史、先制簡報一律用**完整清單**。
 
@@ -421,7 +432,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ### 5.4 健康列（`health[]`）
 
-最小欄位：`key`、`tier`、`name_zh`、`name_en`、`status`（§4.1 S-3）、`items`（保留筆數）、`raw`（截斷前筆數）、`ms`、`error`（說明）、`http`。另可有 `truncated`、stale 標記與備註。
+最小欄位：`key`、`tier`、`name_zh`、`name_en`、`status`（§4.1 S-3）、`items`（保留筆數）、`raw`（截斷前筆數）、`ms`、`error`（說明）、`http`。另有 `truncated`、`degraded`（備註文字：走備援、被過濾的筆數等；沒有時為空字串）、`staleDays`（逾期天數，未逾期為空；§4.1 S-10）、`lastData`（最後收到有變化的有效內容的時間）。
 
 ### 5.5 `run-status.json`
 
@@ -429,7 +440,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ### 5.6 確認清單紀錄（`confirmations[]`）
 
-存放於 `confirmations/confirmed_incidents.json`（私有庫，不發布）。公開輸出只含 §10.4 白名單欄位，`note` 等其餘欄位不得出現在 `docs/` 的任何檔案。
+存放於 `confirmations/confirmed_incidents.json`（不上站台；儲存庫公開後在庫內可讀，§3.5）。站台的輸出只含 §10.4 白名單欄位，`note` 等其餘欄位不得出現在 `docs/` 的任何檔案；**`note` 與 `retracted_reason` 只寫可公開的依據**，不得含非公開的查證細節或個人資料。
 
 ```jsonc
 {
@@ -673,7 +684,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 >
 > **本系統不執行阻擋**：`T-04`、`T-06` 只是處置建議與責任歸屬，卡片不攜帶逐筆 IOC。
 >
-> 本表為預設值：處置代號、Owner 與 SLA 的文字可由組態覆寫（`collector/sop.json`），**條件的順序不可變**。
+> 本表為預設值：處置代號、Owner 與 SLA 的文字可由組態覆寫（`collector/sop.json`），**條件的順序不可變**。（組態覆寫尚未實作，現行一律是預設值；見 §5.1。）
 
 ### 6.7 評估欄位（`assessment`，皆由評鑑與既有欄位決定性導出，不推論）
 
@@ -876,7 +887,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `id` | 內容 |
 |---|---|
 | `overview` | 值班分析師橫幅、營運概況、分區磚、最新高風險 |
-| `p1` | P0／P1 清單（導覽徽章顯示件數） |
+| `p1` | P0／P1 清單（導覽徽章顯示件數）；P1 分三段，`R-KEV` 期限已過的收在預設收合的群組（F-17） |
 | `tw` | 臺灣專區 |
 | `ot` | OT／ICS 官方預警與研究資源＋清單 |
 | `dark` | 暗網（預設只顯示臺灣或監控名單相關，可切換全部） |
@@ -918,6 +929,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | F-14 | 免責聲明常駐：leak site 宣稱不代表事實，未核實情資不應直接觸發處置動作 |
 | F-15 | 群組分頁的名稱、KPI 標籤、子產業標籤一律讀取 `watchlistMeta`，不得寫死「電子五哥」等字樣；監控群組數量不同時版面仍須正常（§5.8） |
 | F-16 | 頁面以 `<meta http-equiv="Content-Security-Policy">` 宣告內容安全政策：`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`。只允許同源的指令碼、樣式、圖片與資料請求；**不得**出現行內指令碼、行內樣式、事件屬性、由字串執行程式或動態載入指令碼／樣式（否則會被自己的政策擋下）。以 `<meta>` 設定的政策管不到「被別的網站內嵌」（`frame-ancestors` 只能由回應標頭設定,GitHub Pages 設不了） |
+| F-17 | 「P0/P1 情資」頁的 P1 分三段呈現（M4 第 43 張；**只改呈現，不改優先序**）：`priorityRule` 不是 `R-KEV` 的 P1 → `R-KEV` 且 CISA 期限（`kevDueDate`）未到（含當天）或本輪新增（`isNew`）的，前面標「期限未到或本輪新增（張數）」→ 其餘 `R-KEV` 收在預設收合的群組「其餘 KEV（張數）」。各段內的順序不變；P1 標題仍是總張數；導覽徽章與總覽計數不變；P0 不受影響。總覽的「最新高風險」用同一個順序。「今天」取資料的 `generatedAt` 換成臺北日期，不讀瀏覽器時鐘；期限缺漏或格式不對、`generatedAt` 讀不懂時歸「其餘」。群組標題必須寫明期限是 CISA 對美國聯邦機關訂的，不表示讀者的單位有這些資產或已逾期（INV-14）。群組的開合：同一份資料重繪與切換語言時保留，換了新資料回到收合，列印時展開、印完關回 |
 
 ---
 
@@ -941,9 +953,13 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ### 10.2 儲存庫與權限
 
-- 儲存庫必須維持 **Private**：它含程式、確認清單與來源帳。改為 Public 等同公開全部內容與 git 歷史，因此每 6 小時檢查（看門狗的 `repo` job，§11），非 Private 即開 `repo-visibility` 單；查詢失敗屬「無法判定」，僅留工作流程警示。
+- 儲存庫是**公開**的（§3.5；M4 第 39 張）。不再檢查可見性，`repo-visibility` 告警已移除。公開庫的防護：
+  - **庫內不放非公開資訊**（§3.5 的表）；機密只放 Secrets，且只綁在用到它的步驟（INV-47）。
+  - **平台防護必須開啟**（儲存庫設定，由擁有者做）：secret scanning、push protection、Dependabot alerts 與 security updates、private vulnerability reporting。`tools/secret_scan.py` 的合併前掃描照舊，作為第二道。**現況（2026-12-30 以 API 查得）**：secret scanning、push protection、Dependabot security updates、private vulnerability reporting 都還沒開啟（M4 第 39 張的待補項）；在開啟之前，`tools/secret_scan.py` 是唯一一道，`SECURITY.md` 另寫了私下回報按鈕不存在時的做法。
+  - **外部貢獻**：fork 來的 PR 必須經核准才執行工作流程（儲存庫設定）；PR 驗證不使用任何機密、沒有寫入權限（INV-53）；不得使用 `pull_request_target` 與 `workflow_run`（`tests/workflow_lint.py`）。
+  - **artifact 與日誌是公開的**：不得上傳或印出機密、帳號專屬的 API 回應。
 - `main` 受規則集保護：禁止刪除與 force-push、必須經 PR 合併、合併前方法論驗證（check 名稱 `test`）必須通過；旁路只留管理員，且模式必須是 **`pull_request`**（決議 N-8）：只能在 PR 上旁路，直推、強制推送、刪除 `main` 連管理員都被擋；緊急修復（例如 Actions 被帳務封鎖、`test` 無法回報）以一個 PR 旁路必要檢查後合併，旁路記錄於 `rulesets/rule-suites`（`result: bypass`）。禁止 `always` 與 `exempt`。規則定義檔 `.github/rulesets/main-require-pr-and-ci.json`，由看門狗每 6 小時與線上比對漂移（§11）。
-- 啟用 secret scanning 與 push protection、Dependabot（只管 Actions 版本）；第三方 Actions 一律以完整 commit SHA 固定。
+- Dependabot 的版本更新只管 Actions 版本；第三方 Actions 一律以完整 commit SHA 固定。
 - Actions 預設 `permissions: {}`；收集 job 只有 `contents: read`；提交 job 僅持 `contents`、`pull-requests`、`actions` 寫入，且不執行解析外部 feed 的程式；`persist-credentials: false`，`GITHUB_TOKEN` 僅在提交步驟以環境變數提供，使解析外部 feed 的程式從頭到尾拿不到寫入權限。
 - **發布 job 的權限僅限** `contents: read`、`pages: write`、`id-token: write`，且不持有任何跨儲存庫憑證（INV-49）。
 - PR 觸發的驗證工作流程不得使用任何機密（INV-53）。
@@ -999,15 +1015,15 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ## 11. 告警與可觀測性
 
-告警流程與看門狗都在這個私有庫。**看門狗與收集器同庫、同平台**，所以它的獨立性來自兩點：（1）判準是**公開站台上的產出**（`latest.json` 的 `generatedAt`），而不是「流程有沒有跑」；（2）外部 dead-man's switch，在單庫架構下從「可選」升為「應」。
+告警流程與看門狗都在本庫。**看門狗與收集器同庫、同平台**，所以它的獨立性來自兩點：（1）判準是**公開站台上的產出**（`latest.json` 的 `generatedAt`），而不是「流程有沒有跑」；（2）外部 dead-man's switch，在單庫架構下從「可選」升為「應」。
 
 開單時恢復即自動關閉；一律指派給 `ALERT_ASSIGNEE`（預設儲存庫擁有者），指派失敗仍開單。開單、留言與關單由 `tools/alert_issue.sh` 做：同一標籤已有開啟中的單時只留言、不重開；查不到現有的單時不開也不關，該步驟失敗。
 
 站台看門狗是獨立的工作流程 `watchdog.yml`（每 6 小時；`collector/site_watchdog.py`）：以 HTTPS 讀公開站台的 `latest.json`，`generatedAt` 超過 `params.siteStaleHours`（18）小時、或讀不到而無法確認新鮮度時開單，恢復新鮮時關單。收集失敗與站台過期共用 `collector-failure` 標籤，以標題分辨，各自只開關自己的單：否則收集成功而部署一直失敗時，兩邊會反覆開單、關單。看門狗每次重判同一份狀態，已有單時不重複留言。
 
-`data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤、任一來源長期無新資料或回應成功但處理失敗、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:` 與 `duplicate-id:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
+`data-quality` 分兩處判，各開各的單（同標籤、不同標題）：**內容類**（關鍵來源錯誤、任一來源長期無新資料或回應成功但處理失敗、可用來源比例低於 `params.minSourceRatio`、`run-status` 未跟上本輪、`privacy:`、`duplicate-id:` 與 `archive-size:` 警示）由 `watchdog.yml` 每 6 小時讀公開站台的 `latest.json` 與 `run-status.json` 判定（`collector/data_quality.py`），讀不到時不開也不關；**部署類**（部署失敗、部署後站台的 `generatedAt` 沒有變成剛部署者）由 `deploy-pages.yml` 的 `alert` job 判定，不影響部署本身的結果。收集成功不關 `data-quality` 單，`data-quality` 也不開關 `collector-failure` 單。
 
-`repo-visibility` 與 `ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查儲存庫是否為 Private、線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**已確認的異常優先告警**。規則集列表能辨認目標時，分別檢查 main 生效規則及規則集內容。任一項已確認漂移，縱使另一項查詢失敗或旁路名單無法讀取，仍回 `failing`，保留差異並標示未完成的檢查。查詢失敗本身不算漂移。沒有已確認的異常且必要資料不足時回 `noop`，不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時，若沒有其他已確認的差異，視為無法判定，不得關單。該權杖只綁在查規則集的那一步。
+`ruleset-drift` 由 `watchdog.yml` 的另一個 job `repo` 判（`collector/repo_guard.py`；每 6 小時，規則集定義檔變更時也跑一次）：依序查線上的 `main` 規則集與 `.github/rulesets/main-require-pr-and-ci.json` 是否一致（且確實作用在 `main` 上）、Pages 的來源是否為 GitHub Actions。Pages 來源另開一張單（同用 `ruleset-drift` 標籤、不同標題）。**已確認的異常優先告警**。規則集列表能辨認目標時，分別檢查 main 生效規則及規則集內容。任一項已確認漂移，縱使另一項查詢失敗或旁路名單無法讀取，仍回 `failing`，保留差異並標示未完成的檢查。查詢失敗本身不算漂移。沒有已確認的異常且必要資料不足時回 `noop`，不開也不關單，只留工作流程警示（與站台看門狗相反：這裡查的是設定，查不到多半是權杖或 API 的問題）。旁路名單只回給有 Administration 讀取權限的權杖：未設 `RULESET_READ_TOKEN` 時其餘項目照常比對，說明註明本輪未比對旁路名單並留警示；有設卻讀不到旁路名單時，若沒有其他已確認的差異，視為無法判定，不得關單。該權杖只綁在查規則集的那一步。
 
 `confirmation-review` 同樣由 `repo` job 判（`collector/confirmation_review.py`）：讀 `main` 上已提交的 `state/confirmation-diagnostics.json`，三種診斷任一非空即開單，內文列出明細（清單裡的序號、比對條件、證據類型、時間；每種最多 30 筆、每筆最多 300 字，超過的註明筆數）；診斷檔不存在視為正常，**讀不了或看不懂則開單並寫明原因**。明細只寫進執行機的暫存檔、由開單腳本從檔案讀：不進單行說明、不經步驟輸出與環境變數（Actions 會把步驟的環境變數印在日誌裡）、不印到標準輸出。已有單時**明細有變才留言**（每次貼文附明細的指紋，與自己上一次貼的比對），診斷清空後關單。
 
@@ -1016,18 +1032,17 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | 標籤 | 觸發 |
 |---|---|
 | `collector-failure` | 排程收集失敗或逾時；每 6 小時檢查，公開站台 `latest.json` 的 `generatedAt` 超過 18 小時未更新。單內註明失敗步驟、資料是否已採到、具體原因（規則集拒絕、合併被拒…），以及保留資料的 PR 與合併指令。被取代的執行不開單 |
-| `data-quality` | 收集成功但：關鍵來源錯誤；任一來源逾期（`source-stale:`）或成功回應卻處理失敗（`source-invalid:`）；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗（`privacy:` 警示）；來源產生重複的項目 id（`duplicate-id:` 警示，§6.10）；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致；**當月 Actions 用量超過預算的 80%（2,400 分鐘）** |
-| `repo-visibility` | 儲存庫非 Private；查詢失敗只留警示 |
+| `data-quality` | 收集成功但：關鍵來源錯誤；任一來源逾期（`source-stale:`）或成功回應卻處理失敗（`source-invalid:`）；可用來源比例 < 0.7；先制簡報建置失敗；封存個資清理失敗（`privacy:` 警示）；來源產生重複的項目 id（`duplicate-id:` 警示，§6.10）；單一月封存檔超過 `params.archiveMonthWarnBytes`（`archive-size:` 警示，§14；只警示，收集與發布照常）；`run-status` 未隨本輪更新；**部署失敗**；部署後站台 `generatedAt` 與剛部署者不一致 |
 | `confirmation-review` | 【C】確認清單某筆一輪下來未命中任何項目；撤回缺稽核欄位（`auditIncomplete`）；宣稱 id 遷移後仍以舊 id 登錄。資料來自 `state/confirmation-diagnostics.json`，明細只在此單中 |
 | `ruleset-drift` | 線上規則集與定義檔不一致（規則、參數含預設值、旁路對象**與模式**、生效狀態、`main` 上另有其他規則集）；Pages 來源設定偏離。旁路名單需 `RULESET_READ_TOKEN`；部分查詢失敗時仍通報已確認的差異（M4-30） |
 
-**Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
+**Actions 用量預算**（決議 N-4）：每月 ≤ 3,000 分鐘。**儲存庫公開後（M4 第 39 張）標準執行機不計費，預算不再是限制，用量只量測、不開單**；下列數字與做法保留，日後改用計費的執行機或改回私有庫時恢復提醒。可調的槓桿包括看門狗頻率（預設每 6 小時）、部署僅在 `docs/` 或發布相關檔案變動時獨立觸發、PR 驗證的併發取消。
 
-**用量實測與提醒**（M3 第 14 張；`collector/actions_usage.py`；AC-O09）：由 `watchdog.yml` 的 `repo` job 量,**一天一次**。
+**用量實測**（M3 第 14 張；`collector/actions_usage.py`；AC-O09）：由 `watchdog.yml` 的 `repo` job 量,**一天一次**；結果只寫進日誌（M4 第 39 張起不接開單腳本）。
 
-- **算法**：取本庫連續 `params.actionsWindowDays`（30）天內完成的每一個 job,執行時間**無條件進位到整分鐘**後加總（私有庫按 job 計費、不足一分鐘算一分鐘；本庫的 job 都在 Linux 執行機上,倍率 1）。不計的：被略過的 job、還沒完成的 job、完成了但沒有實際執行的 job（排隊中就被取消：沒有開始時間,或開始時間晚於完成時間；日誌另列筆數）。重跑的每一次嘗試都計,但同一個 job（以 id）只算一次。這個數字接近帳單,但不是帳單。
+- **算法**：取本庫連續 `params.actionsWindowDays`（30）天內完成的每一個 job,執行時間**無條件進位到整分鐘**後加總（這是私有庫的計費算法：按 job 計費、不足一分鐘算一分鐘；本庫的 job 都在 Linux 執行機上,倍率 1）。不計的：被略過的 job、還沒完成的 job、完成了但沒有實際執行的 job（排隊中就被取消：沒有開始時間,或開始時間晚於完成時間；日誌另列筆數）。重跑的每一次嘗試都計,但同一個 job（以 id）只算一次。這個數字接近帳單,但不是帳單。
 - **頻率**：量一次要對每個執行各查一次（請求數約等於視窗內的執行次數；2026-11-28 基準:453 次執行、487 個請求、約 60 秒）,而工作流程權杖的 API 額度每小時有上限、全庫共用（2026-11-28 線上回報的上限是 5,000；量完至少保留 200）。所以排程觸發的看門狗只在 **UTC 18 點之後的那一輪**量（離兩次收集最遠）；手動觸發一律量；其他觸發（規則集定義檔變更的 push）不量。不量的輪次不開也不關單,也不留警示。量之前先查剩餘額度,列完執行（知道還要幾個請求）後再算一次:**查完會低於保留量（200 個）就不量**（留警示,訊息寫明需要與剩餘的數量）。量測排在 `repo` job 的最後,查詢有時限（見下一條）：量得慢也不影響前面的告警。
-- **提醒**：加總**嚴格大於** `params.actionsAlertMinutes`（2,400,預算的 80%）→ 開 `data-quality` 標籤的用量提醒單（標題與其他 `data-quality` 單不同,各管各的）；降回門檻以下自動關單。剛好等於門檻不提醒。超過 `params.actionsBudgetMinutes`（3,000）時說明註明已超過預算。已有單時,只有在「接近預算」與「超過預算」之間變動才在同一張單留言一次；數字平常的漲跌不留言。
+- **提醒**（M4 第 39 張起停用：模組仍算出級別，工作流程不據以開單）：加總**嚴格大於** `params.actionsAlertMinutes`（2,400,預算的 80%）→ 開 `data-quality` 標籤的用量提醒單（標題與其他 `data-quality` 單不同,各管各的）；降回門檻以下自動關單。剛好等於門檻不提醒。超過 `params.actionsBudgetMinutes`（3,000）時說明註明已超過預算。已有單時,只有在「接近預算」與「超過預算」之間變動才在同一張單留言一次；數字平常的漲跌不留言。
 - **時限**（M4 第 02 張）：查詢最多 180 秒（`DEADLINE_SEC`）、16 個並行（`WORKERS`）,放得進 `repo` job 的 5 分鐘逾時；以基準的速度,時間上可量到約兩千五百次執行；並行數加倍後,連續查滿一分鐘時可能先碰到 GitHub 的次級速率限制——那時 `gh` 回錯誤,這一輪不量、留警示（不重試）。量得出來但耗時超過時限的一半時,另留一則「接近時限」的警示,判定照常。
 - **取不到資料只警示**：任何一個查詢失敗、回應看不懂、某個 job 的資料看不懂、查詢超過時限、列到的執行裡沒有本次執行（代表列表沒有涵蓋到應有的範圍）→ 不開也不關單,只在日誌留警示；不以部分資料下判斷（少算會漏報）。
 - **只算本庫**：工作流程自己的權杖讀不到別的庫。舊庫並行期間（到 M5 完成,§15.4）它也耗用同一個帳號的額度,由擁有者從帳務頁人工記錄,寫進里程碑報告。
@@ -1082,10 +1097,10 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 | 編號 | 不變式 |
 |---|---|
-| INV-40 | `docs/` 下不得出現非 `TLP:CLEAR` 的標記，也不得與 `docs/` 以外的私有內容有正規化後的重疊（§10.4 白名單欄位除外） |
+| INV-40 | `docs/` 下不得出現非 `TLP:CLEAR` 的標記，也不得與 `docs/` 以外的私有內容（不上站台的 `confirmations/`、`state/`；§3.5）有正規化後的重疊（§10.4 白名單欄位除外） |
 | INV-41 | 公開守門（§10.1 檢查 1–4、6）在**提交前**與**發布前**各通過一次；部署後再核對（檢查 5） |
 | INV-42 | 公開 JSON 的鍵名受白名單約束（`run-status.json`） |
-| INV-43 | 儲存庫必須為 Private，非 Private 即告警；Pages 站台來源必須是 GitHub Actions |
+| INV-43 | Pages 站台來源必須是 GitHub Actions，偏離即告警；儲存庫是公開的，庫內不得放入非公開資訊（§3.5、§10.2；M4 第 39 張以前的條文是「儲存庫必須為 Private」） |
 | INV-44 | 暗網項目中的 email、電話、內部主機名、私有 IP 與受害者名稱在**寫入任何檔案之前**已遮蔽（判定在記憶體用原始名稱完成，遮蔽只發生在唯一的寫檔出口，決議 N-7）；遮罩須保持兩聚合器交叉比對可行；已部署內容視為不可逆地公開 |
 | INV-45 | `main` 不得直推（連管理員也不行：旁路模式為 `pull_request`，決議 N-8）；合併前驗證必須通過（旁路合併除外，且必留稽核紀錄）；合併綁定已驗證的提交 |
 | INV-46 | 發布一律取 `main` 最新內容後重驗再部署，不得沿用 collect 當下的產物 |
@@ -1261,7 +1276,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | AC-P03 | `docs/` 放入 `TLP:AMBER` 字樣（含全形、HTML 實體、`\u` 跳脫、西里爾／希臘／小型大寫同形字、URL 與雙重 URL 跳脫、CSS 跳脫、多層混用） | 公開守門失敗；leet 寫法與 JSON 內文引用不擋 | U |
 | AC-P04 | `docs/` 內檔案或其子物件，與 `docs/` 以外的私有內容（`confirmations/`、`state/`）位元組相同或正規化後重疊（確認清單的白名單欄位除外） | 公開守門失敗 | U |
 | AC-P05 | `run-status.json` 含白名單外鍵名 | 失敗 | U |
-| AC-P06 | 私有庫改為 Public | 看門狗開 `repo-visibility` 單 | M |
+| ~~AC-P06~~ | （撤銷，M4 第 39 張：儲存庫已公開，不再檢查可見性）私有庫改為 Public | 看門狗開 `repo-visibility` 單 | — |
 | AC-P07 | 公開守門失敗 | 不得提交、不得部署 | I |
 | AC-P08 | 直推、強制推送、刪除 `main`（含管理員） | 被規則集拒絕（`GH013`） | M |
 | AC-P09 | 驗證期間分支被改動 | 合併被 `--match-head-commit` 拒絕 | I |
@@ -1280,7 +1295,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | AC-G08 | 卡片的確認資訊 | 只顯示 §10.4 白名單欄位 | U |
 | AC-G09 | 首次提交資料前的遮蔽 | 含 email、電話、`.corp` 主機名與受害者名稱的暗網項目在第一個資料提交中已遮蔽；遮蔽拋例外的項目被丟棄並計入警示，不出現在任何檔案 | I |
 | AC-G10 | 部署 artifact 上傳前 | 內容與守門通過的樹逐檔相同；不同則不上傳 | I |
-| AC-G11 | Pages 來源被改成非 GitHub Actions，或儲存庫被改為 Public | `ruleset-drift`／`repo-visibility` 告警 | M |
+| AC-G11 | Pages 來源被改成非 GitHub Actions | `ruleset-drift` 告警（「儲存庫被改為 Public」的那一半隨 AC-P06 撤銷） | M |
 | AC-G12 | 發布後公開站台的 `generatedAt` | 與剛發布者一致；逾 10 分鐘仍不一致只警示，不使 job 失敗 | I |
 | AC-G13 | 確認清單條目撤回，`retracted_reason` 有內容 | 卡片只顯示「已撤回」與 `retracted_at`；`docs/` 任何檔案都不含撤回原因文字（否則守門檢查 4 失敗）；撤回原因短於 8 字（如「誤認」）時，成為 `docs/` 某個 JSON 字串的整值仍使守門失敗 | U |
 
@@ -1299,6 +1314,8 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | AC-F11 | 列印預覽 | 內容可讀 | M |
 | AC-F12 | 手機寬度 | 底部導覽可用，每個按鈕有完整可及名稱 | M |
 | AC-F13 | 連續載入兩次；吉祥物圖片載入失敗 | 兩次的主值班不同；圖片隱藏，版面與資料呈現不受影響 | E |
+| AC-F14 | P1 含其他規則的項目、期限未到的 `R-KEV`、期限已過的 `R-KEV` | 「P0/P1 情資」頁依序是其他規則 → 期限未到 → 收合群組；期限已過的只出現在群組內；P1 標題為總張數；沒有期限已過的項目時不輸出群組；總覽「最新高風險」同序 | U |
+| AC-F15 | 展開「其餘 KEV」群組後：同一份資料重繪、切換語言、換新資料、列印 | 前兩者維持展開；換新資料回到收合；列印前展開、列印後只關回原本關著的 | U |
 
 ### 13.9 衍生產出（M5）
 
@@ -1319,8 +1336,11 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | AC-O06 | 排程執行被較新的排程取代 | 不開失敗單 | I |
 | AC-O07 | 恢復正常 | 對應告警單自動關閉 | M |
 | AC-O08 | 兩個部署（收集後部署、人工部署）競爭 | 站台資料不倒退 | M |
-| AC-O09 | 連續 30 天的 Actions 用量（本庫各 job 的執行時間進位到整分鐘後加總,§11） | ≤ 3,000 分鐘；超過 2,400 分鐘時 `data-quality` 提醒（剛好 2,400 不提醒）；取不到用量資料只警示、不開單 | U＋M（預算是否守住以每月實測為準） |
+| AC-O09 | 連續 30 天的 Actions 用量（本庫各 job 的執行時間進位到整分鐘後加總,§11） | 判定函式：≤ 3,000 分鐘；超過 2,400 分鐘為 `failing`（剛好 2,400 不算）；取不到用量資料只警示。M4 第 39 張起工作流程只量測、不據以開單（公開庫不計費） | U＋M（預算是否守住以每月實測為準） |
 | AC-O10 | 部署完成 / 部署未完成 | 完成後向 healthchecks.io 回報；未完成不回報，超過 period＋grace（16 小時）無 ping 時外部服務通知；ping 失敗只警示，不使 job 失敗 | M |
+| AC-O11 | 跑一輪，封存目錄有本輪重寫、未重寫與讀不了的月檔 | `state/source-diagnostics.json` 的 `archiveMonths` 逐月列出筆數與位元組，位元組等於實際檔案大小；`archiveBytesTotal` 是合計；本輪刪除的過期月檔不在其中 | M |
+| AC-O12 | 某月檔的位元組等於門檻；多 1 位元組 | 前者沒有警示；後者 `run-status.json` 的 `warnings` 有 `archive-size:` 開頭的一句，資料品質告警判為異常 | M |
+| AC-O13 | 月檔超過門檻的那一輪 | 寫出的檔案、`latest.json` 的項目、丟棄數與來源統計都和沒超過時相同（只多警示） | M |
 
 ### 13.11 整體驗收（上線門檻）
 
@@ -1328,7 +1348,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 2. 同一組輸入執行兩次，產出（排除 `generatedAt`）位元組相同。
 3. 所有 AC 的自動化項目綠燈；人工項目有簽核紀錄。
 4. 連續 7 天、14 輪排程中，無關鍵來源靜默漏收，且告警都能正確開關。
-5. **公開面驗收**：抓取公開站台的全部檔案，搜尋私有特徵字串（確認清單備註與撤回原因、來源帳數值與人工依據、原始碼識別字如 `classify_priority`），命中數必須為 0。做法是 `tools/audit_pages.py`（M4 第 14 張）：檔案清單以最近一次部署的 artifact `github-pages` 為準（Pages 每次整站替換，artifact 就是站台提供的檔案；下載它需要私有庫的讀取權限，放在工具外），逐檔與 artifact 位元組比對，公開守門跑在下載的內容上，另以公開爬取交叉核對、私有路徑探測須回 404。來源帳這一項由整輪測試保證：帳與人工檔都有內容時，`docs/` 下找不到帳的欄位名、附註字樣與 `manual_basis` 原文，且帳累積幾輪前後卡的等級與理由完全相同（`tests/test_pipeline.py` 的 `RoundTest`）。
+5. **公開面驗收**：抓取公開站台的全部檔案，搜尋私有特徵字串（確認清單備註與撤回原因、來源帳數值與人工依據、原始碼識別字如 `classify_priority`），命中數必須為 0。做法是 `tools/audit_pages.py`（M4 第 14 張）：檔案清單以最近一次部署的 artifact `github-pages` 為準（Pages 每次整站替換，artifact 就是站台提供的檔案；下載它需要登入 GitHub，放在工具外），逐檔與 artifact 位元組比對，公開守門跑在下載的內容上，另以公開爬取交叉核對、私有路徑探測須回 404。來源帳這一項由整輪測試保證：帳與人工檔都有內容時，`docs/` 下找不到帳的欄位名、附註字樣與 `manual_basis` 原文，且帳累積幾輪前後卡的等級與理由完全相同（`tests/test_pipeline.py` 的 `RoundTest`）。
 
 ### 13.12 零相依與工程約束
 
@@ -1368,7 +1388,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | 可存取 | 不得只靠顏色表達狀態；尊重減少動態效果；鍵盤可操作 |
 | 國際化 | 正體中文為主、英文為輔；時間一律臺北時區 |
 | 安全 | 最小權限；發布 job 不持跨儲存庫憑證；部署 artifact 只含 `docs/`；固定第三方 Actions 版本；輸入視為不受信任 |
-| 容量 | 封存單月檔可達約 1,800 筆；項目 120 天、每日檔 120 天、輪次 180 筆為上限 |
+| 容量 | 封存單月檔原估約 1,800 筆；**實測**（2026-12-30）：`2026-12.json` 3,038 筆、7.0 MB（站台以 gzip 傳送約 0.4 MB），全部月檔合計 9.3 MB。每輪量測各月檔的筆數與位元組，寫進 `state/source-diagnostics.json`；單一月檔**嚴格大於** `params.archiveMonthWarnBytes`（20 MB）時發 `archive-size:` 警示並開 `data-quality` 單（§11），**不設硬上限**：收集與發布照常，超過後由擁有者決定縮減做法或調高門檻（M4 第 44 張）；項目 120 天、每日檔 120 天、輪次 180 筆為上限 |
 | 規模 | 預期讀者為內部 SOC 數十人（決議 7）；Pages 靜態站台足夠；讀者超過數百人或需要正式 SLA 時須重新評估（§15.2） |
 | 可用性 | 盡力而為，無 SLA；新鮮度目標：資料以 `generatedAt` 計不超過 18 小時（兩輪排程加觸發延遲） |
 | Actions 用量 | 每月 ≤ 3,000 分鐘（決議 N-4）；M3 起每月實測並記錄，超過 80% 時提醒 |
@@ -1381,10 +1401,10 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 | 期 | 範圍 | 完成標準 |
 |---|---|---|
-| **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
+| **M0 前置** | 建立私有庫；**驗證帳號方案能從私有庫發布公開 Pages**；Pages 來源設為 GitHub Actions；規則集（僅 PR、check `test`）、secret scanning 與 push protection、Dependabot、Actions 固定 SHA；**個資遮蔽模組先於任何資料寫入**（INV-44）；一個空的「守門→部署→部署後核對」端到端流程；發布器介面（§3.5 R-2） | 儲存庫 Private、站台公開（M0 當時；2026-12 起儲存庫公開，§3.5）；空內容可通過守門並部署；INV-43、44、45、47、49、53 |
 | **M1 核心** | 來源：KEV、TWCERT（含 `twcert_news`）、Ransomware.live＋RansomLook（含雙聚合器交叉）、核心新聞 RSS。判定層完整（§6 全部規則，用固定資料測試）。確認清單（缺檔或損毀即中止、白名單欄位）。`latest.json`（含 `rulesVersion`）。前端：總覽、P0／P1、臺灣、暗網、來源健康。公開守門完整版與發布流程。規則表黃金檔 | INV-01～13、40～44、49～54、70、71；AC-R、AC-A（AC-A10、AC-A12 的自動欄位與同時寫入部分見 M3）、AC-N、AC-G01～G13、AC-P、AC-Z、AC-C01、AC-C03～C09；核心來源的 AC-S |
 | **M2 狀態與群組** | 封存、歷史、KPI、升降級與 `NEW`、可設定的監控名單與 KPI 群組、群組分頁（預設電子業）、KEV 勒索旗標翻轉、回放工具 | AC-T、AC-K、AC-W、AC-V、AC-D、AC-C02；INV-20～32（其中 INV-20、21、23 已於 M1 的來源契約外殼完成；INV-31 的實體是先制簡報的每日歸檔，屬 M5） |
-| **M3 營運** | 看門狗與告警（含 `repo-visibility`、`ruleset-drift`、`confirmation-review`）；來源帳拆檔與自動欄位（拆檔與讀取端已於 M1 完成，M3 做自動欄位的計算與同時寫入）；外部存活回報（回報本身已於 M0 上線，M3 補「停止回報後確實通知」的驗證）；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O02～O10（AC-O01 的對象是先制簡報，隨它移到 M5；**狀態：有條件完成**，待擁有者的三項——AC-O10 的通知驗證、規則集旁路名單的線上比對、舊庫的 Actions 用量——見 `reports/m3-acceptance.md` §5）、AC-F03～F08、AC-A10、AC-A12 |
+| **M3 營運** | 看門狗與告警（含 `ruleset-drift`、`confirmation-review`；`repo-visibility` 已於 M4 第 39 張移除）；來源帳拆檔與自動欄位（拆檔與讀取端已於 M1 完成，M3 做自動欄位的計算與同時寫入）；外部存活回報（回報本身已於 M0 上線，M3 補「停止回報後確實通知」的驗證）；`run-status` 與前端新鮮度、降級顯示；**Actions 用量實測** | AC-O02～O10（AC-O01 的對象是先制簡報，隨它移到 M5；**狀態：有條件完成**，待擁有者的三項——AC-O10 的通知驗證、規則集旁路名單的線上比對、舊庫的 Actions 用量——見 `reports/m3-acceptance.md` §5）、AC-F03～F08、AC-A10、AC-A12 |
 | **M4 來源擴充** | NVD、EUVD、EPSS 富化、MSRC、Fortinet、CISA ICS、OT 與微軟專區、其餘 RSS 與各國 CERT、ThreatFox／OTX／GreyNoise（可選金鑰） | 其餘 AC-S；§13.11 回放驗收。註：EPSS、CVSS、OT 相關**規則**在 M1 就以固定資料實作並測試，M4 才接資料來源 |
 | **M5** | 先制簡報（決議 D-4；每月人工評鑑已移出範圍）。M5 完成後依 §15.4 讓舊庫退場 | AC-X01～X02、AC-O01 |
 | **範圍外** | PCS、實驗 II、企業脈絡、OSV、Shadowserver、X | 見 §8.3 接縫 |
@@ -1396,11 +1416,11 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | Google News 鏡像來源 | 多個官方 feed 已死，改走鏡像，降噪成本高 | 評估是否保留；或改用付費／官方 API |
 | IOC 類處置的實際價值 | `T-04`／`T-06` 只作用於每日一張的彙總卡，不攜帶逐筆 IOC（決議 D-2） | 若 SOC 要真正自動阻擋，需另做 IOC 匯出或訂閱介面，屬本專案範圍外 |
 | 零相依的代價 | 已決議維持；日期、XML、HTTP 重試皆自寫（收集器約 4,400 行） | 把省下的依賴風險換成測試投資：AC-Z01～Z04 與惡意輸入測試不可省 |
-| 單庫的前提 | 依賴帳號方案支援從私有庫發布公開 Pages | M0 驗證；若方案改變，啟用 §3.5 的拆庫接縫 |
+| 庫內公開 | 儲存庫公開後，`confirmations/`、`state/`、票、報告、日誌與 artifact 任何人可讀；誤放非公開資訊即外洩，且 git 歷史收不回 | §3.5、§10.2：庫內只放可公開的內容、平台機密掃描與推送保護、合併前掃描；需要記非公開依據時啟用 §3.5 的拆庫接縫 |
 | 看門狗與收集器同庫 | 沒有「不同庫」的獨立性 | 以公開站台 `generatedAt` 為判準，並把外部 dead-man's switch 升為「應」（§11） |
 | 站台揭露判定概要 | 規則代號與 Admiralty 理由在站台上可見 | 刻意透明（§0 N-1）；若日後想隱藏，需改前端顯示，但卡片仍須能被分析師稽核 |
 | 規則變更不需第二人核准 | 決議 6：擁有者自行合併 | 回放報告與還原方式是唯一的制衡；若團隊擴大，改為 CODEOWNERS 要求第二人核准 |
-| 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（單月約 1,800 筆） |
+| 規模假設 | 決議 7：數十人、無 SLA | 讀者數百人以上或需要正式 SLA，須評估 CDN 與備援，並重新檢視月封存檔大小（原估單月約 1,800 筆，2026-12 實測 3,038 筆、7.0 MB；超過 20 MB 時警示，見 §14；M4 第 44 張） |
 | 來源帳混存 | 人工與機器欄位在同一檔 | 已在 §5.9 拆檔；自動欄位計算已重寫（M3 第 10 張，`source_ledger.next_auto`） |
 | 排程延遲 | 觸發延遲不受保證 | 考慮增加一輪或自管排程 |
 | 吉祥物輪值 | 純裝飾，7 組各 3 規格圖 | 已決議保留（見 F-13） |
@@ -1505,6 +1525,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `ACTIONS_BUDGET_MINUTES` | 3000 | 連續 30 天的 Actions 用量預算（分鐘；決議 N-4；只算本庫；附錄 E `params.actionsBudgetMinutes`） |
 | `ACTIONS_ALERT_MINUTES` | 2400 | 用量嚴格大於此值即開用量提醒單（AC-O09；附錄 E `params.actionsAlertMinutes`） |
 | `ACTIONS_WINDOW_DAYS` | 30 | 用量的滑動視窗天數（附錄 E `params.actionsWindowDays`） |
+| `ARCHIVE_MONTH_WARN_BYTES` | 20,000,000 | 單一月封存檔的位元組嚴格大於此值即發 `archive-size:` 警示（§11、§14；附錄 E `params.archiveMonthWarnBytes`） |
 | `NVD_PAGE_SIZE` | 2000 | NVD 單頁 |
 | `NVD_MAX_EXTRA_PAGES` | 4 | NVD 額外頁數 |
 | `NVD_PAGE_INTERVAL_SEC` | 6／0.6 | 無／有金鑰 |
@@ -1525,7 +1546,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | 本規格章節 | 既有檔案 | 備註 |
 |---|---|---|
 | §4 收集 | `collector/collect.py`（`collect_*`、`RSS_SOURCES`、`fetch`、`parse_feed`、`guarded`） | |
-| §5.6、§6.3 宣稱與確認 | `collector/claims.py`、`collector/confirmed_incidents.json` | 確認清單移到 `confirmations/`（與程式同在私有庫，不發布） |
+| §5.6、§6.3 宣稱與確認 | `collector/claims.py`、`collector/confirmed_incidents.json` | 確認清單移到 `confirmations/`（與程式同在本庫，不上站台） |
 | §5.9 來源帳 | `collect.py`：`_load_source_ledger`、`_apply_source_track_record`；`pcs.py`：`_update_source_ledger` | 自動欄位計算已重寫（`collector/source_ledger.py` 的 `next_auto`；M3 第 10 張） |
 | §6 判定 | `collect.py`：`classify_priority`、`admiralty_rate`、`assess`、`finalize`、`event_kinds`、`apply_transitions`、`dedupe_items` | |
 | §6.8 KPI | `collect.py`：`_incident_starts`、`compute_kpis` | 需泛化為可設定群組 |
@@ -1541,12 +1562,12 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-12-01"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-12-31"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-12-01",
+  "rulesVersion": "2026-12-31",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1571,6 +1592,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
     "actionsBudgetMinutes": 3000,
     "actionsAlertMinutes": 2400,
     "actionsWindowDays": 30,
+    "archiveMonthWarnBytes": 20000000,
     "kevWindowDays": 60,
     "ransomWindowDays": 14,
     "newsWindowDays": 4,
@@ -3276,7 +3298,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 `rulesVersion` 的遞增規則見 §6.13(AC-C03、AC-C08):黃金檔內容有改動就必須遞增,反之亦然。本附錄的內嵌內容曾停在 `2026-11-01`,於 0.8.0 版同步為現行黃金檔。
 
-## 附錄 F：SOP 處置代號表（`collector/sop.json` 的預設內容）
+## 附錄 F：SOP 處置代號表（預設內容；`collector/sop.json` 的覆寫尚未實作）
 
 文字取自既有前端字典；Owner 與 SLA 取自既有 `assign_action`，`T-04`、`T-06` 為決議 D-2 新增並經 D-6 確認。實際輸出的字串以附錄 E 黃金檔為準。
 

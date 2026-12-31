@@ -3427,3 +3427,77 @@ test('M4-34 總覽分清本輪卡片與跨輪事件，未核實宣稱另計', ()
   assert.match(textContent(view('overview')), /本輪顯示的卡片.*歷史.*未核實宣稱另計/);
   assert.match(textContent(app.renderView('overview', FIX, DUTY, 'en')), /cards shown this run.*history.*Unverified claims count separately/);
 });
+
+// ── M4 第 43 張:「其餘 KEV」群組的開合(F-17、AC-F15)──────────────────────────────────
+// 兩種 <details> 各自一組節點;每次重繪都換成新的、全部收合的
+function withGroups(win) {
+  const fresh = () => { win.adm = [{ open: false }, { open: false }]; win.rest = [{ open: false }]; };
+  fresh();
+  const inner = Object.getOwnPropertyDescriptor(win.el, 'innerHTML');
+  let html = '';
+  Object.defineProperty(win.el, 'innerHTML', {
+    get: () => (inner && inner.get ? inner.get() : html),
+    set: (v) => { if (inner && inner.set) inner.set(v); else html = v; fresh(); },
+  });
+  const qsa = win.el.querySelectorAll;
+  win.el.querySelectorAll = (sel) => (sel === 'details.adm' ? win.adm : sel === 'details.kev-rest' ? win.rest : qsa ? qsa(sel) : []);
+  return win;
+}
+
+test('start:列印前也展開「其餘 KEV」群組,列印後只關回原本關著的(AC-F15)', async () => {
+  for (const wasOpen of [false, true]) {
+    const win = withGroups(fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() }));
+    app.start(win);
+    await tick();
+    win.rest[0].open = wasOpen;
+    win.adm[1].open = true;
+    win.ls.beforeprint();
+    assert.deepEqual([win.rest[0].open, ...win.adm.map((d) => d.open)], [true, true, true]);
+    win.ls.afterprint();
+    assert.deepEqual([win.rest[0].open, ...win.adm.map((d) => d.open)], [wasOpen, false, true]);
+  }
+});
+
+test('start:切換語言後,使用者展開的「其餘 KEV」群組維持展開;沒展開的不會被打開', async () => {
+  for (const wasOpen of [true, false]) {
+    const win = withGroups(fakeWinL7(ok(FIX), { hash: '#p1', storage: memStorage() }));
+    app.start(win);
+    await tick();
+    win.rest[0].open = wasOpen;
+    win.adm[0].open = true;
+    click(win, '.lang-toggle');
+    assert.equal(win.rest[0].open, wasOpen);
+    assert.deepEqual(win.adm.map((d) => d.open), [true, false], 'Admiralty 依據照舊');
+  }
+});
+
+test('start:資料沒變的重繪保留「其餘 KEV」群組的展開;換了新資料回到收合', async () => {
+  const routes = liveRoutes();
+  const win = withGroups(liveWin(routes, { now: GEN_MS + 17 * H }));
+  app.start(win);
+  await settle();
+  win.rest[0].open = true;
+  win.clock = GEN_MS + 19 * H;
+  await win.poll();
+  assert.equal(ledOf(win), 'stale');
+  assert.equal(win.rest[0].open, true, '同一份資料:維持展開');
+  routes['data/latest.json'] = dataAt({ generatedAt: '2026-11-25T08:46:00+08:00' });
+  await win.poll();
+  assert.equal(win.rest[0].open, false, '新資料:回到收合');
+});
+
+test('重繪:焦點原本在「其餘 KEV」群組的標題,重繪後放回新的標題,不捲動(F-10、F-17)', async () => {
+  const old = { id: 'kev-old', priority: 'P1', priorityRule: 'R-KEV', tags: ['kev'], kevDueDate: '2020-01-01', date: '2026-11-01T00:00:00+00:00', title: 'old kev' };
+  const win = domWin({ ...ARCH_ROUTES(), 'data/latest.json': dataAt({ items: [old] }) }, { hash: '#p1' });
+  app.start(win);
+  await settle();
+  const isToggle = (n) => n.tag === 'summary' && n.className.split(/\s+/).includes('kev-rest-toggle');
+  const before = win.find(isToggle);
+  assert.ok(before, '群組標題有可供找回的 class');
+  win.document.activeElement = before;
+  win.focusLog.length = 0;
+  win.winLs.hashchange();
+  const after = win.find(isToggle);
+  assert.notEqual(after, before, '重繪後是新的節點');
+  assert.deepEqual(win.focusLog.map((f) => [f.node === after, f.opts]), [[true, { preventScroll: true }]]);
+});

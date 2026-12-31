@@ -268,5 +268,89 @@ class ReadMonthsTest(unittest.TestCase):
         self.assertIn("2026-10", loaded.warnings[0])
         self.assertIn("4", loaded.warnings[0])
 
+class MonthSizesTest(unittest.TestCase):
+    """M4 第 44 張:各月封存檔的筆數與位元組(只量、不改)。"""
+
+    def setUp(self):
+        self.docs = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.docs, ignore_errors=True)
+        self.folder = self.docs / "data" / "archive"
+        self.folder.mkdir(parents=True)
+
+    def put(self, name, text):
+        (self.folder / name).write_bytes(text.encode("utf-8"))
+
+    def test_bytes_are_the_file_size_on_disk_and_months_are_sorted(self):
+        self.put("2026-12.json", '{"items": {"a": {"id": "a", "title": "臺灣"}}}\n')
+        self.put("2026-11.json", '{"items": {}}')
+        sizes = archive.month_sizes(self.docs, {"2026-12": {"a": {}, "b": {}}, "2026-11": {}})
+        self.assertEqual(sizes, [{"month": "2026-11", "count": 0, "bytes": 13},
+                                 {"month": "2026-12", "count": 2, "bytes": 49}])     # 45 個字元;「臺灣」是 6 個位元組
+
+    def test_file_not_in_months_is_listed_with_unknown_count(self):
+        self.put("2026-10.json", "不是 JSON")          # 讀不了、本輪沒改寫的月份:檔案還在,大小照量
+        self.put("2026-12.json", "{}")
+        self.assertEqual(archive.month_sizes(self.docs, {"2026-12": {"a": {}}}),
+                         [{"month": "2026-10", "count": None, "bytes": 11}, {"month": "2026-12", "count": 1, "bytes": 2}])
+
+    def test_only_month_files_count(self):
+        for name in ("index.json", "2026-12.json.tmp", "notes.txt", "2026-13.json", "２０２６-12.json"):
+            self.put(name, "x" * 100)
+        (self.folder / "2026-09.json").mkdir()            # 同名的目錄不是月檔
+        self.assertEqual(archive.month_sizes(self.docs, {}), [])
+
+    def test_month_without_file_is_not_listed(self):
+        self.put("2026-12.json", "{}")
+        self.assertEqual([s["month"] for s in archive.month_sizes(self.docs, {"2026-12": {}, "2026-08": {"a": {}}})], ["2026-12"])
+
+    def test_a_file_that_cannot_be_measured_is_skipped_and_the_rest_is_kept(self):
+        """量測只是警示用:量不到某個檔(被刪、權限、I/O 錯誤)不得讓整輪中止。"""
+        self.put("2026-11.json", "{}")
+        self.put("2026-12.json", "{}{}")
+        real = Path.stat
+
+        def stat(path, **kw):
+            if path.name == "2026-11.json" and stat.armed:
+                raise PermissionError("讀不到")
+            return real(path, **kw)
+        stat.armed = False
+        with mock.patch.object(Path, "is_file", lambda path: path.name.startswith("2026-")), \
+                mock.patch.object(Path, "stat", stat):
+            stat.armed = True
+            sizes = archive.month_sizes(self.docs, {"2026-11": {}, "2026-12": {}})
+        self.assertEqual(sizes, [{"month": "2026-12", "count": 0, "bytes": 4}])
+
+    def test_a_folder_that_cannot_be_listed_gives_empty_list(self):
+        self.put("2026-12.json", "{}")
+        with mock.patch.object(Path, "iterdir", side_effect=PermissionError("讀不到")):
+            self.assertEqual(archive.month_sizes(self.docs, {"2026-12": {}}), [])
+
+    def test_missing_folder_gives_empty_list(self):
+        self.assertEqual(archive.month_sizes(self.docs / "nowhere", {"2026-12": {}}), [])
+
+
+class SizeWarningsTest(unittest.TestCase):
+    def test_warns_only_strictly_above_the_limit(self):
+        at, over = {"month": "2026-11", "count": 1, "bytes": 1000}, {"month": "2026-12", "count": 1, "bytes": 1001}
+        self.assertEqual(archive.size_warnings([at], limit=1000), [])
+        self.assertEqual(len(archive.size_warnings([at, over], limit=1000)), 1)
+        self.assertEqual(archive.size_warnings([], limit=0), [])
+        self.assertEqual(len(archive.size_warnings([over], limit=0)), 1)        # 門檻 0 是 0,不是「沒給」
+
+    def test_wording_names_the_file_its_size_and_the_limit(self):
+        sizes = [{"month": "2027-03", "count": 9000, "bytes": 21_440_000}, {"month": "2027-04", "count": None, "bytes": 20_000_001}]
+        self.assertEqual(archive.size_warnings(sizes, limit=20_000_000),
+                         ["archive-size: 2027-03.json 21.4 MB,超過 20.0 MB(9000 筆)",
+                          "archive-size: 2027-04.json 20.0 MB,超過 20.0 MB"])
+
+    def test_default_limit_comes_from_the_rules_table(self):
+        from collector import rules_table
+        limit = rules_table.PARAMS["archiveMonthWarnBytes"]
+        self.assertEqual(limit, 20_000_000)
+        self.assertEqual(archive.MONTH_WARN_BYTES, limit)
+        one = lambda n: archive.size_warnings([{"month": "2026-12", "count": 1, "bytes": n}])   # noqa: E731
+        self.assertEqual((len(one(limit)), len(one(limit + 1))), (0, 1))
+
+
 if __name__ == "__main__":
     unittest.main()

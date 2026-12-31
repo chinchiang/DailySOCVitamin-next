@@ -63,7 +63,7 @@
 
   function overviewView(kit, data, duty) {
     var prio = kit.obj(data.prioCounts), conf = kit.obj(data.confCounts), fresh = kit.obj(data.newCounts), health = data.health;
-    var high = highRisk(data.items), s = kit.s;
+    var high = highRisk(data.items, data.generatedAt), s = kit.s;
     return kit.hero(duty) +
       '<section class="ops"><h2>' + s.opsTitle + '</h2><ul class="tiles">' +
       kit.tile('p0', 'P0', prio.P0) + kit.tile('p1', 'P1', prio.P1) + kit.tile('p2', 'P2', prio.P2) + kit.tile('p3', 'P3', prio.P3) +
@@ -144,9 +144,21 @@
       '</ul></section>';
   }
 
+  // P1 分三段(F-17;M4 第 43 張,只改呈現、不改優先序):其他規則的 P1 → 期限未到或本輪新增的 KEV → 收合的其餘 KEV。
+  // high 已由 highRisk 排成這個順序。
   function p1View(kit, data) {
-    var high = highRisk(data.items);
-    return '<p class="notice">' + kit.s.claimNotice + '</p>' + kit.prioSection(high, 'P0') + kit.prioSection(high, 'P1');
+    var s = kit.s, now = data.generatedAt;
+    var high = highRisk(data.items, now);
+    var p1 = high.filter(function (it) { return it.priority === 'P1'; });
+    var cards = function (bucket) {
+      return p1.filter(function (it) { return p1Bucket(it, now) === bucket; }).map(function (it) { return kit.renderCard(it); });
+    };
+    var open = cards('kevOpen'), rest = cards('kevRest');
+    var body = cards('other').join('') +
+      (open.length ? '<p class="seg-label">' + fmt(s.kevOpenLabel, { n: open.length }) + '</p>' + open.join('') : '') +
+      (rest.length ? '<details class="kev-rest"><summary class="kev-rest-toggle">' + fmt(s.kevRestTitle, { n: rest.length }) + '</summary>' + rest.join('') + '</details>' : '');
+    return '<p class="notice">' + s.claimNotice + '</p>' + kit.prioSection(high, 'P0') +
+      '<section class="prio-list"><h2>P1(' + p1.length + ')</h2>' + (body || '<p class="empty">' + fmt(s.emptyPrio, { prio: 'P1' }) + '</p>') + '</section>';
   }
 
   function twItems(items) {
@@ -516,9 +528,29 @@
     });
   }
 
-  // P0/P1 清單;「待驗證」不降級、也不另外前移。
-  function highRisk(items) {
-    return sortItems(items).filter(function (it) { return rankOf(it) <= 1; });
+  // P1 的分段(F-17;M4 第 43 張):因 R-KEV 成為 P1 的項目佔 P1 的九成,分開呈現,其他規則的 P1 才不被埋住。
+  // 'other' = 其他規則;'kevOpen' = R-KEV 且 CISA 期限(kevDueDate)還沒到(含當天)或本輪新增;'kevRest' = 其餘 R-KEV。
+  // 「今天」取資料的 generatedAt 換成臺北日期,不讀瀏覽器時鐘;期限或 generatedAt 讀不懂時不當成「還沒到」。
+  // 期限是 CISA 對美國聯邦機關訂的,只用來排順序,不表示讀者的單位有這項資產或已逾期(INV-14)。
+  var ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  function p1Bucket(item, generatedAt) {
+    if (!item || item.priorityRule !== 'R-KEV') return 'other';
+    if (item.isNew === true) return 'kevOpen';
+    var iso = taipeiIso(generatedAt), due = item.kevDueDate;
+    var known = typeof due === 'string' && ISO_DAY.test(due) && !isNaN(Date.parse(due));
+    return iso && known && due >= iso.slice(0, 10) ? 'kevOpen' : 'kevRest';
+  }
+
+  var P1_BUCKET_RANK = { other: 1, kevOpen: 2, kevRest: 3 };
+  function highRank(item, generatedAt) {
+    return rankOf(item) === 0 ? 0 : P1_BUCKET_RANK[p1Bucket(item, generatedAt)];
+  }
+
+  // P0/P1 清單;「待驗證」不降級、也不另外前移。順序:P0 → P1 的三段(p1Bucket);各段內維持 sortItems 的順序(穩定排序)。
+  function highRisk(items, generatedAt) {
+    return sortItems(items).filter(function (it) { return rankOf(it) <= 1; }).sort(function (x, y) {
+      return highRank(x, generatedAt) - highRank(y, generatedAt);
+    });
   }
 
   // 臺灣相關(第 26 張決議 1):依後端算好的 assessment.twLevel(SPEC §6.7),「高」或「中」才算。
@@ -744,6 +776,8 @@
       moreAll: '看全部 {n} 筆',
       emptyHigh: '目前沒有 P0 或 P1 情資',
       emptyPrio: '目前沒有 {prio} 情資',
+      kevOpenLabel: 'KEV:CISA 修補期限未到或本輪新增({n})',
+      kevRestTitle: '其餘 KEV({n})——CISA 對美國聯邦機關訂的修補期限已過;不表示貴單位有這些資產或已逾期',
       zonesTitle: '分區',
       zoneDarkValue: '相關 {rel}/全部 {all}',
       twTitle: '臺灣相關({n})',
@@ -923,6 +957,8 @@
       moreAll: 'View all {n}',
       emptyHigh: 'No P0 or P1 intel right now',
       emptyPrio: 'No {prio} intel right now',
+      kevOpenLabel: 'KEV: CISA remediation date not yet due or new this round ({n})',
+      kevRestTitle: 'Other KEV ({n}) — past the remediation date CISA sets for U.S. federal agencies; this does not mean your organisation has these assets or is overdue',
       zonesTitle: 'Zones',
       zoneDarkValue: 'Relevant {rel} / All {all}',
       twTitle: 'Taiwan-related ({n})',
@@ -1551,15 +1587,27 @@
       return live;
     }
     // 畫面上與新鮮度有關的部分只有燈號與過期橫幅的時數;這個鍵沒變就不必重繪(AC-F06)
+    // 使用者會自己開合的兩種 <details>:Admiralty 依據、「其餘 KEV」群組(F-17)。重繪會換成新的、收合的節點,
+    // 所以重繪前記下每一種各個位置的開合,重繪後照原位置展開回去。兩種分開查:互不影響彼此的位置。
+    var KEEP_OPEN = ['details.adm', 'details.kev-rest'];
+    function detailsOf(sel) { return Array.prototype.slice.call(target.querySelectorAll(sel) || []); }
+    function openStates() {
+      return KEEP_OPEN.map(function (sel) { return detailsOf(sel).map(function (d) { return d.open; }); });
+    }
+    function restoreOpen(states) {
+      states.forEach(function (opened, k) {
+        detailsOf(KEEP_OPEN[k]).forEach(function (d, i) { if (opened[i]) d.open = true; });
+      });
+    }
     function statusKey(live) { return live.led + (live.led === 'stale' ? ':' + live.ageHours : ''); }
     // 重繪但保留捲動位置(分頁在 hash、封存篩選在 arch,本來就不受重繪影響)。
     // sameData:資料沒變(只是燈號或 run-status 變了)時,卡片順序不變,把使用者展開的 Admiralty 依據照原位置展開回去;
     // 換了新資料就不還原(同一個位置可能是別張卡)
     function redraw(sameData) {
       var y = win.scrollY || 0;
-      var opened = sameData ? Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; }) : [];
+      var opened = sameData ? openStates() : [];
       renderKeepingFocus(null);                                   // 找不到同一個元素就不搬動(讀到一半不被帶走)
-      Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
+      restoreOpen(opened);
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
     }
     // 首次失敗直接更新狀態文字，不重建卡片或移動焦點。換頁與切換語言時也要還原。
@@ -1683,12 +1731,12 @@
     // 重繪後還原使用者展開過的 Admiralty 晶片(同一分頁、同一份資料,卡片順序不變),並把焦點放回切換鈕
     function toggleLang() {
       var y = win.scrollY || 0;
-      var opened = Array.prototype.map.call(target.querySelectorAll('details.adm'), function (d) { return d.open; });
+      var opened = openStates();
       lang = lang === 'en' ? 'zh' : 'en';
       saveLang(storage, lang);
       applyLang();
       render();
-      Array.prototype.forEach.call(target.querySelectorAll('details.adm'), function (d, i) { if (opened[i]) d.open = true; });
+      restoreOpen(opened);
       var toggle = target.querySelector('.lang-toggle');
       if (toggle && typeof toggle.focus === 'function') toggle.focus();
       if (typeof win.scrollTo === 'function') win.scrollTo(0, y);
@@ -1821,10 +1869,10 @@
         });
     }
 
-    // 列印(AC-F11):Admiralty 依據收在 <details> 裡,列印前全部展開,列印後只關回原本關著的
+    // 列印(AC-F11、AC-F15):Admiralty 依據與「其餘 KEV」群組收在 <details> 裡,列印前全部展開,列印後只關回原本關著的
     var openedForPrint = [];
     function beforePrint() {
-      openedForPrint = Array.prototype.filter.call(target.querySelectorAll('details.adm'), function (d) { return !d.open; });
+      openedForPrint = KEEP_OPEN.reduce(function (all, sel) { return all.concat(detailsOf(sel)); }, []).filter(function (d) { return !d.open; });
       openedForPrint.forEach(function (d) { d.open = true; });
     }
     function afterPrint() {
@@ -1853,7 +1901,7 @@
   }
 
   return {
-    esc: esc, safeUrl: safeUrl, route: route, archiveMonth: archiveMonth, archTokens: archTokens, ARCH_Q_MAX: ARCH_Q_MAX, archiveParts: renderer.archiveParts, highRisk: highRisk, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
+    esc: esc, safeUrl: safeUrl, route: route, archiveMonth: archiveMonth, archTokens: archTokens, ARCH_Q_MAX: ARCH_Q_MAX, archiveParts: renderer.archiveParts, highRisk: highRisk, p1Bucket: p1Bucket, sortItems: sortItems, isTaiwan: isTaiwan, darkItems: darkItems, groupItems: groupItems, watchNames: watchNames, isFire: isFire, ANALYSTS: ANALYSTS, rotateDuty: rotateDuty, SOP_TEXT: SOP_TEXT, SOP_TEXT_EN: SOP_TEXT_EN, sopText: sopText, createRenderer: createRenderer,
     renderCard: renderer.renderCard, renderView: renderer.renderView, kit: renderer.kit, kitFor: renderer.kitFor, VIEWS: VIEWS, STR: STR, readLang: readLang, taipeiDateTime: taipeiDateTime, saveLang: saveLang, renderShell: renderer.renderShell, renderError: renderer.renderError, start: start, freshness: freshness,
     ALLOWED_TAGS: ['header', 'h1', 'h2', 'h3', 'p', 'main', 'section', 'ul', 'li', 'strong', 'table', 'thead',
       'tbody', 'tr', 'th', 'td', 'article', 'a', 'span', 'details', 'summary', 'div', 'img', 'aside', 'nav', 'footer', 'button',

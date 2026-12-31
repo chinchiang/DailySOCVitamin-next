@@ -210,6 +210,11 @@ main h2 { font-size: 17px; margin: 20px 0 10px; }
 .conf.conf-unknown { color: var(--ink-3); border-style: solid; }
 .adm summary, span.adm { font-family: var(--font-mono); color: #c4b5fd; border: 1px solid rgba(var(--violet-rgb),.5); cursor: pointer; }
 span.adm { cursor: default; }
+/* 「其餘 KEV」群組(F-17):預設收合;標題是可點的一整列 */
+details.kev-rest { margin-top: 14px; }
+details.kev-rest > summary { cursor: pointer; padding: 10px 14px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); font-size: 13.5px; }
+details.kev-rest[open] > summary { margin-bottom: 12px; }
+.seg-label { margin: 16px 0 8px; font-size: 13px; color: var(--ink-2); }
 details.adm { display: inline-block; }
 details.adm[open] { display: block; width: 100%; }
 details.adm p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }

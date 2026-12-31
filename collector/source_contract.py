@@ -20,6 +20,7 @@
 import hashlib
 import json
 import time
+import urllib.parse
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -205,11 +206,30 @@ class SourceContext:
         self.truncated = None
         self.http = None
         self.html_fingerprints = []  # 本來源回 HTML 的嘗試的指紋(`tracked` 收;私有診斷,M4 第 17 張)
+        self.destinations = []      # 本來源值得看的抓取去向(`budgeted` 收;私有診斷,M4 第 42 張)
+        self.fetches = 0            # 本來源經 `budgeted` 抓了幾次(有沒有留下去向紀錄都算)
+        self.foreign_links = []     # 取自回應、要拿去抓、卻不在預期主機的網址(`foreign_link` 記;私有診斷,M4 第 42 張)
         self.derived = False
         self.coverage = None        # 本輪清單最舊一筆的時間(只有勒索聚合器設定;雙聚合器交叉用,§7.3)
 
     def note(self, text):
         self.notes.append(scrub_text(str(text), self.secrets))
+
+    def foreign_link(self, url, host):
+        """`url` 是從回應裡取出、接下來要抓的網址;不是 `https://<host>`(埠沒寫或 443)就記一筆
+        (只記協定、主機名稱與埠,同樣的只記一次;讀不懂的網址三者都記成空的)。
+        回傳是否在預期的主機上。M4 第 42 張第一階段只記錄:呼叫端照樣抓。"""
+        try:
+            p = urllib.parse.urlsplit(url)
+            seen = (p.scheme, p.hostname or "", p.port)        # `urlsplit` 的協定與 `hostname` 已是小寫;埠不合法時丟 ValueError
+        except ValueError:
+            seen = ("", "", None)
+        if seen in (("https", host, None), ("https", host, 443)):
+            return True
+        mark = {"source": self.spec.key, "scheme": seen[0], "host": seen[1], "port": seen[2]}
+        if mark not in self.foreign_links:
+            self.foreign_links.append(mark)
+        return False
 
     def apply(self, result):
         """套用 `finalize_items()` 的結果並回傳保留的項目。"""
@@ -223,9 +243,29 @@ def budgeted(fetch, ctx):
 
     回傳的函式照樣是 `fetch(url, **kwargs)`,多帶一個 `time_left`;由 `http_fetch.fetch` 在每次嘗試前強制
     (逾時不超過剩餘、用完不再連線、重試之間也檢查)。來源模組不必各自記得傳預算。
+
+    每個來源的抓取都經過這裡,所以也在這裡數抓取次數、收抓取層回報的去向紀錄(`http_fetch.route_mark`;M4 第 42 張):
+    加上來源鍵、網址清掉本輪金鑰,同一來源相同的只留一筆。只記錄,不影響抓取結果。
     """
+    def keep(routes):
+        for mark in routes:
+            try:
+                mark = {**mark, "source": ctx.spec.key,
+                        "url": scrub_text(mark["url"], ctx.secrets), "final": scrub_text(mark["final"], ctx.secrets)}
+            except (TypeError, KeyError, AttributeError):       # 只是診斷紀錄:格式不對的那一筆不留,不得影響抓取的結果
+                continue
+            if mark not in ctx.destinations:
+                ctx.destinations.append(mark)
+
     def bounded(url, **kwargs):
-        return fetch(url, time_left=ctx.budget.share(CALL_SHARE), **kwargs)
+        ctx.fetches += 1
+        try:
+            response = fetch(url, time_left=ctx.budget.share(CALL_SHARE), **kwargs)
+        except Exception as exc:
+            keep(getattr(exc, "routes", ()))
+            raise
+        keep(getattr(response, "routes", ()))
+        return response
     return bounded
 
 
@@ -244,6 +284,9 @@ class Run:
         self.skipped = []
         self.coverage = {}          # {來源鍵: 本輪清單最舊時間或 None};只收成功的來源,不進健康列
         self.html_fingerprints = []  # 各來源回 HTML 的嘗試的指紋,依執行順序;寫進私有診斷檔,不進健康列(M4 第 17 張)
+        self.destinations = []      # 各來源值得看的抓取去向,依執行順序;寫進私有診斷檔,不進健康列(M4 第 42 張)
+        self.fetches = 0            # 整輪經 `budgeted` 的抓取次數
+        self.foreign_links = []     # 各來源取自回應、不在預期主機的待抓網址(只有協定與主機名稱)
 
     def exhausted(self):
         return self._mono() >= self.deadline
@@ -324,6 +367,9 @@ class Run:
     def _record(self, spec, status, items, ms, *, error="", notes=None, ctx=None):
         if ctx is not None:
             self.html_fingerprints.extend(ctx.html_fingerprints)
+            self.destinations.extend(ctx.destinations)
+            self.fetches += ctx.fetches
+            self.foreign_links.extend(ctx.foreign_links)
         return self.record_health(
             spec.key, spec.tier, spec.name_zh, spec.name_en, status, items=len(items), ms=ms, error=error,
             http=ctx.http if ctx else None, raw=ctx.raw if ctx else None,
