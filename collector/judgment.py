@@ -116,10 +116,15 @@ BREACH_TITLE_EXCLUDE = re.compile(
 
 
 # 否認與預防僅作用於同一子句，後續另有證實時仍可成立。未核實的集團宣稱先由 §6.3 處理。
+# 「failed to prevent」「could not block」「did not deny」是沒擋住或沒否認，事件仍成立；「denied service」不是否認。
+_NOT_DONE = "".join(f"(?<!{w} )" for w in (
+    "failed to", "failing to", "fails to", "fail to", "failure to", "unable to", "not", "n't", "n’t", "never"))
 _NO_INCIDENT = re.compile(
-    r"\b(?:denies|deny|denied|no evidence of|no (?=(?:data |security )?breach)"
+    r"\b(?:" + _NOT_DONE + r"(?:denies|deny|denied(?! (?:service|access|entry)\b))"
+    r"|no evidence of|no (?=(?:data |security )?breach)|(?:at|the|a) risk of"
     r"|not (?:suffer|experience|have suffered|(?:been )?(?:hacked|breached|compromised))"
-    r"|prevent(?:s|ed|ing)?|avoid(?:s|ed|ing)?|block(?:s|ed|ing)?(?= (?:a |an )?(?:ransomware|cyber)))\b"
+    r"|" + _NOT_DONE + r"(?:prevent(?:s|ed|ing)?|avoid(?:s|ed|ing)?"
+    r"|block(?:s|ed|ing)?(?= (?:a |an )?(?:ransomware|cyber))))\b"
     r"|否認|未遭|並未被|沒有遭|成功攔截|" + claims.UNCONFIRMED_PAT.pattern, re.I)
 _NEGATED_SUFFIX = re.compile(r"\s+(?:(?:was|is) )?(?:denied by|not confirmed|prevention\b)", re.I)
 _CLAUSE = re.compile(r"[，,。.;；!?！？\n]|\b(?:but|however|yet|after|following)\b|但(?:是)?|然而", re.I)
@@ -194,9 +199,8 @@ def is_incident(item, ctx):
     if victim_semantics(title):
         return named or not item.get("matchedCompanies") or bool(ctx.watchlist.sector_match(title, tw=True))
     summary = item.get("summary") or ""
+    # 摘要的否認、預防與假設語氣只排除所在子句（victim_semantics）：事件報導常一併寫出防堵措施與被利用的漏洞。
     return (named and not _NO_INCIDENT.search(title) and not _NEGATED_SUFFIX.search(title)
-            and not VULN_TITLE_PAT.search(summary)
-            and not _NO_INCIDENT.search(summary) and not BREACH_TITLE_EXCLUDE.search(summary)
             and victim_semantics(summary))
 
 

@@ -67,6 +67,19 @@ INCIDENT = {
     "Quanta denies data breach but confirms unauthorized access": True,
     "廣達否認資料外洩，但證實遭駭": True,
     "Quanta hit by ransomware despite efforts to prevent attacks": True,
+    # 「沒擋住」是已發生，不是預防；「denied service」不是否認。
+    "Quanta failed to prevent data breach, regulator says": True,
+    "Quanta fined for failing to block ransomware attack that leaked data": True,
+    "Quanta unable to prevent ransomware attack": True,
+    "Quanta fails to prevent ransomware attack": True,
+    "Auditors say Quanta systems fail to block ransomware attack": True,
+    "Quanta fined over failure to prevent data breach": True,
+    "Quanta cannot block ransomware attack on its servers": True,
+    "Quanta never denied the data breach": True,
+    "Quanta couldn’t prevent data breach": True,
+    "Quanta didn't block a ransomware attack in time": True,
+    "Quanta customers denied service as hackers breach network": True,
+    "Quanta did not deny the data breach": True,
 }
 
 CLAIMS = {
@@ -123,6 +136,16 @@ class IntelQualityTest(unittest.TestCase):
                 item = judged(news(title, summary))
                 self.assertFalse(judgment.is_incident(item, CTX))
                 self.assertEqual(events.event_kinds(item, CTX), [])
+
+    def test_confirmed_summary_survives_prevention_and_vulnerability_wording(self):
+        for summary in (
+                "Quanta confirmed a ransomware attack hit its servers and took systems offline to prevent further spread.",
+                "Quanta confirmed a ransomware attack on its servers after attackers exploited a vulnerability in its VPN.",
+                "Quanta was hit by ransomware. The company denied paying a ransom.",
+                "廣達證實遭駭，已關閉系統。公司否認支付贖金。"):
+            with self.subTest(summary=summary):
+                item = judged(news("Quanta issues statement on IT systems", summary))
+                self.assertTrue(judgment.is_incident(item, CTX))
 
     def test_markup_and_unrelated_summary_cannot_supply_a_claim(self):
         self.assertFalse(collect_title("Quanta market update", summary='<a href="https://example.org/hack">stock</a>'))
