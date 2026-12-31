@@ -316,3 +316,26 @@ class RawProgressTest(unittest.TestCase):
     def test_a_failed_source_reports_none(self):
         health, _ = collected("news_hackernews", {})
         self.assertEqual((health.status, health.raw_digest), ("error", None))
+
+    def test_a_mirror_backup_is_fingerprinted_by_publisher_and_title_not_by_its_rotating_links(self):
+        """Google News 的包裝網址每輪輪換:用連結當指紋,停更的來源會被當成一直有新內容。"""
+        key = "news_csn"
+        mirror = news_rss.SOURCES_BY_KEY[key].urls[-1]
+        self.assertTrue(sc.is_mirror(mirror))
+
+        def digest(*entries):
+            health, _ = collected(key, {mirror: rss(*entries)})                 # 前兩個網址沒有回應 → 走鏡像備援
+            self.assertEqual(health.status, "ok")
+            return health.raw_digest
+
+        def wrapped(title, token):
+            return {"title": title, "link": f"https://news.google.com/rss/articles/{token}", "date": NOW}
+
+        base = digest(wrapped("Story one", "aaa"), wrapped("Story two", "bbb"))
+        self.assertEqual(digest(wrapped("Story two", "ccc"), wrapped("Story one", "ddd")), base)   # 同樣的報導、網址換了
+        self.assertNotEqual(digest(wrapped("Story one", "aaa"), wrapped("Story three", "bbb")), base)
+        self.assertNotEqual(digest(wrapped("Story one", "aaa")), base)
+
+    def test_an_official_feed_is_still_fingerprinted_by_link(self):
+        a, b = entry("Same title", n=1), entry("Same title", n=2)                # 官方 feed:標題相同、連結不同是兩則
+        self.assertNotEqual(self.digest(a), self.digest(b))
