@@ -85,6 +85,12 @@ class ProblemsTest(unittest.TestCase):
         detail = self.failing(status(warnings=["privacy: 封存有 3 筆紀錄無法清理,寫出時丟棄(已計入遮蔽失敗的丟棄數)"]))
         self.assertIn("封存有 3 筆紀錄無法清理", detail)
 
+    def test_archive_size_warning_is_a_quality_problem(self):
+        """M4 第 44 張:月封存檔超過門檻的警示要開單。"""
+        detail = self.failing(status(warnings=["archive-size: 2027-03.json 21.4 MB,超過 20.0 MB(9000 筆)"]))
+        self.assertIn("archive-size: 2027-03.json", detail)
+        self.assertEqual(decide(status(warnings=["archive: 備註", "archive-size 沒有冒號", "封存 2026-10 無法讀取"]))[0], "healthy")
+
     def test_a_duplicate_id_warning(self):
         detail = self.failing(status(warnings=["duplicate-id: 1 筆項目 id 重複,只保留第一筆:3c71c0eca6254319"]))
         self.assertIn("項目 id 重複", detail)

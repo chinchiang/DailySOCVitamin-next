@@ -5,7 +5,7 @@
 
 - `site`:由 watchdog.yml 每 6 小時執行。以**公開站台**上的 `latest.json` 與 `run-status.json` 判定(§11:判準是公開的產出)。
   條件照 §11 的表:關鍵來源錯誤;來源長期沒有新資料或收到成功回應後處理失敗;可用來源比例低於 `PARAMS["minSourceRatio"]`;
-  `run-status.json` 沒有跟上本輪(INV-30);`privacy:`(封存個資清理失敗)與 `duplicate-id:`(來源產生重複 id)警示。
+  `run-status.json` 沒有跟上本輪(INV-30);`privacy:`(封存個資清理失敗)、`duplicate-id:`(來源產生重複 id)與 `archive-size:`(月封存檔超過門檻)警示。
   `latest.json` 讀不到 → `noop`(站台看門狗 site_watchdog 會開單);`run-status.json` 讀不到或格式不符 → 開單。
 - `deploy`:由 deploy-pages.yml 的 alert job 執行。部署失敗、或部署後站台的 `generatedAt` 沒有變成剛部署的 → 開單。
 
@@ -21,7 +21,7 @@ from collector import site_watchdog
 
 MIN_SOURCE_RATIO = rt.PARAMS["minSourceRatio"]
 # run-status 的 warnings 是字串;以這些前綴開頭的才算資料品質問題,其餘(來源備註、改用備援…)不算
-QUALITY_WARNING_PREFIXES = ("privacy:", "duplicate-id:", "source-stale:", "source-invalid:")
+QUALITY_WARNING_PREFIXES = ("privacy:", "duplicate-id:", "source-stale:", "source-invalid:", "archive-size:")
 WARNING_SHOWN = 160
 MISMATCH = "run-status.json 沒有跟上本輪"
 

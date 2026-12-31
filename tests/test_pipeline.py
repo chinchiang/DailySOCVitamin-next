@@ -1269,6 +1269,7 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
         diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
         self.assertIn("cisa_kev", diag.pop("sourceDigests"))
         self.assertGreater(diag.pop("destinationsChecked"), 0)
+        self.assertEqual(diag.pop("archiveBytesTotal"), sum(m["bytes"] for m in diag.pop("archiveMonths")))   # M4 第 44 張
         self.assertEqual(diag, {"schemaVersion": 1, "generatedAt": result.latest["generatedAt"], "truncated": 0,
                                 "htmlResponses": [{**self.mark(), "source": "twcert_news"},
                                                   {**self.mark(1, "browser"), "source": "twcert_news"}],
@@ -1320,17 +1321,24 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
     def test_more_than_50_foreign_links_are_cut(self):
         links = [{"source": "twcert", "scheme": "https", "host": f"h{n}.example"} for n in range(53)]
         run = types.SimpleNamespace(html_fingerprints=[], destinations=[], fetches=1, foreign_links=links)
-        self.assertEqual(pipeline.source_diagnostics(run, "t", {})["foreignLinks"], links[:50])
+        self.assertEqual(pipeline.source_diagnostics(run, "t", {}, [])["foreignLinks"], links[:50])
 
     def test_the_shape_from_a_run(self):
         run = types.SimpleNamespace(html_fingerprints=[], destinations=[{"source": "a"}, {"source": "b"}], fetches=7,
                                     foreign_links=[{"source": "twcert", "scheme": "https", "host": "x.example"}])
-        self.assertEqual(pipeline.source_diagnostics(run, "2026-12-30T00:00:00+00:00", {"a": "d"}),
+        sizes = [{"month": "2026-11", "count": 3, "bytes": 700}, {"month": "2026-12", "count": None, "bytes": 41}]
+        self.assertEqual(pipeline.source_diagnostics(run, "2026-12-30T00:00:00+00:00", {"a": "d"}, sizes),
                          {"schemaVersion": 1, "generatedAt": "2026-12-30T00:00:00+00:00", "sourceDigests": {"a": "d"},
                           "truncated": 0, "htmlResponses": [],
                           "destinationsChecked": 7, "destinationsTruncated": 0,
                           "destinations": [{"source": "a"}, {"source": "b"}],
-                          "foreignLinks": [{"source": "twcert", "scheme": "https", "host": "x.example"}]})
+                          "foreignLinks": [{"source": "twcert", "scheme": "https", "host": "x.example"}],
+                          "archiveMonths": sizes, "archiveBytesTotal": 741})          # M4 第 44 張
+
+    def test_no_archive_months_gives_a_zero_total(self):
+        run = types.SimpleNamespace(html_fingerprints=[], destinations=[], fetches=0, foreign_links=[])
+        got = pipeline.source_diagnostics(run, "t", {}, [])
+        self.assertEqual((got["archiveMonths"], got["archiveBytesTotal"]), ([], 0))
 
     def test_nothing_of_the_routes_reaches_the_public_files(self):
         self.repo.run(world(**{self.URL: self.routed(self.route())}))
@@ -1403,6 +1411,71 @@ class ArchiveRoundTest(unittest.TestCase):
 
     def damage_month(self, month):
         (self.archive_dir() / f"{month}.json").write_text("{broken", encoding="utf-8")
+
+    # ── M4 第 44 張:月封存檔的大小(只量與警示)──
+    def on_disk(self):
+        return {p.stem: p.stat().st_size for p in self.archive_dir().glob("2026-*.json")}
+
+    def test_the_diagnostics_list_every_month_file_with_its_real_size(self):
+        self.seed_month("2026-10", "old")                       # 本輪沒有項目進來、不重寫的月份
+        self.damage_month("2026-09")                            # 讀不了的月份:檔案還在
+        self.repo.run()
+        diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
+        disk = self.on_disk()
+        self.assertEqual(sorted(disk), ["2026-09", "2026-10", "2026-11"])           # 前提
+        self.assertEqual(diag["archiveMonths"],
+                         [{"month": "2026-09", "count": None, "bytes": disk["2026-09"]},
+                          {"month": "2026-10", "count": 1, "bytes": disk["2026-10"]},
+                          {"month": "2026-11", "count": 1, "bytes": disk["2026-11"]}])
+        self.assertEqual(diag["archiveBytesTotal"], sum(disk.values()))
+        index = self.repo.read("docs/data/archive/index.json")["months"]
+        self.assertEqual({m["month"]: m["count"] for m in index},
+                         {s["month"]: s["count"] for s in diag["archiveMonths"] if s["count"] is not None})
+
+    def test_an_expired_month_is_not_measured(self):
+        self.seed_month("2026-05", "gone")                      # 2026-11 的這一輪:5 月整月已過 120 天,本輪刪除
+        self.repo.run()
+        self.assertIn("刪除 docs/data/archive/2026-05.json", self.repo.writes)       # 前提
+        self.assertEqual([s["month"] for s in self.repo.read(pipeline.SOURCE_DIAGNOSTICS)["archiveMonths"]], ["2026-11"])
+
+    def test_no_size_warning_under_the_limit(self):
+        self.repo.run()
+        self.assertEqual([w for w in self.repo.read("docs/data/run-status.json")["warnings"] if "archive-size" in w], [])
+
+    def test_a_month_over_the_limit_warns_in_public_and_the_round_goes_on(self):
+        self.seed_month("2026-10", "old")
+        plain = Repo()                                          # 對照組:同樣的既有封存,門檻照預設
+        self.addCleanup(plain.close)
+        shutil.copytree(self.repo.root / "docs", plain.root / "docs")
+        baseline = plain.run()
+        size = self.archive_dir().joinpath("2026-10.json").stat().st_size
+        with mock.patch.object(pipeline.archive, "MONTH_WARN_BYTES", size - 1):
+            result = self.repo.run()
+        status = self.repo.read("docs/data/run-status.json")
+        sized = [w for w in status["warnings"] if w.startswith("archive-size:")]
+        self.assertEqual(len(sized), 2)                         # 10 月(既有)與 11 月(本輪寫出)都超過
+        self.assertTrue(sized[0].startswith("archive-size: 2026-10.json "))
+        self.assertTrue(sized[1].startswith("archive-size: 2026-11.json "))
+        self.assertEqual(sized, [w for w in result.warnings if w.startswith("archive-size:")])   # 日誌與公開的一致
+        # 只是警示:收集與發布照常
+        self.assertEqual(result.dropped, 0)
+        self.assertEqual(self.repo.writes, plain.writes)
+        self.assertEqual(self.repo.read("docs/data/latest.json")["items"], plain.read("docs/data/latest.json")["items"])
+        self.assertEqual({k: v for k, v in status.items() if k != "warnings"},
+                         {k: v for k, v in baseline.run_status.items() if k != "warnings"})
+        self.assertEqual(self.repo.read(pipeline.HISTORY)["runs"], plain.read(pipeline.HISTORY)["runs"])
+
+    def test_a_month_exactly_at_the_limit_does_not_warn(self):
+        self.repo.run()
+        size = self.on_disk()["2026-11"]
+        other = Repo()
+        self.addCleanup(other.close)
+        with mock.patch.object(pipeline.archive, "MONTH_WARN_BYTES", size):
+            other.run()
+        self.assertEqual([w for w in other.read("docs/data/run-status.json")["warnings"] if "archive-size" in w], [])
+        with mock.patch.object(pipeline.archive, "MONTH_WARN_BYTES", size - 1):
+            other.run()
+        self.assertEqual(len([w for w in other.read("docs/data/run-status.json")["warnings"] if "archive-size" in w]), 1)
 
     def test_an_archived_record_that_cannot_be_rejudged_is_kept_and_the_round_goes_on(self):   # INV-16;M4 第 21 張
         stamp = "2026-10-05T12:00:00+08:00"                    # 120 天內會重判;本輪沒有項目歸這個月
