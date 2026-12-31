@@ -455,6 +455,9 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     if isinstance(progress, dict):
         state["sourceDigests"] = {k: v for k, v in progress.items()
                                   if k in run.health and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)}
+    raw_clocks = diagnostics.get("sourceRaw")              # 原始 feed 的時鐘(M4 第 40 張);格式不對的項目由 update_stale 重建
+    state["sourceRaw"] = ({k: v for k, v in raw_clocks.items() if k in run.health}
+                          if isinstance(raw_clocks, dict) else {})
     stale = sc.update_stale(state, list(run.health.values()), now)
     hist = {**hist, "sourceLastKept": state["lastKept"], "sourceFirstSeen": state["firstSeen"]}
     judged = transition.apply(judged, previous.by_id, archived, now)      # 第 15 步
@@ -501,7 +504,8 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
         warnings.append(f"{dropped} 個項目因遮蔽失敗被丟棄")
         run_status["warnings"].append(public_warning(warnings[-1]))
     write(root / DIAGNOSTICS, book.diagnostics(latest["generatedAt"]))     # 第 22 步(私有,不進 docs/)
-    diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}), archive_sizes)
+    diagnostics = source_diagnostics(run, latest["generatedAt"], state.get("sourceDigests", {}), archive_sizes,
+                                     state["sourceRaw"])
     active_keys = [k for k, mode in fallbacks.items() if mode.active]
     if "research_team82" in active_keys:
         diagnostics["team82Fallback"] = True
@@ -514,7 +518,7 @@ def run_round(root, fetch, now, *, write=write_gate.write_public_json, remove=wr
     return RoundResult(latest, run_status, dropped, warnings, book.warnings())
 
 
-def source_diagnostics(run, generated_at, digests, archive_sizes):
+def source_diagnostics(run, generated_at, digests, archive_sizes, raw_clocks):
     """各來源最後的內容摘要值及本輪回 HTML 的嘗試的指紋(私有,只寫進 `state/`;M4 第 17 張)。每輪覆寫;沒有時是空清單。
     超過 `SOURCE_DIAGNOSTICS_MAX` 筆只留前面的,`truncated` 記捨去的筆數。
 
@@ -523,11 +527,15 @@ def source_diagnostics(run, generated_at, digests, archive_sizes):
     靠它分辨「都沒有異常」與「沒有量到」。`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址(只有來源、協定、
     主機名稱;目前只有 `twcert` 的公告頁),同樣的上限。
 
+    `sourceRaw` 是 `QUIET_DAYS_BY_CATEGORY` 裡各來源原始 feed 的指紋與上次有變化的時間(`update_stale` 的原始時鐘;
+    M4 第 40 張),下一輪讀回。
+
     `archiveMonths` 是各月封存檔的筆數與位元組(`archive.month_sizes()`;M4 第 44 張),`archiveBytesTotal` 是位元組合計。"""
     marks = run.html_fingerprints
     routes = run.destinations
     return {"schemaVersion": 1, "generatedAt": generated_at,
             "sourceDigests": digests,
+            "sourceRaw": raw_clocks,
             "truncated": max(0, len(marks) - SOURCE_DIAGNOSTICS_MAX),
             "htmlResponses": marks[:SOURCE_DIAGNOSTICS_MAX],
             "destinationsChecked": run.fetches,

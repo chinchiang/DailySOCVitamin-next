@@ -56,6 +56,8 @@ def source_budget_sec(key):
 STALE_DAYS_BY_KEY = rt.PARAMS["sourceStaleDaysByKey"]
 STALE_DAYS_BY_CATEGORY = rt.PARAMS["sourceStaleDaysByCategory"]
 DEFAULT_STALE_DAYS = rt.PARAMS["sourceStaleDays"]
+# M4 第 40 張:這些類別另看「原始 feed 有沒有變」;值是「原始在變、卻沒有新的保留內容」可以持續的天數
+QUIET_DAYS_BY_CATEGORY = rt.PARAMS["sourceQuietDaysByCategory"]
 
 ERROR_MAX = 200
 NOTE_MAX = 300
@@ -133,6 +135,9 @@ class Health:
     outage_days: int = None   # 逾期後仍失敗，供告警判斷，維持 error 狀態
     digest: str = None        # 私有進度指紋，不進 to_dict
     prior_format_digest: str = None   # 鏡像進度格式升級時，供舊指紋比對
+    raw_digest: str = None    # 私有:本輪原始 feed 的指紋(過濾與視窗之前;M4 第 40 張),不進 to_dict
+    stale_reason: str = None  # 私有:逾期的原因是原始內容沒變("raw")或太久沒有新的保留內容("quiet");其他來源是 None
+    quiet_days: int = None    # 私有:原始內容在變、沒有新的保留內容的天數(超過類別門檻、未達 quiet 門檻時才有)
 
     def to_dict(self):
         return {
@@ -202,6 +207,7 @@ class SourceContext:
         self.used_backup = False
         self.prior_format_digest = None
         self.progress = None   # 可由來源提供不含本輪產生值的進度證據
+        self.raw_progress = None   # 可由來源提供原始 feed 的識別碼(過濾與視窗之前);S-10 用來分辨來源停了或只是沒有相關內容
         self.raw = None
         self.truncated = None
         self.http = None
@@ -361,6 +367,8 @@ class Run:
         if status == "ok":           # 失敗的來源即使設過涵蓋期也不採用:它的缺席屬未知(§7.3)
             self.health[spec.key].digest = digest
             self.health[spec.key].prior_format_digest = ctx.prior_format_digest
+            if ctx.raw_progress is not None:
+                self.health[spec.key].raw_digest = raw_digest(ctx.raw_progress)
             self.coverage[spec.key] = ctx.coverage
         return items
 
@@ -629,22 +637,34 @@ def progress_digest(items, evidence=None):
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()
 
 
+def raw_digest(keys):
+    """原始 feed 的指紋:識別碼的集合(不看順序、重複、標題、日期)。空 feed 也有固定的指紋。"""
+    rows = sorted({str(k) for k in keys if k})
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()
+
+
 def update_stale(state, healths, now):
     """更新 `state`(`lastKept`、`firstSeen`)並在 `Health` 上標 `stale_days`。回傳逾門檻者清單。
 
     零筆及連續重播相同內容不推進時鐘。無舊指紋時以本輪建立基準。
+
+    `QUIET_DAYS_BY_CATEGORY` 裡的類別、且來源有回報原始指紋(`raw_digest`)時,另記原始時鐘 `state["sourceRaw"]`
+    (`{key: {digest, changedAt}}`;M4 第 40 張):原始內容超過類別門檻沒變(空 feed 不算有變)→ 逾期("raw");
+    原始在變但超過 quiet 門檻沒有新的保留內容 → 逾期("quiet");介於兩者之間只記 `quiet_days`,不算逾期。
     """
     last_kept = state.setdefault("lastKept", {})
     first_seen = state.setdefault("firstSeen", {})
     digests = state.get("sourceDigests", {})
+    raw_clocks = state["sourceRaw"] if isinstance(state.get("sourceRaw"), dict) else {}
     stale = []
     for h in healths:
-        h.stale_days = h.outage_days = None
+        h.stale_days = h.outage_days = h.stale_reason = h.quiet_days = None
         h.last_data = last_kept.get(h.key)
         if h.status == "unconfigured":
             first_seen.pop(h.key, None)
             last_kept.pop(h.key, None)
             digests.pop(h.key, None)
+            raw_clocks.pop(h.key, None)
             h.last_data = None
             continue
         if h.key == "epss" and h.raw == 0:
@@ -667,12 +687,52 @@ def update_stale(state, healths, now):
         base = _parse_iso(last_kept.get(h.key)) or _parse_iso(first_seen[h.key])
         days = (now - base).days
         threshold = stale_threshold(h.key, h.category)
+        quiet = QUIET_DAYS_BY_CATEGORY.get(h.category)
+        raw_changed = _raw_clock(raw_clocks, h, now) if quiet is not None else None
+        if raw_changed is not None:
+            raw_days = (now - raw_changed).days
+            if h.status == "error":
+                if raw_days > threshold:
+                    h.outage_days = raw_days
+            elif raw_days > threshold:
+                h.stale_days, h.stale_reason = raw_days, "raw"
+                stale.append({"key": h.key, "staleDays": raw_days, "threshold": threshold})
+            elif days > quiet:
+                h.stale_days, h.stale_reason = days, "quiet"
+                stale.append({"key": h.key, "staleDays": days, "threshold": quiet})
+            elif days > threshold:
+                h.quiet_days = days
+                h.notes.append(f"已 {days} 天沒有新的保留內容(原始內容仍在更新)")
+            continue
         if days > threshold and h.status == "error":
             h.outage_days = days
         if days > threshold and h.status == "ok":
             h.stale_days = days
             stale.append({"key": h.key, "staleDays": days, "threshold": threshold})
+    if raw_clocks or "sourceRaw" in state:
+        state["sourceRaw"] = raw_clocks
     return stale
+
+
+_EMPTY_RAW = raw_digest(())
+
+
+def _raw_clock(clocks, h, now):
+    """原始時鐘(上次原始內容有變化的時間);這個來源沒有可用的原始指紋與紀錄時回傳 `None`(照舊只看保留時鐘)。
+
+    本輪 ok 且有指紋:指紋與紀錄不同就把時鐘設為本輪——但空 feed 不算有變,只在沒有可用紀錄時建立基準。
+    本輪失敗:不動時鐘,有紀錄就沿用。紀錄的格式不對或時間在未來,當成沒有紀錄。"""
+    entry = clocks.get(h.key)
+    entry = entry if isinstance(entry, dict) else {}
+    known, changed = entry.get("digest"), _parse_iso(entry.get("changedAt"))
+    if changed is not None and changed > now:
+        changed = None
+    if h.status != "ok" or not h.raw_digest:
+        return changed if h.status == "error" else None
+    if changed is None or (h.raw_digest != known and h.raw_digest != _EMPTY_RAW):
+        changed = now
+        clocks[h.key] = {"digest": h.raw_digest, "changedAt": now.isoformat()}
+    return changed
 
 
 # ── S-11 彙總 ─────────────────────────────────────────────────────────────
@@ -688,8 +748,14 @@ def summarize(run, stale):
         elif h.status == "error" and type(h.http) is int and 200 <= h.http < 300:
             warnings.append(f"source-invalid: {h.key} 收到 HTTP {h.http} 但來源處理失敗")
         if h.key in overdue:
-            reason = "保留內容未變" if h.items else f"原始 {h.raw if h.raw is not None else '未知'} 筆，保留 0 筆"
-            warnings.append(f"source-stale: {h.key} 已 {overdue[h.key]} 天無新資料（{reason}）")
+            raw = h.raw if h.raw is not None else "未知"
+            if h.stale_reason == "raw":        # 來源停了(M4 第 40 張)
+                warnings.append(f"source-stale: {h.key} 原始內容已 {overdue[h.key]} 天沒有變化（原始 {raw} 筆）")
+            elif h.stale_reason == "quiet":    # 來源活著,但太久沒有新的保留內容:濾網可能壞了
+                warnings.append(f"source-stale: {h.key} 已 {overdue[h.key]} 天沒有新的保留內容（原始 {raw} 筆，保留 {h.items} 筆）")
+            else:
+                reason = "保留內容未變" if h.items else f"原始 {raw} 筆，保留 0 筆"
+                warnings.append(f"source-stale: {h.key} 已 {overdue[h.key]} 天無新資料（{reason}）")
     if run.degraded:
         warnings.append("整輪時間預算用盡,部分來源未執行或降級"[:200])
     return {

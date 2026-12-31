@@ -450,6 +450,7 @@ SPEC_PARAMS = {
     # §4.3 S-10:各來源多久沒有新資料算異常(天);沒列的用 sourceStaleDays
     "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
     "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
+    "sourceQuietDaysByCategory": {"filtered_news": 30},
     # 各新聞來源的數量上限(過濾之後才套用)
     "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20,
                        "news_csn": 30, "research_unit42": 10, "research_mandiant": 10, "ot_securityweek": 8, "ot_industrialcyber": 8,   # M4 第 08 張

@@ -1268,6 +1268,7 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
         result = self.repo.run(world(**{self.URL: self.html(self.mark(), self.mark(1, "browser"))}))
         diag = self.repo.read(pipeline.SOURCE_DIAGNOSTICS)
         self.assertIn("cisa_kev", diag.pop("sourceDigests"))
+        self.assertIn("news_bleeping", diag.pop("sourceRaw"))                       # M4 第 40 張
         self.assertGreater(diag.pop("destinationsChecked"), 0)
         self.assertEqual(diag.pop("archiveBytesTotal"), sum(m["bytes"] for m in diag.pop("archiveMonths")))   # M4 第 44 張
         self.assertEqual(diag, {"schemaVersion": 1, "generatedAt": result.latest["generatedAt"], "truncated": 0,
@@ -1321,14 +1322,16 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
     def test_more_than_50_foreign_links_are_cut(self):
         links = [{"source": "twcert", "scheme": "https", "host": f"h{n}.example"} for n in range(53)]
         run = types.SimpleNamespace(html_fingerprints=[], destinations=[], fetches=1, foreign_links=links)
-        self.assertEqual(pipeline.source_diagnostics(run, "t", {}, [])["foreignLinks"], links[:50])
+        self.assertEqual(pipeline.source_diagnostics(run, "t", {}, [], {})["foreignLinks"], links[:50])
 
     def test_the_shape_from_a_run(self):
         run = types.SimpleNamespace(html_fingerprints=[], destinations=[{"source": "a"}, {"source": "b"}], fetches=7,
                                     foreign_links=[{"source": "twcert", "scheme": "https", "host": "x.example"}])
         sizes = [{"month": "2026-11", "count": 3, "bytes": 700}, {"month": "2026-12", "count": None, "bytes": 41}]
-        self.assertEqual(pipeline.source_diagnostics(run, "2026-12-30T00:00:00+00:00", {"a": "d"}, sizes),
+        clocks = {"news_x": {"digest": "f" * 64, "changedAt": "2026-12-29T00:00:00+00:00"}}
+        self.assertEqual(pipeline.source_diagnostics(run, "2026-12-30T00:00:00+00:00", {"a": "d"}, sizes, clocks),
                          {"schemaVersion": 1, "generatedAt": "2026-12-30T00:00:00+00:00", "sourceDigests": {"a": "d"},
+                          "sourceRaw": clocks,                                              # M4 第 40 張
                           "truncated": 0, "htmlResponses": [],
                           "destinationsChecked": 7, "destinationsTruncated": 0,
                           "destinations": [{"source": "a"}, {"source": "b"}],
@@ -1337,7 +1340,7 @@ class SourceDiagnosticsRoundTest(unittest.TestCase):
 
     def test_no_archive_months_gives_a_zero_total(self):
         run = types.SimpleNamespace(html_fingerprints=[], destinations=[], fetches=0, foreign_links=[])
-        got = pipeline.source_diagnostics(run, "t", {}, [])
+        got = pipeline.source_diagnostics(run, "t", {}, [], {})
         self.assertEqual((got["archiveMonths"], got["archiveBytesTotal"]), ([], 0))
 
     def test_nothing_of_the_routes_reaches_the_public_files(self):

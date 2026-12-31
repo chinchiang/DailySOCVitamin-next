@@ -2,7 +2,7 @@
 
 | 項目 | 內容 |
 |---|---|
-| 文件版本 | 0.8.2（草案；**2026-12-31 修訂（M4 第 44 張，做法 A）**：月封存檔的大小每輪量測並在超過門檻時警示——§5.1 `source-diagnostics.json`、§11 `data-quality`、§14、§15.2、附錄 B、附錄 E（新增 `params.archiveMonthWarnBytes`，`rulesVersion` 2026-12-31）、AC-O11～AC-O13。**2026-12-31 修訂（M4 第 43 張，做法 A）**：§9.1 `p1`、F-17、AC-F14、AC-F15（P1 的 KEV 分段呈現，不改優先序）。**2026-12-30 修訂**：§5.1 `source-diagnostics.json` 增加抓取去向的紀錄（M4 第 42 張第一階段，只記錄不拒絕）；對照現況更正 §5.1／§6.6／附錄 F（`collector/sop.json` 尚未實作）、§5.3（補 `schemaVersion`、`rulesVersion`）、§5.4（健康列實際欄位）、§10.2（平台防護的現況）、§14、§15.2（封存規模的實測）。**2026-12-29 修訂（M4 第 39 張）：儲存庫改為公開**——§0 決議 3／N-2／N-6、§3.1、§3.5、§5.1、§5.6、§10.2、§11（移除 `repo-visibility`、Actions 用量只量測）、INV-40、INV-43、AC-P06（撤銷）、AC-G11、AC-O09、§15；版本號待 M4 驗收時一併升版。**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
+| 文件版本 | 0.8.2（草案；**2026-12-31 修訂（M4 第 40 張，做法 A）**：經相關性過濾的新聞來源另看原始 feed 有沒有變，活著但沒有相關新聞不算逾期——§4.3 S-10、§5.1 `source-diagnostics.json`、附錄 B、附錄 E（新增 `params.sourceQuietDaysByCategory`，`rulesVersion` 2026-12-31b）、AC-S16～AC-S18。**2026-12-31 修訂（M4 第 44 張，做法 A）**：月封存檔的大小每輪量測並在超過門檻時警示——§5.1 `source-diagnostics.json`、§11 `data-quality`、§14、§15.2、附錄 B、附錄 E（新增 `params.archiveMonthWarnBytes`，`rulesVersion` 2026-12-31）、AC-O11～AC-O13。**2026-12-31 修訂（M4 第 43 張，做法 A）**：§9.1 `p1`、F-17、AC-F14、AC-F15（P1 的 KEV 分段呈現，不改優先序）。**2026-12-30 修訂**：§5.1 `source-diagnostics.json` 增加抓取去向的紀錄（M4 第 42 張第一階段，只記錄不拒絕）；對照現況更正 §5.1／§6.6／附錄 F（`collector/sop.json` 尚未實作）、§5.3（補 `schemaVersion`、`rulesVersion`）、§5.4（健康列實際欄位）、§10.2（平台防護的現況）、§14、§15.2（封存規模的實測）。**2026-12-29 修訂（M4 第 39 張）：儲存庫改為公開**——§0 決議 3／N-2／N-6、§3.1、§3.5、§5.1、§5.6、§10.2、§11（移除 `repo-visibility`、Actions 用量只量測）、INV-40、INV-43、AC-P06（撤銷）、AC-G11、AC-O09、§15；版本號待 M4 驗收時一併升版。**M3 有條件完成**(`reports/m3-acceptance.md`):§11 告警、看門狗與 Actions 用量實測；§9.2 前端新鮮度與降級；§5.9 來源帳自動欄位；§7.4 固定 Node 22 與部署前重驗前端；§3、F-16 內容安全政策；附錄 E 門檻收進 `params`(`2026-11-27`)；§9.1 封存搜尋；§15.1 AC-O01 隨先制簡報移到 M5、M3 列加註狀態；未完成的人工項目見該報告 §5。0.8.1:新增 §15.4 舊庫退場與切換；**M2 完成**:§5.1、§5.7 月封存與歷史檔(含 `idAliases`)、來源新鮮度併入歷史；§6.8 KPI 事件分類與走勢；§6.9 升降級與 `NEW`；§5.8 可設定的監控名單與 KPI 群組(`watchlistMeta`)、§9.1 群組分頁與封存分頁；§6.5.1 KEV 勒索旗標翻轉(`kevRansomFlip`)；§6.10 跨來源去重(`mergedIds`、`incidentMergeDays`)；§6.11 監控名單廠商漏洞的延續(`carryDays`)；§6.1 宣稱 id 正規化與遷移；§6.13 回放工具完整版與說明內文的 `KPI 差異`(AC-C09)；§7.1 第 2 步封存與歷史的個資清理；§10.1 檢查 6 暗網網址白名單、§10.3 暗網網址採白名單；附錄 E 同步為現行黃金檔 `2026-11-20a` 並以測試鎖住；§15.1 M2、M3 列加註已於較早階段完成或延後的項目。以下為 0.7.x 的修訂摘要:已納入 §0 決議；§10.3 個資遮蔽時機與受害者名稱處理修訂；§10.2 管理員旁路模式改為 `pull_request`；§6.3 雙聚合器比對容差定量並列入附錄 E `params`；§4.2 T6 核心新聞的視窗與上限定量；§4.2 TWCERT 兩頻道的視窗、上限與公告頁欄位去向；確認清單診斷檔改名 `state/confirmation-diagnostics.json`，M1 的來源新鮮度暫存 `state/source-freshness.json`；§10.3 未命中監控名單的暗網項目簡介不落地，遮罩目標的上限寫明為「不直接顯示」；§10.1 檢查 3 的同形字母與 URL／CSS 跳脫改為必做，檢查 4 的確認清單 `match` 已知鍵與短字串比對規則；§3.4、§7.4 發布改由收集 job 在資料 PR 合併後以 `workflow_dispatch` 觸發；外部存活回報由收集 job 移到發布 job，與 §11 一致；§7.4、§10.2 提交拆成獨立的提交 job，只有它持寫入權限；F-13 改為保留值班分析師（吉祥物）輪值並寫明輪值規則，新增 AC-F13；§15.1 M3 列的 AC-A09、AC-A11 屬判定層，歸回 M1，M3 只留 AC-A10、AC-A12，M1 列註明兩者的拆分） |
 | 撰寫日期 | 2026-11-01 |
 | 依據 | 既有實作 `DailySOCVitamin`（本機快照：最後資料 `generatedAt` = 2026-10-19T19:32:17+08:00） |
 | 用語 | 「必須」＝強制；「不得」＝禁止；「應」＝強烈建議；「可」＝可選 |
@@ -252,13 +252,14 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 - 以每個來源在合併前的有效內容比對，忽略順序、重複、推定日期及彙總卡的每日 id 和日期。NVD 採重大漏洞編號、分數及發布時間，EPSS 優先採來源最新評分日期，沒有日期時用本次取得的 CVE 與分數。首次收到非空內容建立基準。
 - `status` 保留收集結果。逾期不計入 `sourcesOk`，以 `source-stale:` 警示列出來源、天數與本輪證據。非關鍵來源逾期後收集仍失敗時保留警示。回應 HTTP 2xx 但最終處理失敗時用 `source-invalid:` 或逾期警示。成功改用備援時仍照正常流程。
+- **經相關性過濾的新聞來源（M4 第 40 張）**：這一類的保留內容本來就少，「幾天沒有新的相關新聞」不等於來源停了。附錄 E `params.sourceQuietDaysByCategory` 列出的類別（目前只有這一類，30 天），且來源有回報原始指紋時，另記「原始 feed 上次有變化」的時鐘（私有，`state/source-diagnostics.json` 的 `sourceRaw`）：原始指紋是本輪 feed 全部項目識別碼（連結或 guid）的集合，在視窗與濾網之前取，不看順序、重複、標題與日期；空 feed 不算有變化。判定依序為：(1) 原始內容嚴格超過類別門檻（5 天）沒有變化 → 設 `staleDays`，警示「原始內容已 N 天沒有變化」（來源停了）；(2) 否則，嚴格超過 30 天沒有新的保留內容（含同一則重播）→ 設 `staleDays`，警示「已 N 天沒有新的保留內容」（濾網可能壞了）；(3) 否則，超過 5 天沒有新的保留內容 → 不設 `staleDays`、照常計入 `sourcesOk`，只在健康列備註寫出天數。收集失敗的輪不推進原始時鐘，「逾期後仍失敗」改看原始時鐘。沒有原始時鐘（第一輪、診斷檔遺失或格式不對）時以本輪建立基準，不動 `sourceLastKept`。兩種警示都以 `source-stale:` 開頭。
 - 來源頁與總覽分列資料逾期，OT 自動收集標記排除逾期來源。新鮮度異常供調查，不能單憑這個訊號認定供應商停服或調降情資評級。
 
 | 類別 | 門檻（天） |
 |---|---|
 | `cisa_kev`、`ransomware_live`、`ransomlook`、`epss` | 1 |
 | `nvd` | 2 |
-| 經相關性過濾的新聞來源 | 5 |
+| 經相關性過濾的新聞來源 | 5（看原始 feed；原始在變時，沒有新的保留內容要 30 天才算，見下，M4 第 40 張） |
 | 只靠 Google News 鏡像的研究類來源 | 14 |
 | `psirt_fortinet` | 40 |
 | 其餘 | 30 |
@@ -379,7 +380,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `state/source-ledger-manual.json` | 否 | 來源帳人工欄位（§5.9） | 永久 |
 | `state/source-ledger-auto.json` | 否 | 來源帳自動欄位（§5.9），由收集器寫入 | 覆寫 |
 | `state/confirmation-diagnostics.json` | 否 | 確認清單診斷（未命中、稽核欄位不完整），供告警使用 | 覆寫 |
-| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張）。另記抓取的去向（M4 第 42 張第一階段，**只記錄、不拒絕**）：`destinations` 是本輪值得看的抓取（經過重新導向，或連到的位址不是公開位址），每筆含來源、起始與最終網址（去帳密與查詢字串、清掉本輪金鑰）、抓取方式、重新導向次數、經過的主機名稱、途中是否由 https 降到 http、每一跳連到的位址類別（內嵌 IPv4 的 IPv6 依內含的位址判；被拒絕或連不上的那一跳也記，類別為 unknown；public／loopback／private／link_local／cgnat／unspecified／multicast／reserved／unknown；不記位址本身），同一來源相同的只留一筆，每輪最多 50 筆，`destinationsTruncated` 記捨去的筆數；`destinationsChecked` 是本輪的抓取次數（清單為空時據以分辨「沒有異常」與「沒有量到」）；`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址（只記來源、協定、主機名稱與埠；目前只有 `twcert` 的公告頁，預期 `https://www.twcert.org.tw`，埠沒寫或 443），每輪最多 50 筆。外部子程序（curl）自己追重新導向，沒有去向紀錄 | 覆寫；各月封存檔的筆數與位元組（`archiveMonths`：`[{month, count, bytes}]`，位元組是磁碟上檔案的大小，讀不了的月份 `count` 為 `null`）與位元組合計（`archiveBytesTotal`）（M4 第 44 張） |
+| `state/source-diagnostics.json` | 否 | Team82 持續備援旗標（僅啟用時寫入 `team82Fallback: true`）、各來源最後有效內容的 SHA-256 摘要值（`sourceDigests`，僅私有）、經相關性過濾的新聞來源原始 feed 的指紋與上次有變化的時間（`sourceRaw`：`{來源鍵: {digest, changedAt}}`，僅私有；§4.3 S-10，M4 第 40 張）及來源回 HTML 的指紋（`htmlResponses`：來源、網址、抓取方式、狀態碼、單次耗時、位元組數、`Server`、`Content-Type`、`CF-Ray` 有無、`CF-Mitigated`、`Set-Cookie` 名稱、`<title>` 前 80 字；不含內容本身與 cookie 值），每輪最多 50 筆，`truncated` 記捨去的筆數（沒有捨去時為 0）；供排查（M4 第 17 張）。另記抓取的去向（M4 第 42 張第一階段，**只記錄、不拒絕**）：`destinations` 是本輪值得看的抓取（經過重新導向，或連到的位址不是公開位址），每筆含來源、起始與最終網址（去帳密與查詢字串、清掉本輪金鑰）、抓取方式、重新導向次數、經過的主機名稱、途中是否由 https 降到 http、每一跳連到的位址類別（內嵌 IPv4 的 IPv6 依內含的位址判；被拒絕或連不上的那一跳也記，類別為 unknown；public／loopback／private／link_local／cgnat／unspecified／multicast／reserved／unknown；不記位址本身），同一來源相同的只留一筆，每輪最多 50 筆，`destinationsTruncated` 記捨去的筆數；`destinationsChecked` 是本輪的抓取次數（清單為空時據以分辨「沒有異常」與「沒有量到」）；`foreignLinks` 是取自回應、拿去抓、卻不在預期主機的網址（只記來源、協定、主機名稱與埠；目前只有 `twcert` 的公告頁，預期 `https://www.twcert.org.tw`，埠沒寫或 443），每輪最多 50 筆。外部子程序（curl）自己追重新導向，沒有去向紀錄 | 覆寫；各月封存檔的筆數與位元組（`archiveMonths`：`[{month, count, bytes}]`，位元組是磁碟上檔案的大小，讀不了的月份 `count` 為 `null`）與位元組合計（`archiveBytesTotal`）（M4 第 44 張） |
 | `state/source-freshness.json` | 否 | **已不再寫入**：M1 暫存的各來源上次保留項目與首次出現時間（S-10 的計算依據）；M2 起併入 `history.json` 的來源新鮮度,收集器讀到舊檔時遷入歷史後刪除 | — |
 | `tests/golden/rules-table.json` | 否 | 規則表黃金檔（§6.13） | 永久 |
 
@@ -1247,6 +1248,9 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | AC-S13 | 宣稱日期早於某聚合器清單涵蓋期 | 該聚合器缺席視為未知，佐證數延續歷史最大值，不掉回 D4 | U |
 | AC-S14 | 新聞來源回行銷文、徵才、網站靜態頁 | 濾除；但標題含威脅語意的「career-themed phishing」類不得誤殺 | U |
 | AC-S15 | ThreatFox 回應含 `botnet_cc` 且 `confidence_level` 分別為 74、75、90 的 IOC，另有 `cc_skimming` 且 `confidence_level = 90` 的 IOC | `c2HighConfidence` 只計 `botnet_cc` 的 75 與 90（`IOC_HIGH_CONFIDENCE = 75`）；`cc_skimming` 不計；彙總卡仍一日一張 | U |
+| AC-S16 | 經相關性過濾的新聞來源，每輪原始項目都不同、保留 0 筆（或同一則重播），連續 9 天 | 不設 `staleDays`、沒有 `source-stale:`、照常計入 `sourcesOk`；健康列備註寫出天數；滿 30 天整仍不逾期，第 31 天起警示「沒有新的保留內容」 | U、I |
+| AC-S17 | 同類來源的原始 feed 連續 6 天完全相同（或一直是空的） | 第 5 天不逾期，第 6 天設 `staleDays` 並警示「原始內容已 6 天沒有變化」；原始內容有變的那一輪恢復 | U、I |
+| AC-S18 | 診斷檔沒有原始時鐘、遺失或格式不對；或來源當輪失敗 | 以本輪建立基準，不誤判逾期、不動 `sourceLastKept`、整輪不中斷；失敗的輪不推進原始時鐘；原始指紋不出現在任何公開檔 | U、I |
 
 ### 13.5 KEV 勒索旗標翻轉
 
@@ -1512,6 +1516,7 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 | `DARKWEB_LIMIT` | 60 | 顯示清單暗網上限（附錄 E `params.darkwebDisplayLimit`） |
 | `DEFAULT_STALE_DAYS` | 30 | 來源多久沒有新資料算「長期無新資料」的預設天數（附錄 E `params.sourceStaleDays`） |
 | `STALE_DAYS_BY_KEY`、`STALE_DAYS_BY_CATEGORY` | 見 §4.3 S-10 | 各來源、各類別「多久沒有新資料算異常」的天數（附錄 E `params.sourceStaleDaysByKey`、`params.sourceStaleDaysByCategory`） |
+| `QUIET_DAYS_BY_CATEGORY` | `filtered_news`：30 | 另看原始 feed 的類別，以及原始在變時「多久沒有新的保留內容算異常」的天數（§4.3 S-10；附錄 E `params.sourceQuietDaysByCategory`；M4 第 40 張） |
 | 新聞來源的數量上限 | 30（DataBreaches.net 為 20） | 每個新聞來源過濾後最多收幾則（附錄 E `params.newsSourceCaps`） |
 | `SHORT_MIN_SUMMARY` | 10 | 沒有網址且摘要短於此字數算內容不足（§6.4；附錄 E `params.shortSummaryMinChars`） |
 | `RUN_BUDGET_SEC` | 540 | 整輪時限 |
@@ -1562,12 +1567,12 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
 
 ## 附錄 E：規則表黃金檔內容（`tests/golden/rules-table.json`）
 
-黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-12-31"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
+黃金檔由程式內的宣告式規則表序列化而成（§6.13），涵蓋 §5.6、§6.4～§6.9 全部規則表（決議 V-3）。**規則表任一處與此檔不同，測試即失敗**（AC-C03）；每一列的 `probe` 是可執行的最小輸入，由黃金檔驅動測試逐列驗證（AC-C05、AC-C06）。下列為 `rulesVersion = "2026-12-31b"` 的內容,與 `tests/golden/rules-table.json` 逐字相同(由 `tests/test_rules_golden.py` 的 `SpecAppendixETest` 鎖住;黃金檔改動時,把檔案內容整份貼回這裡)。`specRef` 指向本規格書章節。
 
 ```json
 {
   "schemaVersion": 1,
-  "rulesVersion": "2026-12-31",
+  "rulesVersion": "2026-12-31b",
   "probeNote": "probe 為判定函式的輸入快照(欄位名同 §5.2);衍生量以直接注入的測試縫提供,使每列只受自己的條件影響。優先序規則列的預期輸出就是該列自己的 key、id、priority;negativeProbes 的預期輸出為 expectKey。",
   "params": {
     "epssHigh": 0.5,
@@ -1620,6 +1625,9 @@ M4-37：新聞 RSS 先排除超出日期容差的未來稿、依 S-6 已知日�
     "sourceStaleDaysByCategory": {
       "filtered_news": 5,
       "mirror_research": 14
+    },
+    "sourceQuietDaysByCategory": {
+      "filtered_news": 30
     },
     "newsSourceCaps": {
       "news_bleeping": 30,

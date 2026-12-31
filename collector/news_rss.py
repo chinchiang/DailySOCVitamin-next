@@ -190,6 +190,7 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 def collect(source, ctx, fetch, now, watchlist, *, known=()):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
     feed, index = sc.fetch_feed(source.urls, fetch, ctx)
+    ctx.raw_progress = [_key_of(e) for e in feed.items]        # 過濾與視窗之前的全部項目(M4 第 40 張)
     entries = [(e, *dates.parse_date_detail(e["published"], now=now)) for e in feed.items]
     future = sum(reason == "future" for _, _, reason in entries)
     if future:

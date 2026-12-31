@@ -172,3 +172,53 @@ class ProgressTest(unittest.TestCase):
                       "lastKept": {"news_x": (NOW + timedelta(days=900)).isoformat()}}
         self.assertEqual(self.observe(0, [])[2], "healthy")
         self.assertEqual(self.observe(6, [])[2], "failing")
+
+
+class QuietNewsWarningTest(unittest.TestCase):
+    """M4 第 40 張:原始 feed 在變的新聞來源,過濾後沒有新內容不算逾期;兩種真正的逾期各有文字,都仍是品質告警。"""
+
+    def setUp(self):
+        self.state = {}
+
+    def observe(self, days, raw_keys, items=()):
+        run = sc.Run()
+
+        def collect(ctx):
+            ctx.raw, ctx.raw_progress = len(raw_keys), raw_keys
+            return list(items)
+
+        run.collect(spec("news_x", category="filtered_news"), collect)
+        run.record_health("other", 1, "其他", "Other", "ok", items=1)
+        stale = sc.update_stale(self.state, run.health.values(), NOW + timedelta(days=days))
+        status = pipeline.build_run_status(run, stale, "stamp")
+        decision, detail = data_quality.decide('{"generatedAt":"stamp"}', json.dumps(status))
+        return run.health["news_x"], status, decision, detail
+
+    def test_live_feed_with_nothing_kept_is_healthy_counted_and_visible(self):
+        self.observe(0, ["a0"])
+        h, status, decision, _ = self.observe(5, ["a5"])
+        self.assertEqual((decision, status["sourcesOk"], h.to_dict()["degraded"]), ("healthy", 2, ""))
+        h, status, decision, _ = self.observe(9, ["a9"])
+        self.assertEqual((decision, status["sourcesOk"], h.to_dict()["staleDays"]), ("healthy", 2, None))
+        self.assertNotIn("source-stale", str(status["warnings"]))
+        self.assertEqual(h.to_dict()["degraded"], "已 9 天沒有新的保留內容(原始內容仍在更新)")
+        self.assertIn("news_x: 已 9 天沒有新的保留內容(原始內容仍在更新)", status["warnings"])
+
+    def test_frozen_feed_warns_that_the_raw_content_stopped_changing(self):
+        self.observe(0, ["a", "b"])
+        h, status, decision, detail = self.observe(6, ["a", "b"])
+        self.assertEqual((decision, status["sourcesOk"], h.to_dict()["staleDays"]), ("failing", 1, 6))
+        self.assertIn("source-stale: news_x 原始內容已 6 天沒有變化(原始 2 筆)", status["warnings"])
+        self.assertIn("news_x", detail)
+        self.assertEqual(h.to_dict()["degraded"], "")
+
+    def test_live_feed_with_nothing_new_kept_past_the_quiet_threshold_warns(self):
+        self.observe(0, ["a0"], [{"id": "k"}])
+        self.assertEqual(self.observe(30, ["a30"])[2], "healthy")
+        h, status, decision, detail = self.observe(31, ["a31", "b31"])
+        self.assertEqual((decision, status["sourcesOk"], h.to_dict()["staleDays"]), ("failing", 1, 31))
+        self.assertIn("source-stale: news_x 已 31 天沒有新的保留內容(原始 2 筆,保留 0 筆)", status["warnings"])
+        self.assertIn("news_x", detail)
+        h, status, decision, _ = self.observe(32, ["a32"], [{"id": "k"}])     # 重播同一則:原因寫保留內容未變
+        self.assertIn("source-stale: news_x 已 32 天沒有新的保留內容(原始 1 筆,保留 1 筆)", status["warnings"])
+        self.assertEqual(self.observe(33, ["a33"], [{"id": "new"}])[2], "healthy")
