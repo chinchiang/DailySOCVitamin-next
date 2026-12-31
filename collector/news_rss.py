@@ -190,6 +190,9 @@ SOURCES_BY_KEY = {s.spec.key: s for s in SOURCES}
 def collect(source, ctx, fetch, now, watchlist, *, known=()):
     """來源函式(交給 `Run.collect`)。`fetch(url)` 回傳有 `.body` 與 `.status` 的物件。"""
     feed, index = sc.fetch_feed(source.urls, fetch, ctx)
+    # 原始 feed 的指紋(過濾與視窗之前的全部項目;M4 第 40 張)。Google News 鏡像的包裝網址每輪輪換,改用出處與標題
+    mirrored = sc.is_mirror(source.urls[index])
+    ctx.raw_progress = [f"{e['source']}\n{e['title']}" if mirrored else _key_of(e) for e in feed.items]
     entries = [(e, *dates.parse_date_detail(e["published"], now=now)) for e in feed.items]
     future = sum(reason == "future" for _, _, reason in entries)
     if future:

@@ -13,7 +13,7 @@ import re
 import sys
 
 # `YYYY-MM-DD` 加可選字母(同日多次變更用 a、b…)。程式內版本必須等於黃金檔的 rulesVersion。
-RULES_VERSION = "2026-12-31"
+RULES_VERSION = "2026-12-31b"
 SCHEMA_VERSION = 1
 
 # 黃金檔頂層必須有的七節(AC-C07):§6.5、§6.4、§6.7、§6.6、§6.8、§6.9、§5.6
@@ -69,6 +69,9 @@ PARAMS = {
     # §4.3 S-10:各來源多久沒有新資料算異常(天);先看來源 key,再看類別,都沒有才用 sourceStaleDays
     "sourceStaleDaysByKey": {"cisa_kev": 1, "ransomware_live": 1, "ransomlook": 1, "epss": 1, "nvd": 2, "psirt_fortinet": 40},
     "sourceStaleDaysByCategory": {"filtered_news": 5, "mirror_research": 14},
+    # §4.3 S-10(M4 第 40 張):列在這裡的類別另看「原始 feed 有沒有變」。原始內容在變時,要超過這個天數沒有新的保留內容
+    # 才算異常(濾網可能壞了);原始內容超過 sourceStaleDaysByCategory 的天數沒變,照舊算異常(來源停了)
+    "sourceQuietDaysByCategory": {"filtered_news": 30},
     # 各新聞來源的數量上限(過濾之後才套用);鍵必須與 news_rss.SOURCES 一一對應
     "newsSourceCaps": {"news_bleeping": 30, "news_therecord": 30, "news_hackernews": 30, "news_securityweek": 30, "news_databreaches": 20,
                        # M4 第 08 張:有官方 feed 的八個來源(§4.2;沿用舊系統)

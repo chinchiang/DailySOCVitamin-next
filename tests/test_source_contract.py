@@ -1211,5 +1211,150 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual((s["sourcesTotal"], s["criticalErrors"], s["criticalStale"], s["warnings"]), (0, [], [], []))
 
 
+class QuietNewsTest(unittest.TestCase):
+    """M4 第 40 張:經相關性過濾的新聞另看「原始 feed 有沒有變」(`sourceQuietDaysByCategory`)。
+
+    原始內容在變 → 來源活著,要 30 天沒有新的保留內容才算異常(AC-S16);原始內容超過 5 天沒變 → 來源停了,
+    照舊算異常(AC-S17);沒有原始時鐘或當輪失敗時的銜接(AC-S18)。"""
+    NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+
+    def setUp(self):
+        self.state = {}
+
+    def observe(self, day, raw_keys, items=0, *, digest="kept", status="ok", category="filtered_news", key="news_x"):
+        h = sc.Health(key, "T1", "中", "en", status, items=items, category=category)
+        if raw_keys is not None:
+            h.raw, h.raw_digest = len(raw_keys), sc.raw_digest(raw_keys)
+        h.digest = digest if items else None
+        stale = sc.update_stale(self.state, [h], self.NOW + timedelta(days=day))
+        return h, stale
+
+    def test_params(self):
+        self.assertEqual(sc.QUIET_DAYS_BY_CATEGORY, {"filtered_news": 30})
+        self.assertIs(sc.QUIET_DAYS_BY_CATEGORY, sc.rt.PARAMS["sourceQuietDaysByCategory"])
+
+    def test_a_live_feed_with_nothing_kept_is_not_stale(self):
+        """`news_hackernews` 2026-12 的情境:每輪都是新的原始項目、保留 0 筆。"""
+        for day in range(0, 10):
+            h, stale = self.observe(day, [f"a{day}", f"b{day}"])
+            self.assertEqual((h.stale_days, h.stale_reason, stale), (None, None, []), day)
+        self.assertEqual(h.quiet_days, 9)                              # 超過 5 天:不逾期,但看得見
+        self.assertEqual(self.observe(5, ["x"])[0].quiet_days, None)   # 5 天整還不提
+
+    def test_a_frozen_feed_is_stale_after_the_category_threshold(self):
+        self.observe(0, ["a", "b"])
+        self.assertEqual(self.observe(5, ["b", "a"])[0].stale_days, None)       # 同樣的項目、順序不同:5 天整不算
+        h, stale = self.observe(6, ["a", "b"])
+        self.assertEqual((h.stale_days, h.stale_reason), (6, "raw"))
+        self.assertEqual(stale, [{"key": "news_x", "staleDays": 6, "threshold": 5}])
+        h, stale = self.observe(7, ["a", "b", "c"])                             # 原始內容有變:恢復
+        self.assertEqual((h.stale_days, stale), (None, []))
+
+    def test_a_frozen_feed_is_stale_even_while_it_keeps_the_same_item(self):
+        self.observe(0, ["a"], items=1)
+        h, _ = self.observe(6, ["a"], items=1)
+        self.assertEqual((h.stale_days, h.stale_reason), (6, "raw"))
+
+    def test_an_empty_feed_never_advances_the_raw_clock(self):
+        self.observe(0, ["a"])
+        self.assertEqual(self.observe(3, [])[0].stale_days, None)
+        h, _ = self.observe(6, [])                                              # 從有項目變成空的,不算「有變化」
+        self.assertEqual((h.stale_days, h.stale_reason), (6, "raw"))
+        self.state = {}
+        self.observe(0, [])                                                     # 一開始就是空的:從第一次看到起算
+        self.assertEqual(self.observe(5, [])[0].stale_days, None)
+        self.assertEqual(self.observe(6, [])[0].stale_days, 6)
+
+    def test_a_live_feed_with_nothing_new_kept_is_stale_after_the_quiet_threshold(self):
+        self.observe(0, ["k0"], items=1)
+        for day in (10, 20, 30):
+            h, stale = self.observe(day, [f"k{day}"])
+            self.assertEqual((h.stale_days, stale), (None, []), day)
+        h, stale = self.observe(31, ["k31"])
+        self.assertEqual((h.stale_days, h.stale_reason, h.quiet_days), (31, "quiet", None))
+        self.assertEqual(stale, [{"key": "news_x", "staleDays": 31, "threshold": 30}])
+        h, stale = self.observe(32, ["k32"], items=1, digest="new")             # 有新的保留內容:恢復
+        self.assertEqual((h.stale_days, stale), (None, []))
+
+    def test_replaying_the_same_kept_item_counts_as_nothing_new(self):
+        self.observe(0, ["r0"], items=1)
+        h, _ = self.observe(9, ["r9"], items=1)                                 # 保留的是同一則(指紋沒變),原始在變
+        self.assertEqual((h.stale_days, h.quiet_days), (None, 9))
+        h, _ = self.observe(31, ["r31"], items=1)
+        self.assertEqual((h.stale_days, h.stale_reason), (31, "quiet"))
+
+    def test_the_first_round_without_a_raw_clock_starts_one_and_keeps_last_kept(self):
+        kept = (self.NOW - timedelta(days=9)).isoformat()
+        self.state = {"lastKept": {"news_x": kept}, "firstSeen": {"news_x": "2026-01-01T00:00:00+00:00"}}
+        h, stale = self.observe(0, ["a"])
+        self.assertEqual((h.stale_days, stale, h.quiet_days), (None, [], 9))
+        self.assertEqual(self.state["lastKept"]["news_x"], kept)
+        self.assertEqual(self.state["sourceRaw"]["news_x"],
+                         {"digest": sc.raw_digest(["a"]), "changedAt": self.NOW.isoformat()})
+
+    def test_a_damaged_raw_clock_is_rebuilt(self):
+        for bad in ("text", {"digest": 1}, {"digest": sc.raw_digest(["a"]), "changedAt": "not a time"},
+                    {"digest": sc.raw_digest(["a"]), "changedAt": (self.NOW + timedelta(days=3)).isoformat()}):
+            self.state = {"sourceRaw": {"news_x": bad}}
+            h, _ = self.observe(0, ["a"])
+            self.assertEqual(h.stale_days, None, bad)
+            self.assertEqual(self.state["sourceRaw"]["news_x"]["changedAt"], self.NOW.isoformat(), bad)
+        self.state = {"sourceRaw": "not a dict"}
+        self.assertEqual(self.observe(0, ["a"])[0].stale_days, None)
+
+    def test_a_failed_round_does_not_advance_the_raw_clock_and_outage_follows_it(self):
+        self.observe(0, ["a"])
+        h, _ = self.observe(4, None, status="error")
+        self.assertEqual((h.stale_days, h.outage_days), (None, None))
+        self.assertEqual(self.state["sourceRaw"]["news_x"]["changedAt"], self.NOW.isoformat())
+        h, _ = self.observe(6, None, status="error")
+        self.assertEqual((h.stale_days, h.outage_days), (None, 6))
+        self.state = {"lastKept": {"news_x": (self.NOW - timedelta(days=9)).isoformat()}}
+        self.observe(0, ["a"])                                                  # 活著、安靜 9 天
+        h, _ = self.observe(1, None, status="error")                            # 隔天失敗一輪:不該立刻算「逾期後仍失敗」
+        self.assertEqual(h.outage_days, None)
+
+    def test_sources_without_a_raw_fingerprint_or_outside_the_category_are_unchanged(self):
+        self.state = {"lastKept": {"news_x": (self.NOW - timedelta(days=6)).isoformat()}}
+        h, stale = self.observe(0, None)                                        # 沒回報原始指紋:照舊(保留時鐘、5 天)
+        self.assertEqual((h.stale_days, h.stale_reason, stale), (6, None, [{"key": "news_x", "staleDays": 6, "threshold": 5}]))
+        self.assertNotIn("news_x", self.state.get("sourceRaw", {}))
+        self.state = {"lastKept": {"news_x": (self.NOW - timedelta(days=15)).isoformat()}}
+        h, _ = self.observe(0, ["a"], category="mirror_research")               # 不在名單的類別:原始指紋不影響
+        self.assertEqual((h.stale_days, h.stale_reason), (15, None))
+        self.assertNotIn("news_x", self.state.get("sourceRaw", {}))
+
+    def test_the_days_reported_are_those_of_the_clock_that_tripped(self):
+        self.state = {"lastKept": {"news_x": (self.NOW - timedelta(days=20)).isoformat()}}
+        self.observe(0, ["a"])                                                  # 保留時鐘 20 天前,原始時鐘從今天起算
+        h, stale = self.observe(6, ["a"])
+        self.assertEqual((h.stale_days, h.stale_reason), (6, "raw"))            # 不是 26
+        self.assertEqual(stale[0]["staleDays"], 6)
+        h, _ = self.observe(7, None, status="error")
+        self.assertEqual(h.outage_days, 7)                                      # 失敗的輪也看原始時鐘,不是 27
+
+    def test_outage_needs_strictly_more_than_the_threshold(self):
+        self.observe(0, ["a"])
+        self.assertEqual(self.observe(5, None, status="error")[0].outage_days, None)
+        self.assertEqual(self.observe(6, None, status="error")[0].outage_days, 6)
+
+    def test_marks_from_an_earlier_call_are_cleared(self):
+        h = sc.Health("news_x", "T1", "中", "en", "ok", items=0, category="filtered_news")
+        h.raw_digest = sc.raw_digest(["a"])
+        h.stale_reason, h.quiet_days = "raw", 12
+        sc.update_stale(self.state, [h], self.NOW)
+        self.assertEqual((h.stale_days, h.stale_reason, h.quiet_days), (None, None, None))
+
+    def test_an_ok_round_without_a_fingerprint_ignores_an_existing_raw_clock(self):
+        self.observe(0, ["a"], items=1)
+        h, stale = self.observe(6, None, items=1, digest="other")              # 這輪沒回報原始指紋:只看保留時鐘(剛有新內容)
+        self.assertEqual((h.stale_days, h.stale_reason, stale), (None, None, []))
+
+    def test_an_unconfigured_source_drops_its_raw_clock(self):
+        self.observe(0, ["a"])
+        self.observe(1, None, status="unconfigured")
+        self.assertNotIn("news_x", self.state["sourceRaw"])
+
+
 if __name__ == "__main__":
     unittest.main()

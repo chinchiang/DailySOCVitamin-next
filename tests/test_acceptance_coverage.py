@@ -43,8 +43,8 @@ def codes_mentioned(text):
 
 
 # 「核心來源的 AC-S」無法從文字展開:§15.1 M4 列把「其餘 AC-S」劃給 M4,M1 不含的是 OTX 金鑰(S06)與
-# ThreatFox(S15)(舊庫票 28 的範圍)
-_M4_SOURCES = {"AC-S06", "AC-S15"}
+# ThreatFox(S15)(舊庫票 28 的範圍),以及 M4 第 40 張新增的 S16～S18(經相關性過濾的新聞的原始時鐘)
+_M4_SOURCES = {"AC-S06", "AC-S15", "AC-S16", "AC-S17", "AC-S18"}
 
 
 def _family(spec, letter):
