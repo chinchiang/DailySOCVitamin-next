@@ -1,0 +1,1980 @@
+{
+  "items": {
+    "2ce8b4a53bf2154b": {
+      "corroboration": 1,
+      "id": "2ce8b4a53bf2154b",
+      "date": "2027-01-01T00:47:44.972749+00:00",
+      "dateInferred": false,
+      "title": "NVD:近 3 日新增 179 筆 CVSS≥9.0 重大漏洞",
+      "summary": "彙總項。個別列出者為命中邊界設備/OT/監控名單關鍵字之項目;其餘請至 NVD 查詢。",
+      "url": "https://nvd.nist.gov/vuln/search",
+      "tier": 1,
+      "sourceKey": "nvd",
+      "sources": [
+        {
+          "name": "NVD",
+          "url": "https://nvd.nist.gov/vuln/search"
+        }
+      ],
+      "tags": [
+        "vuln",
+        "summary"
+      ],
+      "sourceTags": [
+        "vuln",
+        "summary"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "A2",
+      "admiraltyBasis": {
+        "rel": "A",
+        "relZh": "官方機構、CERT 或漏洞資料庫",
+        "relEn": "Official agency, CERT or vulnerability database",
+        "cred": 2,
+        "credZh": "依官方或原廠通告來源評為 2，無須額外佐證",
+        "credEn": "Rated 2 based on an official or vendor source without requiring additional corroboration"
+      },
+      "confidence": "confirmed",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "高",
+        "verify": "已核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "confirmed",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "95554bfd537a642b": {
+      "corroboration": 1,
+      "id": "95554bfd537a642b",
+      "date": "2027-01-01T00:40:16.657206+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a42252] — 遭 wasp 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a42252]",
+      "group": "wasp",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "3f2c6c77c637ebba": {
+      "corroboration": 1,
+      "id": "3f2c6c77c637ebba",
+      "date": "2027-01-01T00:40:13.423854+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#f5d48b] — 遭 wasp 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#f5d48b]",
+      "group": "wasp",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "9d8cf9408c925679": {
+      "corroboration": 1,
+      "id": "9d8cf9408c925679",
+      "date": "2026-12-31T22:16:24.544139+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#09792a] — 遭 whitearmor 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#09792a]",
+      "group": "whitearmor",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "142dd8d2b8fb6a15": {
+      "corroboration": 1,
+      "id": "142dd8d2b8fb6a15",
+      "date": "2026-12-31T21:15:35.658270+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ac99c3] — 遭 whitearmor 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ac99c3]",
+      "group": "whitearmor",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "838c439361136e99": {
+      "corroboration": 1,
+      "id": "838c439361136e99",
+      "date": "2026-12-31T21:14:49.157409+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#e8c94a] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#e8c94a]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "4ad54e200f8a3d29": {
+      "corroboration": 1,
+      "id": "4ad54e200f8a3d29",
+      "date": "2026-12-31T21:14:48.085558+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#872aec] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#872aec]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "9208c243fc95df16": {
+      "corroboration": 1,
+      "id": "9208c243fc95df16",
+      "date": "2026-12-31T21:14:47.098773+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#b5fcd3] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#b5fcd3]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "27bdce812e18003c": {
+      "corroboration": 1,
+      "id": "27bdce812e18003c",
+      "date": "2026-12-31T21:14:46.095216+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#f98c4c] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#f98c4c]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "f28195bcd2cab417": {
+      "corroboration": 1,
+      "id": "f28195bcd2cab417",
+      "date": "2026-12-31T21:14:45.116171+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#f3148b] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#f3148b]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "83578a81b940ce12": {
+      "corroboration": 1,
+      "id": "83578a81b940ce12",
+      "date": "2026-12-31T21:14:44.120746+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ac4a1f] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ac4a1f]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "252169090fca6fe7": {
+      "corroboration": 1,
+      "id": "252169090fca6fe7",
+      "date": "2026-12-31T21:14:43.107244+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#7d96c4] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#7d96c4]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "7727d0aaabf964c2": {
+      "corroboration": 1,
+      "id": "7727d0aaabf964c2",
+      "date": "2026-12-31T21:14:42.048498+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#b5f6f6] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#b5f6f6]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "1a6cad58c3a7fbb6": {
+      "corroboration": 1,
+      "id": "1a6cad58c3a7fbb6",
+      "date": "2026-12-31T21:14:40.970063+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#018e04] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#018e04]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "0141ed9e0e01bc57": {
+      "corroboration": 1,
+      "id": "0141ed9e0e01bc57",
+      "date": "2026-12-31T21:14:39.978861+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#c6ea8e] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#c6ea8e]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "dd16959a41577ab2": {
+      "corroboration": 1,
+      "id": "dd16959a41577ab2",
+      "date": "2026-12-31T21:14:38.887861+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#b307a7] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#b307a7]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "3039b85ce9e672e0": {
+      "corroboration": 1,
+      "id": "3039b85ce9e672e0",
+      "date": "2026-12-31T21:14:37.840588+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#a41653] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#a41653]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "f6f31933ef086a65": {
+      "corroboration": 1,
+      "id": "f6f31933ef086a65",
+      "date": "2026-12-31T21:14:36.774470+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#961960] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#961960]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "c10acf57a8e221e3": {
+      "corroboration": 1,
+      "id": "c10acf57a8e221e3",
+      "date": "2026-12-31T21:14:35.769557+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#40c1f4] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#40c1f4]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "739abbbd14fab8bb": {
+      "corroboration": 1,
+      "id": "739abbbd14fab8bb",
+      "date": "2026-12-31T21:14:34.742799+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#893120] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#893120]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "3311ebc0dc972e47": {
+      "corroboration": 1,
+      "id": "3311ebc0dc972e47",
+      "date": "2026-12-31T21:14:33.751385+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#6de66c] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#6de66c]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "ade8b7a6c556ce62": {
+      "corroboration": 1,
+      "id": "ade8b7a6c556ce62",
+      "date": "2026-12-31T21:14:32.715786+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#cd326c] — 遭 bluewhale 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#cd326c]",
+      "group": "bluewhale",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "749fee16cbc4392f": {
+      "corroboration": 1,
+      "id": "749fee16cbc4392f",
+      "date": "2026-12-31T20:15:58.305698+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#ef229c] — 遭 iah647 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#ef229c]",
+      "group": "iah",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "12bccfb89206fc11": {
+      "corroboration": 1,
+      "id": "12bccfb89206fc11",
+      "date": "2026-12-31T19:14:35.380871+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#8f9602] — 遭 blackledger 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#8f9602]",
+      "group": "blackledger",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "256d720d66a30c74": {
+      "corroboration": 1,
+      "id": "256d720d66a30c74",
+      "date": "2026-12-31T19:13:10.884379+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#b2effc] — 遭 blackledger 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomlook.io/recent",
+      "tier": 5,
+      "sourceKey": "ransomlook",
+      "sources": [
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#b2effc]",
+      "group": "blackledger",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D4",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 4,
+        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
+        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+      },
+      "confidence": "unverified",
+      "priority": "P3",
+      "priorityRule": "R-UNVERIFIED",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "未核實",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "需交叉驗證",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "unverified",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "e8e58988a0e5e64a": {
+      "corroboration": 1,
+      "id": "e8e58988a0e5e64a",
+      "date": "2026-12-31T18:29:33+00:00",
+      "dateInferred": false,
+      "title": "Attorney General James Secures $1.2 Million from PowerSchool after 2024 Data Breach",
+      "summary": "For extensive prior coverage of the PowerSchool breach, search for “PowerSchool” on DataBreaches.net. The following is a press release today from NY Attorney General Letitia James: December 31, 2026 NEW YORK – New York Attorney General Letitia James today secured $1.2 million from education technology company PowerSchool Group LLC (PowerSchool) for failing to appropriately protect...",
+      "url": "https://databreaches.net/2026/12/31/attorney-general-james-secures-1-2-million-from-powerschool-after-2024-data-breach/",
+      "tier": 6,
+      "sourceKey": "news_databreaches",
+      "sources": [
+        {
+          "name": "DataBreaches.net",
+          "url": "https://databreaches.net/2026/12/31/attorney-general-james-secures-1-2-million-from-powerschool-after-2024-data-breach/"
+        }
+      ],
+      "tags": [
+        "leak",
+        "ransom"
+      ],
+      "sourceTags": [
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "B3",
+      "admiraltyBasis": {
+        "rel": "B",
+        "relZh": "資安專業媒體來源",
+        "relEn": "Security media source",
+        "cred": 3,
+        "credZh": "未命中其他可信度條件，採暫時性評分 3",
+        "credEn": "No other credibility rule matched. Provisional rating of 3."
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "5f34151756cdc7f5": {
+      "corroboration": 1,
+      "id": "5f34151756cdc7f5",
+      "date": "2026-12-31T17:33:02+00:00",
+      "dateInferred": false,
+      "title": "France Shuts Down Passport, ID and Tax Websites Amid Cyberattacks and Data Breach",
+      "summary": "France took its passport, national identity card and driver’s license website offline on Thursday, December 31, 2026, after confirming a data breach at France Titres. The government also shut down its main tax website that day, but for a different reason. The tax authority described its closure as a precaution amid a surge in cyberattacks, […]\nThe post France Shuts Down Passport, ID and Tax Websit",
+      "url": "https://cybersecuritynews.com/france-passport-and-tax-website-shutdown/",
+      "tier": 6,
+      "sourceKey": "news_csn",
+      "sources": [
+        {
+          "name": "Cyber Security News",
+          "url": "https://cybersecuritynews.com/france-passport-and-tax-website-shutdown/"
+        }
+      ],
+      "tags": [
+        "ransom"
+      ],
+      "sourceTags": [],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "C3",
+      "admiraltyBasis": {
+        "rel": "C",
+        "relZh": "一般媒體或二手轉載來源",
+        "relEn": "General media or second-hand reporting source",
+        "cred": 3,
+        "credZh": "未命中其他可信度條件，採暫時性評分 3",
+        "credEn": "No other credibility rule matched. Provisional rating of 3."
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": false,
+      "action": "HUNT",
+      "owner": "SOC L2(Detection Queue)",
+      "sla": "本週",
+      "assessment": {
+        "confLevel": "中",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    },
+    "898e0223a8be974e": {
+      "corroboration": 2,
+      "id": "898e0223a8be974e",
+      "date": "2026-12-31T16:53:41.490085+00:00",
+      "dateInferred": false,
+      "title": "[受害者 已遮蔽#4ea4b3] — 遭 Kodot 勒索集團公布於 leak site",
+      "summary": "",
+      "url": "https://www.ransomware.live",
+      "tier": 5,
+      "sourceKey": "ransomware_live",
+      "sources": [
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
+        }
+      ],
+      "tags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "victimName": "[受害者 已遮蔽#4ea4b3]",
+      "victimCountry": "BR",
+      "group": "kodot",
+      "sourceTags": [
+        "darkweb",
+        "ransom",
+        "leak"
+      ],
+      "matchedCompanies": [],
+      "sectors": [],
+      "claimGroup": null,
+      "independentConfirmation": false,
+      "confirmationSources": [],
+      "claimStatus": null,
+      "confirmationRetractions": [],
+      "admiralty": "D3",
+      "admiraltyBasis": {
+        "rel": "D",
+        "relZh": "勒索集團宣稱的聚合來源",
+        "relEn": "Aggregator of ransomware claims",
+        "cred": 3,
+        "credZh": "暗網宣稱有至少兩筆佐證，仍可能同源，未達獨立確認",
+        "credEn": "Dark web claim with at least two reports that may share an origin. No independent confirmation."
+      },
+      "confidence": "credible",
+      "priority": "P3",
+      "priorityRule": "R-RESEARCH",
+      "unverifiedClaim": true,
+      "action": "T-05",
+      "owner": "CSIRT(人工複核)",
+      "sla": "24h",
+      "assessment": {
+        "confLevel": "低",
+        "verify": "需人工覆核",
+        "twLevel": "無",
+        "twNoteZh": "",
+        "twNoteEn": "",
+        "action": "僅記錄",
+        "srcHealth": "OK"
+      },
+      "transitionStatus": "NEW",
+      "transition": {
+        "fromPriority": null,
+        "toPriority": "P3",
+        "fromConfidence": null,
+        "toConfidence": "credible",
+        "changedAt": "2027-01-01T08:47:44+08:00"
+      },
+      "firstSeen": "2027-01-01T08:47:44+08:00",
+      "lastSeen": "2027-01-01T08:47:44+08:00"
+    }
+  }
+}
