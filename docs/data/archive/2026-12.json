@@ -22982,10 +22982,10 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0485,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -23587,7 +23587,7 @@
         "changedAt": "2026-12-04T09:15:55+08:00"
       },
       "firstSeen": "2026-12-04T09:15:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "03bcc81550f02bd1": {
       "corroboration": 2,
@@ -31312,7 +31312,7 @@
         "changedAt": "2026-12-04T19:29:54+08:00"
       },
       "firstSeen": "2026-12-04T19:29:54+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "dc0494e6596feecc": {
       "corroboration": 1,
@@ -31346,7 +31346,7 @@
       "kevRansom": false,
       "epss": 0.1168,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -31399,7 +31399,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4c6335b84decbb91": {
       "corroboration": 1,
@@ -35491,15 +35491,19 @@
       "id": "b90616caff1d6657",
       "date": "2026-12-04T18:34:01.253488+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#d7a33a] — 遭 h4x0r LAaB 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#d7a33a] — 遭 h4x0r laab 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
           "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
         }
       ],
       "tags": [
@@ -35556,7 +35560,7 @@
         "changedAt": "2026-12-05T08:45:20+08:00"
       },
       "firstSeen": "2026-12-05T08:45:20+08:00",
-      "lastSeen": "2026-12-07T19:30:04+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "1486cc8644b03848": {
       "corroboration": 2,
@@ -47941,7 +47945,7 @@
         "changedAt": "2026-12-07T19:30:04+08:00"
       },
       "firstSeen": "2026-12-07T19:30:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "033d84ea46f66604": {
       "corroboration": 1,
@@ -48027,10 +48031,10 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.3738,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -48874,7 +48878,7 @@
         "changedAt": "2026-12-08T08:44:59+08:00"
       },
       "firstSeen": "2026-12-08T08:44:59+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "43467a8cc081e736": {
       "corroboration": 2,
@@ -54155,7 +54159,7 @@
       },
       "epss": 0.9959,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -54204,7 +54208,7 @@
         "changedAt": "2026-12-09T08:46:11+08:00"
       },
       "firstSeen": "2026-12-09T08:46:11+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4f45db9ad6e14873": {
       "corroboration": 1,
@@ -64566,7 +64570,7 @@
       "kevRansom": false,
       "epss": 0.0266,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64619,7 +64623,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "dfa93a0756211de1": {
       "corroboration": 1,
@@ -64652,7 +64656,7 @@
       "kevRansom": false,
       "epss": 0.0067,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64705,7 +64709,7 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "15dce2c50c7b6a79": {
       "corroboration": 1,
@@ -64739,7 +64743,7 @@
       "kevRansom": true,
       "epss": 0.9984,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -64792,7 +64796,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "kevRansomFlip": {
         "detectedAt": "2026-12-11T00:52:27.709140+00:00",
         "dateAdded": "2026-12-09"
@@ -64876,10 +64880,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.2149,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -64962,10 +64966,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.051,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -65048,10 +65052,10 @@
         "changedAt": "2026-12-10T08:54:07+08:00"
       },
       "firstSeen": "2026-12-10T08:54:07+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.1192,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -78372,7 +78376,7 @@
       "kevRansom": false,
       "epss": 0.6953,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78425,7 +78429,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "83f2f774f4fe6efe": {
       "corroboration": 1,
@@ -78458,7 +78462,7 @@
       "kevRansom": false,
       "epss": 0.1242,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78511,7 +78515,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e45b8a6517899064": {
       "corroboration": 1,
@@ -78544,7 +78548,7 @@
       "kevRansom": false,
       "epss": 0.051,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -78597,7 +78601,7 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "2415da2eb1309497": {
       "corroboration": 1,
@@ -78678,10 +78682,10 @@
         "changedAt": "2026-12-11T08:52:27+08:00"
       },
       "firstSeen": "2026-12-11T08:52:27+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.9856,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -85647,7 +85651,7 @@
         "changedAt": "2026-12-11T19:33:22+08:00"
       },
       "firstSeen": "2026-12-11T19:33:22+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7d70694e63552ef0": {
       "corroboration": 2,
@@ -86047,7 +86051,7 @@
       "kevRansom": false,
       "epss": 0.5948,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -86100,7 +86104,7 @@
         "changedAt": "2026-12-12T08:53:21+08:00"
       },
       "firstSeen": "2026-12-12T08:53:21+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "953542b9df3ab186": {
       "corroboration": 1,
@@ -97799,7 +97803,7 @@
         "changedAt": "2026-12-14T19:34:49+08:00"
       },
       "firstSeen": "2026-12-14T19:34:49+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c6a69006c64b19fd": {
       "corroboration": 2,
@@ -104853,15 +104857,19 @@
       "id": "d323658e50f50241",
       "date": "2026-12-15T05:56:52.088185+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#4d71a3] — 遭 Handsome Boy Hacking Club 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#4d71a3] — 遭 handsome boy hacking club 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
           "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
         }
       ],
       "tags": [
@@ -104918,29 +104926,32 @@
         "changedAt": "2026-12-15T19:32:32+08:00"
       },
       "firstSeen": "2026-12-15T19:32:32+08:00",
-      "lastSeen": "2026-12-16T19:29:13+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "aebae0fb8a803daa": {
       "corroboration": 1,
       "id": "aebae0fb8a803daa",
       "date": "2026-12-15T05:56:16.346451+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#85f0da] — 遭 Handsome Boy Hacking Club 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#85f0da] — 遭 handsome boy hacking club 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
           "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
         }
       ],
       "tags": [
         "darkweb",
         "ransom",
-        "leak",
-        "msft"
+        "leak"
       ],
       "victimName": "[受害者 已遮蔽#85f0da]",
       "victimCountry": "US",
@@ -104991,22 +105002,26 @@
         "changedAt": "2026-12-15T19:32:32+08:00"
       },
       "firstSeen": "2026-12-15T19:32:32+08:00",
-      "lastSeen": "2026-12-16T19:29:13+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "76c044366324063a": {
       "corroboration": 1,
       "id": "76c044366324063a",
       "date": "2026-12-15T05:55:40.467810+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#32cb1a] — 遭 Handsome Boy Hacking Club 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#32cb1a] — 遭 handsome boy hacking club 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
           "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
         }
       ],
       "tags": [
@@ -105063,7 +105078,7 @@
         "changedAt": "2026-12-15T19:32:32+08:00"
       },
       "firstSeen": "2026-12-15T19:32:32+08:00",
-      "lastSeen": "2026-12-16T19:29:13+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "0d409a129a925822": {
       "corroboration": 2,
@@ -106070,7 +106085,7 @@
       },
       "epss": 0.1635,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106119,7 +106134,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ad9a5673c33adafc": {
       "corroboration": 1,
@@ -106153,7 +106168,7 @@
       },
       "epss": 0.9241,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106202,7 +106217,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7ca30019934ef120": {
       "corroboration": 1,
@@ -106236,7 +106251,7 @@
       "kevRansom": false,
       "epss": 0.3409,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106290,7 +106305,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "03392a992c56858c": {
       "corroboration": 1,
@@ -106324,7 +106339,7 @@
       "kevRansom": false,
       "epss": 0.8314,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -106378,7 +106393,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4a20f4f1170f11e9": {
       "corroboration": 1,
@@ -110616,7 +110631,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "1a12de8c0a4e3562": {
       "corroboration": 2,
@@ -113263,7 +113278,7 @@
         "changedAt": "2026-12-16T08:45:04+08:00"
       },
       "firstSeen": "2026-12-16T08:45:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e7b40a7953cd7f05": {
       "corroboration": 1,
@@ -116867,7 +116882,7 @@
       "kevRansom": false,
       "epss": 0.0225,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -116921,7 +116936,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bdb0f739031a8559": {
       "corroboration": 1,
@@ -116955,7 +116970,7 @@
       "kevRansom": false,
       "epss": 0.028,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117009,7 +117024,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "b8eca90a2da3136f": {
       "corroboration": 1,
@@ -117044,7 +117059,7 @@
       "kevRansom": false,
       "epss": 0.0189,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117098,7 +117113,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "b91b5798f09c34d5": {
       "corroboration": 1,
@@ -117132,7 +117147,7 @@
       "kevRansom": false,
       "epss": 0.0129,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117186,7 +117201,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "cfed20f192f3f000": {
       "corroboration": 1,
@@ -117220,7 +117235,7 @@
       "kevRansom": false,
       "epss": 0.9903,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117270,7 +117285,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 9.1,
       "mergedIds": [
         "604c54ca14e818ff"
@@ -117308,7 +117323,7 @@
       "kevRansom": false,
       "epss": 0.1049,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117358,7 +117373,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 9.1,
       "mergedIds": [
         "7f8d8628f7bf02d9"
@@ -117396,7 +117411,7 @@
       "kevRansom": false,
       "epss": 0.0144,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117446,7 +117461,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 9.0,
       "mergedIds": [
         "12a139aff0c8d603"
@@ -117484,7 +117499,7 @@
       "kevRansom": false,
       "epss": 0.0163,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117534,7 +117549,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 9.5,
       "mergedIds": [
         "6d58038cc2daa572"
@@ -117572,7 +117587,7 @@
       "kevRansom": false,
       "epss": 0.0088,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117622,7 +117637,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 8.6,
       "mergedIds": [
         "3815c8ae5de655af"
@@ -117660,7 +117675,7 @@
       "kevRansom": false,
       "epss": 0.2887,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117710,7 +117725,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 6.5,
       "mergedIds": [
         "6a0127b78c859359"
@@ -117748,7 +117763,7 @@
       "kevRansom": false,
       "epss": 0.0351,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117798,7 +117813,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 6.9,
       "mergedIds": [
         "2f934a5755255e12"
@@ -117836,7 +117851,7 @@
       "kevRansom": false,
       "epss": 0.9881,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117886,7 +117901,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 7.6,
       "mergedIds": [
         "20b1cf9c6bcd8539"
@@ -117924,7 +117939,7 @@
       "kevRansom": false,
       "epss": 0.1714,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -117974,7 +117989,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 6.9,
       "mergedIds": [
         "01c065b921e6785c"
@@ -118012,7 +118027,7 @@
       "kevRansom": false,
       "epss": 0.016,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118062,7 +118077,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 10.0,
       "mergedIds": [
         "0b84a377ac4da45d"
@@ -118100,7 +118115,7 @@
       "kevRansom": false,
       "epss": 0.0502,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118150,7 +118165,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 8.1,
       "mergedIds": [
         "5a3b47364d2b390b"
@@ -118188,7 +118203,7 @@
       "kevRansom": false,
       "epss": 0.0206,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118238,7 +118253,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 6.1,
       "mergedIds": [
         "a2a1a46da8a2bfc9"
@@ -118276,7 +118291,7 @@
       "kevRansom": false,
       "epss": 0.8011,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118326,7 +118341,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 5.3,
       "mergedIds": [
         "5326a12936cf464b"
@@ -118364,7 +118379,7 @@
       "kevRansom": false,
       "epss": 0.3656,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118414,7 +118429,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 5.3,
       "mergedIds": [
         "794457a2cdabec61"
@@ -118452,7 +118467,7 @@
       "kevRansom": false,
       "epss": 0.9984,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118502,7 +118517,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "cvss": 9.8,
       "mergedIds": [
         "9b5c0e8fb297ba89"
@@ -118540,7 +118555,7 @@
       "kevRansom": false,
       "epss": 0.7819,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118594,7 +118609,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8bb8713e14f15985": {
       "corroboration": 1,
@@ -118681,10 +118696,10 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.1547,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -118722,7 +118737,7 @@
       "kevRansom": false,
       "epss": 0.8079,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -118776,7 +118791,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ddd90a5429292d01": {
       "corroboration": 1,
@@ -128927,7 +128942,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-17T08:42:05+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "527b7217318edcd4": {
       "corroboration": 1,
@@ -130876,7 +130891,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7fdbe70c2b8ea404": {
       "corroboration": 1,
@@ -133234,7 +133249,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-17T19:29:12+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "35664c09338f000a": {
       "corroboration": 1,
@@ -134377,7 +134392,7 @@
       "kevRansom": false,
       "epss": 0.0726,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -134432,7 +134447,7 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "337e8c203f29fc33": {
       "corroboration": 1,
@@ -134514,10 +134529,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.2396,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -134602,10 +134617,10 @@
         "changedAt": "2026-12-18T08:42:37+08:00"
       },
       "firstSeen": "2026-12-18T08:42:37+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0287,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153289,7 +153304,7 @@
       "kevRansom": false,
       "epss": 0.0092,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -153343,7 +153358,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c12b478691922d75": {
       "corroboration": 1,
@@ -153377,7 +153392,7 @@
       "kevRansom": false,
       "epss": 0.0317,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -153431,7 +153446,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e3952f14b0e95280": {
       "corroboration": 1,
@@ -153511,10 +153526,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0384,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153597,10 +153612,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0138,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153683,10 +153698,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0245,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153769,10 +153784,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0556,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153855,10 +153870,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0163,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -153941,10 +153956,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0057,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154027,10 +154042,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0174,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -154113,10 +154128,10 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0313,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -158997,7 +159012,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c4b17e359ecdfd83": {
       "corroboration": 2,
@@ -159421,7 +159436,7 @@
         "changedAt": "2026-12-19T08:40:51+08:00"
       },
       "firstSeen": "2026-12-19T08:40:51+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "260badc20378666f": {
       "corroboration": 2,
@@ -162732,15 +162747,19 @@
       "id": "16e6d7dbe05d43d6",
       "date": "2026-12-19T00:24:18.189063+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#b68919] — 遭 Handsome Boy Hacking Club 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#b68919] — 遭 handsome boy hacking club 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
           "url": "https://www.ransomware.live"
+        },
+        {
+          "name": "RansomLook",
+          "url": "https://www.ransomlook.io/recent"
         }
       ],
       "tags": [
@@ -162788,16 +162807,16 @@
         "action": "需交叉驗證",
         "srcHealth": "OK"
       },
-      "transitionStatus": "NEW",
+      "transitionStatus": "ONGOING",
       "transition": {
-        "fromPriority": null,
+        "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": null,
+        "fromConfidence": "unverified",
         "toConfidence": "unverified",
         "changedAt": "2026-12-19T19:30:23+08:00"
       },
       "firstSeen": "2026-12-19T19:30:23+08:00",
-      "lastSeen": "2026-12-19T19:30:23+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "80a9d6dde6c04695": {
       "corroboration": 2,
@@ -165545,7 +165564,7 @@
         "changedAt": "2026-12-20T19:29:31+08:00"
       },
       "firstSeen": "2026-12-20T19:29:31+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "88410dd98815bbc8": {
       "corroboration": 1,
@@ -165753,7 +165772,7 @@
         "changedAt": "2026-12-21T19:29:55+08:00"
       },
       "firstSeen": "2026-12-21T08:49:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7248eeed09a909f9": {
       "corroboration": 1,
@@ -166940,7 +166959,7 @@
         "changedAt": "2026-12-21T19:29:55+08:00"
       },
       "firstSeen": "2026-12-21T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "3958186ff938e5e3": {
       "corroboration": 1,
@@ -169925,7 +169944,7 @@
         "changedAt": "2026-12-22T08:42:29+08:00"
       },
       "firstSeen": "2026-12-22T08:42:29+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e5bd63b618a5c845": {
       "corroboration": 2,
@@ -173877,7 +173896,7 @@
         "changedAt": "2026-12-22T08:42:29+08:00"
       },
       "firstSeen": "2026-12-22T08:42:29+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "525bf98309be8bc9": {
       "corroboration": 1,
@@ -174708,7 +174727,7 @@
         "changedAt": "2026-12-22T08:42:29+08:00"
       },
       "firstSeen": "2026-12-22T08:42:29+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "3c7c0c0d3e0b7cb2": {
       "corroboration": 1,
@@ -174773,7 +174792,7 @@
         "changedAt": "2026-12-22T08:42:29+08:00"
       },
       "firstSeen": "2026-12-22T08:42:29+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "f9252a6ca6ec0e92": {
       "corroboration": 1,
@@ -174838,7 +174857,7 @@
         "changedAt": "2026-12-22T08:42:29+08:00"
       },
       "firstSeen": "2026-12-22T08:42:29+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "dbaf93e6e21546fb": {
       "corroboration": 1,
@@ -175546,7 +175565,7 @@
         "changedAt": "2026-12-22T19:29:04+08:00"
       },
       "firstSeen": "2026-12-22T19:29:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "dbc84b62301c576c": {
       "corroboration": 2,
@@ -176296,7 +176315,7 @@
         "changedAt": "2026-12-22T19:29:04+08:00"
       },
       "firstSeen": "2026-12-22T19:29:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "06604cc90c170742": {
       "corroboration": 1,
@@ -176372,7 +176391,7 @@
         "changedAt": "2026-12-22T19:29:04+08:00"
       },
       "firstSeen": "2026-12-22T19:29:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c72de6b862e951a2": {
       "corroboration": 2,
@@ -176512,7 +176531,7 @@
         "changedAt": "2026-12-22T19:29:04+08:00"
       },
       "firstSeen": "2026-12-22T19:29:04+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "96ee6b30dd110d8b": {
       "corroboration": 1,
@@ -176546,7 +176565,7 @@
       "kevRansom": false,
       "epss": 0.0333,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -176600,7 +176619,7 @@
         "changedAt": "2026-12-23T08:43:39+08:00"
       },
       "firstSeen": "2026-12-23T08:43:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "169ab45c814d4fa6": {
       "corroboration": 1,
@@ -176634,7 +176653,7 @@
       "kevRansom": false,
       "epss": 0.0184,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -176688,7 +176707,7 @@
         "changedAt": "2026-12-23T08:43:39+08:00"
       },
       "firstSeen": "2026-12-23T08:43:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "642d75395927b676": {
       "corroboration": 1,
@@ -176911,7 +176930,7 @@
         "changedAt": "2026-12-23T08:43:39+08:00"
       },
       "firstSeen": "2026-12-23T08:43:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "96de44994f26d8fa": {
@@ -176988,7 +177007,7 @@
         "changedAt": "2026-12-23T08:43:39+08:00"
       },
       "firstSeen": "2026-12-23T08:43:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "4f1e95ffe7ef198d": {
@@ -177639,7 +177658,7 @@
         "changedAt": "2026-12-23T08:43:39+08:00"
       },
       "firstSeen": "2026-12-23T08:43:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "2e0b64fcbcaf1da7": {
       "corroboration": 1,
@@ -187495,7 +187514,7 @@
       "kevRansom": false,
       "epss": 0.0217,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -187549,7 +187568,7 @@
         "changedAt": "2026-12-24T08:42:39+08:00"
       },
       "firstSeen": "2026-12-24T08:42:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "5d1dad09fa1f9636": {
       "corroboration": 1,
@@ -187583,7 +187602,7 @@
       "kevRansom": false,
       "epss": 0.0303,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -187637,7 +187656,7 @@
         "changedAt": "2026-12-24T08:42:39+08:00"
       },
       "firstSeen": "2026-12-24T08:42:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "83aead2eeecc126b": {
       "corroboration": 1,
@@ -187671,7 +187690,7 @@
       "kevRansom": false,
       "epss": 0.8246,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -187725,7 +187744,7 @@
         "changedAt": "2026-12-24T08:42:39+08:00"
       },
       "firstSeen": "2026-12-24T08:42:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "eef1480f9265653c": {
       "corroboration": 1,
@@ -187759,7 +187778,7 @@
       "kevRansom": false,
       "epss": 0.013,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -187813,7 +187832,7 @@
         "changedAt": "2026-12-24T08:42:39+08:00"
       },
       "firstSeen": "2026-12-24T08:42:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "878b8dd6e77977b4": {
       "corroboration": 1,
@@ -188239,7 +188258,7 @@
         "changedAt": "2026-12-24T08:42:39+08:00"
       },
       "firstSeen": "2026-12-24T08:42:39+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a9f6461ef0edf82c": {
       "corroboration": 2,
@@ -197745,7 +197764,7 @@
         "changedAt": "2026-12-26T08:42:57+08:00"
       },
       "firstSeen": "2026-12-26T08:42:57+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8aa5d38ec4092129": {
       "corroboration": 1,
@@ -198035,7 +198054,7 @@
         "changedAt": "2026-12-26T19:28:59+08:00"
       },
       "firstSeen": "2026-12-26T08:42:57+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "da62262cad566659": {
@@ -200636,7 +200655,7 @@
         "changedAt": "2026-12-27T08:45:21+08:00"
       },
       "firstSeen": "2026-12-26T19:28:59+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "804d029034c946ec": {
@@ -208128,7 +208147,7 @@
         "changedAt": "2026-12-28T08:47:02+08:00"
       },
       "firstSeen": "2026-12-28T08:47:02+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ff32ae5438cd16e4": {
       "corroboration": 1,
@@ -211082,7 +211101,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "9b8649b4149cad52": {
       "corroboration": 2,
@@ -211158,7 +211177,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a2f7011a94936657": {
       "corroboration": 2,
@@ -211234,7 +211253,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "934a0b20cf6f66e2": {
       "corroboration": 2,
@@ -211310,7 +211329,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "929984b1704a13d2": {
       "corroboration": 2,
@@ -211386,7 +211405,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "1c6d2306d728c743": {
       "corroboration": 1,
@@ -211462,7 +211481,7 @@
         "changedAt": "2026-12-28T19:29:52+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "2027dd9e4ad1d432": {
       "corroboration": 2,
@@ -211538,7 +211557,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "36c88d65b72f4df9": {
       "corroboration": 2,
@@ -211614,7 +211633,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bf882049def5ae14": {
       "corroboration": 2,
@@ -211690,7 +211709,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "46cd2f5b06db0f59": {
       "corroboration": 2,
@@ -211766,7 +211785,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "9dd3caaef6a4f125": {
       "corroboration": 2,
@@ -211842,7 +211861,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "685e17b1a19d9b48": {
       "corroboration": 2,
@@ -211918,7 +211937,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8cb95be6d3720dd0": {
       "corroboration": 2,
@@ -211994,7 +212013,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "51b8e5bb57655b8d": {
       "corroboration": 2,
@@ -212070,7 +212089,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7fe6658f5afd41f0": {
       "corroboration": 1,
@@ -212131,7 +212150,7 @@
         "changedAt": "2026-12-28T19:29:52+08:00"
       },
       "firstSeen": "2026-12-28T19:29:52+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8b51f764485e37bf": {
       "corroboration": 2,
@@ -212219,7 +212238,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "0e6ef38d8cd2d100": {
@@ -212308,7 +212327,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "7154e4efd5018610": {
@@ -212343,7 +212362,7 @@
       "kevRansom": false,
       "epss": 0.0739,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -212397,7 +212416,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ea08533fb3eaac09": {
       "corroboration": 1,
@@ -212429,9 +212448,9 @@
       "kevDueDate": "2026-12-31",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.0936,
+      "epss": 0.109,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -212485,7 +212504,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ef0979e20363d18a": {
       "corroboration": 1,
@@ -212519,7 +212538,7 @@
       "kevRansom": false,
       "epss": 0.016,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -212573,7 +212592,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "07fa807096441286": {
       "corroboration": 1,
@@ -212653,11 +212672,11 @@
       "id": "b5f6ba075e8fc988",
       "date": "2026-12-28T20:01:31.939385+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#d85f1c] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#d85f1c] — 遭 the gentlemen 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -212724,7 +212743,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "6159d2c1a75707ef": {
@@ -212801,7 +212820,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TW"
     },
     "7aced008d7ca099c": {
@@ -212876,11 +212895,11 @@
       "id": "2051972d263e13f4",
       "date": "2026-12-29T00:40:16.070035+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#78e299] — 遭 Wasp 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#78e299] — 遭 wasp 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -212944,7 +212963,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "540ba30946dd56dd": {
@@ -213020,7 +213039,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "28c7f0567abaea2a": {
@@ -213028,11 +213047,11 @@
       "id": "28c7f0567abaea2a",
       "date": "2026-12-28T21:14:55.402511+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#d43859] — 遭 BrainCipher 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#d43859] — 遭 brain cipher 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213096,7 +213115,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "CA"
     },
     "9de30b2b3e86b6df": {
@@ -213168,7 +213187,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a7eba2694e3e405f": {
       "corroboration": 1,
@@ -213239,7 +213258,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "2735a61c9b43cd79": {
       "corroboration": 2,
@@ -213314,7 +213333,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "IN"
     },
     "23407ab042d5328a": {
@@ -213322,11 +213341,11 @@
       "id": "23407ab042d5328a",
       "date": "2026-12-28T20:13:16.779238+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#3c64fe] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#3c64fe] — 遭 the gentlemen 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213390,7 +213409,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "d4d57c34a049801e": {
@@ -213466,7 +213485,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "beadae67ede909f8": {
@@ -213474,11 +213493,11 @@
       "id": "beadae67ede909f8",
       "date": "2026-12-28T20:01:28.905501+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#711482] — 遭 thegentlemen 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#711482] — 遭 the gentlemen 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213542,7 +213561,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "AT"
     },
     "265db1f97db2ce23": {
@@ -213618,7 +213637,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "9d00953a5fe4a444": {
@@ -213695,7 +213714,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "9b7b2457eacdf9e2": {
       "corroboration": 2,
@@ -213771,7 +213790,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "409fef4ad2bf3dc6": {
       "corroboration": 2,
@@ -213780,9 +213799,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#45ea79] — 遭 play 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213846,7 +213865,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "CA"
     },
     "7ede4f37c85d4b28": {
@@ -213856,9 +213875,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#c769c6] — 遭 play 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213922,7 +213941,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "68c69ac1ff874365": {
@@ -213932,9 +213951,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#70e112] — 遭 play 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -213998,7 +214017,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "08f9eca7b65da2fa": {
@@ -214008,9 +214027,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#04542a] — 遭 play 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -214074,7 +214093,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "1fa3b322e26699e5": {
@@ -214084,9 +214103,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#dea297] — 遭 play 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -214150,7 +214169,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "CR"
     },
     "8fc7f6d9197480fa": {
@@ -214222,7 +214241,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a089a70dda76e1a1": {
       "corroboration": 2,
@@ -214298,7 +214317,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ebd44251d0e8b788": {
       "corroboration": 1,
@@ -214369,7 +214388,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "f0744b0163e8fe29": {
       "corroboration": 1,
@@ -214440,7 +214459,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "3733d0add3dcb54c": {
       "corroboration": 2,
@@ -214516,7 +214535,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "30e15556d992fd0b": {
       "corroboration": 1,
@@ -214577,7 +214596,7 @@
         "changedAt": "2026-12-29T08:52:41+08:00"
       },
       "firstSeen": "2026-12-29T08:52:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "46d7c9afb4881745": {
       "corroboration": 1,
@@ -215308,7 +215327,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "AU"
     },
     "41ccc46d471bc631": {
@@ -215384,7 +215403,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "CO"
     },
     "47485f904b5bda68": {
@@ -215394,9 +215413,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#8ea95a] — 遭 qilin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -215460,7 +215479,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "03d64c62f151f7f3": {
@@ -215470,9 +215489,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#6af61b] — 遭 qilin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -215536,7 +215555,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "ES"
     },
     "d344153b0d7ccba7": {
@@ -215546,9 +215565,9 @@
       "dateInferred": false,
       "title": "[受害者 已遮蔽#fca740] — 遭 qilin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "RansomLook",
@@ -215612,7 +215631,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": null
     },
     "55466b770c618938": {
@@ -215688,7 +215707,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "cea1bced2a4690ac": {
@@ -215833,7 +215852,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "IN"
     },
     "5df857754ad253b2": {
@@ -215909,7 +215928,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "d90932428dd734af": {
@@ -215985,7 +216004,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "FR"
     },
     "85a1458532a45a13": {
@@ -216061,7 +216080,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "CZ"
     },
     "fa5362a1793748c0": {
@@ -216137,19 +216156,19 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "GR"
     },
     "93b2a30bef19b028": {
       "corroboration": 2,
       "id": "93b2a30bef19b028",
-      "date": "2026-12-29T06:05:06.957714+00:00",
+      "date": "2026-12-29T05:40:13.728249+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#e3cbd3] — 遭 Wasp 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#e3cbd3] — 遭 wasp 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -216214,18 +216233,18 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7fe0bd48f1020ff7": {
       "corroboration": 2,
       "id": "7fe0bd48f1020ff7",
-      "date": "2026-12-29T06:04:36.063705+00:00",
+      "date": "2026-12-29T05:40:10.625474+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#f77dfe] — 遭 Wasp 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#f77dfe] — 遭 wasp 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -216290,7 +216309,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "391ea17c3dd01162": {
       "corroboration": 2,
@@ -216366,7 +216385,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "6441520b5808166e": {
       "corroboration": 2,
@@ -216441,7 +216460,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "TT"
     },
     "e73c7b9c32e6e5b4": {
@@ -216518,7 +216537,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bfeaabad0638bf99": {
       "corroboration": 2,
@@ -216594,7 +216613,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "eb67baa86b576a30": {
       "corroboration": 2,
@@ -216670,7 +216689,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "3aba663d49cd03b1": {
       "corroboration": 2,
@@ -216746,7 +216765,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "011579d6cdb80d3f": {
       "corroboration": 2,
@@ -216822,7 +216841,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ba884e8941079b44": {
       "corroboration": 2,
@@ -216898,7 +216917,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "39eb747a694e9994": {
       "corroboration": 2,
@@ -216974,7 +216993,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "aed3d26490c8a2be": {
       "corroboration": 1,
@@ -217046,7 +217065,7 @@
         "changedAt": "2026-12-29T19:30:10+08:00"
       },
       "firstSeen": "2026-12-29T19:30:10+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "58493961bd92b66c": {
       "corroboration": 1,
@@ -217152,7 +217171,7 @@
       "kevRansom": false,
       "epss": 0.0626,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -217206,7 +217225,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "5115458796b6b623": {
       "corroboration": 1,
@@ -217240,7 +217259,7 @@
       "kevRansom": false,
       "epss": 0.0211,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -217294,7 +217313,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "46b0743616f388a4": {
       "corroboration": 1,
@@ -217328,7 +217347,7 @@
       "kevRansom": false,
       "epss": 0.6975,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -217382,7 +217401,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e8d3a70bfa40cc65": {
       "corroboration": 1,
@@ -217398,11 +217417,16 @@
         {
           "name": "CISA KEV",
           "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        },
+        {
+          "name": "ENISA EUVD",
+          "url": "https://euvd.enisa.europa.eu"
         }
       ],
       "tags": [
         "kev",
-        "vuln"
+        "vuln",
+        "exploited"
       ],
       "assets": "CAREL boss Supervisors",
       "cve": "CVE-2026-149358",
@@ -217410,6 +217434,7 @@
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
       "sourceTags": [
+        "exploited",
         "kev",
         "vuln"
       ],
@@ -217454,7 +217479,11 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00",
+      "cvss": 9.3,
+      "mergedIds": [
+        "0e92fd661e3ece67"
+      ]
     },
     "e79d484a0947245b": {
       "corroboration": 2,
@@ -217531,7 +217560,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "0fd49f8eac953c29": {
       "corroboration": 1,
@@ -217673,7 +217702,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "IT"
     },
     "34bc28e78aca5ca7": {
@@ -217745,7 +217774,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "da0f4da5718e3f22": {
       "corroboration": 2,
@@ -217820,7 +217849,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "JP"
     },
     "2c313bd699b87d2d": {
@@ -217896,7 +217925,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "56800562c852d156": {
@@ -217972,7 +218001,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "d07508fd61d5b41b": {
@@ -218048,7 +218077,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "EG"
     },
     "200aa1763b147371": {
@@ -218120,7 +218149,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bc5707da7ea04d63": {
       "corroboration": 2,
@@ -218195,7 +218224,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "04c4238ef9d2f8a8": {
@@ -218272,7 +218301,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ded1040281f6f609": {
       "corroboration": 2,
@@ -218348,7 +218377,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "071215b55fcc6421": {
       "corroboration": 2,
@@ -218424,7 +218453,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "1a56c4eab95a5b1e": {
       "corroboration": 2,
@@ -218503,7 +218532,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "853df8e7d2cf880a": {
       "corroboration": 2,
@@ -218579,18 +218608,18 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "b1a4990877c6d0b8": {
       "corroboration": 2,
       "id": "b1a4990877c6d0b8",
-      "date": "2026-12-29T16:50:17.685579+00:00",
+      "date": "2026-12-29T16:15:40.114449+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#da229e] — 遭 Alduin 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#da229e] — 遭 alduin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -218655,7 +218684,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "fef1bbe8859a7293": {
       "corroboration": 2,
@@ -218731,7 +218760,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a71e99db2bfbc272": {
       "corroboration": 2,
@@ -218807,7 +218836,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "5308c179daabb357": {
       "corroboration": 2,
@@ -218883,7 +218912,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "28dfefddf128c5e9": {
       "corroboration": 2,
@@ -218959,7 +218988,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c0eac0eb940a9bae": {
       "corroboration": 2,
@@ -219035,7 +219064,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4469b309038879bc": {
       "corroboration": 2,
@@ -219111,7 +219140,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "5c18d22935f9cd78": {
       "corroboration": 2,
@@ -219187,7 +219216,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8fb3d9acee2ed3b7": {
       "corroboration": 1,
@@ -219253,18 +219282,18 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "d4d74a2febc4939b": {
       "corroboration": 2,
       "id": "d4d74a2febc4939b",
-      "date": "2026-12-29T13:05:58.296350+00:00",
+      "date": "2026-12-29T12:15:30.061882+00:00",
       "dateInferred": false,
       "title": "[受害者 已遮蔽#a2a692] — 遭 qilin 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomware.live",
+      "url": "https://www.ransomlook.io/recent",
       "tier": 5,
-      "sourceKey": "ransomware_live",
+      "sourceKey": "ransomlook",
       "sources": [
         {
           "name": "Ransomware.live",
@@ -219329,7 +219358,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "40c3dfd8175c4c86": {
       "corroboration": 1,
@@ -219539,7 +219568,7 @@
         "changedAt": "2026-12-30T08:44:36+08:00"
       },
       "firstSeen": "2026-12-30T08:44:36+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "08655840377d6ab9": {
       "corroboration": 1,
@@ -219566,7 +219595,7 @@
       "assets": "Linux",
       "epss": 0.0063,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -219615,7 +219644,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "cc1e872faf006011": {
       "corroboration": 1,
@@ -219708,7 +219737,7 @@
       "assets": "MeetingHub 無紙化會議系統 v2.1",
       "epss": 0.0066,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -219757,7 +219786,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4eb47ee3422a511f": {
       "corroboration": 1,
@@ -219827,10 +219856,10 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0027,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -219899,16 +219928,16 @@
         "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ESCALATED",
+      "transitionStatus": "ONGOING",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
-        "fromConfidence": "unverified",
+        "fromConfidence": "credible",
         "toConfidence": "credible",
         "changedAt": "2027-01-01T19:28:57+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": null
     },
     "8cdcbac530fb932d": {
@@ -219984,7 +220013,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": null
     },
     "347d869db60c1f10": {
@@ -220060,7 +220089,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": null
     },
     "d67206a46ce082f2": {
@@ -220136,7 +220165,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": null
     },
     "20f58b2b1e073700": {
@@ -220567,7 +220596,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "BR"
     },
     "b23a63141ce87382": {
@@ -220643,7 +220672,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "KH"
     },
     "8a3d0cbea5e9f815": {
@@ -220719,7 +220748,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "KH"
     },
     "a50db8f0a0774d97": {
@@ -220795,7 +220824,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "MX"
     },
     "51308996d4ed15db": {
@@ -220859,7 +220888,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "72ccb65c3e8aa65a": {
       "corroboration": 1,
@@ -220930,7 +220959,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "f5e94ddca448ceda": {
       "corroboration": 1,
@@ -221001,7 +221030,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4eb6bc826c668d64": {
       "corroboration": 2,
@@ -221077,7 +221106,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4e9db061f08a2d39": {
       "corroboration": 1,
@@ -221149,7 +221178,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "853587917e2110b3": {
       "corroboration": 2,
@@ -221225,7 +221254,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "31ec0a6b803ce30a": {
       "corroboration": 2,
@@ -221301,7 +221330,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "851a3bfe4cc19c1d": {
       "corroboration": 2,
@@ -221377,7 +221406,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "55e9abdc2a2f32c5": {
       "corroboration": 2,
@@ -221453,7 +221482,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "cd5299c2ccda1df6": {
       "corroboration": 1,
@@ -221519,7 +221548,7 @@
         "changedAt": "2026-12-30T19:29:55+08:00"
       },
       "firstSeen": "2026-12-30T19:29:55+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "31a4d8b588d71c89": {
       "corroboration": 1,
@@ -221553,7 +221582,7 @@
       "kevRansom": false,
       "epss": 0.014,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -221607,7 +221636,7 @@
         "changedAt": "2026-12-17T08:42:05+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "13042e1ca9013b3f": {
       "corroboration": 1,
@@ -221639,9 +221668,9 @@
       "kevDueDate": "2027-01-02",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.0221,
+      "epss": 0.0453,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -221695,7 +221724,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "0b6a8c15f7f9eadb": {
       "corroboration": 1,
@@ -221727,9 +221756,9 @@
       "kevDueDate": "2027-01-02",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.0167,
+      "epss": 0.0317,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -221783,7 +221812,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a55f8d082ba3b394": {
       "corroboration": 1,
@@ -221817,7 +221846,7 @@
       "kevRansom": false,
       "epss": 0.0135,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -221871,7 +221900,7 @@
         "changedAt": "2026-12-17T19:29:12+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e27a6471fbcc735d": {
       "corroboration": 1,
@@ -221905,7 +221934,7 @@
       "kevRansom": false,
       "epss": 0.0169,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -221959,7 +221988,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8b16768d1c9a9b4e": {
       "corroboration": 1,
@@ -221993,7 +222022,7 @@
       "kevRansom": false,
       "epss": 0.0098,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222047,7 +222076,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a53733cb0208ffbd": {
       "corroboration": 1,
@@ -222081,7 +222110,7 @@
       "kevRansom": false,
       "epss": 0.0102,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222135,7 +222164,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "84db1b4134b6db5a": {
       "corroboration": 1,
@@ -222169,7 +222198,7 @@
       "kevRansom": false,
       "epss": 0.0389,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222223,7 +222252,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "5a22d3253e3116f6": {
       "corroboration": 1,
@@ -222250,7 +222279,7 @@
       "assets": "UBIKA SAS WAAP Gateway",
       "epss": 0.0046,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222299,7 +222328,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "f3aa123ea52d5c05": {
       "corroboration": 1,
@@ -222326,7 +222355,7 @@
       "assets": "Axis Communications AB AXIS Camera Station 5, Axis Communications AB AXIS Camera Station Pro",
       "epss": 0.0037,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222375,7 +222404,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "9e9b649608932b41": {
       "corroboration": 1,
@@ -222442,10 +222471,10 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "epss": 0.0059,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       }
@@ -222473,7 +222502,7 @@
       "cvss": 9.1,
       "epss": 0.0072,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -222521,7 +222550,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "ec914076aa0b2853": {
       "corroboration": 1,
@@ -222663,7 +222692,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "DE"
     },
     "6929bce2c8ab2766": {
@@ -222739,7 +222768,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "DE"
     },
     "bc8a7484e97a13d2": {
@@ -222811,7 +222840,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "36b8131efe941eb2": {
       "corroboration": 1,
@@ -222882,7 +222911,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "17b2cc96ea623d2d": {
       "corroboration": 2,
@@ -222957,7 +222986,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "4ddd8c479d71a6d4": {
@@ -223029,7 +223058,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "37a88bc4154d21d8": {
       "corroboration": 1,
@@ -223090,7 +223119,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "57ec3b16dc0d82db": {
       "corroboration": 2,
@@ -223165,7 +223194,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "BR"
     },
     "f31a5792a0a3a544": {
@@ -223241,7 +223270,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "US"
     },
     "a0597bab217bcd3f": {
@@ -223381,7 +223410,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7b62b5176cd24bf7": {
       "corroboration": 2,
@@ -223457,7 +223486,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c0ce3c4c7e3f128d": {
       "corroboration": 2,
@@ -223533,7 +223562,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "c557491c1c54145d": {
       "corroboration": 2,
@@ -223612,7 +223641,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "12372af6d504db22": {
       "corroboration": 1,
@@ -223678,7 +223707,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "0a4497af19390b87": {
       "corroboration": 1,
@@ -223749,7 +223778,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "cb26a5c510637d35": {
       "corroboration": 2,
@@ -223825,7 +223854,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7be1eaf5248422c2": {
       "corroboration": 1,
@@ -223896,7 +223925,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "1cbe84742a85b123": {
       "corroboration": 2,
@@ -223975,7 +224004,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "64557c04512598fc": {
       "corroboration": 2,
@@ -224054,7 +224083,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "b970e1b03edc1992": {
       "corroboration": 2,
@@ -224133,7 +224162,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bc298076ea591b18": {
       "corroboration": 2,
@@ -224212,7 +224241,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "15d8f083f415d77d": {
       "corroboration": 2,
@@ -224291,7 +224320,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "fa70649876ded96a": {
       "corroboration": 1,
@@ -224363,7 +224392,7 @@
         "changedAt": "2026-12-31T08:41:41+08:00"
       },
       "firstSeen": "2026-12-31T08:41:41+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8864dedd0bb540aa": {
       "corroboration": 2,
@@ -224513,7 +224542,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2026-12-31T19:29:42+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00",
+      "lastSeen": "2027-01-02T08:42:28+08:00",
       "victimCountry": "JP"
     },
     "9c8735905c2aea2b": {
@@ -224590,7 +224619,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T19:29:42+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "7e5be6c9939a4382": {
       "corroboration": 2,
@@ -224666,7 +224695,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T19:29:42+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "a91a70fb3c8c2151": {
       "corroboration": 2,
@@ -224742,7 +224771,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T19:29:42+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "bdf371c6a4aa240f": {
       "corroboration": 1,
@@ -224876,7 +224905,7 @@
         "changedAt": "2026-12-31T19:29:42+08:00"
       },
       "firstSeen": "2026-12-31T19:29:42+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "8e0878042521e687": {
       "corroboration": 1,
@@ -224908,9 +224937,9 @@
       "kevDueDate": "2027-01-03",
       "kevRequiredAction": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discon",
       "kevRansom": false,
-      "epss": 0.0145,
+      "epss": 0.0855,
       "epssMeta": {
-        "scoreDate": "2026-12-31",
+        "scoreDate": "2027-01-01",
         "modelVersion": "未取得",
         "source": "FIRST EPSS API"
       },
@@ -224964,7 +224993,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "34011373646b1ccf": {
       "corroboration": 1,
@@ -225029,7 +225058,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "613c70d9a04b2479": {
       "corroboration": 1,
@@ -225092,22 +225121,26 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "0e3949b69fbab048": {
-      "corroboration": 1,
+      "corroboration": 2,
       "id": "0e3949b69fbab048",
       "date": "2026-12-31T15:15:31.878613+00:00",
       "dateInferred": false,
-      "title": "[受害者 已遮蔽#81c003] — 遭 whitearmor 勒索集團公布於 leak site",
+      "title": "[受害者 已遮蔽#81c003] — 遭 Whitearmor 勒索集團公布於 leak site",
       "summary": "",
-      "url": "https://www.ransomlook.io/recent",
+      "url": "https://www.ransomware.live",
       "tier": 5,
-      "sourceKey": "ransomlook",
+      "sourceKey": "ransomware_live",
       "sources": [
         {
           "name": "RansomLook",
           "url": "https://www.ransomlook.io/recent"
+        },
+        {
+          "name": "Ransomware.live",
+          "url": "https://www.ransomware.live"
         }
       ],
       "tags": [
@@ -225129,41 +225162,42 @@
       "confirmationSources": [],
       "claimStatus": null,
       "confirmationRetractions": [],
-      "admiralty": "D4",
+      "admiralty": "D3",
       "admiraltyBasis": {
         "rel": "D",
         "relZh": "勒索集團宣稱的聚合來源",
         "relEn": "Aggregator of ransomware claims",
-        "cred": 4,
-        "credZh": "暗網單一宣稱，未達多來源佐證或獨立確認",
-        "credEn": "Dark web single claim without multiple reports or independent confirmation"
+        "cred": 3,
+        "credZh": "暗網宣稱有至少兩筆佐證，仍可能同源，未達獨立確認",
+        "credEn": "Dark web claim with at least two reports that may share an origin. No independent confirmation."
       },
-      "confidence": "unverified",
+      "confidence": "credible",
       "priority": "P3",
-      "priorityRule": "R-UNVERIFIED",
+      "priorityRule": "R-RESEARCH",
       "unverifiedClaim": true,
       "action": "T-05",
       "owner": "CSIRT(人工複核)",
       "sla": "24h",
       "assessment": {
         "confLevel": "低",
-        "verify": "未核實",
+        "verify": "需人工覆核",
         "twLevel": "無",
         "twNoteZh": "",
         "twNoteEn": "",
-        "action": "需交叉驗證",
+        "action": "僅記錄",
         "srcHealth": "OK"
       },
-      "transitionStatus": "ONGOING",
+      "transitionStatus": "ESCALATED",
       "transition": {
         "fromPriority": "P3",
         "toPriority": "P3",
         "fromConfidence": "unverified",
-        "toConfidence": "unverified",
-        "changedAt": "2027-01-01T08:47:44+08:00"
+        "toConfidence": "credible",
+        "changedAt": "2027-01-02T08:42:28+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00",
+      "victimCountry": "US"
     },
     "56bec5910712ab57": {
       "corroboration": 1,
@@ -225224,7 +225258,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "61b86e30ec6e5d45": {
       "corroboration": 1,
@@ -225287,7 +225321,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "b90a907497655c39": {
       "corroboration": 1,
@@ -225350,7 +225384,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "e72bafd326d2de00": {
       "corroboration": 2,
@@ -225426,7 +225460,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     },
     "4fb518ae2fa5289f": {
       "corroboration": 2,
@@ -225502,7 +225536,7 @@
         "changedAt": "2027-01-01T08:47:44+08:00"
       },
       "firstSeen": "2027-01-01T08:47:44+08:00",
-      "lastSeen": "2027-01-01T19:28:57+08:00"
+      "lastSeen": "2027-01-02T08:42:28+08:00"
     }
   }
 }
