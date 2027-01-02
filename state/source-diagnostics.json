@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T19:28:57+08:00",
+  "generatedAt": "2027-01-02T08:42:28+08:00",
   "sourceDigests": {
-    "cisa_kev": "94a44d5bf8a4c41f5ff015170d98375573db25fdd1f4dfb6805765e61b0f4071",
+    "cisa_kev": "4d32626cf9f2e75c0b629ed27880823613bcb30db47ec4197bfa7c6acf0c892e",
     "twcert": "7b3969a69f59c1a5a8e940133ad7b4081496efc10eaf870a67b5fa2e18b2caed",
-    "nvd": "a984362ca46dfa339a536402e53d45f534ef11953a217bcc085b0f32e4caa16c",
-    "ransomware_live": "559bb92f18982a331272120aa514898f0ca114c13fc451e57ae47be121d91b4a",
-    "ransomlook": "a41be8b321a53bbe7564ce76aa08be1e5d8d6f6f1d76c51757bbbddc2b6fac33",
+    "nvd": "37376854de3d8829dac48274af24c8782c3018fabb9eef5c6f7b0fa7ef1c8638",
+    "ransomware_live": "f16a7c646eb9a5a427a427ecf3819832ad9c5628fe9db7c30d12d0e8a4d18592",
+    "ransomlook": "ba65e4789369f30189c844333cc375dd8aedb9cdf66706806acd12fb320e130e",
     "twcert_news": "f9efc2cda44d806a3dbb0a88960eee813cae2b7b257a7a4c44a6d3b681aacbb6",
     "cisa_ics": "e3fd8cba60b6f05e75390b8d069c1705cca69d1e546aea85fda73272cdc622b5",
     "psirt_msrc": "49c714dd002a92c9eab3309ed439a298bd27c67305285ab751f88a5b17d029c7",
     "psirt_fortinet": "26e96253aa8925638b8910df130e7ffa33586ecb844645d021602d6d4d987ce5",
-    "euvd": "0ff09af0615eecb3fb9f75030bb1e7482dfb5feb4b1120ce8af06affe011fd2c",
+    "euvd": "63c533ff8ddfcb05102904e6b13655b707423b6eb04a1728d754f436954fb406",
     "news_bleeping": "61c681be2fbb948797e677904f4f0cf59bd0be6d419caa14fd77389a5bb3d1c7",
     "news_therecord": "1c20a59e5e91b0654d67856ae1b78d618b2051a493cd9cc19733922576ae9c1b",
     "news_hackernews": "ab74c0c360a2541449ee11927a3ebc0d97ddf13924bd99ddf99d1e94e91be266",
     "news_securityweek": "5b06f4c05c1bc2edf5623ef45a4d2356d96d7e96f13023dd4a999371f3766ffd",
-    "news_databreaches": "26a2c1caedfbf9742643200e5e062a95a518512eaf44fb39cb6bf8bd0831ab14",
+    "news_databreaches": "788d675965919b8142d3d9b033817c0cdf593c1daccb720fa54d303e5aef76e3",
     "news_csn": "4f5ad1ffbf708ea2fbbff5dc8386284869873cca1dde4531117ae36d4fa6b553",
-    "research_unit42": "35577f770384271e2596ddd6d6e01ce01e1c745e86bed0868ed50b9018f35ea6",
+    "research_unit42": "8347d33d4fe548f7d2a9fd3b6c0a5f13878542a7820093666ec3bc5a9c81fd31",
     "research_mandiant": "50ab4750ebc2e061f9b94864b16e8c2234fae8aa0d55be9decb5615fe6274915",
     "ot_securityweek": "0912733d7d7547d5bdcfa22c6e9b9ac41f1ba9091efd5c41e6b08144b8b26fb3",
     "ot_industrialcyber": "f44e95d0b5eff0926d602e7c54ad42c0f1d41af7a3657ae7e901f1ea69bd3afe",
@@ -28,35 +28,35 @@
     "cert_enisa": "e9cb6dd4c4a10aea92c91bde8b6ff8af65e1d65e8b2fd1b672b4144c23ee1f2d",
     "research_dragos": "e6a9080049da995936dbdee6638a0fe20a5fcf08223c588b7a564edee07a8cd7",
     "research_nozomi": "7a9fae61add5fd29289d5799c8001ad687012979f6ccb6fb831d89e3410ed0e3",
-    "research_sansics": "48d4e592b033b6db120e783f6562cb547888a08cdc9857f8b72618ce87f76467",
+    "research_sansics": "31867aa3d568633775f3b026628ef21daec0bd957269de0dbeac5f3fc8b6e49d",
     "ot_darkreading": "f357446a9bbc0b1aaf763c86c83db5c712c979a5213f895d35b01a66137df91b",
-    "epss": "7bf6d2e4c96f1e2ce80259d834c6a94f855f14ac85a7a9ed4005c2abe71194c7",
-    "research_team82": "e900fa5564dde019bf444c3fe60ec27d7592cbcc9fe2b91bbcfd7859ba4b6796"
+    "epss": "ff883158e65e5b0a81c0913f90cbee1bc8f2ae3f181fe7f615e81a77ce3033d8",
+    "research_team82": "7dcda6d3e218df1fed3ad183e4423fca4056368b1a60dd4c6fac80fb9d6b38f8"
   },
   "sourceRaw": {
     "news_bleeping": {
-      "digest": "bf39468f00c593c9c2b26750825b8da9fef24a12a7c8b9830160edec67f10cb9",
-      "changedAt": "2027-01-01T00:47:44.972749+00:00"
+      "digest": "328d505b2a1a9f790a32ba23581112779d8f13222982503ee9eed7e8e8dff70f",
+      "changedAt": "2027-01-02T00:42:28.083349+00:00"
     },
     "news_therecord": {
       "digest": "82409036acbfc3a303b7e33fe5b2f89b3e03e4eac1453b4353fa13106e8764ba",
       "changedAt": "2027-01-01T00:47:44.972749+00:00"
     },
     "news_hackernews": {
-      "digest": "1d81d84eba560b4461f9cc9b7e15ae5b083248e734d6a879de1a59abda4b6b3f",
-      "changedAt": "2027-01-01T11:28:57.389718+00:00"
+      "digest": "5d45e65ec1a87d472b41373178ea0b1730484375db572a8e0dd1f986c27d2bf6",
+      "changedAt": "2027-01-02T00:42:28.083349+00:00"
     },
     "news_securityweek": {
       "digest": "b8d54bda99b689c0d88ac11a00beba890eb66d2902d8b8e7e318d19c0a1da1df",
       "changedAt": "2027-01-01T00:47:44.972749+00:00"
     },
     "news_databreaches": {
-      "digest": "a54bc87ceecff793218f14988235376af4745abbebbf3ab09ff2baeddf5dd322",
-      "changedAt": "2027-01-01T00:47:44.972749+00:00"
+      "digest": "2822786e846332bdac766e65c8fdafb02a7e32c1e00569a7636e1a66ef1f2aad",
+      "changedAt": "2027-01-02T00:42:28.083349+00:00"
     },
     "news_csn": {
-      "digest": "279658b38fe50e9c551e98dde6474d61fa213e4f20d0a55bc812651286314241",
-      "changedAt": "2027-01-01T11:28:57.389718+00:00"
+      "digest": "fda3aa971f6e934a40f93e7e1b395c8b3b66984220fd732cb10700d081bbd179",
+      "changedAt": "2027-01-02T00:42:28.083349+00:00"
     }
   },
   "truncated": 0,
@@ -65,7 +65,7 @@
       "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
       "via": "default",
       "status": 200,
-      "ms": 662,
+      "ms": 1386,
       "bytes": 730,
       "server": "",
       "contentType": "text/html; charset=UTF-8",
@@ -79,7 +79,7 @@
       "url": "https://www.twcert.org.tw/tw/rss-104-1.xml",
       "via": "browser",
       "status": 200,
-      "ms": 1250,
+      "ms": 1391,
       "bytes": 730,
       "server": "",
       "contentType": "text/html; charset=UTF-8",
@@ -113,14 +113,14 @@
     {
       "month": "2026-12",
       "count": 3091,
-      "bytes": 7101224
+      "bytes": 7102129
     },
     {
       "month": "2027-01",
-      "count": 41,
-      "bytes": 89602
+      "count": 73,
+      "bytes": 162330
     }
   ],
-  "archiveBytesTotal": 9561729,
+  "archiveBytesTotal": 9635362,
   "team82Fallback": true
 }
